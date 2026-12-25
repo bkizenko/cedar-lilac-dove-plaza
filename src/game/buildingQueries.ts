@@ -24,6 +24,7 @@ export function stepBuildingFamily(g:Game,family:BuildingFamily):readonly Buildi
    switch(type){
     case 'townhall':f.hall.push(b);f.ordinarySupply.push(b);f.storage.push(b);break;
     case 'warehouse':f.ordinarySupply.push(b);f.storage.push(b);break;
+    case 'dock':f.ordinarySupply.push(b);f.storage.push(b);break;
     case 'hut':case 'house':case 'forge':f.storage.push(b);break;
     case 'cornerstone':f.ordinarySupply.push(b);break;
    }

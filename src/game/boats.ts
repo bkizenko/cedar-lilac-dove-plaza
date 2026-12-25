@@ -16,8 +16,9 @@ import {HAULAGE,beginHaulageWork,resumeHaulageProject} from './haulage';
 import {waterNavigation} from './waterTravel';
 import {driftAt} from './riverCurrents';
 import {navalSpeedFactor} from './navalFleet';
+import {hullLimit} from './sea/harbour';
 import {freightLoads,tradeOfHull} from './shipHold';
-export type Riverboat={id:number;team:number;dock:number;x:number;y:number;z:number;facing:number;captain?:number;hp:number;capacity:number;hullClass?:NewBoatClass;exploration?:BoatExploration;sailRig?:import('./sailingRules').SailRig;/** Sectional hull plan id (src/game/ships, P5). Absent = the boat keeps its hullClass and behaves as before. */planId?:string};
+export type Riverboat={id:number;team:number;dock:number;x:number;y:number;z:number;facing:number;captain?:number;hp:number;capacity:number;hullClass?:NewBoatClass;exploration?:BoatExploration;sailRig?:import('./sailingRules').SailRig;/** Sectional hull plan id (src/game/ships, P5). Absent = the boat keeps its hullClass and behaves as before. */planId?:string;/** what she is out to do (sea/war.ts) */war?:import('./sea/war').WarOrder;/** how fiercely she burns */burning?:number;/** goods taken from other ships, landed at her next harbour */prize?:import('./tradeByWater').HoldLot[]};
 export const BOAT_COST={wood:BOAT_CLASSES.riverboat.wood,stone:BOAT_CLASSES.riverboat.stone,seconds:BOAT_CLASSES.riverboat.seconds,seats:BOAT_CLASSES.riverboat.seats};
 // Gameplay tuning for more thrust with diminishing gains as resistance rises.
 export const ROWING_CREW_EXPONENT = 0.12;
@@ -50,9 +51,9 @@ export function beginRiverboat(g:Game,dock:number,team=0,unitId?:number,hullClas
   if(team===0)g.banner('No clear launch water here. Choose another dock or wait for deeper water.',4);
   return false;
  }
- if(hullClass){if((g.state.boats??[]).filter(b=>b.team===team&&b.hp>0).length>=12)return false;const pending=g.state.haulageProjects?.find(p=>p.team===team&&p.work.hullOrder?.class===hullClass&&p.work.hullOrder.mode==='build');if(pending)return pending.work.paused?resumeHaulageProject(g,pending.id,unitId,dock):false;const issue=boatClassIssue(g,hullClass,team);if(issue){if(team===0)g.banner(issue,4);return false;}const s=BOAT_CLASSES[hullClass];return beginHaulageWork(g,'canoe',team,dock,unitId,{version:1,class:hullClass,mode:'build',paid:{wood:s.wood,stone:s.stone,cordage:s.cordage}});}
+ if(hullClass){if((g.state.boats??[]).filter(b=>b.team===team&&b.hp>0).length>=hullLimit(g,team))return false;const pending=g.state.haulageProjects?.find(p=>p.team===team&&p.work.hullOrder?.class===hullClass&&p.work.hullOrder.mode==='build');if(pending)return pending.work.paused?resumeHaulageProject(g,pending.id,unitId,dock):false;const issue=boatClassIssue(g,hullClass,team);if(issue){if(team===0)g.banner(issue,4);return false;}const s=BOAT_CLASSES[hullClass];return beginHaulageWork(g,'canoe',team,dock,unitId,{version:1,class:hullClass,mode:'build',paid:{wood:s.wood,stone:s.stone,cordage:s.cordage}});}
  const t=g.tribe(team);if(t.wood<BOAT_COST.wood||t.stone<BOAT_COST.stone){if(team===0)g.banner('Riverboat needs 40 logs and 4 stone',4);return false;}
- if((g.state.boats||[]).filter(b=>b.team===team&&b.hp>0).length>=12){if(team===0)g.banner('Twelve vessels already need crews',4);return false;}
+ if((g.state.boats||[]).filter(b=>b.team===team&&b.hp>0).length>=hullLimit(g,team)){if(team===0)g.banner('No berth is free for another boat',4);return false;}
  const existing=new Set(g.state.units.filter(u=>u.haulageWork).map(u=>u.id));
  if(!beginHaulageWork(g,'canoe',team,dock,unitId))return false;
  const u=g.state.units.find(u=>u.team===team&&!existing.has(u.id)&&u.haulageWork)!;
@@ -64,13 +65,14 @@ export function riverboatWaterPoint(g:Game,x:number,z:number,radius=18){
   const a=i*Math.PI/12,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;
   if(Math.abs(px)>(g.world.size/2)-5||Math.abs(pz)>(g.world.size/2)-5)continue;
   if(g.height(px,pz)>=g.waterAt(px,pz)+.1)continue;
-  if(g.height(px-1.5,pz)<g.waterAt(px-1.5,pz)+.1&&g.height(px+1.5,pz)<g.waterAt(px+1.5,pz)+.1&&
-     g.height(px,pz-3)<g.waterAt(px,pz-3)+.1&&g.height(px,pz+3)<g.waterAt(px,pz+3)+.1)return {x:px,z:pz};
+  // she may lie along the stream or across it
+  const wet=([dx,dz]:readonly number[])=>g.height(px+dx,pz+dz)<g.waterAt(px+dx,pz+dz)+.1;
+  if([[-1.5,0],[1.5,0],[0,-3],[0,3]].every(wet)||[[0,-1.5],[0,1.5],[-3,0],[3,0]].every(wet))return {x:px,z:pz};
  }
  return null;
 }
 export function launchRiverboat(g:Game,b:Building,hullClass?:NewBoatClass){
- if(hullClass&&(g.state.boats??[]).filter(p=>p.team===b.team&&p.hp>0).length>=12)return false;
+ if(hullClass&&(g.state.boats??[]).filter(p=>p.team===b.team&&p.hp>0).length>=hullLimit(g,b.team))return false;
  const p=riverboatWaterPoint(g,b.x,b.z);if(!p)return false;
  const spec=BOAT_CLASSES[hullClass??'riverboat'];const boat:Riverboat={id:g.id(),team:b.team,dock:b.id,...p,y:g.waterAt(p.x,p.z)+.16,facing:0,hp:spec.maxHp,capacity:spec.seats,...(hullClass?{hullClass}:{})};
  (g.state.boats??=[]).push(boat);if(hullClass)recordHullBuilt(g,b.team,hullClass);return true;
@@ -117,7 +119,7 @@ export function riverboatDestination(g:Game,b:Pick<Riverboat,'x'|'z'>,x:number,z
 export function commandRiverboat(g:Game,id:number,x:number,z:number,preserveMission=false){
  const b=g.state.boats?.find(b=>b.id===id&&b.hp>0),u=b&&g.state.units.find(u=>u.id===b.captain&&u.hp>0);if(!b||!u||u.team!==b.team||u.boat?.id!==id||u.boat.phase!=='aboard'||!canRowRiverboat(g,u))return false;if(boatServiceProject(g,id)||sailRigProject(g,id)){g.banner('This hull is reserved for paid dock service',4);return false;}
  const p=riverboatDestination(g,b,x,z,b.team===0&&!preserveMission);if(!p){g.banner('No connected navigable water near that destination',4);return false;}
- if(!preserveMission){delete b.exploration;g.interruptMission(u);}u.order='move';u.tx=p.x;u.tz=p.z;u.target=null;u.node=null;g.invalidateRoute(u);return true;
+ if(!preserveMission){delete b.exploration;delete b.war;g.interruptMission(u);}u.order='move';u.tx=p.x;u.tz=p.z;u.target=null;u.node=null;g.invalidateRoute(u);return true;
 }
 /** Recall sails the same hull to a surviving friendly dock and then lands;
  * cargo stays on its original people until ordinary physical delivery. */
@@ -146,6 +148,14 @@ export function landRiverboat(g:Game,id:number,preferred?:{x:number;z:number}){
  else if(b.team===0)g.banner('Bring the boat within 10 m of a gentle landing shore',4);
  return n>0;
 }
+/** Between ship and shore a steep bank stops ordinary walking. After a moment they climb it by hand, straight across. Returns true while they do. */
+const bank=new WeakMap<Unit,{x:number;z:number;at:number;phase:string}>();
+function scramble(g:Game,u:Unit,to:{x:number;z:number},dt:number,reach:number){
+ const phase=u.boat?.phase??'',old=bank.get(u),now=g.state.time;
+ if(!old||old.phase!==phase||Math.hypot(old.x-u.x,old.z-u.z)>.6&&now-old.at<4||now<old.at){bank.set(u,{x:u.x,z:u.z,at:now,phase});return false;}
+ const d=Math.hypot(to.x-u.x,to.z-u.z);if(now-old.at<4||d>reach||d<.01)return false;
+ const step=Math.min(d,1.3*dt);u.x+=(to.x-u.x)*step/d;u.z+=(to.z-u.z)*step/d;u.y=Math.max(g.travelHeight(u.x,u.z),g.waterAt(u.x,u.z)-.6);u.facing=Math.atan2(to.x-u.x,to.z-u.z);u.stuckT=0;return true;
+}
 export function riverboatAI(g:Game,u:Unit,dt:number){
  if(hullLossRecoveryAI(g,u,dt))return true;
  const ride=u.boat;if(!ride)return false;
@@ -153,12 +163,13 @@ export function riverboatAI(g:Game,u:Unit,dt:number){
  if(!b){beginHullLossRecovery(g,u,ride.id);return hullLossRecoveryAI(g,u,dt);}
  if(ride.phase==='boarding'){
   u.tx=b.x;u.tz=b.z;u.workReason='Boarding riverboat';
-  if(Math.hypot(u.x-b.x,u.z-b.z)>1.5){g.steer(u,dt);return true;}
+  if(Math.hypot(u.x-b.x,u.z-b.z)>1.5&&!scramble(g,u,b,dt,24)){g.steer(u,dt);return true;}
+  if(Math.hypot(u.x-b.x,u.z-b.z)>1.5)return true;
   ride.phase='aboard';u.order='hold';if(u.team===b.team&&canRowRiverboat(g,u))b.captain??=u.id;g.invalidateRoute(u);
  }
  if(ride.phase==='landing'){
   u.tx=ride.x!;u.tz=ride.z!;u.workReason='Disembarking';
-  if(Math.hypot(u.x-u.tx,u.z-u.tz)>1||!g.walkable(u.x,u.z)||g.height(u.x,u.z)<=g.waterAt(u.x,u.z)+.3){g.steer(u,dt);return true;}
+  if(Math.hypot(u.x-u.tx,u.z-u.tz)>1||!g.walkable(u.x,u.z)||g.height(u.x,u.z)<=g.waterAt(u.x,u.z)+.3){if(!scramble(g,u,{x:u.tx,z:u.tz},dt,14))g.steer(u,dt);return true;}
   u.boat=undefined;u.haulage=undefined;u.order='idle';u.node=null;g.invalidateRoute(u);g.workBoard.reset();return true;
  }
  if(boatServiceProject(g,b.id)||sailRigProject(g,b.id)){if(b.captain===u.id)u.order='hold';u.workReason='Moored for paid hull service · crew and cargo retained';return true;}
