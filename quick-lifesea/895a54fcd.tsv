@@ -1,0 +1,20 @@
+typecheck	ok
+sea-storms.test.mjs	FAILED
+sea-storms.test.mjs	not ok 4 - a hull destroyed by a storm follows the existing hull-loss path: survivors keep their packs, nothing is refunded or duplicated, ledgers exact
+sea-storms.test.mjs	  ---
+sea-storms.test.mjs	  duration_ms: 1489.918596
+sea-storms.test.mjs	  type: 'test'
+sea-storms.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-storms.test.mjs:65:1'
+sea-storms.test.mjs	  failureType: 'testCodeFailure'
+sea-storms.test.mjs	  error: |-
+sea-storms.test.mjs	    {"version":1,"id":706,"team":1,"phase":"unloading","createdAt":0,"crew":[690,691,692],"home":[],"left":[],"reason":"Crew carrying leftover provisions and the report to the cache","reportCommitted":false,"report":{"cells":[463,464,494,495,496,497,526,527,528,529,559,560],"coastCells":[495,496,527,528,529],"landings":[],"halls":[],"probed":[]},"metrics":{"dockPayments":0,"hullPayments":0,"hullReused":1,"foodLoaded":45.360717859820895,"waterLoaded":10.08,"foodReturned":0,"waterReturned":0,"foodLost":0,"waterLost":0,"foodUsed":0,"waterUsed":0,"foodWithPeople":0,"waterWithPeople":0,"foodTransferred":0,"sailMeters":30.02261128434892,"legs":0,"crewLost":0,"crewReleased":0,"cellsCommitted":0},"boatId":705,"dockId":689,"homeSea":{"x":5.000000000168087,"z":-3.9166746495500377},"homeLand":{"x":4,"z":-7.071796769724491},"lastBoat":{"x":3.63843975682071,"z":-3.7098017281891926},"musterAt":0,"departedAt":7.29999999999999,"returnReason":"storm","landingAt":10.19999999999998}
+sea-storms.test.mjs	    + actual - expected
+sea-storms.test.mjs	    
+sea-storms.test.mjs	    + undefined
+sea-storms.test.mjs	    - 'hull-lost'
+sea-storms.test.mjs	    
+sea-storms.test.mjs	  code: 'ERR_ASSERTION'
+sea-storms.test.mjs	  name: 'AssertionError'
+water-highway.test.mjs	ok	# pass 5
+sea-harbour.test.mjs	ok	# pass 5
+raider-bands.test.mjs	ok	# pass 13
