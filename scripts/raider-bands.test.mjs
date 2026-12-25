@@ -145,3 +145,11 @@ test('contact on a final stride counts before the carrier steps away',()=>seeded
  assert.ok(Math.hypot(u.x-v.x,u.z-v.z)<=2.2);
  assert.equal(u.carry,8);assert.equal(v.carry,0);assert.equal(u.seaRaid.phase,'retreat');
 }));
+test('they carry somebody off over the edge of the map, and that same person can be bought back',()=>seeded(()=>{
+ const {g,s,second}=land(),b=band(g,{people:16,food:900}),folk=s.units.filter(u=>u.homeHall===second.id);const c={town:townsOf(g).find(t=>t.hall===second),aim:'people',count:6,score:1,guard:2,why:'to carry off people'};
+ for(const u of folk.slice(2)){u.x=-100;u.z=20;u.homeHall=undefined;}// two alone at the outlying town
+ assert.ok(setOut(g,b,c));run(g,900,()=>{for(const u of folk.slice(0,2))if(u.hp>0&&!u.prisoner){u.order='hold';u.target=null;u.emergency=undefined;}return !b.raid;});
+ assert.ok(b.captives?.length>=1,`nobody taken: ${folk.slice(0,2).map(u=>u.hp+':'+u.workReason+':'+!!u.prisoner)}`);const who=b.captives[0].id;assert.ok(!s.units.some(u=>u.id===who));assert.ok(decodeGame(encodeGame(g)).state.raiderBands.bands[0].captives.length);
+ g.tribe(0).food=900;g.tribe(0).foodLots={provisions:900};const r=sendWord(g,0,b.id,'ransom');assert.ok(r.accepted,r.reason);run(g,700,()=>s.units.some(u=>u.id===who));
+ const back=s.units.find(u=>u.id===who);assert.ok(back&&back.team===0&&!back.prisoner);run(g,20);assert.deepEqual(g.simulationErrors,[]);
+}));

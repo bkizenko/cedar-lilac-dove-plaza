@@ -164,7 +164,7 @@ function leaveSight(g:Game,u:Unit,a:FrontierArrival){
 const SAIL=3;
 /** Those they lead away sit in the same boat. */
 function carryCaptive(g:Game,u:Unit){const c=u.escortId===undefined?undefined:g.state.units.find(p=>p.id===u.escortId&&p.hp>0&&p.prisoner?.guardId===u.id);if(!c)return;c.x=u.x+.7;c.z=u.z+.7;c.y=u.y;c.vx=c.vz=0;c.order='hold';c.target=null;c.workReason='Carried off by raiders';}
-const captiveBehind=(g:Game,u:Unit)=>u.escortId!==undefined&&g.state.units.some(p=>p.id===u.escortId&&p.hp>0&&p.prisoner?.guardId===u.id&&p.prisoner.phase==='escorting'&&dist(p,u)>7&&dist(p,u)<40);
+export const captiveBehind=(g:Game,u:Unit)=>u.escortId!==undefined&&g.state.units.some(p=>p.id===u.escortId&&p.hp>0&&p.prisoner?.guardId===u.id&&p.prisoner.phase==='escorting'&&dist(p,u)>7&&dist(p,u)<40);
 export function frontierArrivalAI(g:Game,u:Unit,dt:number){
  const a=u.frontierArrival,r=u.seaRaid;if(!a||!r||u.prisoner)return false;
  if(a.phase==='raid'&&r.phase==='retreat'&&dist(u,a.landing)<5&&!captiveBehind(g,u)){a.phase='depart';if(a.route)a.leg=a.route.length;if(a.sea)u.haulage='canoe';}
