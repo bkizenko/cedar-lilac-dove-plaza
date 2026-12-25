@@ -1,0 +1,13 @@
+typecheck	ok
+bundle-smoke.test.mjs	ok	# pass 6
+save3-repair.test.mjs	ok	# pass 6
+save-roundtrip-legacy.test.mjs	ok	# pass 8
+battle-field.test.mjs	ok	# pass 11
+peoples-rise-fall.test.mjs	ok	# pass 5
+save-always-opens.test.mjs	ok	# pass 18
+herds-auto.test.mjs	ok	# pass 8
+botanical-trees.test.mjs	ok	# pass 9
+foragers.test.mjs	ok	# pass 16
+trade-needs.test.mjs	ok	# pass 27
+couples.test.mjs	ok	# pass 8
+raider-bands.test.mjs	ok	# pass 18
