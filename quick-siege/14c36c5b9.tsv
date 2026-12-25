@@ -1,0 +1,34 @@
+typecheck	ok
+battle.test.mjs	FAILED
+battle.test.mjs	not ok 8 - forty people step off together and a posted fighter answers a blow
+battle.test.mjs	  ---
+battle.test.mjs	  duration_ms: 145.902296
+battle.test.mjs	  type: 'test'
+battle.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle.test.mjs:84:1'
+battle.test.mjs	  failureType: 'testCodeFailure'
+battle.test.mjs	  error: 'went for the archer'
+battle.test.mjs	  code: 'ERR_ASSERTION'
+battle.test.mjs	  name: 'AssertionError'
+battle.test.mjs	  expected: true
+battle.test.mjs	  actual: false
+battle.test.mjs	  operator: '=='
+battle.test.mjs	  stack: |-
+battle.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle.test.mjs:87:75)
+battle.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+battle-field.test.mjs	ok	# pass 11
+guns.test.mjs	FAILED
+guns.test.mjs	not ok 8 - a raid finds a village: some come from behind for goods and people, houses burn, and the end says what it cost; a stormed town falls and the men stop
+guns.test.mjs	  ---
+guns.test.mjs	  duration_ms: 10176.757517
+guns.test.mjs	  type: 'test'
+guns.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/guns.test.mjs:45:1'
+guns.test.mjs	  failureType: 'testCodeFailure'
+guns.test.mjs	  error: 'it ends'
+guns.test.mjs	  code: 'ERR_ASSERTION'
+guns.test.mjs	  name: 'AssertionError'
+guns.test.mjs	  expected: true
+guns.test.mjs	  actual: ~
+guns.test.mjs	  operator: '=='
+guns.test.mjs	  stack: |-
+guns.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/guns.test.mjs:47:111)
+guns.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
