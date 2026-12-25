@@ -3,7 +3,7 @@
 import { drainSteps, type Steps } from '../steps';
 import { Noise, clamp, smoothstep, distanceTransform } from './noise';
 import { priorityFlood, accumulate, DX, DZ } from './flow';
-import type { PresetSpec } from './presets';
+import { RICH_HEART, type PresetSpec } from './presets';
 import { drawOuterIsles, type Isle } from './outerIsles';
 import { planGeology, applyFaults, stratigraphicRelief, inselbergs, volcanoes, riftFeatures, erodibilityAt, type GeoState } from './geology/structure';
 export type Range = { spine: { x: number; z: number }[]; width: number; height: number; length: number };
@@ -77,6 +77,16 @@ export function buildBlobs(preset: PresetSpec, rand: () => number, attempt: numb
       for (let i = 0; i < 4; i++) {
         const ang = rand() * Math.PI * 2, d = R(0.33, 0.4), r = R(0.02, 0.04);
         blobs.push({ x: Math.cos(ang) * d, z: Math.sin(ang) * d, rx: r, rz: r, a: 0 });
+      }
+      break;
+    }
+    case 'rich-heart': {
+      const count = RICH_HEART.homes[0] + ((rand() * (RICH_HEART.homes[1] - RICH_HEART.homes[0] + 1)) | 0), turn = rand() * Math.PI * 2;
+      blobs.push({ x: R(-0.015, 0.015), z: R(-0.015, 0.015), rx: R(0.135, 0.155), rz: R(0.115, 0.135), a: rand() * Math.PI });
+      for (let i = 0; i < count; i++) {
+        // the square map has more room in its corners: the ring bulges towards them
+        const ang = turn + (i + R(-0.08, 0.08)) * Math.PI * 2 / count, corner = 1 + 0.16 * Math.abs(Math.sin(2 * ang)), d = RICH_HEART.ring * corner, r = R(0.1, 0.108) * (count > 4 ? 0.93 : 1);
+        blobs.push({ x: Math.cos(ang) * d, z: Math.sin(ang) * d, rx: r * R(0.95, 1.1), rz: r * R(0.9, 1.02), a: ang + Math.PI / 2 });
       }
       break;
     }

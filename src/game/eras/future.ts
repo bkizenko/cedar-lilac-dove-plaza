@@ -39,7 +39,7 @@ export const standing=(g:Game,team:number,type:string)=>g.state.buildings.filter
 /** The ages go on: the flag, and what lies in the ground for them. Safe to call once on an old world that has come as far as Electric. */
 export function openFuture(g:Game){
  if(g.state.ladderG===1||g.state.ladderF!==1)return false;g.state.ladderG=1;if((g.state.lodes??[]).some(n=>n.kind==='oil'))return true;
- const s=g.state,p=placeSeams({seed:s.seed,size:g.world.size,waterY:g.world.waterY,height:(x,z)=>g.height(x,z),camps:g.world.camps,
+ const s=g.state,p=placeSeams({seed:s.seed,size:g.world.size,waterY:g.world.waterY,height:g.lodeGround(),camps:g.world.camps,
   taken:[...s.stones,...s.copper,...s.iron,...s.forage,...(s.lodes??[]),...s.buildings.filter(b=>b.hp>0)],firstId:s.nextId});
  s.lodes=[...(s.lodes??[]),...p.nodes];s.nextId=p.nextId;return true;
 }
