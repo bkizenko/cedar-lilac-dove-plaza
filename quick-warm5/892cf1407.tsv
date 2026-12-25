@@ -1,0 +1,65 @@
+typecheck	ok
+zz-m4.test.mjs	FAILED
+zz-m4.test.mjs	not ok 1 - m
+zz-m4.test.mjs	  ---
+zz-m4.test.mjs	  duration_ms: 98737.461267
+zz-m4.test.mjs	  type: 'test'
+zz-m4.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m4.test.mjs:2:1'
+zz-m4.test.mjs	  failureType: 'testCodeFailure'
+zz-m4.test.mjs	  error: 'iron foot against bows | C | rival better 10/32 worse 18 | out of it: ours 27.1 rival 31.3 | health lost: ours 24.5 rival 31.3'
+zz-m4.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m4.test.mjs	  stack: |-
+zz-m4.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m4.test.mjs:3:7)
+zz-m4.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m4.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m4.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m4.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m4.test.mjs	  ...
+zz-m3.test.mjs	FAILED
+zz-m3.test.mjs	not ok 1 - m
+zz-m3.test.mjs	  ---
+zz-m3.test.mjs	  duration_ms: 101659.067719
+zz-m3.test.mjs	  type: 'test'
+zz-m3.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m3.test.mjs:2:1'
+zz-m3.test.mjs	  failureType: 'testCodeFailure'
+zz-m3.test.mjs	  error: 'iron foot against bows | B | rival better 15/32 worse 13 | out of it: ours 30.2 rival 30.3 | health lost: ours 27.9 rival 30.2'
+zz-m3.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m3.test.mjs	  stack: |-
+zz-m3.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m3.test.mjs:3:7)
+zz-m3.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m3.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m3.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m3.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m3.test.mjs	  ...
+zz-m1.test.mjs	FAILED
+zz-m1.test.mjs	not ok 1 - m
+zz-m1.test.mjs	  ---
+zz-m1.test.mjs	  duration_ms: 101755.566213
+zz-m1.test.mjs	  type: 'test'
+zz-m1.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m1.test.mjs:2:1'
+zz-m1.test.mjs	  failureType: 'testCodeFailure'
+zz-m1.test.mjs	  error: 'iron foot against bows | now | rival better 8/32 worse 17 | out of it: ours 26.4 rival 31.7 | health lost: ours 26.3 rival 31.0'
+zz-m1.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m1.test.mjs	  stack: |-
+zz-m1.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m1.test.mjs:3:7)
+zz-m1.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m1.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m1.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m1.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m1.test.mjs	  ...
+zz-m2.test.mjs	FAILED
+zz-m2.test.mjs	not ok 1 - m
+zz-m2.test.mjs	  ---
+zz-m2.test.mjs	  duration_ms: 102566.976575
+zz-m2.test.mjs	  type: 'test'
+zz-m2.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m2.test.mjs:2:1'
+zz-m2.test.mjs	  failureType: 'testCodeFailure'
+zz-m2.test.mjs	  error: 'iron foot against bows | plain | rival better 14/32 worse 14 | out of it: ours 28.4 rival 30.6 | health lost: ours 27.2 rival 30.4'
+zz-m2.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m2.test.mjs	  stack: |-
+zz-m2.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m2.test.mjs:3:7)
+zz-m2.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m2.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m2.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m2.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m2.test.mjs	  ...
