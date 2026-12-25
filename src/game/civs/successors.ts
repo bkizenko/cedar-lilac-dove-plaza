@@ -13,6 +13,7 @@ import {decisionsEnabled} from '../societyRuntime';
 import {societyRelation} from '../societyRelations';
 import {addDaughter} from '../languages/drift';
 import {ensureRecord} from './phase';
+import {roomFor} from './room';
 import {lifeEvent} from '../communities';
 import {rulersEnabled} from '../rulersRuntime';
 import {isDependent} from '../settlement';
@@ -36,7 +37,7 @@ export function successorStates(g:Game,team:number):SuccessorResult{
  if(halls.length>=2&&decisionsEnabled(g)){
   for(const {h,n} of halls.slice(1).sort((a,b)=>a.h.id-b.h.id)){
    if(n<SUCCESSOR_RULES.minResidents)continue;
-   if(s.tribes.length>=SUCCESSOR_RULES.cap){out.refused.push(h.id);continue;}
+   if(s.tribes.length>=SUCCESSOR_RULES.cap&&!roomFor(s)){out.refused.push(h.id);continue;}
    const id=foundSocietyFromBreakaway(g,h.id);
    if(id===null){out.refused.push(h.id);continue;}
    out.successors.push(id);
