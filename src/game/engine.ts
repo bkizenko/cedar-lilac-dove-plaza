@@ -349,6 +349,10 @@ export class Engine {
   private pacer=new FramePacer();private glide=new Glide();
   /** The world in a worker (worldAway.ts). For now only with ?world=away in the address. */
   private away:{world:WorldAway;worker:Worker}|null=null;private awayTouched=0;private awayWanted=(()=>{try{return new URLSearchParams(location.search).get('world')==='away';}catch{return false;}})();
+  get paceReport(){const p=this.pacer;return{step:p.stepMs,rest:p.restMs,panels:p.extraMs,length:p.quantum};}
+  /** F8, or ?fps=1: how fast it runs here (src/ui/speedPanel.ts, loaded only then). */
+  private speedKey=(e:KeyboardEvent)=>{if(e.key!=='F8'||e.repeat)return;e.preventDefault();this.showSpeed();};
+  showSpeed(stay=false){void import('../ui/speedPanel').then(m=>{if(!this.disposed)(stay?m.openSpeedPanel:m.toggleSpeedPanel)(this);}).catch(console.error);}
   get awayReport(){const a=this.away?.world;return a?{ready:a.ready,failed:a.failed,stepMs:a.stepMs,findMs:a.findMs,steps:a.steps,act:a.lastAct}:null;}
   /** In person the hands on the page move the walker in every picture, and a battle page has its own clock: there the world stays here. */
   private get awayFits(){const g=this.world;return this.awayWanted&&!this.workerHost&&!this.workerBridgeTransition&&!this.lifecycleBusy&&!this.sceneBuilding&&!this.closing&&!this.firstPerson.active&&!g.fieldOnly&&!g.testMode&&g.started&&!g.awaitingStart&&this.commandReady;}
@@ -1144,6 +1148,7 @@ export class Engine {
     c.addEventListener("pointerdown", this.onPointerDown);
     c.addEventListener("pointermove", this.onPointerMove);
     for(const kind of ['pointerdown','pointerup','click','keydown','change','input'])window.addEventListener(kind,this.awayActed);
+    window.addEventListener('keydown',this.speedKey);try{if(new URLSearchParams(location.search).get('fps')==='1')this.showSpeed(true);}catch{/* no address here */}
     c.addEventListener("pointerleave",this.onPointerLeave);
     c.addEventListener("pointerup", this.onPointerUp);
     c.addEventListener("pointercancel", this.onPointerUp);
@@ -2568,6 +2573,7 @@ export class Engine {
     this.canvas.removeEventListener("pointerdown", this.onPointerDown);
     this.canvas.removeEventListener("pointermove", this.onPointerMove);
     for(const kind of ['pointerdown','pointerup','click','keydown','change','input'])window.removeEventListener(kind,this.awayActed);
+    window.removeEventListener('keydown',this.speedKey);void import('../ui/speedPanel').then(m=>m.closeSpeedPanel()).catch(()=>{});
     this.bringHome();
     this.canvas.removeEventListener("pointerleave",this.onPointerLeave);
     this.canvas.removeEventListener("pointerup", this.onPointerUp);

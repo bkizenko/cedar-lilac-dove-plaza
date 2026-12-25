@@ -98,13 +98,13 @@ export class WorldFeed{
  act(keys:Set<string>):WorldAct|null{
   const S=this.g.state as unknown as Record<string,unknown>,out:WorldAct={at:{}};let any=false;this.find();
   const note=(path:(string|number)[],p:Patch)=>{any=true;let o=out.at;for(let i=0;i<path.length-1;i++){const k=String(path[i]);const n=o[k]??={$o:{}};o=(n as {$o:Record<string,Patch>}).$o;}o[String(path[path.length-1])]=p;keys.add(path.join('/'));};
-  for(const k in S){const v=S[k];
+  for(const k in S){const v=S[k];if(this.leave.has(k))continue;
    if(this.lists.has(k)&&Array.isArray(v)){
     let shadow=this.shadow.get(k);if(!shadow)this.shadow.set(k,shadow=new Map());const list=v as Thing[],posed=POSED[k],change:{$l:ListAct}={$l:{}},count=COUNTED.has(k);let hit=false;
     const here=new Set<number>();for(const e of list)here.add(e.id);
     for(const id of [...shadow.keys()])if(!here.has(id)){shadow.delete(id);(change.$l.gone??=[]).push(id);keys.add(k+'/#');hit=true;}
     for(const e of list){const s=shadow.get(e.id);if(!s){const full=this.packThing(e);shadow.set(e.id,full);(change.$l.add??=[]).push(full);keys.add(k+'/#');hit=true;continue;}
-     let d:Record<string,Patch>|null=null;for(const f in e){if(posed?.has(f)&&f in s)continue;const x=e[f];if(f in s&&(x===s[f]||this.same(x,s[f])))continue;(d??={})[f]=this.differ(x,s[f],f in s,count);s[f]=this.pack(x);keys.add(k+'/'+e.id+'/'+f);}
+     let d:Record<string,Patch>|null=null;for(const f in e){if(posed?.has(f)&&f in s||this.leave.has(k+'.'+f))continue;const x=e[f];if(f in s&&(x===s[f]||this.same(x,s[f])))continue;(d??={})[f]=this.differ(x,s[f],f in s,count);s[f]=this.pack(x);keys.add(k+'/'+e.id+'/'+f);}
      for(const f in s)if(!(f in e)){delete s[f];(d??={})[f]={$x:1};keys.add(k+'/'+e.id+'/'+f);}if(d){(change.$l.set??=[]).push([e.id,d]);hit=true;}}
     this.order.set(k,Float64Array.from(list,e=>e.id));if(hit){any=true;out.at[k]=change;}continue;
    }
