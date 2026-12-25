@@ -8,6 +8,7 @@ import {yearSecondsOf} from '../calendarPacing';
 import {reserveSeconds,isDependent} from '../settlement';
 import {rulerOf} from '../rulersRuntime';
 import {governsItself} from '../warLead';
+import {fighter,isLeaving,strength} from '../battle';
 import {knownSettlementSite,beginSettlementJourney} from '../barter';
 import {availableToPlanner} from '../workCommitments';
 import {remember} from '../societyRuntime';
@@ -17,7 +18,7 @@ import {concludeSale,landOptions,saleIssue,saleLeaning} from './land';
 import {accountOf,closeAccount,lostTo,standing,warTale,warYears} from './account';
 
 export type PeaceTerms={/** who gives goods or tribute, and to whom */from:number;to:number;/** loads of 20 logs brought at once */pay?:number;/** loads of 20 logs, one each half year */tribute?:number;/** a hall that changes hands */town?:number;/** who gives it up */townFrom?:number;/** a town bought in peace (campaign/land.ts) */sale?:boolean};
-export const PEACE={/** what each thing weighs on the scale of `standing` */pay:.2,tribute:.32,town:.42,/** a town bought back: the price in loads */price:5,loads:4,years:1.5,ask:20,again:110,tiredYears:3,/** a war nobody fights any more dies down */stale:1.6,grudge:.12,log:20} as const;
+export const PEACE={/** what each thing weighs on the scale of `standing` */pay:.2,tribute:.32,town:.42,/** a town bought back: the price in loads */price:5,loads:4,years:1.5,ask:20,again:110,tiredYears:3,/** a host in the field, stronger than those at home, is not sent back for little */host:.3,/** a war nobody fights any more dies down */stale:1.6,grudge:.12,log:20} as const;
 const P=PEACE,ok=(n:unknown,max:number):n is number=>Number.isInteger(n)&&Number(n)>=0&&Number(n)<=max;
 export const validTerms=(t:unknown,teams=64):t is PeaceTerms=>{const q=t as PeaceTerms;return !!q&&typeof q==='object'&&ok(q.from,teams)&&ok(q.to,teams)&&q.from!==q.to&&(q.sale===undefined||q.sale===true&&!!q.pay&&q.town!==undefined&&q.townFrom===q.to&&!q.tribute)&&(q.pay===undefined||ok(q.pay,q.sale?30:6)&&q.pay>0)&&(q.tribute===undefined||ok(q.tribute,6)&&q.tribute>0)&&!(q.pay&&q.tribute)&&(q.town===undefined?q.townFrom===undefined:ok(q.town,1e12)&&(q.townFrom===q.from||q.townFrom===q.to));};
 const halls=(g:Game,team:number)=>g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));
@@ -28,8 +29,12 @@ const traits=(g:Game,team:number)=>rulerOf(g,team)?.ruler?.traits;
 export function weariness(g:Game,team:number,other:number):number{const w=accountOf(g,team,other);if(!w)return 0;const me=w.a===team?0:1,folk=Math.max(1,g.popNow(team));return Math.min(1,warYears(g,w)/P.tiredYears*.6+Math.min(.5,w.fallen[me]/folk)+(reserveSeconds(g,team)<150?.25:0)+.1*w.beaten[me]);}
 /** A victor does not hold out for everything his victory might be worth, nor for more than the other has to give. */
 const bar=(g:Game,s:number,other:number)=>s>0?Math.min(s*.65,P.tribute+(halls(g,other).length>1?P.town:0)):s;
+/** What a people with a host on the road to the other already counts as its own: nothing if the town could throw it back. */
+function inHand(g:Game,team:number,other:number):number{const c=g.state.rivalInvasion?.campaigns.find(c=>c.team===team&&c.target===other&&(c.phase==='marching'||c.phase==='siege'));if(!c)return 0;
+ const ids=new Set(c.armyIds),might=(l:Unit[])=>l.reduce((n,u)=>n+strength(u),0),us=might(g.state.units.filter(u=>ids.has(u.id)&&u.hp>0&&!isLeaving(u))),them=might(g.state.units.filter(u=>u.team===other&&u.hp>0&&fighter(u)&&!isLeaving(u)&&Math.hypot(u.x-c.x,u.z-c.z)<80));
+ return P.host*Math.max(0,Math.min(1,(us/Math.max(1,them)-1)/1.5));}
 /** Above 0: they would sign. */
-export function leaning(g:Game,team:number,q:PeaceTerms):number{const other=q.from===team?q.to:q.from,pride=(traits(g,team)?.pride??50)/100;return gain(q,team)-bar(g,standing(g,team,other),other)+.12+.3*weariness(g,team,other)-.22*pride;}
+export function leaning(g:Game,team:number,q:PeaceTerms):number{const other=q.from===team?q.to:q.from,pride=(traits(g,team)?.pride??50)/100;return gain(q,team)-inHand(g,team,other)-bar(g,standing(g,team,other),other)+.12+.3*weariness(g,team,other)-.22*pride;}
 export function termsIssue(g:Game,q:PeaceTerms):string|null{
  if(!g.tribe(q.from)?.alive||!g.tribe(q.to)?.alive)return 'One of the two peoples is gone';if(q.sale)return saleIssue(g,q);if(!g.isFoe(q.from,q.to))return 'There is no war to end';
  if((q.pay||q.tribute)&&g.tribe(q.from).tribute)return 'They already pay somebody';

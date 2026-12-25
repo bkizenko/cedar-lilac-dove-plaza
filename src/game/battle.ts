@@ -1,13 +1,14 @@
 import {missionMayTargetCivilian} from './conflictIntent';
 import {hasShield} from './arms/shields';
 import {quiverAI} from './arms/quiver';
+import {crewAI} from './guns/work';
 import {pressedAI} from './arms/pressed';
 import {watchAim} from './arms/aim';
 import {tickWinterTraining} from './arms/winterTraining';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {counterMatchup,roleOfType,type CombatFacts} from './combatCounters';
-import {BATTLE_RULES,eachNear,fallen,noteFallen,hot,inReach,moment,moments} from './strike';
+import {BATTLE_RULES,eachNear,fallen,noteFallen,hot,inReach,moment,moments,pastHelp} from './strike';
 import {assignFormation,formationOf,suitedFormation,unitCombatRole} from './combatDoctrine';
 import {auraOver,commanderAuraFor,commanderByUnit,commandersState} from './commanders';
 import {combatLevel} from './warfare';
@@ -418,6 +419,7 @@ export function battleAI(g:Game,u:Unit,dt:number):boolean{
  if(u.prisoner||u.hp<=0||u.boat){if(u.rout)delete u.rout;if(u.withdraw)delete u.withdraw;return false;}
  if(u.rout){routAI(g,u,dt);return true;}
  if(u.withdraw)return withdrawAI(g,u,dt);
+ if(u.gunId!==undefined&&crewAI(g,u,dt))return true;
  if(u.drilling&&drillGroundAI(g,u,dt))return true;
  if(u.range>=8)watchAim(g,u);
  if(pressedAI(g,u,dt))return true;
@@ -464,7 +466,7 @@ export const nerveWord=(u:Unit)=>u.rout?'Running':u.withdraw?'Falling back':nerv
 // -- struck down ------------------------------------------------------------------------------------------------------
 /** Does this body live through a blow that would have ended it? People differ, and the same person has less luck when already hurt and running. Same for every people. */
 export function strickenNotKilled(g:Game,u:Unit):boolean{
- if(u.prisoner)return false;const luck=((Math.imul(u.id,2654435761)^Math.imul(Math.floor(g.state.time*2)+7,40503))>>>0)%1000/1000;
+ if(u.prisoner||pastHelp.has(u))return false;const luck=((Math.imul(u.id,2654435761)^Math.imul(Math.floor(g.state.time*2)+7,40503))>>>0)%1000/1000;
  return luck<(isRouted(u)||u.hp<=u.maxHp*.2?R.caughtShare:R.woundedShare);
 }
 /** Out of the fight: friends count them as fallen, foes leave them, and they get away as best they can. */
