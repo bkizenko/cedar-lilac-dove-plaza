@@ -29,11 +29,11 @@ function info(g,u){return JSON.stringify({t:g.state.time,type:u.type,militia:u.m
 // A lone defender faces an already hurt raider who can still fight.
 // Require a fresh hit and a real withdrawal or death before testing work.
 function raider(g,x=10,z=36){
- const e=g.spawnUnit('spearman',x,z,3);e.y=4;e.hp=e.maxHp/3;e.order='move';
+ const e=g.spawnUnit('spearman',x,z,3);e.y=4;e.hp=e.maxHp*.44;e.order='move';
  e.seaRaid={x:96,z,goalX:0,goalZ:30,phase:'raid',thinkAt:0,departAt:g.state.time+480};
  g.updateVision();return e;
 }
-const repelled=e=>e.hp<e.maxHp/3&&(e.hp<=0||withdrawingRaider(e));
+const repelled=e=>e.hp<e.maxHp*.42&&(e.hp<=0||withdrawingRaider(e));
 
 scenario('quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber',()=>{
  const {g,u,hall,tree}=fixture();g.assignJob('wood');assert.equal(u.job,'wood');assert.equal(u.jobLock,true);

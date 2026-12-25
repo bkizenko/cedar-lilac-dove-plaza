@@ -30,9 +30,9 @@ test('road-hands: a road is laid by people who walk to it, survives a save, and 
 const place=(g,type,x,z,team)=>{const b=g.makeBld(type,x,z,team);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);g.rebuildWalk();return b;};
 const finish=(g,c)=>{c.surface.progress=c.surface.need;for(const u of g.state.units)if(u.roadWorkId!==undefined){delete u.roadWorkId;u.order='idle';}touchRoutes(g);};
 const later=g=>{g.state.time+=300;reviewRoads(g);};
-test('road-worth: the same rule for every people: a road goes from a hall to a quarry people walk to; none without traffic, a place to go to, or the goods; the player\'s people wait for Auto',()=>{
+test('road-worth: the same rule for every people: a road goes from one settlement to another people walk to, never out to a workplace; none without traffic, a place to go to, or the goods; the player\'s people wait for Auto',()=>{
  for(const team of [0,1]){const g=land(team),way0=way(g,-30,45,60,team);assert.equal(bestRoad(g,team),undefined,'a worn way to nowhere gets no road');
-  const q=place(g,'quarry',55,1,team);g.state.time+=60;way0.trips=.5;assert.equal(bestRoad(g,team),undefined,'nobody walks there');way0.trips=60;g.state.time+=60;
+  const pit=place(g,'quarry',55,1,team);way0.trips=60;g.state.time+=60;assert.equal(bestRoad(g,team),undefined,'no road out to a quarry');g.state.buildings=g.state.buildings.filter(b=>b!==pit);const q=place(g,'townhall',55,1,team);g.state.time+=60;way0.trips=.5;assert.equal(bestRoad(g,team),undefined,'nobody walks there');way0.trips=60;g.state.time+=60;
   assert.ok(roadWorth(g,team,75,60).savedPerYear>roadWorth(g,team,75,11).savedPerYear*4);
   g.tribe(team).stone=5;assert.equal(bestRoad(g,team),undefined);assert.match(roadWish(g,team).why,/stone/);g.tribe(team).stone=400;const best=bestRoad(g,team);assert.equal(best?.to.id,q.id,roadWish(g,team).why);
   if(team===0){later(g);assert.ok(routeCorridors(g).every(c=>!c.surface));g.state.autoWorkEnabled=true;}

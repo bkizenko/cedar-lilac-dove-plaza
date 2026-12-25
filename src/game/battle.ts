@@ -24,6 +24,7 @@ import {isLeaving,isRouted} from './battleState';
 import {newAdvanceTactic} from './playerTactical';
 import {tuningOf} from './combatTuning';
 import {noticeMeters} from './ranks';
+import {placeOf} from './heldRanks';
 import {tellTwice} from './looseBody';
 import {withdrawSocietyRaid} from './rivalActivity';
 import {BY_HAND,byHand,handAI,handOf} from './fighterHands';
@@ -91,6 +92,7 @@ export function answerFromPost(g:Game,u:Unit):boolean{
  if(u.team!==0||!u.stationOnArrival||u.standingGuard||u.conflictIntent==='capture'||u.conflictIntent==='occupy'||u.escortId!==undefined||!fighter(u))return false;
  const m=moments.get(u);let foe:Unit|undefined;
  if(m?.hurtBy!==undefined&&g.state.time-m.hurtAt<=1.5)foe=g.state.units.find(e=>e.id===m.hurtBy);
+ if(!foe&&m?.shotBy!==undefined&&g.state.time-(m.shotAt??-1e9)<=1.5)foe=g.state.units.find(e=>e.id===m.shotBy);
  else if(u.range<8&&g.state.time-(hot.get(g)??-1e9)<1.5){ // the fight has reached the comrades beside us
   let near:number=R.stepUpMeters;eachNear(g,u.x,u.z,near,(e,d)=>{if(d<near&&e.team!==u.team&&e.order==='attack'&&fighter(e)&&!isLeaving(e)&&g.isFoe(u.team,e.team)){near=d;foe=e;}});
  }
@@ -111,7 +113,7 @@ function ownHomes(g:Game,team:number):Point[]{
  const halls=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&!b.plannedCost&&b.build>=1&&(b.type==='townhall'||b.type==='keep'));
  if(halls.length)return halls;const c=team===3?null:g.campOf(team);return c?[c]:[];
 }
-const setNerve=(u:Unit,n:number)=>{if(n>=1)delete u.nerve;else u.nerve=Math.max(0,Math.round(n*1e4)/1e4);};
+export const setNerve=(u:Unit,n:number)=>{if(n>=1)delete u.nerve;else u.nerve=Math.max(0,Math.round(n*1e4)/1e4);};
 /** What wore a fighter's nerve down, so that the reason given is the real one. */
 type Cause={fell:number;odds:number;behind:number;hurt:number;ran:number;dread:number};
 /** a company known for its terror, this near, and what it does to a heart each second */
@@ -353,7 +355,7 @@ function judgeBands(g:Game){
     else{band.waitUntil||=g.state.time+R.musterSeconds;if(g.state.time<band.waitUntil)band.gather=true;else{band.formed=true;band.waitUntil=0;}}}
    continue;
   }
-  if(!band.shaped&&seen.foes&&seen.nearest>12){band.shaped=true;takeShape(g,here,head,seen);}
+  if(!band.shaped&&seen.foes&&seen.nearest>12&&seen.nearest<30){band.shaped=true;takeShape(g,here,head,seen);}
   const inContact=seen.nearest<8,bold=clamp(1.25-(g.tribe(band.team)?.aggro??.5)*.5,.75,1.25),turn=(inContact?R.breakOffOdds:R.turnBackOdds)*bold;
   const missing=members.length-here.length;
   if(seen.odds<R.waitOdds&&missing>=Math.max(1,members.length*.2)&&!inContact&&seen.nearest>14){
@@ -391,7 +393,7 @@ function pressOn(g:Game,members:readonly Unit[],head:Unit){
 function takeShape(g:Game,here:readonly Unit[],head:Unit,seen:{odds:number}){
  const now=formationOf(g,head);if(!now)return;const mine=here.filter(u=>formationOf(g,u)?.id===now.id),foes:Unit[]=[];if(mine.length<4)return;
  eachNear(g,head.x,head.z,R.sightMeters,o=>{if(fighter(o)&&!isLeaving(o)&&o.team!==head.team&&g.isFoe(head.team,o.team))foes.push(o);});
- const kind=suitedFormation(mine,foes,seen.odds);if(kind===now.kind)return;
+ const kind=suitedFormation(mine,foes,Math.min(seen.odds,1.5));if(kind===now.kind)return;if(placeOf(g,head)){now.kind=kind;return;} // ranks change shape as they walk, nobody goes back to begin anew
  const to=head.attackDestination??{x:head.tx,z:head.tz},goal=mine.some(u=>u.attackDestination),slots=assignFormation(g,[...mine],to.x,to.z,false,kind,true);if(!slots)return;
  let x=0,z=0;for(const u of mine){x+=u.attackDestination?.x??u.tx;z+=u.attackDestination?.z??u.tz;}x/=mine.length;z/=mine.length;
  mine.forEach((u,i)=>{const p={x:x+slots[i].ox,z:z+slots[i].oz};if(goal)u.attackDestination=p;if(!u.target){u.tx=p.x;u.tz=p.z;}g.invalidateRoute(u);});

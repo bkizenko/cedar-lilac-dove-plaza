@@ -42,13 +42,15 @@ export function eachNear(g:Game,x:number,z:number,r:number,f:(u:Unit,d:number)=>
 }
 
 // -- the moment of a blow -------------------------------------------------------------------------------------------
-export type Moment={bornAt:number;blowAt:number;hurtAt:number;hurtBy?:number;run:number;px:number;pz:number;sideHits:number;rearHits:number;chargeHits:number;chargeWeight?:number;retargetAt:number};
+export type Moment={bornAt:number;blowAt:number;hurtAt:number;hurtBy?:number;/** shot at, hit or not */shotAt?:number;shotBy?:number;run:number;px:number;pz:number;sideHits:number;rearHits:number;chargeHits:number;chargeWeight?:number;retargetAt:number};
 export const moments=new WeakMap<Unit,Moment>();
 export const moment=(u:Unit)=>{let m=moments.get(u);if(!m){m={bornAt:0,blowAt:-1e9,hurtAt:-1e9,run:0,px:u.x,pz:u.z,sideHits:0,rearHits:0,chargeHits:0,retargetAt:0};moments.set(u,m);}return m;};
 export function strikeSide(target:Unit,from:Point):'front'|'side'|'rear'{
  const dx=from.x-target.x,dz=from.z-target.z,d=Math.hypot(dx,dz);if(d<.05)return 'front';
  const c=(Math.sin(target.facing)*dx+Math.cos(target.facing)*dz)/d;return c>=.3?'front':c>=-.5?'side':'rear';
 }
+/** An arrow or ball that goes by is answered like one that hits. */
+export function noteShotAt(g:Game,t:Unit|Building|null|undefined,by?:number){if(t?.kind!=='unit'||t.hp<=0||by===undefined)return;const m=moment(t);m.shotAt=g.state.time;m.shotBy=by;}
 export const inReach=(u:Unit,t:Unit,slack=0)=>Math.hypot(u.x-t.x,u.z-t.z)<=u.range+t.r+.35+slack;
 export function strikeFacts(g:Game,a:Unit,t:Unit):StrikeFacts{
  const distance=dist(a,t);if(distance>a.range+t.r+3)return {};

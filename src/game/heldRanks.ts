@@ -18,11 +18,13 @@ export const HOLD_RULES={tickSeconds:.2,/** a company smaller than this is only 
  /** how far from the own place someone goes for a foe: the practised and the raw; the ends of a line may close round a shorter one */leash:1.1,rawLeash:4,endLeash:3.5,
  /** nerve below which rank is lost, for the raw */unsteady:.5,/** someone who has left the ranks is his own man this long */looseSeconds:7,/** a raw man runs after those who flee, this often a second */chase:.35,
  /** the front has met the foe */contact:2.2,/** a foe this near and the front looks to them */near:15,/** metres a second a front gives or wins */push:.7,give:.35,
- /** radians a second a company turns: raw and drilled; and with the enemy upon it */turn:.45,drilledTurn:1.3,pressedTurn:.3,/** how strongly each is drawn to the own place */draw:1.1,catchUp:1.35,/** falling in before a march takes no longer than this */formSeconds:5,/** the guide waits when people are this far out of place */waitMeters:3.2,
+ /** radians a second a company turns: raw and drilled; and with the enemy upon it */turn:.45,drilledTurn:1.3,pressedTurn:.3,/** how strongly each is drawn to the own place */draw:1.1,catchUp:1.35,/** falling in before a march takes no longer than this */formSeconds:2.5,/** the guide waits when people are this far out of place */waitMeters:3.2,
  /** ranks behind that still help the front man */support:3,/** ranks that reach nobody for this long let their people go, for so long */stuckSeconds:7,freeSeconds:9} as const;
 const R=HOLD_RULES;
 type P={x:number;z:number};
-type Body={group:FormationGroup;at:number;x:number;z:number;facing:number;vx:number;vz:number;slots:Slot[];place:Map<number,number>;fore:number;members:Unit[];phase:'form'|'march'|'fight'|'rest';/** the way they were told to look, and when */final:number;since:number;guide?:number;/** nobody is bound to a place until then */free:number;touched:number;metAt:number;wait:number;off:number;keep:number;press:number;/** lowest and highest side place of each rank */ends:Set<number>};
+/** Open order has no places to keep, and a column on the road winds with it. */
+const holds=(gr:FormationGroup)=>gr.kind!=='loose'&&gr.kind!=='column';
+type Body={group:FormationGroup;kind:string;at:number;x:number;z:number;facing:number;vx:number;vz:number;slots:Slot[];place:Map<number,number>;fore:number;members:Unit[];phase:'form'|'march'|'fight'|'rest';/** the way they were told to look, and when */final:number;since:number;guide?:number;/** nobody is bound to a place until then */free:number;touched:number;metAt:number;wait:number;off:number;keep:number;press:number;/** lowest and highest side place of each rank */ends:Set<number>};
 const bodies=new WeakMap<FormationGroup,Body>(),clocks=new WeakMap<Game,number>(),away=new WeakMap<Unit,number>();
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v)),turnTo=(from:number,to:number,most:number)=>{const d=Math.atan2(Math.sin(to-from),Math.cos(to-from));return from+clamp(d,-most,most);};
 const behind=(u:Unit)=>u.range>=8||u.type==='leader'||u.type==='warden';
@@ -31,7 +33,7 @@ export const keeps=(u:Unit)=>clamp(R.raw+R.drill*(u.discipline??0)+R.each*combat
 const loose=(g:Game,u:Unit)=>(away.get(u)??-1)>g.state.time&&(away.get(u)??-1)<=g.state.time+R.looseSeconds;
 const belongs=(g:Game,u:Unit)=>fighter(u)&&!isRouted(u)&&!isLeaving(u)&&!u.withdraw&&!byHand(g,u)&&!taskOf(u)&&!u.boat&&['move','attackmove','attack','hold'].includes(u.order);
 const spot=(b:Body,i:number):P=>{const o=rotateSlot(b.slots[i],b.facing);return{x:b.x+o.ox,z:b.z+o.oz};};
-const bodyOf=(g:Game,u:Unit):Body|undefined=>{const gr=formationOf(g,u),b=gr&&bodies.get(gr);return b&&b.group.kind!=='loose'&&b.group.kind!=='column'&&g.state.time>=b.at&&g.state.time-b.at<1&&g.state.time>=b.free&&b.place.has(u.id)&&!loose(g,u)?b:undefined;};
+const bodyOf=(g:Game,u:Unit):Body|undefined=>{const gr=formationOf(g,u),b=gr&&bodies.get(gr);return b&&holds(b.group)&&g.state.time>=b.at&&g.state.time-b.at<1&&g.state.time>=b.free&&!u.rout&&b.place.has(u.id)&&!loose(g,u)?b:undefined;};
 /** The place of this one in the ranks just now, for panels, tests and pictures. */
 export function placeOf(g:Game,u:Unit):P|undefined{const b=bodyOf(g,u);return b&&spot(b,b.place.get(u.id)!);}
 /** How well the company of this one stands, 0..1: the mean distance from the own place. */
@@ -63,19 +65,19 @@ export function tickRanks(g:Game,dt:number){
  const acc=(clocks.get(g)??0)+dt;if(acc<R.tickSeconds){clocks.set(g,acc);return;}clocks.set(g,0);
  const byId=new Map<number,Unit>();for(const u of g.state.units)if(fighter(u))byId.set(u.id,u);
  for(const gr of groups){
-  if(gr.kind==='loose'){bodies.delete(gr);continue;}
+  if(!holds(gr)){bodies.delete(gr);continue;}
   const members:Unit[]=[];for(const id of gr.memberIds){const u=byId.get(id);if(u&&u.team===gr.team&&belongs(g,u)&&!loose(g,u))members.push(u);}
   if(members.length<R.least){bodies.delete(gr);continue;}
   let b=bodies.get(gr);const now=g.state.time;
   if(!b||now-b.at>1||now<b.at){
-   b={group:gr,at:now,x:0,z:0,facing:gr.facing,final:gr.facing,since:now,vx:0,vz:0,slots:[],place:new Map(),fore:0,members,phase:'rest',free:-1,touched:-1e9,metAt:now,wait:1,off:0,keep:0,press:0,ends:new Set()};
+   b={group:gr,kind:gr.kind,at:now,x:0,z:0,facing:gr.facing,final:gr.facing,since:now,vx:0,vz:0,slots:[],place:new Map(),fore:0,members,phase:'rest',free:-1,touched:-1e9,metAt:now,wait:1,off:0,keep:0,press:0,ends:new Set()};
    let x=0,z=0;for(const u of members){x+=u.x;z+=u.z;}
    const order=[...members].sort((p,q)=>Number(behind(p))-Number(behind(q))||gr.memberIds.indexOf(p.id)-gr.memberIds.indexOf(q.id));b.slots=companySlots(gr.kind,members.filter(u=>!behind(u)).length,members.filter(behind).length,gr.id);order.forEach((u,i)=>b!.place.set(u.id,i));b.fore=0;dress(b);
    let ox=0,oz=0;for(const s of b.slots){const o=rotateSlot(s,b.facing);ox+=o.ox;oz+=o.oz;}b.x=(x-ox)/members.length;b.z=(z-oz)/members.length;bodies.set(gr,b);
   }else{
-   const same=b.members.length===members.length&&b.members.every((u,i)=>u===members[i]);b.members=members;if(!same)dress(b);
+   const same=b.members.length===members.length&&b.members.every((u,i)=>u===members[i]);b.members=members;if(!same||b.kind!==gr.kind){b.kind=gr.kind;dress(b);}
   }
-  b.at=now;let off=0,keep=0,n=0;for(const u of members){const p=spot(b,b.place.get(u.id)!);keep+=keeps(u);if(b.phase==='fight'&&behind(u)&&b.fore)continue;n++;off+=Math.min(9,Math.hypot(u.x-p.x,u.z-p.z));}
+  if(gr.front!==undefined)b.final=gr.front;b.at=now;let off=0,keep=0,n=0;for(const u of members){const p=spot(b,b.place.get(u.id)!);keep+=keeps(u);if(b.phase==='fight'&&behind(u)&&b.fore)continue;n++;off+=Math.min(9,Math.hypot(u.x-p.x,u.z-p.z));}
   b.off=off/Math.max(1,n);b.keep=keep/members.length;b.wait=clamp(1.25-b.off/R.waitMeters,.12,1);
   lead(g,b,acc);
  }
@@ -97,22 +99,26 @@ function lead(g:Game,b:Body,dt:number){
  if(met){
   if(b.phase!=='fight'){b.phase='fight';b.guide=undefined;b.press=0;b.metAt=g.state.time;}
   // The whole front turns to where they are, slowly once it is in it.
-  const drill=clamp(b.keep,0,1),want=Math.atan2(sx,sz);if(Math.abs(Math.atan2(Math.sin(want-b.facing),Math.cos(want-b.facing)))>(touch?.6:.12))b.facing=turnTo(b.facing,want,dt*(touch?R.pressedTurn*drill:R.turn+(R.drilledTurn-R.turn)*drill));
+  const on=b.members.filter(u=>u.order==='attack'||u.order==='attackmove').length*2>=b.members.length,drill=on||seen*4>=b.members.length?clamp(b.keep,0,1):-1,want=Math.atan2(sx,sz);if(drill>=0&&Math.abs(Math.atan2(Math.sin(want-b.facing),Math.cos(want-b.facing)))>(touch?.6:.12))b.facing=turnTo(b.facing,want,dt*(touch?R.pressedTurn*drill:R.turn+(R.drilledTurn-R.turn)*drill));
   let v=0;
   if(touch)b.touched=g.state.time;
   // Nobody to come to grips with from these ranks: a wall, a river, a foe who has gone. Then everyone sees for himself for a while.
   if(!touch&&g.state.time-Math.max(b.touched,b.metAt)>R.stuckSeconds){b.free=g.state.time+R.freeSeconds;b.phase='rest';b.vx=b.vz=0;return;}
-  if(ahead===Infinity)v=0;else if(ahead>R.contact+.3){const pace=Math.min(...front.map(u=>g.travelSpeed(u)),9);v=Math.min(pace*b.wait,(ahead-R.contact)/dt);}
+  // Told to stand, they stand: only a company on the attack goes for the foe.
+  if(ahead===Infinity||ahead>R.contact+.3&&!on)v=0;else if(ahead>R.contact+.3){const pace=Math.min(...front.map(u=>g.travelSpeed(u)),9);v=Math.min(pace*b.wait,(ahead-R.contact)/dt);}
   else if(front.length){let us=0;for(const u of front){const s=b.slots[b.place.get(u.id)!];us+=strength(u)*(.5+.5*nerveOf(u))*(s.oz>-R.support*2.2?1:.35);}
-   const lean=clamp((us-them)/Math.max(.5,us+them)*2,-1,1);b.press+=(lean-b.press)*Math.min(1,dt);v=b.press>0?b.press*R.push*(ahead<1.2?0:1):b.press*R.give;}
+   const lean=clamp((us-them)/Math.max(.5,us+them)*2,-1,1);b.press+=(lean-b.press)*Math.min(1,dt);v=b.press>0?b.press*R.push*(ahead<1.2||!on?0:1):b.press*R.give;}
   b.vx=fx*v;b.vz=fz*v;const x=b.x+b.vx*dt,z=b.z+b.vz*dt;if(g.walkable(x,z)){b.x=x;b.z=z;}else b.vx=b.vz=0;return;
  }
  if(going.length*2>=b.members.length){
   let gx=0,gz=0,x=0,z=0;for(const u of going){gx+=u.tx/going.length;gz+=u.tz/going.length;x+=u.x/going.length;z+=u.z/going.length;}const far=Math.hypot(gx-x,gz-z);
   // First they fall in, looking the way they will go; a few steps away they go straight to their new places.
-  if(b.phase==='rest'&&g.state.time-b.since<.5&&far>12&&b.off>1.6&&seen===0&&!hurried(g,b.members[0]))b.phase='form';
+  if(b.phase==='rest'&&g.state.time-b.since<.5&&far>30&&b.off>3&&seen===0&&!hurried(g,b.members[0])){b.phase='form';b.facing=b.final;refound(b);b.x+=(gx-x)/far*3;b.z+=(gz-z)/far*3;}
   if(b.phase==='form'){if(b.off>1.3&&g.state.time-b.since<R.formSeconds){b.vx=b.vz=0;return;}b.phase='rest';}
   if(far<=12&&b.phase!=='march'){b.facing=b.final;let ox=0,oz=0;for(const u of going){const o=rotateSlot(b.slots[b.place.get(u.id)!],b.facing);ox+=(u.tx-o.ox)/going.length;oz+=(u.tz-o.oz)/going.length;}b.x=ox;b.z=oz;b.vx=b.vz=0;b.guide=undefined;return;}
+  // Through a gap, a wood or a street nobody keeps ranks: each by the ordinary way, and they fall in again beyond.
+  let shut=0;const hx=Math.sin(b.facing)*4,hz=Math.cos(b.facing)*4;for(const u of b.members){const p=spot(b,b.place.get(u.id)!);if(!g.walkable(p.x,p.z)||!g.walkable(p.x+hx,p.z+hz)||!g.walkable(p.x+hx*2.2,p.z+hz*2.2))shut++;}
+  if(shut>b.members.length*.12){b.free=g.state.time+1.5;b.phase='rest';b.vx=b.vz=0;return;}
   // One of the front rank finds the way by the ordinary rules; the rest keep their places by them.
   b.phase='march';let guide=b.members.find(u=>u.id===b.guide&&(u.order==='move'||u.order==='attackmove'));
   if(!guide){for(const u of going)if(!guide||b.place.get(u.id)!<b.place.get(guide.id)!)guide=u;b.guide=guide!.id;}
