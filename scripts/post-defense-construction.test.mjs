@@ -7,8 +7,8 @@ import {queueConstruction,pauseConstructionQueue,editConstructionQueue} from '..
 import {applyEngineCommand} from '../src/game/engineDispatch.ts';
 import {sitePreparationSurvey} from '../src/game/sitePreparation.ts';
 import {BUILDINGS} from '../src/game/constants.ts';
-/** Most who are struck down in a fight now live, badly hurt, and run. That ends the attack as surely as a death. */
-const beaten=e=>e.hp<=0||e.hp<=e.maxHp*.2&&(e.rout||e.order!=='attack');
+import {missionMayTargetCivilian} from '../src/game/conflictIntent.ts';
+import {withdrawingRaider} from '../src/game/demobilization.ts';
 
 function describe(g,u,b){
  return JSON.stringify({time:g.state.time,order:u.order,job:u.job,reason:u.workReason,queue:u.constructionQueue,
@@ -114,11 +114,15 @@ test('an actual raider interrupts construction through combat and the entire wal
    }
  }
  assert.ok(target);
- const enemy=g.spawnUnit('worker',target.x,target.z,3);
- enemy.hp=12;enemy.order='hold';g.updateVision();
+ const enemy=g.spawnUnit('spearman',target.x,target.z,3);
+ const initial=enemy.maxHp/3;
+ Object.assign(enemy,{hp:initial,order:'attack',target:u,
+  seaRaid:{x:target.x,z:target.z,goalX:home.x,goalZ:home.z,phase:'raid',thinkAt:0,departAt:g.state.time+480}});
+ assert.equal(missionMayTargetCivilian(g,u,enemy),true);
+ g.updateVision();
  g.state.raidCampaign={active:true,adults:1,buildings:1,loss:0,people:[u.id],sites:[site.id]};
  g.soundDefenseHorn();
- assert.ok(drive(g,70,()=>beaten(enemy)&&u.demobilizing),describe(g,u,site));
+ assert.ok(drive(g,70,()=>enemy.hp<initial&&(enemy.hp<=0||withdrawingRaider(enemy))&&!g.state.raidCampaign.active&&u.demobilizing),describe(g,u,site));
  assert.equal(g.tribe(0).spears,0);
  assert.equal(site.build,progress);
  assert.equal(u.buildOrder,undefined);
