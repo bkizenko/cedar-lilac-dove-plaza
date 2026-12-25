@@ -1,0 +1,36 @@
+typecheck	ok
+water-navigation-shoals.test.mjs	ok	# pass 4
+water-navigation-fixed-budget.test.mjs	ok	# pass 2
+water-navigation-preparation.test.mjs	ok	# pass 6
+coastal-strategy.test.mjs	ok	# pass 2
+coastal-storm-turnback.test.mjs	ok	# pass 2
+coastal-long-route.test.mjs	ok	# pass 2
+sea-hull-reservation.test.mjs	ok	# pass 3
+sea-observed-hull-cell.test.mjs	ok	# pass 3
+npc-sea-native.test.mjs	ok	# pass 1
+sea-raider-return.test.mjs	ok	# pass 4
+sea-perf.test.mjs	FAILED
+sea-perf.test.mjs	not ok 1 - tide warm-up: the grid warmed for the next stage equals the grid rebuilt at that stage, and the change is a cache hit
+sea-perf.test.mjs	  ---
+sea-perf.test.mjs	  duration_ms: 4192.186043
+sea-perf.test.mjs	  type: 'test'
+sea-perf.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-perf.test.mjs:11:1'
+sea-perf.test.mjs	  failureType: 'testCodeFailure'
+sea-perf.test.mjs	  error: |-
+sea-perf.test.mjs	    no terrain raster was built at the tide change
+sea-perf.test.mjs	    
+sea-perf.test.mjs	    3 !== 2
+sea-perf.test.mjs	    
+sea-perf.test.mjs	  code: 'ERR_ASSERTION'
+sea-perf.test.mjs	  name: 'AssertionError'
+sea-perf.test.mjs	  expected: 2
+sea-perf.test.mjs	  actual: 3
+coastal-trade.test.mjs	ok	# pass 9
+sea-raiders.test.mjs	ok	# pass 3
+rival-sea-exploration.test.mjs	ok	# pass 16
+road-and-shipwright.test.mjs	ok	# pass 10
+commerce.test.mjs	ok	# pass 7
+riverboats.test.mjs	ok	# pass 8
+sea-war.test.mjs	ok	# pass 14
+boat-real-shore.test.mjs	ok	# pass 2
+trade-needs.test.mjs	ok	# pass 27
