@@ -1,0 +1,3 @@
+typecheck	ok
+campaign-host.test.mjs	ok	# pass 6
+war-tactics.test.mjs	ok	# pass 6
