@@ -111,6 +111,7 @@ import {FieldDrape,stripsOf,type DrapePiece} from './fieldDrape';
 import {fieldWater} from '../game/irrigation';
 import {IrrigationLayer} from './irrigationLayer';
 import {RoadLayer} from './roadLayer';
+import {WaysLayer} from './build3d/late/waysLayer';
 import {BiomeSceneLayer,biomeSurfaceAttributes,biomeSurfaceAttributesSteps} from './biomeSceneLayer';
 import type {EcologicalProvinceGrid} from '../game/ecologicalProvinces';
 import {TerrainSurface,duneSandWeight} from './terrainSurface';
@@ -2316,6 +2317,7 @@ export class WorldView {
     this.irrigationLayer?.sync(game);
     if(this.growHintUntil&&performance.now()>this.growHintUntil){this.growHintUntil=0;this.setGrowHint([],null);}
     if(game.state.forces&&(this.roadLayer||routeCorridors(game).some(c=>c.surface)))(this.roadLayer??=new RoadLayer(this.scene)).sync(game);
+    (this.ways??=new WaysLayer(this.scene)).sync(game);
     this.contourFields?.sync(game,this.camera.position,b=>{const st=this.villageStyle(game,b.team,b);return{era:st.era,variant:st.variant};},{quality:this.quality,admit:b=>!this.residency||this.residency.structure({...b,y:game.height(b.x,b.z)})});
     const fields=this.bldMeshes.get('farm')?.timber;
     if(fields?.count)for(const name of ['fieldRows','fieldEdges','fieldLook','fieldSoil','fieldMask']){
@@ -2806,7 +2808,7 @@ export class WorldView {
   /** Stand the gate being placed across a slanted wall. */
   turnGhost(yaw:number|undefined){if(this.ghost&&yaw!==undefined)this.ghost.rotation.y=yaw;}
   private readonly linePreviewUp=new THREE.Vector3(0,1,0);
-  private roadLayer:RoadLayer|null=null;
+  private roadLayer:RoadLayer|null=null;private ways:WaysLayer|null=null;
   /** The road being drawn, laid on the land. Null clears. */
   setRoadPreview(line:readonly number[]|null,ok:boolean){const g=this.ghostGame;if(!g||!line&&!this.roadLayer)return;(this.roadLayer??=new RoadLayer(this.scene)).setPreview(line,ok,(x,z)=>g.height(x,z));}
   /** Planned ditch line (amber when affordable, red when not). Null clears. */
@@ -3671,7 +3673,7 @@ export class WorldView {
     this.sailRigs?.dispose();this.sailRigs=null;
     this.boatOars?.dispose();this.boatOars=null;
     this.towerPlatforms?.dispose();this.towerPlatforms=null;
-    this.contourFields?.dispose();this.contourFields=null;this.fieldSnapMarks?.dispose();this.fieldSnapMarks=null;this.fieldDrape?.dispose();this.fieldDrape=null;this.growHint?.way.dispose();this.growHint?.to.dispose();this.growHint=null;this.irrigationLayer?.dispose();this.irrigationLayer=null;this.roadLayer?.dispose();this.roadLayer=null;
+    this.contourFields?.dispose();this.contourFields=null;this.fieldSnapMarks?.dispose();this.fieldSnapMarks=null;this.fieldDrape?.dispose();this.fieldDrape=null;this.growHint?.way.dispose();this.growHint?.to.dispose();this.growHint=null;this.irrigationLayer?.dispose();this.irrigationLayer=null;this.roadLayer?.dispose();this.roadLayer=null;this.ways?.dispose();this.ways=null;
     this.biomeScene?.dispose();this.biomeScene=null;
     this.dockPosts=this.megaliths=null;
     this.drawnBoats.length=this.riverboatOwners.length=0;

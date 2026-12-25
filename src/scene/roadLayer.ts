@@ -7,6 +7,9 @@ import {roadFromFarEnd} from '../game/forces/roadCrews';
  *  Also the preview of a road being drawn. Render only. */
 export const ROAD_LOOK={half:1.5,row:1.25,bedLift:.07,/** how far the edge fades out into the grass */verge:.75,previewLift:.2} as const;
 const L=ROAD_LOOK,GRAVEL=new THREE.Color('#a8946f'),CROWN=new THREE.Color('#b7a47e'),RUT=new THREE.Color('#7d6a4b'),VERGE=new THREE.Color('#7f7458'),STRING=new THREE.Color('#e9dfbd'),OK=new THREE.Color('#e8d9a0'),NO=new THREE.Color('#d9705c');
+/** The same road through the ages: trodden gravel, set stones, rolled chippings, tar with pale kerbs, pale paving between green verges. */
+const PAVING=[[GRAVEL,RUT,CROWN,VERGE],...([['#96907f','#7e796c','#a29c8c','#767260'],['#a49f94','#8a857b','#aca79c','#7d7a68'],['#b7b2a6','#56575a','#5f6063','#7f7a6a'],['#c2bba8','#a9a392','#c9c3b2','#5f7a45']] as const).map(r=>r.map(h=>new THREE.Color(h)))];
+export const pavingOf=(age:number)=>age<4?0:age<6?1:age===6?2:age<9?3:4;
 const noise=(a:number,b:number)=>{const v=Math.sin(a*12.9898+b*78.233)*43758.5453;return v-Math.floor(v);};
 type Row={x:number;z:number;nx:number;nz:number};
 /** Evenly spaced places along a line, each with the direction across it. */
@@ -38,7 +41,7 @@ export class RoadLayer{
   const seen=new Set<number>();
   for(const c of routeCorridors(g)){if(!c.surface)continue;const s=c.surface;seen.add(c.id);
    const part=Math.min(1,s.progress/s.need),mid=c.pts.length>>2,known=[0,mid,c.pts.length/2-1].map(k=>g.exploredAt(c.pts[k*2],c.pts[k*2+1])?1:0).join('');
-   const key=`${Math.floor(part*c.len/2.5)}|${known}|${c.pts.length}|${c.ax},${c.az}`;let r=this.roads.get(c.id);if(r?.key===key)continue;
+   const key=`${Math.floor(part*c.len/2.5)}|${known}|${c.pts.length}|${c.ax},${c.az}|${pavingOf(g.tribe(s.team)?.age??0)}`;let r=this.roads.get(c.id);if(r?.key===key)continue;
    if(!r){const mesh=new THREE.Mesh(new THREE.BufferGeometry(),this.stone);mesh.receiveShadow=true;mesh.renderOrder=5;mesh.raycast=()=>{};this.scene.add(mesh);this.roads.set(c.id,r={mesh,key});}
    r.key=key;this.draw(g,c,r.mesh,part);}
   for(const [id,r] of this.roads)if(!seen.has(id)){this.scene.remove(r.mesh);r.mesh.geometry.dispose();this.roads.delete(id);}
@@ -47,7 +50,7 @@ export class RoadLayer{
   const rows=roadRows(corridorLine(c,g.state.seed,1.5,false));if(roadFromFarEnd(g,c)){rows.reverse();for(const r of rows){r.nx=-r.nx;r.nz=-r.nz;}} // keep the upper side up, or the light falls on its back
   const done=Math.round((rows.length-1)*part),mine=c.surface!.team===0,H=L.half,P:number[]=[],C:number[]=[],N:number[]=[],col=new THREE.Color();
   // across the road: grass edge, verge, wheel track, crown, wheel track, verge, grass edge. Every point lies on the ground under it.
-  const across:[number,THREE.Color,number][]=[[-H-L.verge,VERGE,0],[-H+.1,GRAVEL,.9],[-H*.52,RUT,.96],[0,CROWN,.94],[H*.52,RUT,.96],[H-.1,GRAVEL,.9],[H+L.verge,VERGE,0]],n=across.length;
+  const [way,rut,crown,verge]=PAVING[pavingOf(g.tribe(c.surface!.team)?.age??0)],across:[number,THREE.Color,number][]=[[-H-L.verge,verge,0],[-H+.1,way,.9],[-H*.52,rut,.96],[0,crown,.94],[H*.52,rut,.96],[H-.1,way,.9],[H+L.verge,verge,0]],n=across.length;
   const point=(i:number,k:number)=>{const r=rows[i],[at,base,alpha]=across[k],edge=k===0||k===n-1,s=at+(edge?(noise(i*1.7+k,c.id)-.5)*.7:(noise(i+k*9,c.id)-.5)*.16),x=r.x+r.nx*s,z=r.z+r.nz*s,tone=.9+.2*noise(i*2.3+k*5,c.id),end=Math.min(1,(Math.min(i,rows.length-1-i)+.35)/1.6);
    col.copy(base).multiplyScalar(tone);P.push(x,g.height(x,z)+L.bedLift,z);C.push(col.r,col.g,col.b,alpha*end);N.push(0,1,0);};
   const string=(a:Row,b:Row,s:number)=>{for(const [r,t] of [[a,s],[a,s+.16],[b,s+.16],[a,s],[b,s+.16],[b,s]] as [Row,number][]){const x=r.x+r.nx*t,z=r.z+r.nz*t;P.push(x,g.height(x,z)+L.bedLift,z);C.push(STRING.r,STRING.g,STRING.b,.85);N.push(0,1,0);}};
