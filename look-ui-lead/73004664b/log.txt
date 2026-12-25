@@ -1,0 +1,15 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console OFFERS [["Ruruine","us",{"kind":"food","amount":120},{"kind":"stone","amount":69},3],["Ruruine","us",{"kind":"wood","amount":84},{"kind":"stone","amount":48},3],["Orsulul","us",{"kind":"food","amount":76},{"kind":"stone","amount":72},3],["Orsulul","us",{"kind":"wood","amount":82},{"kind
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console AFTER [[0,5,"outbound","food",0,"stone",69,3,"Walking to the partner hall with the reserved goods"]]
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console NOTES 
