@@ -22,6 +22,7 @@ export function resourceCap(g:Game,team:number,kind:CappedResource):number{
  for(const b of stepBuildingFamily(g,'storage')){
   if(b.team!==team||b.hp<=0||!g.finished(b))continue;
   if(b.type==='warehouse')cap+=Math.floor(R.warehouse[kind]*storeArea(b));
+  else if(b.type==='dock'&&g.state.naval?.ports.some(p=>p.dockId===b.id&&p.works.warehouse))cap+=Math.floor(R.warehouse[kind]*.6);
   else if(b.type==='townhall')cap+=Math.floor(R.townhall[kind]*hallRoom(b));
   else if(b.type==='hut'||b.type==='house')cap+=R.home[kind];
   else if(b.type==='forge')cap+=R.forge[kind];

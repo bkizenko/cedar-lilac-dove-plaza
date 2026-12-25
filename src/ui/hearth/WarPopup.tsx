@@ -27,7 +27,7 @@ export function WarPopup({engine,onNeighbours,blocked=false,onVisible}:{engine:E
  return <aside role="status" className="hw-war-declaration" aria-label={`At war with ${n.name}`}>
   <h3><Swords size={22}/> At war with {n.name}</h3>
   <div style={{display:"grid",gap:6,marginTop:8}}>
-   {peaceOfferIssue(engine.game,team)===null?<button type="button" className="hw-primary" onClick={()=>{void engine.dispatch({kind:'propose-peace',team},undefined,{notice:true});close();}}><Handshake size={22}/>Offer peace</button>
+   {peaceOfferIssue(engine.game,team)===null?<button type="button" className="hw-primary" onClick={()=>{engine.openPeace(team);close();}}><Handshake size={22}/>Offer peace</button>
     :<small className="hw-warpop-why">{peaceOfferIssue(engine.game,team)}</small>}
    <button type="button" className="hw-btn-wide" onClick={()=>{void engine.dispatch({kind:'defense-horn',empire:true});close();}}><Shield size={22}/>Sound the horn</button>
    <button type="button" className="hw-btn-wide" onClick={()=>{close();onNeighbours();}}><Crown size={22}/>Open neighbours</button>

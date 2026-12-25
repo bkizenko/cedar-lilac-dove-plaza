@@ -876,7 +876,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
 }
 
 /** Everything the selection can be ordered to do. Shared by the archived HUD and the Hearth "More orders" sheet; `hideJobs` lets Hearth show the job grid itself. */
-export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideCommand }: { hud: HudSnapshot; engine: Engine | null; selMin: boolean; onOffer: (team: number) => void; hideJobs?: boolean; hideCommand?: boolean }) {
+export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideCommand, hideGrow }: { hideGrow?: boolean; hud: HudSnapshot; engine: Engine | null; selMin: boolean; onOffer: (team: number) => void; hideJobs?: boolean; hideCommand?: boolean }) {
   const setTradeOpen = onOffer;
   const sel = hud.selection;
   const hpPct = sel.maxHp > 0 ? Math.round((100 * sel.hp) / sel.maxHp) : 0;
@@ -931,10 +931,10 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
               <div className="building-actions mt-2 flex flex-col gap-2">
                 {sel.type==='trench'&&engine&&sel.buildingId&&<ExcavationReadout engine={engine} buildingId={sel.buildingId}/>}
                 {sel.type==='watchtower'&&engine&&<TowerPlatformReadout engine={engine}/>}
-                {sel.completed&&engine&&sel.buildingId&&<GrowControls engine={engine} buildingId={sel.buildingId}/>}
+                {sel.completed&&engine&&sel.buildingId&&(!hideGrow||sel.type==='farm')&&<GrowControls engine={engine} buildingId={sel.buildingId}/>}
                 {sel.completed&&engine?.game.state.selBld&&expandablePlot(engine.game.state.selBld.type)&&<PlotControls game={engine.game} building={engine.game.state.selBld} engine={engine} refresh={()=>engine.pushHud()}/>}
                 {!sel.completed&&engine?.game.state.selBld&&<button className="min-h-11 rounded-md border border-bronze/40 px-2" onClick={()=>{engine.game.orderConstruction(engine.game.state.selBld!);engine.pushHud();}}>Build now</button>}
-                {engine&&sel.buildingId&&<HousingControls engine={engine} buildingId={sel.buildingId}/>}
+                {engine&&sel.buildingId&&!(hideGrow&&sel.type==='hut')&&<HousingControls engine={engine} buildingId={sel.buildingId}/>}
                 {sel.completed&&engine&&sel.buildingId&&<EraUpgradeControls engine={engine} buildingId={sel.buildingId}/>}
                 {engine&&sel.completed&&sel.type==="barracks"&&sel.buildingId&&<div className="flex gap-2 flex-wrap"><button className="rounded-md border border-bronze/40 p-2 text-xs" onClick={()=>void engine.dispatch({kind:"barracks-drill",buildingId:sel.buildingId!,count:5})}>Drill 5</button><button className="rounded-md border border-bronze/40 p-2 text-xs" onClick={()=>void engine.dispatch({kind:"barracks-drill",buildingId:sel.buildingId!,count:5,field:true})}>Train outdoors</button></div>}
                 {engine&&sel.buildingId&&<BuildingMaintenanceControls engine={engine} buildingId={sel.buildingId}/>}

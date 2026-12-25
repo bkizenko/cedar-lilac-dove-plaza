@@ -15,6 +15,8 @@ export const AGE_BUILDINGS={
  tabletHouse:D('Tablet house',{wood:36,stone:16},300,1,22,'workshop','Village',1,'workshop','Scribes count the stores and write letters here. They are grown people taken from the fields.'),
  // No age of its own: opened by a pump that pays (eras/steam)
  pumpHouse:D('Pump house',{wood:50,stone:60,iron:12},420,1,30,'forge','Industry',1,'workshop','A steam pump beside a flooded pit. It burns the coal seam next to it and smokes.'),
+ // No age of its own: any people beside the water
+ fishpond:D('Fish pond',{wood:14,stone:44},260,0,26,'greatCistern','Food',1,'storage','A stone wall keeps fish in and lets the tide through. Take only what grows, and it feeds two people for ever.'),
  // Iron
  bloomery:D('Bloomery yard',{wood:40,stone:50},340,2,26,'forge','Industry',2,'workshop','Smelts three loads of iron ore in one fire. Takes less charcoal and time than the forge.'),
  smithy:D('Smithy',{wood:50,stone:30},340,2,24,'workshop','Industry',1,'workshop','Forges nails and iron tools. Nails make building work a quarter faster.'),

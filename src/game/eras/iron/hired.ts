@@ -15,6 +15,7 @@ import {societyRelation,nudgeSocietyRelation} from '../../societyRelations';
 import {knownSettlementSite} from '../../barter';
 import {lifeEvent} from '../../communities';
 import {yearSecondsOf} from '../../calendarPacing';
+import {takeToTheRoad} from '../../bands/life';
 import {registerCardNote} from '../hooks';
 import {erasState,ERAS_CAPS,type HiredBand} from '../state';
 
@@ -53,6 +54,8 @@ export function hireBand(g:Game,team:number):boolean{
 }
 registerProductionPracticeHook('eras:hired',(g,ev)=>{if(ev.recipe!=='hireFighters'||!ev.success)return;if(!hireBand(g,ev.team)){const i=g.tribe(ev.team).items??={};i.coins=(i.coins??0)+HIRED.fee;}});
 function dismiss(g:Game,b:HiredBand,why:string,grudge:boolean){
+ // Some whom nobody paid do not go home at all.
+ if(grudge&&(b.paidUntil+b.team*7)%5<2){const all=g.state.units.filter(u=>b.ids.includes(u.id)&&u.team===b.team&&u.hp>0&&!u.prisoner&&!u.boat),gone=takeToTheRoad(g,all,'unpaid',b.from);if(gone){b.ids=[];nudgeSocietyRelation(g,b.from,b.team,{grievance:HIRED.grudge,trust:-HIRED.grudge});const say=`Unpaid, the hired fighters left to live by robbery: the ${gone.name}`;lifeEvent(g,b.team,say);if(b.team===0)g.banner(say,7);return;}}
  const home=hallOf(g,b.from),here=hallOf(g,b.team),folk=g.state.units.filter(u=>b.ids.includes(u.id)&&u.team===b.team&&u.hp>0&&!u.prisoner);
  if(home&&g.tribe(b.from).alive){for(const u of folk)change(g,u,b.from,home,false,'Service over: walking home');g.tribe(b.from).spears+=folk.length;}
  // with no home left they stay where they are, as settlers
