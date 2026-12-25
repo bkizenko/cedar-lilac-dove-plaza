@@ -405,6 +405,12 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
     if(g.state.time-since>=DEFENSE_RULES.nobodySeconds||since>g.state.time){u.emergency.until=g.state.time;clearFor.delete(u);calm.set(u,g.state.time+DEFENSE_RULES.calmSeconds);}
   }
   if (g.state.time >= u.emergency.until) {
+    // A renewed alarm can interrupt a physical return. The same kit is
+    // still due back at the cache, including after loading mid-alarm.
+    if(u.demobilizing&&canReturnAfterDefense(g,u)){
+      u.emergency.autoArmed=true;
+      delete u.onCall;
+    }
     // The alarm can reach a hunter before the defense planner sees the raid.
     // Release only its temporary lock. Keep player hunting and permanent posts.
     if(u.autoDefenseHunt&&u.huntOnly&&u.emergency.job==='food'&&!u.standingGuard){

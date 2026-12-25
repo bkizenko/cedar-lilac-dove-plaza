@@ -1,16 +1,17 @@
 /** A leader in front of their own hall: the game's own people and buildings in one small scene of its own.
  * Cheap: one person, a few buildings, one light with a small shadow, thirty frames a second, nothing while hidden. */
 import * as THREE from 'three';
-import {HumanStage} from '@/scene/human/stage';
+import {BlockStage} from '@/scene/block/stage';
+import {BlockDresser,type BlockDress} from '@/scene/block/dress';
+import type {PeopleWorld} from '@/scene/characterRigLayer';
 import {emblem} from '@/scene/human/humanLayer';
-import {dress,sexOf,type Outfit} from '@/scene/human/wardrobe';
 import {P,rest,newPose} from '@/scene/human/skeleton';
 import {chestFrame,foot,hang} from '@/scene/human/motions';
 import {itemEraForAge} from '@/scene/itemRegistry';
 import type {Season} from '@/scene/cultureGrammar';
 import {CarvedBuildingLayer,applyCarvedLightRig,type CarvedInstance} from '@/scene/carvedBuildingLayer';
 import {cultureForSkin} from '@/scene/civPeople';
-import {individualFor,lookForSkin,LOOKS,type PeopleLook} from '@/scene/peopleLook';
+import {lookForSkin,LOOKS,type PeopleLook} from '@/scene/peopleLook';
 import type {CivSkin} from '@/scene/civSkin';
 import type {RigGear} from '@/scene/characterRig';
 import type {Bearing,Move} from './stance';
@@ -45,7 +46,7 @@ export function wanted(b:Bearing,moves:readonly {m:Move;t:number}[]):Body{
 const chase=(a:Body,b:Body,k:number)=>{for(const p of ['turn','lean','chin','headY','headZ','stand'] as const)a[p]+=(b[p]-a[p])*k;a.aL=mixV(a.aL,b.aL,k);a.aR=mixV(a.aR,b.aR,k);a.item=mixV(a.item,b.item,k);a.blade=b.blade;};
 const SKY={day:['#7fa3bd','#e9dcc0'],dusk:['#5b5a78','#e0a06a'],storm:['#343c46','#8d8a84']} as const;
 export class LeaderStage{
- private renderer:THREE.WebGLRenderer;private scene=new THREE.Scene();private camera=new THREE.PerspectiveCamera(27,1,.1,140);private people:HumanStage;private outfit:Outfit|null=null;private banner:ReturnType<typeof emblem>|null=null;private pose=newPose();private tall=1;private place:CarvedBuildingLayer;
+ private renderer:THREE.WebGLRenderer;private scene=new THREE.Scene();private camera=new THREE.PerspectiveCamera(27,1,.1,140);private people:BlockStage;private dresser:BlockDresser;private outfit:BlockDress|null=null;private banner:ReturnType<typeof emblem>|null=null;private pose=newPose();private tall=1;private place:CarvedBuildingLayer;
  private hemi=new THREE.HemisphereLight();private sun=new THREE.DirectionalLight();private rim=new THREE.DirectionalLight('#ffd9a0',.9);private ground:THREE.Mesh<THREE.CircleGeometry,THREE.MeshStandardMaterial>;private seat:THREE.Mesh;
  private body=still();private bearing:Bearing={stand:0,turn:0,lean:0,chin:0,open:0,weapon:0,unrest:0,sky:'day'};private moves:{m:Move;t:number}[]=[];private who:Dressed|null=null;private homes:CarvedInstance[]=[];private skyTex:THREE.CanvasTexture|null=null;
  private raf=0;private last=0;private time=0;private look={x:0,y:0};private dead=false;private wide=1;
@@ -55,11 +56,12 @@ export class LeaderStage{
   this.sun.position.set(-4,4.6,9);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);const s=this.sun.shadow.camera;s.left=s.bottom=-7;s.right=s.top=7;s.far=30;this.sun.shadow.bias=-.0008;this.sun.shadow.normalBias=.02;this.rim.position.set(6,5,-7);
   this.ground=new THREE.Mesh(new THREE.CircleGeometry(60,40),new THREE.MeshStandardMaterial({color:'#6d6244',roughness:1}));this.ground.rotation.x=-Math.PI/2;this.ground.receiveShadow=true;this.scene.add(this.ground);
   this.seat=new THREE.Mesh(new THREE.BoxGeometry(1.15,.74,.55),new THREE.MeshStandardMaterial({color:'#5b3f27',roughness:.85}));this.seat.position.set(0,.37,-.36);this.seat.castShadow=this.seat.receiveShadow=true;this.scene.add(this.seat);
-  this.people=new HumanStage();this.scene.add(this.people.root);this.place=new CarvedBuildingLayer(this.scene);
+  this.people=new BlockStage();this.dresser=new BlockDresser(this.people.blocks);this.scene.add(this.people.root);this.place=new CarvedBuildingLayer(this.scene);
  }
  wear(w:Dressed){
-  this.who=w;const look=faceToFace(w.look);const culture=cultureForSkin(w.skin,w.worldSeed%997+1),season=(w.season??'summer') as Season,ind=individualFor(look,culture.key,w.id,'leader'),sex=sexOf({id:w.id});
-  this.outfit=dress({id:w.id,type:'leader',cls:'leader',sex,role:'ruler',look,ind,culture,gear:w.gear.garment?w.gear:{...w.gear,garment:{item:season==='winter'?'woolCoat':w.era<1?'skinClothes':'lightClothes',condition:.95}},season,age:w.era,teamColor:w.teamColor});this.people.crowd.tints(this.people.crowd.row(w.id).row,this.outfit.tints);this.tall=look.body.height*(sex==='woman'?.95:1);
+  this.who=w;const look=faceToFace(w.look);const culture=cultureForSkin(w.skin,w.worldSeed%997+1),season=(w.season??'summer') as Season;
+  const gear=w.gear.garment?w.gear:{...w.gear,garment:{item:season==='winter'?'woolCoat' as const:w.era<1?'skinClothes' as const:'lightClothes' as const,condition:.95}},world={time:0,season,era:w.era,identity:()=>({culture,teamColor:w.teamColor,look}),gearOf:()=>gear,roleOf:()=>'ruler' as const} as unknown as PeopleWorld;
+  this.dresser.begin();this.outfit=this.dresser.dress({id:w.id,type:'leader',team:0,order:'idle',x:0,y:0,z:0,vx:0,vz:0,facing:0,hp:1},'leader',world,0);this.tall=look.body.height*(this.outfit.stub.female>.5?.955:1);
   this.banner=emblem('standard',culture,w.teamColor,look,w.era,w.gear);
   const at=(type:string,id:number,x:number,z:number,yaw:number,w0:number,d:number):CarvedInstance=>({worldSeed:w.worldSeed,type,id,era:w.era,footprint:{w:w0,d},settlementSeed:w.id,skin:w.skin,prosperity:.7,lit:true,x,y:0,z,yaw});
   this.homes=[at('townhall',11,-1.5,-13,.12,11,9),at(w.era?'house':'hut',12,-13,-15,.6,6,6),at('hut',13,11.5,-14,-.5,5,5),at('warehouse',14,16,-24,-.4,7,6),at('hut',15,-4,-29,.2,5,5),at('hearth',16,5.4,-6.4,0,2,2)];
@@ -91,7 +93,7 @@ export class LeaderStage{
   // the camera keeps the face in the left part of a wide picture, where no words stand
   const eye=1.98-.2*sit,side=this.wide>1.25?.6*Math.min(1.35,this.wide/1.6):0,far=this.wide>1.7?5.2:5.7;this.camera.position.set(side*.5,eye-.3,far);this.camera.lookAt(side,eye-.28,0);
   this.seat.visible=true;const S=1.95*this.tall;this.people.begin();
-  this.people.person({id:w.id,pieces:o.pieces[0],pose:q,build:o.build,female:o.female,x:0,y:0,z:0,yaw:b.turn,scale:[S,S,S],q:0,phase:0,toolR:b.blade?{id:w.era>=1?'blade':'axe',skin:w.look.id,era:itemEraForAge(w.era),condition:.95}:this.banner});this.people.end(true);
+  this.people.person({id:w.id,pieces:[],blocks:[o.sets],cls:'leader',pose:q,build:o.stub.build,female:o.stub.female,x:0,y:0,z:0,yaw:b.turn,scale:[S,S,S],q:0,phase:0,toolR:b.blade?{id:w.era>=1?'blade':'axe',skin:w.look.id,era:itemEraForAge(w.era),condition:.95}:this.banner});this.people.end(true);
   this.place.sync(this.homes,this.camera.position,()=>0);this.renderer.render(this.scene,this.camera);
  }
  dispose(){this.dead=true;cancelAnimationFrame(this.raf);this.people.dispose();this.place.dispose();this.skyTex?.dispose();this.ground.geometry.dispose();this.ground.material.dispose();this.seat.geometry.dispose();(this.seat.material as THREE.Material).dispose();this.renderer.dispose();this.renderer.forceContextLoss();}

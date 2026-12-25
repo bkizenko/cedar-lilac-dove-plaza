@@ -44,12 +44,6 @@ export function rememberSettlement(s: GameState, fact: ObservedSettlement) {
 export const witnessOf = (s: GameState, team: number) => s.units.find((u) => u.team === team && u.hp > 0)?.id;
 /** Saves written before each memory had a real witness, and before a scout whose reports all concerned a vanished people put the empty list away. Neither is a reason to refuse a village. */
 export function mendReports(s: GameState) {
-  if (Array.isArray(s.observedSettlements) && s.observedSettlements.some((m) => m?.witnessId === 0))
-    s.observedSettlements = s.observedSettlements.flatMap((m) => {
-      if (m?.witnessId !== 0) return [m];
-      const witnessId = witnessOf(s, m.observer);
-      return witnessId === undefined ? [] : [{ ...m, witnessId }];
-    });
   for (const u of s.units) {
     if (Array.isArray(u?.structureReportCargo) && !u.structureReportCargo.length) delete u.structureReportCargo;
     if (Array.isArray(u?.tradeIntelCargo) && !u.tradeIntelCargo.length) delete u.tradeIntelCargo;
