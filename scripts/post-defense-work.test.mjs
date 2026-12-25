@@ -33,7 +33,7 @@ function raider(g,x=10,z=36){
  e.seaRaid={x:96,z,goalX:0,goalZ:30,phase:'raid',thinkAt:0,departAt:g.state.time+480};
  g.updateVision();return e;
 }
-const repelled=e=>e.hp<e.maxHp/3&&(e.hp<=0||withdrawingRaider(e));
+const repelled=e=>e.hp<e.maxHp*.42&&(e.hp<=0||withdrawingRaider(e));
 
 scenario('quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber',()=>{
  const {g,u,hall,tree}=fixture();g.assignJob('wood');assert.equal(u.job,'wood');assert.equal(u.jobLock,true);

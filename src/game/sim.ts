@@ -333,7 +333,7 @@ import {runningPace} from './combatTuning';
 import {runPace,windedBlow} from './running';
 import {crowdSlots,keepLanes,ownWay,tellTwice} from './looseBody';
 import {blowCue,downCue,swingCue,tickFightCues} from './fightCues';
-import {strikeSide} from './strike';
+import {strikeSide,noteShotAt} from './strike';
 import {coverOf} from './siege/devices';
 import {mobAim,mobPace} from './raiderMob';
 import {inBand,noticeMeters,strikesPast,waitsBehind,RANK_RULES} from './ranks';
@@ -6439,7 +6439,7 @@ export class Game {
       if(huntingOnly)continue;
       const met=flyOn(this,p,dt);if(!met.done)continue;
       ps.splice(i,1);if(!(p.dmg>0))continue;
-      const t=met.hit;layArrow(this,p.x,p.z,!!t);if(t?.kind==='unit'&&t.team===p.team){strikeFriend(this,t,p.dmg);continue;}if(!t||t.team===p.team)continue;
+      const t=met.hit;layArrow(this,p.x,p.z,!!t);if(t!==p.target)noteShotAt(this,p.target,p.attackerId);if(t?.kind==='unit'&&t.team===p.team){strikeFriend(this,t,p.dmg);continue;}if(!t||t.team===p.team)continue;
       if(t.kind==='building'){if(t===p.target)this.applyCombatDamage(p.team,t,p.dmg*(WALL_TYPES.has(t.type)?wallBite(this.state.units.find(u=>u.id===p.attackerId)??{type:'archer',range:20} as Unit,t):1),p.attackerId,p.conflictIntent);continue;}
       // Meant for one and met by another: what counts is who it met.
       const by=t===p.target?undefined:this.state.units.find(u=>u.id===p.attackerId),fit=by&&p.meant?combatMatchup(this,by,t).multiplier/p.meant:1;

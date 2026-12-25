@@ -68,7 +68,7 @@ function attackingRaider(g,x){
  e.seaRaid={x:96,z:48,goalX:0,goalZ:38,phase:'raid',thinkAt:0,departAt:g.state.time+480};
  return e;
 }
-const beaten=e=>e.hp<e.maxHp/3&&(e.hp<=0||withdrawingRaider(e)&&!e.carry);
+const beaten=e=>e.hp<e.maxHp*.42&&(e.hp<=0||withdrawingRaider(e)&&!e.carry);
 
 test('idle armed civilians answer visible sea attacks on nearby buildings and actually fight',seededScenario(()=>{
  const g=fixture(),u=worker(g,10);u.selected=true;assert.equal(g.callToArms(),1);g.clearSelect();

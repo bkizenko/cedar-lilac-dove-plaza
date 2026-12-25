@@ -3,11 +3,14 @@ import type {Building,Unit} from '../types';
 import {hash32} from '../skills';
 import {weatherFactors} from '../forces/weather';
 import {formationOf,unitCombatRole} from '../combatDoctrine';
-import {eachNear} from '../strike';
+import {eachNear,noteShotAt} from '../strike';
 import {isRunning} from '../running';
 import {armsLevel,learnArms,ARMS_RULES} from '../armsSkill';
 import {ARCHERY_RULES} from '../archery';
 import {cue} from '../fightCues';
+import {nerveOf,setNerve} from '../battleState';
+import {combatLevel} from '../warfare';
+import {byHand} from '../fighterHands';
 import {aimNow,noteShot,watchAim} from './aim';
 import {spendArrow} from './quiver';
 import {strikeFriend} from './friendly';
@@ -17,7 +20,7 @@ import {gunOf,type Firearm} from './firearms';
 export const GUN_RULES={/** a friend this close to the muzzle kneels or leans aside, farther ones are in the way */kneel:2.4,/** half the width of the way that must be free */clear:.5,/** waits so long for a free way, then steps aside */patient:1.2,step:1.7,
  /** ranks that take turns: so deep */ranks:3,/** a volley goes when so much of the company is ready, and waits no longer than this */ready:.7,holdFire:2.2,
  /** smoke: how long a cloud stands in still air, how near it blinds, how much one cloud costs the aim, and the worst it gets */lasts:9,blinds:7,haze:.07,thickest:.5,mostClouds:260,
- /** a ball flies on so much farther than aimed */beyond:1.35,/** how wide a miss goes for each metre */wide:.055,/** a horse is a big mark */horse:1.25} as const;
+ /** a ball flies on so much farther than aimed */beyond:1.35,/** how wide a miss goes for each metre */wide:.055,/** a horse is a big mark */horse:1.25,/** the bang and the smoke: so near the mark it is felt, by horses, by raw people, by seasoned ones */frightMeters:5,frightHorse:.05,frightRaw:.03,frightOld:.006} as const;
 const R=GUN_RULES;
 export type Cloud={x:number;y:number;z:number;dx:number;dz:number;at:number;size:number;lasts:number;flash:boolean};
 const clouds=new WeakMap<Game,Cloud[]>();
@@ -61,6 +64,12 @@ function waitsForTheWord(g:Game,u:Unit,f:Firearm,s:Gun,fx:number,fz:number):bool
  if(ready>=all*R.ready){volleys.set(line,now);s.readyAt=-1;return false;}
  return true;
 }
+/** Horses and people who never stood before guns lose heart at the noise and smoke, hit or not. */
+function frighten(g:Game,u:Unit,t:Unit|Building,f:Firearm){
+ const loud=Math.min(1.2,f.smoke)/(f.balls??1);if(loud<.3)return;
+ eachNear(g,t.x,t.z,R.frightMeters,o=>{if(o.team===u.team||o.hp<=0||o.prisoner||!g.isFoe(u.team,o.team)||byHand(g,o))return;
+  const old=Math.max(o.discipline??0,combatLevel(o)/5),by=(unitCombatRole(o)==='mounted'?R.frightHorse:R.frightRaw+(R.frightOld-R.frightRaw)*Math.min(1,old*1.6))*loud*(o.firearm?.5:1);setNerve(o,Math.max(0,nerveOf(o)-by));});
+}
 const volleys=new WeakMap<object,number>();
 /** The shooter has the mark in reach and a loaded gun. Sets the time to the next pull itself. */
 export function shoot(g:Game,u:Unit,t:Unit|Building):void{
@@ -75,6 +84,7 @@ export function shoot(g:Game,u:Unit,t:Unit|Building):void{
  if((f.perLoad??1)<=1||roll(g,u,2)<1/f.perLoad!){if(!spendArrow(u))return;}
  again();const skill=armsLevel(u,'bow'),aim=aimNow(g,u,true)*throughSmoke(g,u,t);noteShot(g,u);learnArms(g,u,'bow',ARMS_RULES.arrow/(f.held??1)/(f.balls??1)*2);
  puff(g,u,f,yaw);cue(g,'fight:gun',u,{weapon:'gun',team:u.team,heavy:u.firearm==='handCannon'});
+ frighten(g,u,t,f);
  for(let k=0;k<(f.balls??1);k++){
   if(t.kind==='building'){if(t.hp>0)g.dealDamage(u,t);continue;}
   const pace=Math.hypot(t.vx,t.vz),rides=unitCombatRole(t)==='mounted',A=ARCHERY_RULES,moving=isRunning(t)?rides?A.riding*1.4:A.running*1.2:pace>.5?.92:1,home=t.hp>0&&roll(g,u,3+k)<Math.min(1,gunHit(f,skill,d,aim)*moving*(rides?R.horse:1));
@@ -82,7 +92,7 @@ export function shoot(g:Game,u:Unit,t:Unit|Building):void{
   if(!home){const off=(roll(g,u,20+k)-.5)*2*R.wide+(roll(g,u,40+k)<.5?-1:1)*(t.r+.3)/d,a=yaw+off,sx=Math.sin(a),sz=Math.cos(a);
    // Half of those that go wide go over or into the ground as well.
    if(roll(g,u,60+k)<.5)hit=inTheWay(g,u,sx,sz,Math.min(f.reach*R.beyond,d*1.8),.1,o=>o!==t&&!o.prisoner&&(o.team===u.team?Math.hypot(o.x-u.x,o.z-u.z)>R.kneel&&roll(g,u,80+k)<A.friend:g.isFoe(u.team,o.team)&&(o.militia||o.type!=='worker')))?.o;}
-  if(!hit)continue;
+  if(hit!==t)noteShotAt(g,t,u.id);if(!hit)continue;
   if(hit.team===u.team)strikeFriend(g,hit,u.dmg*.42);else g.dealDamage(u,hit,true);
  }
 }
