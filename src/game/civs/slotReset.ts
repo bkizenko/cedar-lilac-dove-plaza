@@ -33,6 +33,7 @@ export const CONTEXT_KEYS:readonly [RegExp,readonly string[]][]=[
  [/^state\.rulers\.decisions\.history\.\{n\}\[\]$/,['with']],
  [/^state\.rulers\.decisions\.(plans|last)\.\{n\}(\.alternatives\[\])?$/,['target']],
  [/^state\.tribes\[\]\.peaceOffer$/,['from']],
+ [/^state\.raidReports\.(active|done)\[\]$/,['attacker','defender']],
 ];
 /** Society ids stored as strings (the rulers lane keys houses by String(team)). */
 export const STRING_KEYS:readonly [RegExp,readonly string[]][]=[
