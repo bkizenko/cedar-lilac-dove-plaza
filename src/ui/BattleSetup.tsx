@@ -36,7 +36,7 @@ export default function BattleSetup({engine}:{engine:Engine}){
  },[engine,adding,open]);
  const change=(next:FieldSettings)=>{setSet({...next,age:ageOf(next.armies)});setCopied('');};
  const start=()=>{const next={...set,age:ageOf(set.armies)};laid.current=true;try{localStorage.setItem(KEEP,JSON.stringify(next));}catch{/* fine */}setAdding(null);setOpen(false);openField(engine,next);};
- const army=(i:0|1,a:Army)=>change({...set,armies:set.armies.map((b,j)=>j===i?a:b) as [Army,Army]});
+ const army=(i:0|1,a:Army)=>{setCopied('');setSet(now=>{const armies=now.armies.map((b,j)=>j===i?a:b) as [Army,Army];return{...now,armies,age:ageOf(armies)};});};
  /** These also change the field that is open now; nothing starts over. */
  const tune=(part:Partial<FieldSettings['tune']>)=>{const next={...set,tune:{...set.tune,...part}};setSet(next);Object.assign(fieldSettings(),{tune:next.tune});applyTune(engine.game,next.tune);};
  const enemy=(to:Enemy)=>{setSet({...set,enemy:to});if(laid.current){fieldSettings().enemy=to;setEnemy(engine.game,fieldSettings(),to);}};

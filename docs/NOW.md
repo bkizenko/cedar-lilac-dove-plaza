@@ -116,3 +116,12 @@ Every ask from Boris since 2026-12-24 morning, ordered by how much it changes th
 Design: `docs/WORLD-DESIGN.md`. Every system applies to every people. No scripts or points for rulers. Few words on screen. Never weaken a test. Never touch his game tab or saves. Plans carry no durations. GitHub issue #4 is the shared inbox; Claude leads and handles releases.
 
 Older requests: `claude/MASTER-LEDGER-2026-12-05.md` and the dated request files.
+
+### Added 2026-12-25 afternoon (combat sim is the top item)
+- Battle page: choose armies first (every kind, numbers, skill), field with no village HUD. DONE, on the link.
+- Archers stand on walls, attackers climb with ladders. RUNNING (siege).
+- Light horse and lancers, charge that frightens, loose order fast and tight order slow, one click = company. RUNNING (battle).
+- No circles round people; health bar when chosen or fighting. DONE.
+- Low graphics: no detailed trees. DONE.
+- Unasked roads only between settlements. DONE, waiting for release.
+- Usage is limited: only combat lanes run; ui, speed, first person, commanders, discovery are paused.
