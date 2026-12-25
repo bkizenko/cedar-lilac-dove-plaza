@@ -1,0 +1,7 @@
+ERR Switched to client rendering because the server rendering errored:
+
+window is not defined
+console brythen {"buildings":{"buckets":29,"drawCalls":1,"triangles":14866},"cues":{"sources":5,"puffs":50,"glows":0}}
+console brythen night {"buildings":{"buckets":65,"drawCalls":1,"triangles":14992},"cues":{"sources":5,"puffs":50,"glows":0}}
+console hanrei {"buildings":{"buckets":50,"drawCalls":2,"triangles":20555},"cues":{"sources":3,"puffs":30,"glows":0}}
+console hanrei night {"buildings":{"buckets":75,"drawCalls":2,"triangles":17797},"cues":{"sources":2,"puffs":15,"glows":0}}
