@@ -1,0 +1,18 @@
+typecheck	ok
+sea-ponds.test.mjs	ok	# pass 2
+sea-raiders.test.mjs	ok	# pass 3
+sea-war.test.mjs	ok	# pass 7
+naval-fleet.test.mjs	ok	# pass 11
+riverboats.test.mjs	ok	# pass 8
+sea-harbour.test.mjs	ok	# pass 5
+boat-real-shore.test.mjs	ok	# pass 2
+water-highway.test.mjs	ok	# pass 5
+deals.test.mjs	ok	# pass 12
+land-trade-carriers.test.mjs	ok	# pass 3
+coastal-trade.test.mjs	ok	# pass 9
+trade-needs.test.mjs	ok	# pass 27
+raider-bands.test.mjs	ok	# pass 13
+foreign-boat-attack.test.mjs	ok	# pass 5
+rival-sea-exploration.test.mjs	ok	# pass 16
+save-always-opens.test.mjs	ok	# pass 15
+rival-invasion.test.mjs	ok	# pass 13
