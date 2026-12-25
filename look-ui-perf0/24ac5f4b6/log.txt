@@ -1,0 +1,39 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console PERF 1x s=12.1 fps=55.8 commits/s=15.6 react ms/s=118.2 dom changes/s=95 style ms/s=8.5 layout ms/s=2.2 script ms/s=726 
+console   1x fwd 2723x 229 | SupplyBar 66x 195 | HudHearth 66x 147 | PlayTools 66x 72 | GameTooltip 2894x 53 | TimeCard 66x 53 | IconBtn 1584x 51 | PriorityStack 79x 43
+console   1x Dock 66x 34 | Rail 66x 32 | HandleDock 66x 31 | MapDock 66x 26 | Campaign 66x 24 | FirstHourGoals 66x 22 | Minimize2 593x 21 | Carved 1046x 19
+console   1x DockSlot 210x 19 | FoldMin 527x 18 | WorldMinimap 66x 18 | FirstNeedsStrip 79x 14 | MusicChip 66x 14 | RecapDockCards 66x 11 | NotesStack 66x 9 | SupplyIcon 528x 9
+console   1x SettlementsHud 78x 9 | OverlayToggles 66x 8 | HudRoot 66x 8 | SocietyFlag 66x 7 | StartupHint 66x 6 | TownWarCard 91x 6 | HearthIdleStory 67x 6 | DeedNote 56x 6
+console   1x InfoCard 52x 5 | MinimapCard 66x 5 | WindReadout 66x 4 | House 211x 4 | Users 157x 4 | EncounterDialog 66x 4 | SettlementIndependenceDialog 66x 3 | AchievementsCard 66x 3
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console PERF 16x s=12.1 fps=24.8 commits/s=9.9 react ms/s=88.4 dom changes/s=102 style ms/s=11.0 layout ms/s=2.3 script ms/s=943 
+console   16x fwd 1906x 175 | SupplyBar 42x 158 | HudHearth 42x 115 | PlayTools 42x 54 | TimeCard 42x 36 | IconBtn 1008x 36 | GameTooltip 1816x 35 | PriorityStack 63x 31
+console   16x Rail 42x 30 | Dock 42x 24 | MapDock 42x 22 | HandleDock 42x 19 | Campaign 42x 19 | FirstNeedsStrip 63x 15 | FoldMin 352x 15 | FirstHourGoals 42x 14
+console   16x WorldMinimap 42x 14 | Minimize2 394x 12 | DockSlot 136x 12 | Carved 643x 12 | MusicChip 42x 9 | RecapDockCards 42x 8 | SettlementsHud 52x 7 | InfoCard 62x 6
+console   16x NotesStack 42x 6 | HudRoot 42x 6 | SocietyFlag 42x 5 | OverlayToggles 42x 5 | SupplyIcon 336x 5 | StartupHint 42x 5 | House 147x 4 | MinimapCard 42x 3
+console   16x Bell 104x 3 | TownWarCard 60x 3 | AchievementsCard 42x 3 | ScrollText 42x 3 | Users 88x 3 | X 104x 2 | EncounterDialog 42x 2 | WindReadout 42x 2
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console PERF 1x-selected s=12.1 fps=50.5 commits/s=16.9 react ms/s=141.9 dom changes/s=97 style ms/s=6.7 layout ms/s=2.3 script ms/s=780 
+console   1x-selected fwd 3930x 223 | SupplyBar 68x 175 | HudHearth 68x 148 | ArmorControls 92x 147 | SelectionCard 68x 72 | GameTooltip 3671x 63 | PlayTools 68x 57 | SiegeRamControls 68x 48
+console   1x-selected IconBtn 1836x 48 | TimeCard 68x 45 | Rail 68x 42 | SelectionDetails 68x 42 | GameDisclosure 500x 30 | Dock 68x 25 | MapDock 68x 24 | HandleDock 68x 22
+console   1x-selected PriorityStack 84x 21 | ProductionControls 68x 20 | WorldMinimap 68x 19 | FoldMin 542x 17 | Minimize2 610x 17 | Campaign 68x 17 | FirstNeedsStrip 84x 13 | DockSlot 215x 13
+console   1x-selected MusicChip 68x 13 | Carved 1029x 12 | RecapDockCards 68x 9 | CommanderControlSheet 92x 9 | MinimapCard 68x 8 | ChevronRight 364x 8 | SocietyFlag 68x 8 | HudRoot 68x 7
+console   1x-selected NotesStack 68x 7 | SelectionClear 68x 7 | SupplyIcon 544x 7 | SettlementsHud 79x 7 | OverlayToggles 68x 6 | InfoCard 66x 6 | CommanderControls 92x 6 | Stat 136x 5
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console PERF paused s=8.0 fps=59.7 commits/s=19.0 react ms/s=87.6 dom changes/s=51 style ms/s=1.8 layout ms/s=0.8 script ms/s=259 
+console   paused fwd 1724x 102 | SupplyBar 44x 100 | HudHearth 44x 95 | PlayTools 44x 40 | TimeCard 44x 30 | Rail 44x 26 | GameTooltip 1804x 24 | IconBtn 1056x 22
+console   paused Dock 44x 17 | HandleDock 44x 16 | MapDock 44x 15 | Campaign 44x 10 | WorldMinimap 44x 10 | FirstHourGoals 44x 10 | FoldMin 264x 9 | Carved 660x 8
+console   paused DockSlot 140x 7 | MusicChip 44x 7 | FirstNeedsStrip 44x 6 | RecapDockCards 44x 6 | PriorityStack 44x 6 | Minimize2 308x 6 | SettlementsHud 52x 5 | OverlayToggles 44x 5
+console   paused HudRoot 44x 5 | StartupHint 44x 5 | NotesStack 44x 4 | SocietyFlag 44x 4 | SupplyIcon 352x 4 | TownWarCard 60x 3 | MinimapCard 44x 3 | AchievementsCard 44x 2
+console   paused WindReadout 44x 2 | House 132x 2 | SettlementIndependenceDialog 44x 2 | EncounterDialog 44x 2 | UltimatumDialog 44x 2 | SavedCue 46x 2 | ArrowUp 88x 2 | Pause 132x 2
