@@ -1035,6 +1035,11 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
       numbers(b.rally, ["x", "z"]);
     }
   }
+  // These optional counters are independent. Old villages review once on their next tick.
+  for(const key of ['tinReviewPeriod','pressReviewPeriod','goodsReviewPeriod','flintReviewPeriod','steelReviewPeriod'] as const){
+    const period=s[key];
+    if(period!==undefined&&(!Number.isSafeInteger(period)||period<0||period>Math.floor(s.time/300)))delete s[key];
+  }
   // Ladder A lodes are optional: an older save has none; a malformed list is a damaged save like any other node list.
   if(s.flint!==undefined&&s.flint!==1)delete s.flint;
   if(s.lodes!==undefined&&(!Array.isArray(s.lodes)||s.lodes.length>512||s.lodes.some((n:any)=>!obj(n)||!["tin","brine","silverLead","resinPine","hemp","sulphur","woad","murex","marble","alum","sand","gall","coal","gold","oil","uranium","flint"].includes(n.kind))))fail("lodes invalid");

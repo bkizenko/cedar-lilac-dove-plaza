@@ -3,10 +3,10 @@
 import type {Game} from './sim';
 import {planFoodWithdrawal,commitFoodWithdrawal} from './tradeFood';
 import {AGE6_RULES,age6On} from './ladder/age6';
-const reviewed=new WeakMap<object,number>();
 export function tickAge6Goods(g:Game){
  if(!AGE6_RULES.rivals||!age6On(g))return;
- const at=Math.floor(g.state.time/300);if(reviewed.get(g)===at)return;reviewed.set(g,at);
+ const at=Math.floor(g.state.time/300);if(g.state.flintReviewPeriod===at)return;
+ g.state.flintReviewPeriod=at;
  for(const t of g.state.tribes){
   if(!t.alive||t.id===0||g.popNow(t.id)<AGE6_RULES.rivalMinPop)continue;
   const items=t.items??={};

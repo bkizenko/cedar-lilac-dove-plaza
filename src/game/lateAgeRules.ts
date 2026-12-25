@@ -30,12 +30,12 @@ export function spendUnitItems(g:Game,team:number,unit:string){
  const c=UNIT_ITEM_COSTS[unit];if(!c)return;const items=g.tribe(team).items as Record<string,number>;for(const[k,n]of Object.entries(c))items[k]=(items[k]||0)-n;
 }
 
-const rivalReviewed=new WeakMap<object,number>();
 /** Rival smiths at the Medieval Age turn their own usable iron into steel (iron is spent, 25% is lost) and steel into steel-edged blades,
  * paid in food-fed labour and bounded by small caps. They need a finished forge; nothing appears without iron. Their arming reads the same stock as the player's. */
 export function tickRivalSteel(g:Game){
  const at=Math.floor(g.state.time/LATE_AGE_RULES.rivalReviewSeconds);
- if(rivalReviewed.get(g)===at)return;rivalReviewed.set(g,at);
+ if(g.state.steelReviewPeriod===at)return;
+ g.state.steelReviewPeriod=at;
  const R=LATE_AGE_RULES;
  for(const t of g.state.tribes){
   if(t.id===0||!t.alive)continue;
