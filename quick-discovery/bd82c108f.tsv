@@ -1,0 +1,108 @@
+typecheck	ok
+plots.test.mjs	ok	# pass 9
+methods-core.test.mjs	FAILED
+methods-core.test.mjs	not ok 1 - method table: no cycles, every legacy age gate mapped, eraHint equals the old minimum age
+methods-core.test.mjs	  ---
+methods-core.test.mjs	  duration_ms: 4.48609
+methods-core.test.mjs	  type: 'test'
+methods-core.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:22:1'
+methods-core.test.mjs	  failureType: 'testCodeFailure'
+methods-core.test.mjs	  error: 'gate building:aqueduct has a method'
+methods-core.test.mjs	  code: 'ERR_ASSERTION'
+methods-core.test.mjs	  name: 'AssertionError'
+methods-core.test.mjs	  expected: true
+methods-core.test.mjs	  operator: '=='
+methods-core.test.mjs	  stack: |-
+methods-core.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:31:68)
+methods-core.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+methods-core.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+organic-methods.test.mjs	FAILED
+organic-methods.test.mjs	not ok 1 - numbers, spare food and work decide who gets ahead; the hungry and the few fall behind
+organic-methods.test.mjs	  ---
+organic-methods.test.mjs	  duration_ms: 8446.612817
+organic-methods.test.mjs	  type: 'test'
+organic-methods.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/organic-methods.test.mjs:43:1'
+organic-methods.test.mjs	  failureType: 'testCodeFailure'
+organic-methods.test.mjs	  error: '0 crafts among the many and fed'
+organic-methods.test.mjs	  code: 'ERR_ASSERTION'
+organic-methods.test.mjs	  name: 'AssertionError'
+organic-methods.test.mjs	  expected: true
+organic-methods.test.mjs	  actual: false
+organic-methods.test.mjs	  operator: '=='
+organic-methods.test.mjs	  stack: |-
+organic-methods.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/organic-methods.test.mjs:47:55)
+organic-methods.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+organic-methods.test.mjs	--
+organic-methods.test.mjs	not ok 2 - the player learns by the same path at the same pace as anyone else
+organic-methods.test.mjs	  ---
+organic-methods.test.mjs	  duration_ms: 6574.303203
+organic-methods.test.mjs	  type: 'test'
+organic-methods.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/organic-methods.test.mjs:51:1'
+organic-methods.test.mjs	  failureType: 'testCodeFailure'
+organic-methods.test.mjs	  error: '0 and 0'
+organic-methods.test.mjs	  code: 'ERR_ASSERTION'
+organic-methods.test.mjs	  name: 'AssertionError'
+organic-methods.test.mjs	  expected: true
+organic-methods.test.mjs	  actual: false
+organic-methods.test.mjs	  operator: '=='
+organic-methods.test.mjs	  stack: |-
+organic-methods.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/organic-methods.test.mjs:53:55)
+organic-methods.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+discovery.test.mjs	ok	# pass 6
+man5-seed-trial.test.mjs	ok	# pass 3
+siege-lessons.test.mjs	FAILED
+eras-writing.test.mjs	ok	# pass 14
+rival-parity.test.mjs	ok	# pass 9
+save-roundtrip.test.mjs	FAILED
+knowledge.test.mjs	ok	# pass 6
+food3.test.mjs	ok	# pass 8
+character-anim.test.mjs	ok	# pass 9
+settlements-ownership-safety.test.mjs	FAILED
+settlements-ownership-safety.test.mjs	not ok 2 - a refused recognition stays attached at breakaway and leaves at the next review once the work is done
+settlements-ownership-safety.test.mjs	  ---
+settlements-ownership-safety.test.mjs	  duration_ms: 1574.59748
+settlements-ownership-safety.test.mjs	  type: 'test'
+settlements-ownership-safety.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-ownership-safety.test.mjs:23:1'
+settlements-ownership-safety.test.mjs	  failureType: 'testCodeFailure'
+settlements-ownership-safety.test.mjs	  error: |-
+settlements-ownership-safety.test.mjs	    Expected values to be strictly equal:
+settlements-ownership-safety.test.mjs	    
+settlements-ownership-safety.test.mjs	    false !== true
+settlements-ownership-safety.test.mjs	    
+settlements-ownership-safety.test.mjs	  code: 'ERR_ASSERTION'
+settlements-ownership-safety.test.mjs	  name: 'AssertionError'
+settlements-ownership-safety.test.mjs	  expected: true
+settlements-ownership-safety.test.mjs	  actual: false
+breakaway-ownership-safety.test.mjs	ok	# pass 3
+crop1-fields.test.mjs	FAILED
+crop1-fields.test.mjs	not ok 1 - second crop: default field crop spreads, cheap trial, prompts and the single-crop warning
+crop1-fields.test.mjs	  ---
+crop1-fields.test.mjs	  duration_ms: 8702.317941
+crop1-fields.test.mjs	  type: 'test'
+crop1-fields.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/crop1-fields.test.mjs:21:1'
+crop1-fields.test.mjs	  failureType: 'testCodeFailure'
+crop1-fields.test.mjs	  error: |-
+crop1-fields.test.mjs	    The expression evaluated to a falsy value:
+crop1-fields.test.mjs	    
+crop1-fields.test.mjs	      assert.ok(g.placeBuilding('farm',spot.x,spot.z,0))
+crop1-fields.test.mjs	    
+crop1-fields.test.mjs	  code: 'ERR_ASSERTION'
+crop1-fields.test.mjs	  name: 'AssertionError'
+crop1-fields.test.mjs	  expected: true
+crop1-fields.test.mjs	  actual: false
+crop1-fields.test.mjs	--
+crop1-fields.test.mjs	not ok 2 - timber frame: palisade sections feed build.lookout insight (daily), Auto asks for up to 3 sections, no age-0 barracks
+crop1-fields.test.mjs	  ---
+crop1-fields.test.mjs	  duration_ms: 3961.08809
+crop1-fields.test.mjs	  type: 'test'
+crop1-fields.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/crop1-fields.test.mjs:47:1'
+crop1-fields.test.mjs	  failureType: 'testCodeFailure'
+crop1-fields.test.mjs	  error: |-
+crop1-fields.test.mjs	    The expression evaluated to a falsy value:
+crop1-fields.test.mjs	    
+crop1-fields.test.mjs	      assert.ok(g.placeBuilding('palisade',spot.x+i*0,spot.z,0))
+crop1-fields.test.mjs	    
+crop1-fields.test.mjs	  code: 'ERR_ASSERTION'
+crop1-fields.test.mjs	  name: 'AssertionError'
+crop1-fields.test.mjs	  expected: true
+crop1-fields.test.mjs	  actual: false
