@@ -3,6 +3,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
 import {encodeGame,decodeGame,openGame,lastMends,validateGameSnapshotForWriteRepairing,validateGameSave} from '../src/game/persistence.ts';
+import {enableWildCraft} from '../src/game/wildCraft.ts';
 const copy=x=>JSON.parse(JSON.stringify(x));
 const g=new Game();g.reset(31,21,{size:1040,layout:'pangaea',rulersVersion:2});g.enterIsland();g.state.paused=false;for(let i=0;i<160;i++)g.step(.25);
 const c=g.campOf(0),raw=copy(encodeGame(g)),people=raw.state.units.length,houses=raw.state.buildings.length;
@@ -76,7 +77,16 @@ test('many reports whose bearer changed hands without a record: only they are le
  assert.throws(()=>decodeGame(copy(s)),/validStructureKnowledge/);const t=Date.now(),v=openGame(copy(s));
  assert.equal(v.state.structureReports.length,2);assert.equal(v.state.units.length,people);assert.ok(Date.now()-t<15000,'slow: '+(Date.now()-t));
 });
+<<<<<<< ours
 test('a home a people was told about at a camp is kept in the save, not dropped as odd',async()=>{const {news}=await import('../src/game/foragers/meetings.ts');
  const v=decodeGame(copy(raw)),h=v.campOf(1),hall=v.makeBld('townhall',h.x,h.z,1);hall.build=1;hall.hp=hall.maxHp;v.state.buildings=v.state.buildings.filter(b=>!(b.team===1&&b.type==='townhall'));v.state.buildings.push(hall);const at=v.campOf(1);hall.x=at.x;hall.z=at.z;
  news(v,0,{team:1,members:[]});const told=v.state.observedSettlements?.find(m=>m.siteId===hall.id);assert.ok(told,'told');assert.equal(told.witnessId,0);
  const back=decodeGame(copy(encodeGame(v)));assert.ok(back.state.observedSettlements.some(m=>m.siteId===hall.id&&m.active));});
+=======
+// Three of thirty-two villages saved in long studies could not be opened by any way.
+test('a hall one was told of, and work whose worker has left the world, never block a save',()=>{const s=copy(raw),st=s.state;
+ const rival=st.tribes.find(t=>t&&t.id!==0&&t.id!==3&&t.alive);(st.observedSettlements??=[]).push({version:1,observer:0,owner:rival.id,siteId:st.buildings[0]?.id??1,x:10,z:10,observedAt:st.time,witnessId:0,active:true});
+ enableWildCraft(g);st.wildCraft=copy(g.state.wildCraft);delete g.state.wildCraft;const n=st.wildCraft.projects.length,gone=st.nextId++;
+ st.wildCraft.projects.push({id:st.wildCraft.nextId++,team:0,recipe:'dressParts',actorId:gone,phase:'go',progress:0,startedAt:st.time,critterId:gone,held:{items:{},goods:{},food:{},wood:0,water:0},carried:{goods:{},items:{},food:{}},paused:true});
+ const v=openGame(s);assert.equal(lastMends.list.length,0,JSON.stringify(lastMends.list));assert.equal(v.state.wildCraft.projects.length,n);assert.ok(v.state.observedSettlements.some(m=>m.witnessId===0));});
+>>>>>>> theirs
