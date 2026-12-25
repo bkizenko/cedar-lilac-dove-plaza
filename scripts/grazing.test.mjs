@@ -100,3 +100,13 @@ test('a big herd in milk still goes out, and is milked when it comes home',()=>{
  let out=0,milk=0;for(let i=0;i<40;i++){drive(g,10);if(pen.grazing?.phase==='grazing')out++;milk=Math.max(milk,g.tribe(0).foodLots?.milk??0);}
  assert.ok(out>=8,'out '+out+' of 40 looks');assert.ok(milk>0,'milk came to the stores');
 });
+
+test('to grass behind the pen the keeper and the herd go out by the gate and round the fence',()=>{
+ const {g,pen}=fixture();const kid=g.state.livestock[0];g.state.livestock=[];
+ for(let i=0;i<8;i++)g.state.livestock.push({...kid,id:g.id(),x:19+i%4*1.5,z:-2+Math.floor(i/4)*2,sex:i?'female':'male'});
+ drive(g,4);assert.ok(pen.grazing);Object.assign(pen.grazing,{x:pen.x+3,z:pen.z-24});
+ const fence=p=>Math.abs(Math.abs(p.x-pen.x)-pen.w/2)<.4&&Math.abs(p.z-pen.z)<pen.d/2-.5||Math.abs(p.z-(pen.z-pen.d/2))<.4&&Math.abs(p.x-pen.x)<pen.w/2-.5;
+ let most=0,through=0;for(let i=0;i<700&&pen.grazing.phase!=='home';i++){drive(g,.2);if(pen.grazing.phase==='grazing')most=Math.max(most,g.state.livestock.filter(a=>Math.hypot(a.x-pen.grazing.x,a.z-pen.grazing.z)<12).length);
+  const k=g.state.units.find(u=>u.id===pen.grazing.keeper);for(const p of [...g.state.livestock,...(k?[k]:[])])if(fence(p))through++;}
+ assert.equal(most,8,'all of them reach the grass');assert.equal(through,0,'nobody goes through the fence');
+});

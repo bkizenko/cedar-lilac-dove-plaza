@@ -104,7 +104,7 @@ export function startGrazing(g:Game,b:Building,u:Unit){
  let r=b.grazing;
  if(r&&(r.phase!=='home'||r.restUntil>t)||!daylight(g))return;
  const herd=g.state.livestock?.filter(a=>a.hp>0&&a.pen===b.id&&a.ledBy===undefined&&grassEater(a)&&insidePen(b,a.x,a.z)&&
-  (a.thirstSeconds??0)<5&&!g.state.units.some(p=>p.hp>0&&(p.husbandryWork?.animal===a.id||p.tamingWork?.animal===a.id)));
+  (a.thirstSeconds??0)<20&&!g.state.units.some(p=>p.hp>0&&(p.husbandryWork?.animal===a.id||p.tamingWork?.animal===a.id)));
  if(!herd?.length)return;
  const {degrees}=penColdAt(g,b),members=herd.filter(a=>!coldRisk(a.species,degrees));
  if(!members.length)return;
@@ -121,6 +121,22 @@ type Trail={pts:Point[];/** the way home, marked afresh: on one trail there and 
 const trails=new WeakMap<GrazingState,Trail>();
 const trailOf=(r:GrazingState)=>{let t=trails.get(r);if(!t)trails.set(r,t={pts:[],home:[],met:r.phase==='grazing'});return t;};
 function mark(pts:Point[],u:Point){const last=pts.at(-1);if(!last||distance(last,u)>1.5)pts.push({x:u.x,z:u.z});if(pts.length>260)pts.shift();}
+/** Does the straight way from a to p lead over the fence, or close along it? */
+function crosses(b:Building,a:Point,p:Point,room=1.4){
+ let lo=0,hi=1;for(const [s,d,h] of [[a.x-b.x,p.x-a.x,b.w/2+room],[a.z-b.z,p.z-a.z,b.d/2+room]]){
+  if(Math.abs(d)<1e-9){if(Math.abs(s)>=h)return false;continue;}
+  const u=(-h-s)/d,v=(h-s)/d;lo=Math.max(lo,Math.min(u,v));hi=Math.min(hi,Math.max(u,v));}
+ return hi-lo>1e-6;
+}
+/** The next point of the way round the pen. Until 2026-12-25 a keeper bound for grass behind the pen walked through its fence, and the herd stood at the gate all day. */
+function roundPen(g:Game,b:Building,from:Point,to:Point,room=1.4):Point{
+ if(!crosses(b,from,to,room))return to;
+ const hx=b.w/2+2.6,hz=b.d/2+2.6,c=[[1,1],[1,-1],[-1,-1],[-1,1]].map(([i,k])=>({x:b.x+i*hx,z:b.z+k*hz})),ok=c.map(q=>g.walkable(q.x,q.z));let best:Point=to,least=Infinity;
+ for(let i=0;i<4;i++)if(ok[i]&&!crosses(b,from,c[i],room))for(const turn of [1,3]){let d=distance(from,c[i]),k=i;
+  for(let n=0;n<3;n++){if(!crosses(b,c[k],to,room)){d+=distance(c[k],to);if(d<least){least=d;best=c[i];}break;}
+   const next=(k+turn)%4;if(!ok[next])break;d+=distance(c[k],c[next]);k=next;}}
+ return best;
+}
 export function shepherdAI(g:Game,b:Building,u:Unit,dt:number){
  const r=b.grazing;if(!r||r.phase==='home'||u.id!==r.keeper||!isKeeper(u,b))return false;
  const opening=gate(b),out={x:opening.x,z:opening.z+1.6},t=trailOf(r),flock=(g.state.livestock??[]).filter(a=>r.animals.includes(a.id)&&a.hp>0);
@@ -128,7 +144,9 @@ export function shepherdAI(g:Game,b:Building,u:Unit,dt:number){
  const dest=r.phase==='returning'||!t.met?out:r;
  // Wait at the gate for all of them, and on the way for the last.
  const lagging=r.phase!=='grazing'&&t.met&&flock.some(a=>distance(a,u)>RANGE_RULES.lag+r.animals.length*.12)&&g.state.time-(r.back??r.departed)<RANGE_RULES.home;
- u.tx=dest.x;u.tz=dest.z;
+ // in and out by the gate, and round the fence
+ const step=insidePen(b,u.x,u.z)?Math.abs(u.x-opening.x)>.65&&u.z<opening.z-1.8?{x:opening.x,z:opening.z-1.4}:out:roundPen(g,b,u,dest);
+ u.tx=step.x;u.tz=step.z;
  if(distance(u,dest)>.35&&!lagging)g.steer(u,dt);
  else u.vx=u.vz=0;
  if(t.met&&r.phase!=='grazing')mark(r.phase==='returning'?t.home:t.pts,u);
@@ -162,7 +180,9 @@ function walk(g:Game,a:Livestock,p:Point,dt:number,graze:boolean){
 /** Along the keeper's way: the nearest mark, then the one after it; back along it when they walk home alone. */
 function follow(pts:readonly Point[],a:Point,back:boolean,end:Point,i:number):Point{
  if(!pts.length||distance(a,end)<6)return end;
- let k=-1,d=Infinity;for(let j=0;j<pts.length;j++){const q=distance(pts[j],a);if(q<d){d=q;k=j;}}
+ let k=-1,d=Infinity;for(const q of pts)d=Math.min(d,distance(q,a));
+ // where the way crosses itself, the mark farther on: the loop is not walked again
+ for(let j=0;j<pts.length;j++)if(distance(pts[j],a)<=d+1.6){k=j;if(back)break;}
  const n=back?k-2:k+2;if(n<0||n>=pts.length)return end;
  const side=((i%5)-2)*.35;return {x:pts[n].x+side,z:pts[n].z+side*.5};
 }
@@ -192,7 +212,7 @@ export function tickGrazing(g:Game,b:Building,herd:Livestock[],handlers:Set<numb
  const keeper=g.state.units.find(u=>u.id===r.keeper&&isKeeper(u,b)),opening=gate(b);
  if(r.phase!=='returning'){
   if(!keeper||!daylight(g)||r.since!==undefined&&t-r.since>=RANGE_RULES.stay||t-r.departed>RANGE_RULES.stay+RANGE_RULES.home||r.condition<=.05||
-     flock.some(a=>handlers.has(a.id)||(a.thirstSeconds??0)>55))returning(g,r);
+     flock.some(a=>handlers.has(a.id)||(a.thirstSeconds??0)>90))returning(g,r);
   else if(t-r.checked>=4){
    r.checked=t;
    const {degrees}=penColdAt(g,b);
@@ -213,13 +233,14 @@ export function tickGrazing(g:Game,b:Building,herd:Livestock[],handlers:Set<numb
   const spread=1.25+(radius-2.05)*Math.sqrt((i+1)/flock.length);
   const station={x:r.x+Math.sin(angle)*spread,z:r.z+Math.cos(angle)*spread};
   const inner={x:opening.x,z:opening.z-1.4},outer={x:opening.x,z:opening.z+1};
-  const inside=insidePen(b,a.x,a.z,-.6),nearGate=distance(a,outer)<2.5;
+  const inside=home?insidePen(b,a.x,a.z):Math.abs(a.x-b.x)<b.w/2+.1&&a.z-b.z>-b.d/2-.1&&offset<.5,nearGate=distance(a,outer)<2.5;
   let aim:Point;
   if(!home&&inside)aim=!started?a:Math.abs(a.x-opening.x)>.65&&offset<-1.6?inner:outer;
   else if(home&&(inside||nearGate))aim=offset>1.2||Math.abs(a.x-opening.x)>.7?outer:inner;
-  else if(!home&&r.phase==='grazing'&&distance(a,r)<radius*1.6)aim=station;
+  else if(!home&&r.phase==='grazing'&&distance(a,r)<radius*1.6&&!inside)aim=station;
   else aim=follow(left||!home?trail.pts:trail.home,a,left,home?outer:keeper?{x:keeper.x+Math.sin(angle)*1.6,z:keeper.z+Math.cos(angle)*1.6}:r,i);
-  walk(g,a,aim,dt,!home&&aim===station&&distance(a,station)<1.5);
+  const free=!inside&&!(home&&nearGate),way=free?roundPen(g,b,a,aim,.3):aim;
+  walk(g,a,way,dt,!home&&way===station&&distance(a,station)<1.5);
   wolves(g,b,r,a,keeper,dt);
  }
  r.animals=kept;if(!kept.length)rest(g,r);

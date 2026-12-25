@@ -411,7 +411,7 @@ function tickHusbandryInner(g:Game,dt:number,escaped:Set<number>,frozen:Set<numb
    const stored=arrived?Math.min(Math.max(0,need-grazed),p.feed):0;p.feed-=stored;p.feedConsumed!+=stored;
    const fedFraction=Math.min(1,(grazed+stored)/Math.max(1e-12,need)),fed=fedFraction>=1-1e-8;
    const dry=a.thirstSeconds??0,hydrated=drinkPenWater(g,pen,a,dt)||(atGrass>0&&hydratedAtGrass(a));
-   if(atGrass>0&&(a.thirstSeconds??0)>dry)a.thirstSeconds=dry+dt*RANGE_RULES.greenThirst;
+   if(!arrived&&pen.grazing?.animals.includes(a.id)&&(a.thirstSeconds??0)>dry)a.thirstSeconds=dry+dt*RANGE_RULES.greenThirst;
    a.hunger=Math.max(0,Math.min(100,a.hunger+dt*(fed?-.3:.055*(1-fedFraction))));
    const freezing=!!cold&&!(sheltered&&arrived)&&freezeAnimal(a,cold.degrees,dt);
    if(freezing&&a.hp<=0)frozen.add(a.id);
