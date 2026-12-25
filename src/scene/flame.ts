@@ -44,7 +44,7 @@ void main(){
  body-=(1.-fb(vec2(x*2.8+s,y*3.4-t*2.7)))*(.16+.8*y);
  float a=smoothstep(0.,.42,body)*smoothstep(0.,.3,y+.02)*vTone.y;if(a<.01)discard;
  float heat=clamp(body*.9-y*.32+vTone.x*.18,0.,1.);
- vec3 c=mix(vec3(.62,.07,.01),vec3(1.,.32,.035),smoothstep(.02,.4,heat));c=mix(c,vec3(1.,.72,.24),smoothstep(.36,.78,heat));c=mix(c,vec3(1.,.93,.66),smoothstep(.8,1.,heat));
+ vec3 c=mix(vec3(.6,.06,.0),vec3(1.,.36,.015),smoothstep(.02,.4,heat));c=mix(c,vec3(1.,.76,.16),smoothstep(.36,.78,heat));c=mix(c,vec3(1.,.95,.6),smoothstep(.8,1.,heat));
  gl_FragColor=vec4(c*a*1.12,a*.55);${END}`,LIGHT);
 /** Tone: x lightness, y thickness, z a number for its own shape. */
 export const smokeMaterial=()=>shader(CARD(.9),`uniform float uT;varying vec2 vC;varying float vSeed;varying vec3 vTone;${NOISE}

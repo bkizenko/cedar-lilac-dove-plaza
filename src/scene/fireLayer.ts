@@ -81,7 +81,7 @@ export class FireLayer{
     const tall=(wall?1.6:2.5)*size*(.45+here*.75);flame(x,y-tall*.2,z,tall*(.62+((i*31)%5)*.08),tall,.15+grow*.4,.6+here*.4,t*1.7+ph);}
    // soot clings to the timbers, smoke rolls off above and thins as it drifts
    puff(b.x,foot+high*.8,b.z,reach*2.1,.03,.18+b.progress*.3,seed);
-   for(let i=0;i<puffN*2;i++){const k=(t*.16+i/(puffN*2)+seed)%1;puff(b.x+Math.sin(seed+i*2.1)*hw*.5+k*k*4.5,top+.4+k*8.5,b.z+Math.cos(seed+i*1.7)*hd*.5,(1.8+k*5)*(.65+grow*.5),.04+k*.16,(1-k)*Math.min(1,k*7)*.8*(.55+grow*.45),i*.37+seed);}
+   for(let i=0;i<puffN*2;i++){const k=(t*.16+i/(puffN*2)+seed)%1;puff(b.x+Math.sin(seed+i*2.1)*hw*.5+k*k*4.5,top+.4+k*8.5,b.z+Math.cos(seed+i*1.7)*hd*.5,(2.2+k*5.5)*(.7+grow*.5),.04+k*.16,Math.pow(1-k,.7)*Math.min(1,k*7)*(.65+grow*.45),i*.37+seed);}
    if(ng<this.glow.instanceMatrix.count)flat(this.glow,ng++,b.x,foot+.12,b.z,reach+1.5+grow*2.5,0,.2*grow);
   }
   // Fields, grass and woods on fire: low flames along the burning squares.
