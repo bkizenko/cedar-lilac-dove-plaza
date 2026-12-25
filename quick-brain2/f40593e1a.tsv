@@ -1,0 +1,54 @@
+typecheck	ok
+one-auto-hands.test.mjs	ok	# pass 5
+foresight.test.mjs	ok	# pass 16
+one-auto-facts.test.mjs	ok	# pass 9
+one-auto-worth.test.mjs	ok	# pass 20
+plenty-on-survival.test.mjs	ok	# pass 5
+start1-early-survival.test.mjs	FAILED
+start1-early-survival.test.mjs	not ok 4 - START1: early start survives (world 42, RSEED 33, Auto on at t45)
+start1-early-survival.test.mjs	  ---
+start1-early-survival.test.mjs	  duration_ms: 51252.73619
+start1-early-survival.test.mjs	  type: 'test'
+start1-early-survival.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/start1-early-survival.test.mjs:23:40'
+start1-early-survival.test.mjs	  failureType: 'testCodeFailure'
+start1-early-survival.test.mjs	  error: 'nobody died: min population 4'
+start1-early-survival.test.mjs	  code: 'ERR_ASSERTION'
+start1-early-survival.test.mjs	  name: 'AssertionError'
+start1-early-survival.test.mjs	  expected: true
+start1-early-survival.test.mjs	  actual: false
+start1-early-survival.test.mjs	  operator: '=='
+start1-early-survival.test.mjs	  stack: |-
+start1-early-survival.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/start1-early-survival.test.mjs:37:9
+start1-early-survival.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/start1-early-survival.test.mjs:12:139)
+town-walls.test.mjs	FAILED
+town-walls.test.mjs	not ok 1 - player: a raided town closes its wall on natural ground; its people pass the gates, raiders do not
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 129917.910595
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:38:39'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'not closed: {"total":58,"natural":0,"built":57,"sites":1,"open":0,"gates":4,"gatesBuilt":4,"closed":0.9827586206896551,"contiguous":1}'
+town-walls.test.mjs	  code: 'ERR_ASSERTION'
+town-walls.test.mjs	  name: 'AssertionError'
+town-walls.test.mjs	  expected: true
+town-walls.test.mjs	  actual: false
+town-walls.test.mjs	  operator: '=='
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:42:9
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
+town-walls.test.mjs	--
+town-walls.test.mjs	not ok 9 - siege: raiders sent at the hall break one way in through a finished wall
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 4144.528233
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:119:45'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'they break in'
+town-walls.test.mjs	  code: 'ERR_ASSERTION'
+town-walls.test.mjs	  name: 'AssertionError'
+town-walls.test.mjs	  expected: true
+town-walls.test.mjs	  actual: false
+town-walls.test.mjs	  operator: '=='
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:128:9
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
