@@ -5,6 +5,7 @@ import {recordPractice} from './skillRuntime';
 import {unitCombatRole} from './combatDoctrine';
 import {hasShield,meetShield,SHIELD_RULES} from './arms/shields';
 import {hash32} from './skills';
+import {worthOf} from './arms/quality';
 import {combatLevel} from './warfare';
 import {toolArm} from './toolWeapons';
 
@@ -41,7 +42,7 @@ export function shieldTurns(g:Game,u:Unit,frontal:boolean,arrow=false,heavy=fals
  const stops=SHIELD_RULES[u.shield!.kind].stops;learnArms(g,u,'shield',R.parry);const met=meetShield(u,arrow,heavy);if(met.broke&&(u.team===0||g.visibleAt(u.x,u.z)))g.addFloater(u.x,u.y+2.4,u.z,'Shield broken','#e7c08a');
  const skill=armsLevel(u,'shield');
  // An arrow sticks in the shield or finds the gap beside it; there is nothing between.
- if(arrow)return hash32(u.id,Math.round(g.state.time*100),shots=(shots+1)%997)/4294967296<stops+R.shieldArrows*skill?0:1;
+ if(arrow)return hash32(u.id,Math.round(g.state.time*100),shots=(shots+1)%997)/4294967296<(stops+R.shieldArrows*skill)*worthOf(u,'shield')?0:1;
  return met.past/(1+R.shieldBonus*skill);
 }
 /** One line for the person's card, what they are good at first: "Bow skilled · Spear practised". Beginners show only their best. */

@@ -44,7 +44,7 @@ export class AirLayer{
  sync(g:Game,quality:'low'|'med'|'high',shadows=false){
   if(this.dead)return;const st=g.state.air,now=g.state.time;if(this.game!==g||now<this.told){this.game=g;this.puffs=[];this.trail.clear();this.told=now;}if(!st&&!this.meshes.size)return;this.n.clear();
   for(const c of st?.list??[])if(c.team===0||g.visibleAt(c.x,c.z))this.craft(g,c,now);
-  for(const k of st?.specks??[])if(k.at>this.told&&now-k.at<.6)this.puff(k.kind==='flak'?{x:k.x,y:k.y,z:k.z,at:now,life:2.2,size:1.7,dark:.12}:{x:k.x,y:k.y+.2,z:k.z,at:now,life:.55,size:.5,dark:.45});this.told=now;
+  for(const k of st?.specks??[])if(k.at>this.told&&now-k.at<.6){if(k.kind==='flak')for(let i=0;i<4;i++)this.puff({x:k.x+Math.sin(i*2.1+k.at)*.8,y:k.y+Math.cos(i*3.3)*.6,z:k.z+Math.cos(i*2.1+k.at)*.8,at:now,life:1.3+i*.2,size:.75+i%2*.35,dark:.34});else this.puff({x:k.x,y:k.y+.2,z:k.z,at:now,life:.55,size:.5,dark:.45});}this.told=now;
   this.puffs=this.puffs.filter(p=>now>=p.at&&now-p.at<p.life);
   for(const p of this.puffs){const t=(now-p.at)/p.life,r=p.size*(.45+.75*Math.sqrt(t))*(t>.6?1-(t-.6)/.4:1),v=Math.round(255*p.dark).toString(16).padStart(2,'0');this.put('puff',()=>new T.IcosahedronGeometry(1,1),300,this.soft,this.at(p.x+t*p.life*.5,p.y+t*p.life*.55,p.z,Math.max(.01,r)),`#${v}${v}${v}`);}
   for(const [k,m] of this.meshes){m.count=this.n.get(k)??0;m.visible=m.count>0;m.castShadow=shadows&&quality!=='low'&&k!=='puff'&&k!=='flash'&&k!=='prop';if(m.count){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}}

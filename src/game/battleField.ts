@@ -11,6 +11,8 @@ import {declareSocietyHostility} from './societyRelations';
 import {dismissHost,fighter,marchAsHost,strength} from './battle';
 import {clearFled,fledFrom,leavingField} from './fieldStep';
 import {createRaidPlan} from './raidIntent';
+import {QUIVER_RULES,bowman,gunner} from './arms/quiver';
+import {putPile} from './arms/piles';
 import {tuneCombat,type CombatTuning} from './combatTuning';
 import {FORMATION_RULES} from './formations';
 import {HORSES,HORSE_KINDS,isHorseKind,type HorseFieldKind} from './horseKinds';
@@ -162,7 +164,7 @@ export const rosterOf=(g:Game)=>rosters.get(g)!;
 /** Put both armies in their places. Before the fight this can be done again and again on the same ground. */
 export function deployArmies(g:Game,set:FieldSettings){
  const s=g.state,at=STANDS[set.place],foe=enemyTeam(set.place);
- s.units=[];s.formations=[];s.commanders=undefined;s.guns=undefined;s.air=undefined;s.ladders=undefined;s.projectiles=[];s.particles=[];s.floaters=[];g.clearSelect();watchBlows(g);
+ s.units=[];s.formations=[];s.commanders=undefined;s.guns=undefined;s.piles=undefined;s.air=undefined;s.ladders=undefined;s.projectiles=[];s.particles=[];s.floaters=[];g.clearSelect();watchBlows(g);
  // Strength and nerve belong to the person (people.ts reads them from the number they were born with): new people every time, so no fight is a copy of the last.
  for(let i=Math.floor(Math.random()*97);i>0;i--)g.id();
  const roster:Roster={folk:[],houses:s.buildings.filter(b=>['house','townhall','warehouse'].includes(b.type)).length,mine:[],theirs:[],startedAt:null,spots:new Map()};rosters.set(g,roster);clearFled(g);
@@ -178,6 +180,7 @@ export function deployArmies(g:Game,set:FieldSettings){
   s.ladders={list:[],left:{[at.walls?0:foe]:set.age>=1?Math.max(2,Math.round(armySize(set.armies[at.walls?0:1])/12)):0}};}
  applyTune(g,set.tune);
  for(const u of roster.mine){if(u.gunId===undefined){u.stationOnArrival=true;u.workReason='Ready';}g.selectEntity(u,true);roster.spots.set(u.id,{x:u.x,z:u.z});}
+ for(const [team,list,p,to] of [[0,roster.mine,at.mine,at.theirs],[foe,roster.theirs,at.theirs,at.mine]] as const)bringPile(g,team,list,p,to);
  holdStill(roster.theirs);tellGuns(g,set,pieces(g,foe),'still');for(const q of pieces(g,0))q.quiet=true; // nobody shoots before it begins
  return roster;
 }
@@ -186,6 +189,11 @@ function muster(g:Game,army:Army,team:number,at:Stand,toward:Stand,set:FieldSett
  const flies=army.groups.flatMap(p=>{const k=p.type;return isAirKind(k)?Array.from({length:p.count},()=>k):[];}).slice(0,mostCraft);flies.forEach((k,i)=>bringCraft(g,k,team,at,toward,i));
  for(const gr of army.groups)if(!isGunKind(gr.type)&&!isAirKind(gr.type))for(let i=0;i<gr.count&&units.length<FIELD.most;i++)units.push(raise(g,gr.type,team,at.x,at.z,army.skill,set.age));
  applyTune(g,set.tune);place(g,units,at,Math.atan2(toward.x-at.x,toward.z-at.z));head(g,units,army.skill);units.push(...bringGuns(g,army,units,team,at,toward,set));return units;
+}
+/** One more quiver for every bowman and gunner, on a cart behind the middle. */
+function bringPile(g:Game,team:number,list:readonly Unit[],at:Stand,toward:Stand){
+ const bows=list.filter(bowman).length,guns=list.filter(gunner).length;if(!bows&&!guns||team===3)return;const f=Math.atan2(toward.x-at.x,toward.z-at.z),rear=list.reduce((n,u)=>Math.max(n,-((u.x-at.x)*Math.sin(f)+(u.z-at.z)*Math.cos(f))),0)+7,p=g.nearestWalk(list[0],at.x-Math.sin(f)*rear,at.z-Math.cos(f)*rear)??at;
+ putPile(g,{team,x:p.x,z:p.z,arrows:bows*QUIVER_RULES.full,shots:guns*QUIVER_RULES.full});
 }
 /** Balloons stand behind the middle; planes come in from behind their own line. Nobody attacks before the fight begins. */
 function bringCraft(g:Game,k:AirKind,team:number,at:Stand,toward:Stand,i:number):Craft|null{
