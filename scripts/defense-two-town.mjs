@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { decodeGame, validateGameSnapshotForWrite } from '../src/game/persistence.ts';
+import { findPath } from '../src/game/navigation.ts';
 import { isDependent } from '../src/game/settlement.ts';
 import { raidReadiness } from '../src/game/raiders.ts';
 import { soundDefenseHorn } from '../src/game/defense.ts';
@@ -30,7 +31,32 @@ function residents(h) {
   );
 }
 assert.equal(halls.length, 2);
-const trace = traceDefenseWork(g, emit),
+const trace = traceDefenseWork(g, (row) => {
+    if (row.defenseWork?.stop === 'new call') {
+      const u = s.units.find((a) => a.id === row.defenseWork.actor);
+      if (u)
+        emit({
+          recalled: u.id,
+          time: s.time,
+          reason: u.workReason,
+          job: u.job,
+          order: u.order,
+          militia: u.militia,
+          alarm: !!u.emergency,
+          target: u.target?.id,
+          foes: s.units
+            .filter((e) => e.hp > 0 && g.isFoe(0, e.team) && Math.hypot(u.x - e.x, u.z - e.z) < 70)
+            .map((e) => ({
+              id: e.id,
+              team: e.team,
+              order: e.order,
+              phase: e.seaRaid?.phase,
+              reason: e.workReason,
+            })),
+        });
+    }
+    emit(row);
+  }),
   stopWait = traceDefenseWait(g, (row) => {
     const b = row.foe?.target && s.buildings.find((b) => b.id === row.foe.target);
     const u = s.units.find((person) => person.id === row.actor);
@@ -90,16 +116,73 @@ g.observeDefenseKit = (action, u, store) => {
     });
   };
 };
+// Observe only the synthetic raiders. Include changes to targets and
+// damage so a move order cannot be confused with an actual breach.
+const attackers = new Map();
+function observeRetreats() {
+  for (const [u, previous] of attackers) {
+    const raid = u.seaRaid;
+    if (!raid || u.hp <= 0 || !s.units.includes(u)) {
+      emit({ exit: u.id, time: s.time, hp: u.hp, x: u.x, z: u.z });
+      attackers.delete(u);
+      continue;
+    }
+    if (raid.phase !== 'retreat') continue;
+    const b = u.target?.kind === 'building' ? u.target : null;
+    const key = [u.order, b?.id, Math.floor((b?.hp ?? 0) / 5)].join('/');
+    if (previous?.key === key && s.time - previous.time < 10) continue;
+    attackers.set(u, { key, time: s.time });
+    emit({
+      retreat: u.id,
+      time: s.time,
+      order: u.order,
+      hp: u.hp,
+      x: u.x,
+      z: u.z,
+      stuck: u.stuckT,
+      destination: {
+        x: raid.x,
+        z: raid.z,
+        walkable: g.walkable(raid.x, raid.z),
+        connected: g.workBoard.connected(g, u.x, u.z, raid.x, raid.z),
+      },
+      target: b && { id: b.id, type: b.type, hp: b.hp, x: b.x, z: b.z, open: b.gateOpen },
+      militia: s.units.filter((a) => a.team === 0 && a.hp > 0 && a.militia).length,
+    });
+  }
+}
 function drive(seconds, done) {
   const until = s.time + seconds;
   while (!done() && s.time < until) {
     const at = s.time;
     g.step(0.25);
     trace.observe();
+    observeRetreats();
     assert.deepEqual(g.simulationErrors, []);
     assert.ok(s.time > at && !s.ended, 'simulation stopped at ' + at);
   }
   return done();
+}
+// Use a return point with an actual path at the moment of injection.
+// The old offset is retained only to reproduce an obstructed landing.
+function exitSite(x, z) {
+  if (process.argv.includes('--blocked-offset')) return { x: x + 96, z };
+  const width = g.walkW,
+    cell = g.world.size / width;
+  const at = (a, b) =>
+    Math.floor((b + g.world.size / 2) / cell) * width + Math.floor((a + g.world.size / 2) / cell);
+  for (let i = 0; i < 48; i++) {
+    const a = (i * Math.PI) / 24,
+      tx = x + 96 * Math.cos(a),
+      tz = z + 96 * Math.sin(a);
+    if (
+      g.walkable(tx, tz) &&
+      g.workBoard.connected(g, x, z, tx, tz) &&
+      findPath(g.walk, width, at(x, z), at(tx, tz))
+    )
+      return { x: tx, z: tz };
+  }
+  throw Error('no reachable return point');
 }
 function attack() {
   assert.ok(!s.raidCampaign?.active);
@@ -118,9 +201,11 @@ function attack() {
   const foes = halls.map((h, i) => {
     const { x, z } = sites[i],
       e = g.spawnUnit('spearman', x, z, 3);
-    e.seaRaid = { x: x + 96, z, goalX: h.x, goalZ: h.z, phase: 'raid', thinkAt: 0, departAt: s.time + 480 };
+    const exit = exitSite(x, z);
+    e.seaRaid = { ...exit, goalX: h.x, goalZ: h.z, phase: 'raid', thinkAt: 0, departAt: s.time + 480 };
     e.order = 'move';
-    emit({ wave: s.raidWave, time: s.time, target: h.id, attacker: e.id, hp: e.hp, x, z });
+    attackers.set(e, null);
+    emit({ wave: s.raidWave, time: s.time, target: h.id, attacker: e.id, hp: e.hp, x, z, exit });
     return e;
   });
   g.updateVision();

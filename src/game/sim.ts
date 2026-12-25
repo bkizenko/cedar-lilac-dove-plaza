@@ -5444,8 +5444,12 @@ export class Game {
       if(u.enslavedFrom!==undefined&&waitForTradeEscort(this,u))return;
       // Any friendly supply entrance can take back the militia kit. Keep the
       // assigned hall first for actual recalls, repatriation and deliveries.
+      // During the working phase the paid batch is at its workplace. Its
+      // maker can deposit a weapon locally without redirecting a shipment.
       const kitOnly=u.demobilizing&&u.militia&&!u.repatriating&&!u.expedition&&!u.townResourceDelivery&&
-        !u.carry&&!u.waterWork?.liters&&u.methodRecordCargoId===undefined&&u.productionProjectId===undefined&&
+        !u.carry&&!u.waterWork?.liters&&u.methodRecordCargoId===undefined&&
+        (u.productionProjectId===undefined||this.state.production?.projects.some(p=>
+          p.id===u.productionProjectId&&p.actorId===u.id&&p.team===u.team&&p.phase==='working'))&&
         !u.tradeCargoPending&&!u.housingCargo&&!u.packJourneySupplies&&!u.weaponCargo&&
         u.armorCargoId===undefined&&u.farmToolCargoId===undefined&&
         !Object.values(u.itemCargo??{}).some(n=>n>0);

@@ -89,3 +89,23 @@ test('a separately packed weapon shipment stays on its home route during stand-d
   assert.equal(u.militia,true);
   assert.equal(g.tribe(0).spears,0);
 });
+
+test('a workshop batch stays at work while its maker returns a weapon locally, but a carried batch still goes home',()=>{
+  for(const phase of ['carrying','returning','working']){
+    const {g,u,home,local}=awayFromHome();
+    const project={id:g.id(),team:u.team,actorId:u.id,phase,progress:8,workplace:local.id,recipe:'sewHideClothes'};
+    g.state.production={projects:[project]};
+    u.productionProjectId=project.id;
+    u.jobLock=true;
+    u.demobilizing=true;
+    u.recalled=true;
+    demobilizationAI(g,u,.1);
+    const destination=phase==='working'?local:home;
+    assert.ok(Math.abs(u.tx-destination.x)<destination.w,phase);
+    assert.equal(u.productionProjectId,project.id);
+    assert.equal(project.progress,8);
+    assert.equal(project.actorId,u.id);
+    assert.equal(u.jobLock,true);
+    assert.equal(g.tribe(0).spears,0);
+  }
+});

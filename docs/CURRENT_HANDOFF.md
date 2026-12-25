@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 25 · Retreat paths and gate alarms.** [78 focused checks and two comparisons](playtests/defense-gate-dec25/README.md). Four unnecessary gate attacks fell to zero. All six loans returned in each replay. Both replays still fail work requirements. Next trace the new team 1 attack involving 3873 and follow assignments interrupted twice, including project 5608. C00 open. Keep 8126 on 73021bda.
+
 **Dec 25 · Local weapon returns.** [89 checks, two-town comparison and isolated Chrome](playtests/defense-local-dec25/README.md) passed with a longer follow-up for gathering. A visiting defender returned equipment in 4.75 seconds instead of 109.25. All 17 loans returned. The first qualifying fresh load came 20.5 seconds after the fixed window. Next check the repeated alarms during gate attacks, preserving real defense. C00 open, no live release. Keep 8126 on 73021bda.
 
 **Dec 25 · Two raids in the grown towns.** [69 checks and replay](playtests/defense-native-dec25/README.md) passed. All 17 spear loans returned and original makers delivered eight batches including eight bread and four cooked fish. Three native cases now exercise real attacks. C00 remains open. Next reproduce resident 3371's 109-second return across towns and check nearby store eligibility. Measure repeat alarms while a retreating raider attacks a gate. Test-only, keep 8126 on 73021bda.
