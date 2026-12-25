@@ -1,0 +1,3 @@
+scripts/diagt-a.test.mjs
+scripts/diagt-b.test.mjs
+scripts/diagt-c.test.mjs
