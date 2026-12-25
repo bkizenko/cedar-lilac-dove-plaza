@@ -25,7 +25,7 @@ export function CriticalNotice({engine,alerts,blocked,onVillage,onVisible}:{engi
  const Icon=view.icon;
  const halls=a.kind==='raiders'&&a.at?scopeHalls(engine.game):[];
  const line=a.kind==='raiders'?raidSighting(a.count,a.at,halls,placeNames(engine.game,halls)):a.count;
- return <div className="hw-critical-back" role="presentation"><section className="hw-critical-sheet" data-critical-kind={a.kind} role="alert" aria-label={a.title??view.title}>
+ return <div className="hw-critical-back" role="presentation"><section className="hw-critical-sheet" data-critical-kind={a.kind} role="alertdialog" aria-label={a.title??view.title}>
   <button className="hw-critical-dismiss" type="button" onClick={close} aria-label="Dismiss"><X size={22}/></button>
   <span className="hw-critical-emblem"><Icon size={34} strokeWidth={1.5}/></span>
   <div className="hw-critical-say"><h1>{a.title??view.title}</h1><div className="hw-critical-count">{line}</div></div>
