@@ -1,0 +1,21 @@
+typecheck	ok
+moment-feed.test.mjs	ok	# pass 7
+plots.test.mjs	ok	# pass 9
+discovery.test.mjs	ok	# pass 6
+organic-methods.test.mjs	ok	# pass 9
+foragers.test.mjs	FAILED
+foragers.test.mjs	not ok 3 - people walk to the fish run, dry the catch there and carry it home; a rival does the same
+foragers.test.mjs	  ---
+foragers.test.mjs	  duration_ms: 33760.952964
+foragers.test.mjs	  type: 'test'
+foragers.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/foragers.test.mjs:63:1'
+foragers.test.mjs	  failureType: 'testCodeFailure'
+foragers.test.mjs	  error: |-
+foragers.test.mjs	    The expression evaluated to a falsy value:
+foragers.test.mjs	    
+foragers.test.mjs	      assert.ok(peopleWay(g,t).now.fish>0)
+foragers.test.mjs	    
+foragers.test.mjs	  code: 'ERR_ASSERTION'
+foragers.test.mjs	  name: 'AssertionError'
+foragers.test.mjs	  expected: true
+foragers.test.mjs	  actual: false
