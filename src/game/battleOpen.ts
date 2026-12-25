@@ -13,6 +13,7 @@ export function openField(e:Engine,set:FieldSettings=settings){
  // Open ground takes no harm, so there only the people are set out again. Walls are built anew.
  if(g.fieldOnly&&!g.state.buildings.length&&g.fieldPlace===set.place+set.age){deployArmies(g,set);g.state.paused=false;e.view.rebuild(g);}
  else{const field=buildField(set);field.fieldPlace=set.place+set.age;battleColours.set(field,{0:'#2f6fb8',[enemyTeam(set.place)]:'#b03a26'});e.mapZoom=3.2;e.beginSandbox(field);}
+ e.game.clearSelect(); // the whole field first; a click picks a company
  const v=e.view,dx=at.theirs.x-at.mine.x,dz=at.theirs.z-at.mine.z;
  const far=Math.hypot(dx,dz),forwardX=dx/far,forwardZ=dz/far;
  // Look just ahead of our ranks. A wide line needs room between the orders
@@ -24,12 +25,12 @@ export function openField(e:Engine,set:FieldSettings=settings){
  const left=document.querySelector('.hw-bottom>.hw-sel')?.getBoundingClientRect().right;
  const right=document.querySelector('.hw-mapdock')?.getBoundingClientRect().left;
  // Before the HUD mounts, reserve space for both side panels.
- const start=left&&left<width*.5?left/width:.35;
- const end=right&&right>width*.5?right/width:.8;
+ const start=left&&left<width*.5?left/width:.04;
+ const end=right&&right>width*.5?right/width:.84;
  const cameraWidth=2*Math.tan(v.camera.fov*Math.PI/360)*v.camera.aspect;
  const dist=Math.max(at.dist,(halfWidth+3)*2/(cameraWidth*Math.max(.3,end-start)*.85));
  // Both armies stand in the picture from the first moment: ours below, theirs above.
- const see=Math.min(far,64),d=Math.max(dist,see*1.6),ahead=see*.36;
+ const see=Math.min(far,64),d=Math.max(dist,see*1.5),ahead=see*.36;
  const shift=((start+end)/2-.5)*cameraWidth*d;
  const x=at.mine.x+forwardX*ahead+forwardZ*shift,z=at.mine.z+forwardZ*ahead-forwardX*shift;
  v.look.set(x,game.height(x,z)+.5,z);
