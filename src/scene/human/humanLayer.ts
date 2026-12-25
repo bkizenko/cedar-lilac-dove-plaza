@@ -24,7 +24,7 @@ import {hashSeed} from '../buildingParts';
 import {detailScale} from '../../game/detailLevel';
 
 /** Metres from the eye at Standard detail: face and fingers, village view, middle distance; beyond that the far body. */
-export const HUMAN_LOD={face:9,near:32,mid:78,/** at most this many at each detail, nearest first */maxFace:12,maxNear:70,maxMid:210,/** poses a second beyond the near ring */midHz:30,farHz:12} as const;
+export const HUMAN_LOD={face:9,near:28,mid:70,/** at most this many at each detail, nearest first */maxFace:12,maxNear:70,maxMid:210,/** poses a second beyond the near ring */midHz:30,farHz:12} as const;
 /** How long one action runs into the next, seconds. */
 const BLEND=.26;
 type Person={x:number;z:number;time:number;speed:number;gait:number;variation:ReturnType<typeof unitVariation>;r:number;act:string;since:number;work:number;last:number;phase:number;from:Pose;now:Pose;blend:number;posed:number;hp?:number;hitAt?:number;outfitKey:string;outfit:Outfit|null;ind:Individual|null;indKey:string;carryKey:string;carry:CarryChoice|null;load:string|null;dressed:number;show:Performer|null;up:number;side:number;slopeAt:number;seen:number;choice:WorkChoice|null};

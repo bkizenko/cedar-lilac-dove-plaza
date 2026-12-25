@@ -38,7 +38,7 @@ export class HumanCrowd{
  wear(row:number,id:string,q:Q){
   let p=this.byDetail[q].get(id);if(!p){
    // new shapes a few at a time once the picture stands: until then the next detail of the same piece
-   if(this.frame>20&&this.building>6&&!GEO.has(id+q)){for(const o of [1,2,3,0]){const e=this.byDetail[o].get(id);if(e){this.push(e,row);return;}}if(this.building>30)return;}
+   if(this.frame>20&&this.building>6&&!GEO.has(id+q)){for(const o of [3,2,1,0]){const e=this.byDetail[o].get(id);if(e){this.push(e,row);return;}}if(this.building>30)return;}
    const t=performance.now();p=this.make(id,q);this.building+=performance.now()-t;this.byDetail[q].set(id,p);this.pieces.set(id+'|'+q,p);}
   this.push(p,row);
  }
