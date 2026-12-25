@@ -19,9 +19,15 @@ const farmToolCondition=(u:Holder)=>u.farmTool?u.farmToolCondition??1:0;
 const unarmed=(u:Holder)=>u.type==='worker'&&u.range<=UNITS.worker.range+.01;
 const KNIFE_TRADES:ReadonlySet<string>=new Set(['tanning','cooking','hunting','weaving']);
 const knifeMetal=(age:number):WorkToolTier|'steel'=>age>=4?'steel':age>=3?'iron':age>=2?'bronze':age>=1?'copper':'flint';
-/** The best thing to fight with among what this person holds. */
-export function toolArm(u:Holder,age=0):ToolArm|null{
- if(!unarmed(u))return null;
+/** What the player has put in this person's hand, by kind. Only while the player moves them; never saved. */
+const chosen=new WeakMap<object,string>();
+export const chooseTool=(u:object,kind:string|null)=>{if(kind)chosen.set(u,kind);else chosen.delete(u);};
+/** The thing in the hand: what was chosen, else the best thing to fight with among what this person holds. */
+export function toolArm(u:Holder,age=0):ToolArm|null{const l=toolArms(u,age),want=chosen.get(u);return(want!==undefined?l.find(a=>a.kind===want):undefined)??l[0]??null;}
+export const heldTool=toolArm;
+/** Everything they could fight with, the best first, bare hands among them. */
+export function toolArms(u:Holder,age=0):ToolArm[]{
+ if(!unarmed(u))return[];
  const R=TOOL_ARM_RULES,M=TOOL_MATERIAL,out:ToolArm[]=[BARE_HANDS],w=u.workTools;
  if(w?.axe&&w.axe.left>0)out.push({name:WORK_TOOLS[w.axe.id].name,kind:'axe',damage:R.axe*M[WORK_TOOLS[w.axe.id].tier],reach:R.longHaft,bite:R.axeBite,skill:'woodcutting',cls:'axe'});
  if(w?.pickaxe&&w.pickaxe.left>0)out.push({name:WORK_TOOLS[w.pickaxe.id].name,kind:'pick',damage:R.pick*M[WORK_TOOLS[w.pickaxe.id].tier],reach:R.longHaft,bite:R.pickBite,skill:'mining',cls:'pickaxe'});
@@ -33,7 +39,7 @@ export function toolArm(u:Holder,age=0):ToolArm|null{
  if(u.huntOnly)out.push({name:'Hunting spear',kind:'spear',damage:R.huntingSpear*M[age>=3?'iron':age>=2?'bronze':age>=1?'copper':'flint'],reach:R.spearReach,bite:0,skill:'hunting'});
  if(u.profession&&KNIFE_TRADES.has(u.profession))out.push({name:'Working knife',kind:'knife',damage:R.knife*M[knifeMetal(age)],reach:0,bite:0,skill:u.profession});
  if(u.profession==='building')out.push({name:'Builder\'s mallet',kind:'mallet',damage:R.mallet,reach:0,bite:.1,skill:'building'});
- return out.sort((a,b)=>b.damage-a.damage)[0];
+ return out.sort((a,b)=>b.damage-a.damage);
 }
 const armOf=(g:Game,u:Unit)=>toolArm(u as Holder,g.tribe(u.team)?.age??0);
 /** How much harder this person hits than with fists: the tool, and how well they know it. 1 for anyone with a real weapon. */

@@ -33,7 +33,7 @@ import {societyPaletteCached} from '../game/palette/society';
 export const FINE_HEX={blueCloth:pigmentRow('woadBlue').hex,purpleCloth:pigmentRow('murexPurple').hex,broadcloth:pigmentRow('madderRed').hex};
 import {earnedHex} from '../game/palette/rules';
 import {earnSkin,earnLook} from './eraPalette';
-import {lookForSkin,roleOf,LOOKS} from './peopleLook';
+import {lookForSkin,roleOf,LOOKS,type PeopleLook} from './peopleLook';
 import {HumanLayer} from './human/humanLayer';
 import {CharacterRigLayer,type PeopleIdentity,type PeopleSet,type PeopleWorld} from './characterRigLayer';
 import type {ProjectLike,UnitLike} from './characterAnim';
@@ -113,5 +113,7 @@ export class PeopleAdapter{
   if(!this.active)return;
   try{this.layer!.writeCorpses((x,z)=>game.height(x,z),(x,z)=>game.visibleAt(x,z));this.layer!.endFrame();if(this.layer!.stats.fallbacks>0)this.fail(new Error('Character geometry budget reached; retaining visible legacy people'));}catch(e){this.fail(e);}
  }
+ /** How a team's people look, for the hands before the player's eye. */
+ dressOf(game:Game,team:number):{look?:PeopleLook;uniform?:string}{const seed=game.state.seed;return{look:lookOfPeople(earnSkin(skinOfTeam(game.state,team),societyPaletteCached(game,team)),civForTeam(seed,team)),uniform:battleColours.get(game)?.[team]};}
  dispose(){this.layer?.dispose();this.layer=null;}
 }

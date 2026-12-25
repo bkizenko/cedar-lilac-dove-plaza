@@ -1,0 +1,149 @@
+import type {Engine} from './engine';
+import type {Game} from './sim';
+import type {Unit} from './types';
+import type {FirstPersonBody} from './firstPerson';
+import {lookDelta} from './firstPerson';
+import {arrowsOf} from './arms/quiver';
+import {windOf} from './running';
+import {hasShield} from './arms/shields';
+import {isLeaving} from './battleState';
+import {
+ COMPANY_ORDERS,EYE,HAND_RULES,companyFor,companyOf,dropHand,drawnOf,drawsBow,guarding,handOf,handToWork,heldThings,leap,markOf,nextLeader,orderCompany,pressStrike,relax,releaseStrike,sheathe,takeHand,takeThing,tickCompany,tickLeap,
+ type Company,type CompanyOrder,type Hand,type Held,
+} from './fighterHands';
+import {shoulderEye,stride,trunksNear,type Trunk} from './walkMove';
+import {doDeed,lookedAt,type Seen} from './walkTarget';
+
+/** The player in the body of one of the people: keys, mouse, eye and what the picture over the view shows. The rules are elsewhere: blows in fighterHands, walking in walkMove, deeds in walkTarget.
+ * The same in a village and on a battle field, for fighters and for everybody else. Nothing here is saved. */
+export const WALK_KEYS={jump:'Space',crouch:'KeyC',shoulder:'KeyF',deed:'KeyE',sheathe:'KeyR',orders:'KeyQ',leave:['KeyY','Escape'],/** still for the game itself */free:['KeyP','KeyM','KeyO','KeyU','Backquote','Tab','Equal','Minus','NumpadAdd','NumpadSubtract'] as readonly string[]} as const;
+const WALKS=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'];
+export type Place={x:number;z:number;name:string;kind:'home'|'town'|'foe'|'friend'};
+export type WalkView={name:string;type:Unit['type'];health:number;breath:number;run:boolean;guard:boolean;shield:boolean;far:boolean;ready:boolean;/** how far the bow is drawn or the heavy blow is wound up */drawn:number;swing:number;heavy:boolean;hit:string;order:CompanyOrder;company:number;leads:boolean;mark:boolean;
+ seen:Seen|null;working:boolean;out:boolean;things:Held[];arrows:number|null;crouch:boolean;shoulder:boolean;hurt:number;yaw:number;x:number;z:number;places:readonly Place[];wheel:{x:number;y:number;pick:number}|null;paused:boolean;load:string;moved:number};
+type Host={/** the world as it stands, for looking and walking */world():Game;/** the same with no step left open, for orders */whole():Game;crossed:()=>void};
+/** What is seen in the hands during a piece of work. */
+const TOOL_FOR:Record<string,string>={chop:'axe',quarry:'pick',mine:'pick',work:'hoe',build:'hammer',butcher:'knife'};
+const SHOULDER_KEY='hearthwild:over-the-shoulder';
+export class WalkMode{
+ band:Company|null=null;shoulder=false;seen:Seen|null=null;runs=false;
+ private e:Engine;private host:Host;private vx=0;private vz=0;private eyeUp:number=EYE.stand;private dip=0;private kick=0;private hurtAt=-9;private hp=0;private trunks:Trunk[]=[];private trunksAt=0;private seenAt=0;private places:Place[]=[];private placesAt=0;
+ private deed:Seen|null=null;private wheel:{x:number;y:number;pick:number}|null=null;private was:{speed:number;paused:boolean}|null=null;private guardKey=false;private back=0;private loadFrom=0;
+ constructor(e:Engine,host:Host){this.e=e;this.host=host;try{this.shoulder=localStorage.getItem(SHOULDER_KEY)==='1';}catch{/* a preference only */}}
+ get hand():Hand|undefined{return this.band?handOf(this.band.leader):undefined;}
+ /** Into this very person. Nobody else is told anything. */
+ enter(u:Unit,picked:Unit[]){
+  const g=this.host.whole();this.band=companyFor(g,u,picked);const h=takeHand(g,u);h.yaw=this.e.firstPerson.body.yaw;
+  this.was={speed:g.state.speed,paused:g.state.paused};if(g.state.speed!==1)this.e.setSpeed(1);if(g.state.paused)this.e.setPaused(false);
+  this.vx=this.vz=this.kick=this.dip=this.back=0;this.eyeUp=EYE.stand;this.hp=u.hp;this.hurtAt=-9;this.runs=false;this.seen=this.deed=null;this.wheel=null;this.trunksAt=this.seenAt=this.placesAt=0;this.guardKey=false;
+ }
+ leave(){
+  const b=this.band;if(!b)return;const g=this.host.whole();this.band=null;this.seen=this.deed=null;this.wheel=null;dropHand(g,b.leader);
+  this.e.view.walker=null;
+  // Back above, whoever was walked is picked, and with them the company that got an order.
+  g.clearSelect();for(const u of b.at>-1e8?[b.leader,...companyOf(g,b)]:[b.leader])if(u.hp>0)g.selectEntity(u,true);
+  const w=this.was;this.was=null;if(w){if(w.speed!==1&&g.state.speed===1)this.e.setSpeed(w.speed);if(w.paused)this.e.setPaused(true);}
+ }
+ order(o:CompanyOrder){
+  const b=this.band;if(!b)return;const g=this.host.whole(),n=orderCompany(g,b,o,this.e.firstPerson.body.yaw);
+  this.e.audio.play(o==='charge'?'horn':'move');if(!n)this.e.presentationNotice('Nobody is near to hear you',2);this.host.crossed();
+ }
+ /** Buttons of the mouse. */
+ press(button:number){const u=this.band?.leader;if(!u)return;const g=this.host.whole();if(button===0){if(handOf(u)?.work)this.takeBack(g,u);if(pressStrike(g,u)==='drawn')this.host.crossed();}else if(button===2){if(handOf(u)?.work)this.takeBack(g,u);this.guardKey=true;const h=handOf(u);if(h){if(drawsBow(u)&&h.heldAt>=0)relax(u);else h.out=true;}}}
+ release(button:number){const u=this.band?.leader;if(!u)return;if(button===0){if(releaseStrike(this.host.whole(),u))this.kick=Math.min(this.kick,-.012);}else if(button===2)this.guardKey=false;}
+ /** Everything let go: the window lost the keyboard or the mouse went to a panel. */
+ loose(){const u=this.band?.leader;if(u)relax(u);this.guardKey=false;this.wheel=null;const h=this.hand;if(h)h.strike=false;}
+ look(dx:number,dy:number):boolean{
+  if(!this.band)return false;const w=this.wheel;if(!w)return false;
+  w.x=Math.max(-90,Math.min(90,w.x+dx));w.y=Math.max(-90,Math.min(90,w.y+dy));const n=COMPANY_ORDERS.length;
+  w.pick=Math.hypot(w.x,w.y)<28?-1:Math.round(((Math.atan2(w.x,-w.y)+Math.PI*2)%(Math.PI*2))/(Math.PI*2)*n)%n;return true;
+ }
+ scroll(by:number){const u=this.band?.leader;if(!u)return;const g=this.host.whole(),l=heldThings(g,u);if(l.length<2)return;const at=Math.max(0,l.findIndex(t=>t.on));takeThing(g,u,(at+(by>0?1:-1)+l.length)%l.length);this.host.crossed();}
+ /** True: this key belongs to the person and to nothing else. */
+ key(ev:KeyboardEvent,down:boolean):boolean{
+  const b=this.band;if(!b||!this.e.firstPerson.active||ev.metaKey||ev.ctrlKey||ev.altKey)return false;const K=WALK_KEYS,c=ev.code,u=b.leader;
+  if((K.leave as readonly string[]).includes(c)||K.free.includes(c))return false;
+  if(WALKS.includes(c)){if(down)this.e.keys.add(c);return true;}
+  if(c===K.orders){if(down){if(!ev.repeat&&this.leads(u))this.wheel={x:0,y:0,pick:-1};}else if(this.wheel){const p=this.wheel.pick;this.wheel=null;if(p>=0)this.order(COMPANY_ORDERS[p][0]);}return true;}
+  if(!down||ev.repeat)return true;
+  const n=/^Digit([1-9])$/.exec(c);if(n){const i=+n[1]-1;if(this.wheel){if(COMPANY_ORDERS[i]){this.wheel=null;this.order(COMPANY_ORDERS[i][0]);}}else{takeThing(this.host.whole(),u,i);this.host.crossed();}return true;}
+  if(c===K.shoulder){this.shoulder=!this.shoulder;try{localStorage.setItem(SHOULDER_KEY,this.shoulder?'1':'0');}catch{/* a preference only */}return true;}
+  const g=this.host.whole(),h=handOf(u);if(!h)return true;
+  if(c===K.jump){if(h.work)this.takeBack(g,u);leap(g,u);}
+  else if(c===K.crouch){if(h.lift<=0)h.crouch=!h.crouch;}
+  else if(c===K.sheathe)sheathe(u);
+  else if(c===K.deed)this.use(g,u,h);
+  this.host.crossed();return true;
+ }
+ private leads(u:Unit){return u.type!=='worker'||!!u.militia;}
+ private use(g:Game,u:Unit,h:Hand){
+  if(h.work){this.takeBack(g,u);return;}
+  const b=this.e.firstPerson.body,seen=lookedAt(g,u,this.eye(u,h),b.yaw,b.pitch);if(!seen?.can||h.lift>0)return;
+  if(seen.deed==='talk'){this.e.firstPersonTalk(seen.id);return;}
+  const from=u.carry;if(doDeed(g,u,seen,()=>handToWork(u))&&h.work){this.deed=seen;this.loadFrom=from;this.vx=this.vz=0;}
+ }
+ private takeBack(g:Game,u:Unit){if(handOf(u)?.work){const yaw=this.e.firstPerson.body.yaw;takeHand(g,u).yaw=yaw;}this.deed=null;}
+ /** Whether the piece of work the player began is over, or has turned into something the player did not ask for. */
+ private over(u:Unit):boolean{
+  const d=this.deed;if(!d)return true;
+  if(d.deed==='store')return u.carry<=0||u.order!=='return';
+  if(d.deed==='build')return u.order!=='build'&&u.buildOrder===undefined&&u.sitePreparationId===undefined;
+  return u.order!=='gather'||u.node!==d.node;
+ }
+ private eye(u:Unit,h:Hand){return{x:u.x,y:this.e.firstPerson.body.y+this.eyeUp+h.lift,z:u.z};}
+ /** One picture. Null: nobody is left to be. */
+ frame(body:FirstPersonBody,input:{forward:number;strafe:number;turn:number;run:boolean},dt:number):FirstPersonBody|null{
+  const b=this.band;let g=this.host.world();if(!b)return null;let u=b.leader;
+  if(u.hp<=0||u.prisoner||u.rout||!g.state.units.includes(u)){
+   g=this.host.whole();const next=nextLeader(g,b);if(!next){g.banner('You are down',4);return null;}
+   b.ids.delete(next.id);b.leader=u=next;b.slots=null;takeHand(g,u);if(b.order==='follow'&&b.at>-1e8)orderCompany(g,b,'follow',body.yaw);this.deed=null;this.hp=u.hp;this.vx=this.vz=0;
+   this.host.crossed();g.banner(`You are struck down. You go on as ${u.name||'the next in line'}`,3);body={...body,x:u.x,z:u.z,y:g.travelHeight(u.x,u.z)};
+  }
+  let h=handOf(u);if(!h){g=this.host.whole();h=takeHand(g,u);h.yaw=body.yaw;}
+  const now=performance.now(),still=g.state.paused||!!g.state.encounter,t=Math.min(dt,.12);h.at=g.state.time;
+  if(now-this.trunksAt>300){this.trunksAt=now;this.trunks=trunksNear(g,u.x,u.z);}
+  const moving=!still&&(input.forward!==0||input.strafe!==0);
+  if(h.work){
+   if(moving||this.over(u)){g=this.host.whole();const full=!moving&&this.deed?.deed!=='store'&&u.carry>this.loadFrom;this.takeBack(g,u);h=handOf(u)!;h.at=g.state.time;if(full)this.e.presentationNotice(`Arms full: ${Math.round(u.carry)} ${u.carryType}`,2);this.host.crossed();}
+  }
+  if(!h.work){
+   h.guard=this.guardKey&&h.out&&!drawsBow(u)&&u.range<8&&!still;h.run=(input.run||this.runs)&&input.forward>0&&!h.guard&&!h.crouch&&h.heldAt<0;
+   const len=Math.hypot(input.forward,input.strafe)||1,pull=h.heldAt>=0&&drawsBow(u)?.55:1,pace=moving?g.travelSpeed(u)*(h.guard?HAND_RULES.guardPace:h.crouch?HAND_RULES.crouchPace:1)*pull*(input.forward<0?.7:1):0;
+   if(!moving)g.travelSpeed(u); // breath comes back while standing too
+   const f=input.forward/len,s=input.strafe/len,sin=Math.sin(body.yaw),cos=Math.cos(body.yaw),k=1-Math.exp(-t*(h.lift>0?3:14));
+   this.vx+=((-sin*f+cos*s)*pace-this.vx)*k;this.vz+=((-cos*f-sin*s)*pace-this.vz)*k;if(!moving&&Math.hypot(this.vx,this.vz)<.05)this.vx=this.vz=0;
+   if(!still&&t>0){const want=Math.hypot(this.vx,this.vz)*t,came=want>0?stride(g,u,this.vx*t,this.vz*t,h.lift,this.trunks):0;body={...body,travelled:body.travelled+(h.lift>0?0:came)};if(want>0&&came<want*.2){this.vx*=.5;this.vz*=.5;}}
+   h.yaw=body.yaw;h.pitch=body.pitch;u.facing=Math.atan2(-Math.sin(body.yaw),-Math.cos(body.yaw));
+   if(!still&&tickLeap(u,t))this.dip=.16;
+   if(b.at>-1e8&&b.order==='follow'&&g.state.time-b.at>HAND_RULES.refreshSeconds){tickCompany(this.host.whole(),b,body.yaw);}
+  }
+  if(u.hp<this.hp-.5){this.hurtAt=now;this.kick=.035;}this.hp=u.hp;
+  // the eye: over the ground without a stutter, down in a crouch, a little dip on landing
+  const ease=(rate:number)=>1-Math.exp(-rate*t);this.eyeUp+=((h.crouch?EYE.crouch:EYE.stand)-this.eyeUp)*ease(11);this.dip*=1-ease(9);this.kick*=1-ease(10);
+  const ground=g.travelHeight(u.x,u.z),y=Math.abs(ground-body.y)>3?ground:body.y+(ground-body.y)*ease(18);body={...body,x:u.x,z:u.z,y};
+  if(now-this.seenAt>80){this.seenAt=now;this.seen=h.work?null:lookedAt(g,u,this.eye(u,h),body.yaw,body.pitch);}
+  if(now-this.placesAt>1500){this.placesAt=now;this.places=placesOf(g);}
+  const eye={x:u.x,y:y+this.eyeUp+h.lift-this.dip,z:u.z},v=this.e.view;
+  if(this.shoulder){const o=shoulderEye(g,eye,body.yaw,body.pitch,this.trunks);this.back=o.back<this.back?o.back:this.back+(o.back-this.back)*ease(8);const j=o.back>0?this.back/o.back:0,near=this.back<.55;
+   v.hiddenUnitId=near?u.id:null;v.setEyePose({x:eye.x+(o.x-eye.x)*j,y:eye.y+(o.y-eye.y)*j,z:eye.z+(o.z-eye.z)*j,yaw:body.yaw,pitch:body.pitch+this.kick});
+  }else{this.back=0;v.hiddenUnitId=u.id;const bob=this.e.firstPerson.bobEnabled&&h.lift<=0?Math.sin(body.travelled*4.4)*.03:0;v.setEyePose({...eye,y:eye.y+bob,yaw:body.yaw,pitch:body.pitch+this.kick});}
+  const busy=h.work&&this.deed&&Math.hypot(u.vx,u.vz)<.6;
+  v.walker={unit:u,lift:h.lift,hands:this.shoulder?null:{out:h.work?!!busy:h.out,guard:h.guard,drawn:drawnOf(g,u),swing:busy?g.state.time%1.2:g.state.time-h.swungAt,heavy:!h.work&&h.heavy,hold:h.heldAt>=0,item:h.work?TOOL_FOR[this.deed?.deed??'']??null:heldThings(g,u).find(t=>t.on)?.item??null,bow:drawsBow(u)&&!h.work,moved:Math.hypot(this.vx,this.vz),travelled:body.travelled,lift:h.lift,dip:this.dip,work:h.work&&!busy}};
+  return body;
+ }
+ view():WalkView|null{
+  const b=this.band;if(!b||!this.e.firstPerson.active)return null;const g=this.host.world(),u=b.leader,h=handOf(u),t=g.state.time,far=u.range>=8;
+  return{name:u.name||'You',type:u.type,health:Math.max(0,u.hp/u.maxHp),breath:windOf(g,u),run:!!h?.run,guard:guarding(g,u),shield:hasShield(u),far,ready:u.cd<=0,drawn:drawnOf(g,u),swing:h?t-h.swungAt:9,heavy:!!h?.heavy,hit:h&&t-h.hitAt<.6?h.said:'',order:b.order,company:companyOf(g,b).length,leads:this.leads(u),
+   mark:!!h&&h.out&&!h.work&&!!markOf(g,u,this.e.firstPerson.body.yaw),seen:this.seen,working:!!h?.work,out:!!h?.out,things:heldThings(g,u),arrows:drawsBow(u)||u.bowAside?arrowsOf(u):null,crouch:!!h?.crouch,shoulder:this.shoulder,hurt:Math.max(0,1-(performance.now()-this.hurtAt)/700),yaw:this.e.firstPerson.body.yaw,x:u.x,z:u.z,places:this.places,wheel:this.wheel,paused:g.state.paused,load:u.carry>0&&u.carryType?`${Math.round(u.carry)} ${u.carryType}`:'',moved:h?.moved??0};
+ }
+}
+/** What the compass points to: home, the towns he knows, and the enemy he sees. */
+function placesOf(g:Game):Place[]{
+ const out:Place[]=[];
+ for(const b of g.state.buildings)if(b.type==='townhall'&&b.hp>0&&(b.team===0||g.exploredAt(b.x,b.z)))out.push({x:b.x,z:b.z,name:b.team===0?'Home':g.tribe(b.team)?.name??'Town',kind:b.team===0?'home':g.isFoe(0,b.team)?'foe':'town'});
+ let x=0,z=0,n=0;for(const u of g.state.units)if(u.team!==0&&u.hp>0&&!u.prisoner&&!isLeaving(u)&&(u.militia||u.type!=='worker')&&g.isFoe(0,u.team)&&g.visibleAt(u.x,u.z)){x+=u.x;z+=u.z;n++;}
+ if(n)out.push({x:x/n,z:z/n,name:'Enemy',kind:'foe'});
+ return out.slice(0,12);
+}
+/** Mouse look with the button held on a bow is steadier. */
+export const lookBy=(body:FirstPersonBody,dx:number,dy:number,drawn:number)=>lookDelta(body,dx,dy,.0022*(1-.35*drawn));

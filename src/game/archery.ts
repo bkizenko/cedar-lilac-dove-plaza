@@ -70,6 +70,12 @@ export function launch(g:Game,from:Unit|Building,to:Unit|Building,y:number):Pick
  T=Math.max(.1,Math.hypot(ax-from.x,az-from.z)/pace);
  return{tx:ax,ty:ay,tz:az,vx:(ax-from.x)/T,vz:(az-from.z)/T,vy:(ay-y)/T+.5*F.gravity*T,life:T+3,blocks};
 }
+/** A shot aimed by the player's own eye: only the walls that stand near its way are looked up. */
+export function freeFlight(g:Game,from:Unit|Building,a:{tx:number;ty:number;tz:number;vx:number;vy:number;vz:number;life:number}):Pick<Projectile,'tx'|'ty'|'tz'|'vx'|'vy'|'vz'|'life'>&Way{
+ const d=Math.hypot(a.vx,a.vz)||1,ux=a.vx/d,uz=a.vz/d,far=d*a.life,blocks:Building[]=[];
+ for(const b of g.state.buildings){if(b.hp<=0||b===from||!g.solidBuilding(b)||b.team===from.team&&WALLS.has(b.type)||inFoot(b,from.x,from.z,.4))continue;const s=(b.x-from.x)*ux+(b.z-from.z)*uz,half=Math.max(b.w,b.d)*.65;if(s<-half||s>far+half||Math.abs((b.x-from.x)*uz-(b.z-from.z)*ux)>half+3)continue;blocks.push(b);}
+ return{tx:a.tx,ty:a.ty,tz:a.tz,vx:a.vx,vy:a.vy,vz:a.vz,life:a.life,blocks};
+}
 export const setWay=(p:Projectile,w:Way)=>{ways.set(p,{blocks:w.blocks});};
 const WALLS:ReadonlySet<string>=new Set(['palisade','stonewall','gate']);
 const mayStrike=(g:Game,p:Projectile,u:Unit)=>u.team!==p.team&&!u.prisoner&&!u.shelterId&&u.hp>0&&g.isFoe(p.team,u.team)&&(u===p.target||u.militia||u.type!=='worker'||u.order==='attack');
