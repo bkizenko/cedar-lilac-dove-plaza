@@ -3,7 +3,7 @@
 import type {Game} from './sim';
 import type {Building,Livestock,Unit} from './types';
 import {herdGestation,herdMaturity,herdRules} from './animalSpecies';
-import {insidePen,PEN_RULES} from './penGeometry';
+import {insidePen,herdsHaveRoom} from './penGeometry';
 import {penPastureReport,surveyPenPasture} from './penPasture';
 import {availableToPlanner} from './workCommitments';
 import {isDependent,reserveSeconds} from './settlement';
@@ -48,7 +48,7 @@ export function cullPlan(g:Game,b:Building,keeper?:Unit){
  if(excess<0||!target&&!hunger)return;
  const spare=spareAdults(g,b,herd,keeper,hunger);
  if(excess>0&&spare.length)return {animal:spare[0],count:Math.min(excess,spare.length),replacement:false};
- if((g.state.livestock?.length??0)>=PEN_RULES.maximumAnimalsTotal)return;
+ if(!herdsHaveRoom(g.state,b.team))return;
  // A full enclosure never spends a life on a forecast. The final exchange
  // runs inside the existing fed, hydrated, successful birth step.
  const animal=spare.find(a=>herd.some(m=>m.sex==='female'&&m.species===a.species&&atHome(m,b)&&

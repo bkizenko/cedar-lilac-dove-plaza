@@ -159,7 +159,7 @@ export function difficultyTemperature(g: Game, celsius: number) {
 export function rivalDifficulty(g: Game, team: number) {
   const p = difficulty(g);
   if (!isRivalTeam(team)) return { work: 1, growth: 1, aggression: 1 };
-  const c = rivalMultipliers(g, team);
+  const m = rivalMultipliers(g, team), c = sharedAuto(g, team) ? { econ: 1, growth: 1, military: m.military } : m; // competence shows in what a people decides, not in how fast its hands move
   return { work: p.rivalWork / c.econ, growth: p.rivalGrowth * c.growth, aggression: p.rivalAggression * c.military };
 }
 /** Food-use scale: the player's difficulty factor; rivals eat 1 / rivalGrowth (a transparent Hard+ economy edge, a handicap below Normal). */

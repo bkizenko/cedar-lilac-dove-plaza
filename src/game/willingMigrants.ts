@@ -15,7 +15,7 @@ import {noteArrivals,noteDepartures} from './societyCivicRuntime';
  * review, `maxPerYear` per year, and never past housing. The person keeps their own body: they change society and walk from where they
  * stood over a connected land route (no sea crossing, no teleport), and the donor keeps a minimum of adults. Nothing is created or paid. */
 export const WILLING_RULES={version:1,reviewSeconds:240,yearSeconds:1800,maxPerYear:4,perReview:1,minimumPull:.55,minimumPush:.15,maxDistance:420,
- reserveGoodSeconds:600,housingFull:4,pullWeights:{food:.4,housing:.3,safety:.3},baseChance:.35,eagerFactor:1.5,donorMinAdults:MIGRANT_RULES.minimumAdultsLeft,
+ reserveGoodSeconds:600,housingFull:4,pullWeights:{food:.4,housing:.3,safety:.3},baseChance:.35,eagerFactor:1.5,/* read when asked: these two modules import each other */get donorMinAdults(){return MIGRANT_RULES.minimumAdultsLeft;},
  dangerMeters:40,perWarSafetyLoss:.25,maxWarSafetyLoss:.5,maxLedger:16} as const;
 export type WillingLedger={version:1;arrivals:{at:number;from:number}[];lastWindow:number};
 const clamp=(n:number,a=0,b=1)=>Math.max(a,Math.min(b,n));

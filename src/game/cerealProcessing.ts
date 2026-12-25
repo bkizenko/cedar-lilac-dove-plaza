@@ -1,3 +1,4 @@
+import {sharedAuto,autoOn} from './autoScope';
 import {mindReserved} from './mind/runtime';
 import {localAuto,workerAuto} from './settlements/localPolicy';
 import {territoryHall} from './settlements/hearthCap';
@@ -146,7 +147,9 @@ export function harvestBacklogAlert(g:Game){
  return alert('keep a worker and a clear route available');
 }
 
-const mealReviews = new WeakMap<Game, {state: Game['state']; next: number}>();
+const mealClocks=new WeakMap<object,Map<number,number>>();
+/** Each people's kitchens have their own clock. */
+const mealReviews={next:(g:Game,team:number)=>mealClocks.get(g.state)?.get(team),set:(g:Game,team:number,at:number)=>{let m=mealClocks.get(g.state);if(!m)mealClocks.set(g.state,m=new Map());m.set(team,at);}};
 const meatRecipes: ProductionRecipe[] = ['cookMeatBulk', 'cookMeat', 'smokeMeat'];
 const fishRecipes: ProductionRecipe[] = ['cookFishBulk', 'cookFish', 'smokeFish', 'airDryFish', 'manualSmokeFish'];
 export const breadRecipes: ProductionRecipe[] = ['bakeBreadBulk','bakeBreadDouble','bakeBreadOven', 'bakeBread'];
@@ -170,10 +173,10 @@ export function hearthBacklog(g:Game,team=0){
  return lots.fish+(t.items?.rawMeat??0)+(breadChain?0:lots.grain+(t.items?.roughGrain??0)+(t.items?.grainSheaves??0));
 }
 /** FAM9: true when an extra hearth (count at or past the floor) should wait: urgent reserve and a finished hearth with a free cook slot. */
-export function holdExtraHearths(g:Game,count:number,pop:number){
- if(!FAM9_RULES.holdHearthsWhenUrgent||g.state.worldOptions?.flowFieldVersion!==1||g.state.autoWorkEnabled!==true)return false;
- if(count<Math.max(2,1+Math.floor(pop/10))||reserveSeconds(g,0)>=FAM9_HOLD_RESERVE)return false;
- return g.state.buildings.some(b=>b.team===0&&b.type==='hearth'&&b.hp>0&&g.finished(b)&&occupiedProductionSlots(g,b)<productionSlots(b));
+export function holdExtraHearths(g:Game,count:number,pop:number,team=0){
+ if(!FAM9_RULES.holdHearthsWhenUrgent||!sharedAuto(g,team))return false;
+ if(count<Math.max(2,1+Math.floor(pop/10))||reserveSeconds(g,team)>=FAM9_HOLD_RESERVE)return false;
+ return g.state.buildings.some(b=>b.team===team&&b.type==='hearth'&&b.hp>0&&g.finished(b)&&occupiedProductionSlots(g,b)<productionSlots(b));
 }
 export function planPlayerCookingHearth(g:Game){
  if(!autoMayStartBuilding(g,0)&&(g.state.fullAutonomy||reserveSeconds(g,0)>=STEADY_STATE_FOOD_FLOOR))return false;
@@ -207,66 +210,68 @@ export function planPlayerCookingHearth(g:Game){
 // A full council should staff its kitchens before hunger accumulates. Only
 // move free workers and reserve real ingredients through the production API.
 const COUNCIL_MEALS={reserveSeconds:120,startsPerReview:3,refillSeconds:.25,retrySeconds:1} as const;
-export function councilNeedsMeals(g:Game){
- if(!manageKitchens(g))return false;
- const t=g.tribe(0);
+export function councilNeedsMeals(g:Game,team=0){
+ if(!manageKitchens(g,team))return false;
+ const t=g.tribe(team);
  return !!t?.alive&&((t.foodLots?.fish??0)>=4||(t.items?.rawMeat??0)>=4||(t.items?.flour??0)>=4||(t.foodLots?.grain??0)>=4)
-  &&reserveSeconds(g,0)<COUNCIL_MEALS.reserveSeconds;
+  &&reserveSeconds(g,team)<COUNCIL_MEALS.reserveSeconds;
 }
-function emptyFoodPriority(g:Game){
- return g.state.laborPolicy==='food'&&reserveSeconds(g,0)<=0;
+function emptyFoodPriority(g:Game,team=0){
+ return team===0&&g.state.laborPolicy==='food'&&reserveSeconds(g,team)<=0;
 }
-export function reviewAutomaticFoodProcessing(g: Game, team: number, eventActorId?: number) {
+export function reviewAutomaticFoodProcessing(g:Game, team: number, eventActorId?: number) {
+ // one kitchen for every people: the same cooks, stoves and queue (autoScope.sharedAuto)
+ const own=team===0||sharedAuto(g,team);
  if(team===0){simplifyCerealStock(g,0);autoUnloadCarriers(g,0);servePendingGrainRequests(g);if(eventActorId===undefined)planPlayerCookingHearth(g);}
  // Give seasonal crews their own review even when a busy kitchen succeeds.
- const fieldDispatched=team===0&&eventActorId===undefined&&reviewSeasonalFields(g);
+ const fieldDispatched=own&&eventActorId===undefined&&reviewSeasonalFields(g,team);
  // Ready meals take the next free hands and kitchen slots before restoring
  // slower upstream work. Existing paid batches retain every input and actor.
- const council=team===0&&councilNeedsMeals(g);
- const priority=team===0&&emptyFoodPriority(g);
- if(team===0&&(priority||council||urgentFoodResponse(g))&&urgentReadyMealInputs(g)){
+ const council=own&&councilNeedsMeals(g,team);
+ const priority=team===0&&emptyFoodPriority(g,team);
+ if(own&&(priority||council||urgentFoodResponse(g,undefined,team))&&urgentReadyMealInputs(g,team)){
   // Reserve all currently usable urgent kitchen batches before this same
   // simulation step consumes emergency raw rations. Only follow-up admissions
   // bypass the normal review timer, and the shared worker cap bounds the loop.
   let dispatched=false;
-  const prior=mealReviews.get(g);
-  const due=eventActorId!==undefined||prior?.state!==g.state||prior.next<=g.state.time;
+  const prior=mealReviews.next(g,team);
+  const due=eventActorId!==undefined||prior===undefined||prior<=g.state.time;
   // Starting a batch changes the occupied places, not the number of adults.
   // Share only the workforce ceiling within this review. Every new delivery
   // counts again, including changes to militia or residents in the same step.
-  const workerLimit=mealWorkerLimit(g);
+  const workerLimit=mealWorkerLimit(g,team);
   const limit=due?Math.min(workerLimit,council?(eventActorId===undefined?COUNCIL_MEALS.startsPerReview:1):6):0;
   for(let i=0;i<limit;i++){
-   if(!reviewPlayerMeals(g,i===0?eventActorId:undefined,i>0,workerLimit))break;
+   if(!reviewPlayerMeals(g,i===0?eventActorId:undefined,i>0,workerLimit,team))break;
    dispatched=true;
   }
   if((priority||council)&&due&&eventActorId===undefined){
-   mealReviews.set(g,{state:g.state,next:g.state.time+(dispatched?COUNCIL_MEALS.refillSeconds:COUNCIL_MEALS.retrySeconds)});
+   mealReviews.set(g,team,g.state.time+(dispatched?COUNCIL_MEALS.refillSeconds:COUNCIL_MEALS.retrySeconds));
   }
   if(dispatched)return true;
-  if(reviewInterruptedFoodProcessing(g,team,eventActorId,activeFoodWorkers(g)<workerLimit))return true;
+  if(reviewInterruptedFoodProcessing(g,team,eventActorId,activeFoodWorkers(g,team)<workerLimit))return true;
   // A full kitchen must not freeze separate threshing floors. Keep their
   // independent workforce bound, and reserve hearths for the waiting meals.
   if(reviewCerealProcessing(g,team,eventActorId,true))return true;
   return fieldDispatched;
  }
  if (reviewInterruptedFoodProcessing(g,team,eventActorId)) return true;
- if(team===0&&reviewPlayerMeals(g,eventActorId)){if(eventActorId===undefined)for(let i=0;i<3;i++){if(!reviewPlayerMeals(g,undefined,true))break;}return true;}
+ if(own&&reviewPlayerMeals(g,eventActorId,undefined,undefined,team)){if(eventActorId===undefined)for(let i=0;i<3;i++){if(!reviewPlayerMeals(g,undefined,true,undefined,team))break;}return true;}
  if (reviewCerealProcessing(g, team, eventActorId)) return true;
  return fieldDispatched;
 }
 
-function mealWorkerLimit(g:Game){const adults=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u)).length;return Math.min(CEREAL_RULES.maximumAutomaticMealJobs,Math.max(1,Math.ceil(adults<=24?adults/CEREAL_RULES.adultsPerAutomaticMealJob:8+(adults-24)/8)));}
-function activeFoodWorkers(g:Game){return(g.state.production?.projects||[]).filter(p=>p.team===0&&p.actorId!==null&&!['paused','stored','complete','lost'].includes(p.phase)&&
+function mealWorkerLimit(g:Game,team=0){const adults=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u)).length;return Math.min(CEREAL_RULES.maximumAutomaticMealJobs,Math.max(1,Math.ceil(adults<=24?adults/CEREAL_RULES.adultsPerAutomaticMealJob:8+(adults-24)/8)));}
+function activeFoodWorkers(g:Game,team=0){return(g.state.production?.projects||[]).filter(p=>p.team===team&&p.actorId!==null&&!['paused','stored','complete','lost'].includes(p.phase)&&
  !isCerealRecipe(p.recipe)&&!['grindingStone','oven'].includes(PRODUCTION_RECIPES[p.recipe].workplace)&&(productionFoodOutput(p)>0||PRODUCTION_RECIPES[p.recipe].grain>0||!!PRODUCTION_RECIPES[p.recipe].outputs.flour)).length;}
 /** Pure shared admission policy: payable ready meals have priority over optional wild crafts. */
-export function urgentReadyMealInputs(g:Game){
- if(!urgentFoodResponse(g)&&!councilNeedsMeals(g)&&!emptyFoodPriority(g))return false;
- const t=g.tribe(0),food=foodInventory(t);
+export function urgentReadyMealInputs(g:Game,team=0){
+ if(!urgentFoodResponse(g,undefined,team)&&!councilNeedsMeals(g,team)&&!emptyFoodPriority(g,team))return false;
+ const t=g.tribe(team),food=foodInventory(t);
  return (['cookFishBulk','cookMeatBulk','cookFish','cookMeat','cookPorridge',...breadRecipes,'smokeFish','smokeMeat']as ProductionRecipe[]).some(recipe=>{
-  const r=PRODUCTION_RECIPES[recipe];return productionFuelAvailable(g,0,recipe,r.wood)&&(t.survival?.waterLiters??0)>=r.water&&food.grain>=r.grain&&
+  const r=PRODUCTION_RECIPES[recipe];return productionFuelAvailable(g,team,recipe,r.wood)&&(t.survival?.waterLiters??0)>=r.water&&food.grain>=r.grain&&
    Object.entries(r.foodInputs).every(([kind,n])=>(food[kind as keyof typeof food]||0)>=(n||0))&&Object.entries(r.inputs).every(([kind,n])=>((t.items as Record<string,number>|undefined)?.[kind]||0)>=(n||0))&&
-   g.state.buildings.some(b=>b.team===0&&g.finished(b)&&!b.plannedCost&&b.type===r.workplace&&!grainBatchIssue(g,0,recipe,b));
+   g.state.buildings.some(b=>b.team===team&&g.finished(b)&&!b.plannedCost&&b.type===r.workplace&&!grainBatchIssue(g,team,recipe,b));
  });
 }
 
@@ -306,8 +311,8 @@ function reviewInterruptedFoodProcessing(g:Game,team:number,eventActorId?:number
   }
   // Keep the same player kitchen workforce limit during emergency refills;
   // a retained carrier already owns their paid load, not another worker slot.
-  if(urgent&&team===0&&p.actorId===null&&!isCerealRecipe(p.recipe)&&
-     !['grindingStone','oven'].includes(spec.workplace)&&activeFoodWorkers(g)>=mealWorkerLimit(g))continue;
+  if(urgent&&(team===0||sharedAuto(g,team))&&p.actorId===null&&!isCerealRecipe(p.recipe)&&
+     !['grindingStone','oven'].includes(spec.workplace)&&activeFoodWorkers(g,team)>=mealWorkerLimit(g,team))continue;
   const workers=g.state.units.filter(u=>u.team===team&&(eventActorId===undefined||u.id===eventActorId)&&
    (p.actorId===null||p.actorId===u.id)&&free(g,u,p.id));
   for(const u of workers)if(resumeProduction(g,p.id,u.id)){resumed++;break;}
@@ -320,26 +325,28 @@ function reviewInterruptedFoodProcessing(g:Game,team:number,eventActorId?:number
  return resumed>0;
 }
 
-const harvestReviews = new WeakMap<Game, {state: Game['state']; phase: number; next: number}>();
+const harvestReviews=new WeakMap<object,Map<number,{phase:number;next:number}>>();
+/** Hand-seconds to cut and carry in one unit of food (measured over 32 watched worlds: 2 to 4), and the most of a town that reaps at once. */
+export const REAPING={secondsPerFood:4,most:.8} as const;
 /** Seasonal crew allocation is independent of the cooking queue. Workers
  * with explicit orders, paid work, cargo and journeys are never reassigned. */
-export function reviewSeasonalFields(g:Game){
- const phase=calendar(g).phase;
+export function reviewSeasonalFields(g:Game,team=0){
+ const {phase,remaining}=calendar(g);
  // farmAvailable distinguishes late sowing from care of a crop already in
  // the ground. Do not shut down every summer row at the sowing deadline.
  if(g.state.ended||phase===3)return false;
- const previous=harvestReviews.get(g);
- if(previous?.state===g.state&&previous.phase===phase&&previous.next>g.state.time)return false;
- harvestReviews.set(g,{state:g.state,phase,next:g.state.time+10});
- const s=g.state,st=s.settlements,halls=st?s.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b)):[];
- const capital=halls.find(h=>h.id===st?.capital)?.id??halls[0]?.id;
+ const looks=harvestReviews.get(g.state)??new Map<number,{phase:number;next:number}>();harvestReviews.set(g.state,looks);
+ const previous=looks.get(team);if(previous?.phase===phase&&previous.next>g.state.time)return false;
+ looks.set(team,{phase,next:g.state.time+10});
+ const s=g.state,st=s.settlements,halls=st?s.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b)):[];
+ const capital=(team===0?halls.find(h=>h.id===st?.capital):undefined)?.id??halls[0]?.id;
  const district=(u:{homeHall?:number;x:number;z:number})=>halls.find(h=>h.id===u.homeHall)?.id??territoryHall(halls,u)?.id;
- const enabled=(id?:number)=>id!==undefined&&id!==capital?localAuto(g,id):s.autoWorkEnabled===true||s.advisors?.food==='auto';
- const emergency=urgentFoodResponse(g);if(emergency&&phase!==2)return false;
+ const enabled=(id?:number)=>team!==0||(id!==undefined&&id!==capital?localAuto(g,id):s.autoWorkEnabled===true||s.advisors?.food==='auto');
+ const emergency=urgentFoodResponse(g,undefined,team);if(emergency&&phase!==2)return false;
  type Crew={id:number|undefined;adults:Unit[];pool:Unit[];fields:Building[];left:number};
  const groups=new Map<number|undefined,Crew>(),occupied=new Map<number,number>(),vacancies=new Map<number,number>();
  for(const u of s.units){
-  if(u.team!==0||u.hp<=0||u.type!=='worker'||u.prisoner||u.militia||isDependent(g,u))continue;
+  if(u.team!==team||u.hp<=0||u.type!=='worker'||u.prisoner||u.militia||isDependent(g,u))continue;
   // Count travelling/returning farmers and manual rows too. Even a crew
   // from another district can occupy real row capacity; a loaded farmer
   // is still doing harvest work until they deliver.
@@ -356,22 +363,25 @@ export function reviewSeasonalFields(g:Game){
   if(free(g,u)&&!u.jobLock&&!u.selected&&!u.foodRole&&!u.huntOnly&&!u.standingGuard&&!onGuardDuty(g,u)&&u.escortId===undefined&&!u.target&&!u.tradeReservation&&!u.tradeCargoPending&&(!emergency||u.job!=='food'||unproductiveFoodOrder))q.pool.push(u);
  }
  for(const f of s.buildings){
-  if(f.team!==0||f.hp<=0||f.type!=='farm'||!g.finished(f)||!farmAvailable(g,f))continue;
+  if(f.team!==team||f.hp<=0||f.type!=='farm'||!g.finished(f)||!farmAvailable(g,f))continue;
   const left=fieldCrewSlots(f)-(occupied.get(f.id)??0);
   const q=groups.get(district(f));if(left<=0||!q)continue;
   vacancies.set(f.id,left);q.fields.push(f);
  }
  const crews=[...groups.values()].filter(q=>{
-  q.left+=Math.max(1,Math.floor(q.adults.length*(phase===2?.38:.32)));
+  // What stands ripe is lost when winter comes, and nothing feeds a hand better: as many reap as it takes to bring it in, up to all who can be spared from the fires and the watch.
+  const ripe=phase===2?s.buildings.reduce((n,f)=>n+(f.team===team&&f.type==='farm'&&f.hp>0&&(f.crop?.remaining??0)>0&&district(f)===q.id?f.crop!.remaining:0),0):0;
+  const reapers=ripe*REAPING.secondsPerFood/Math.max(20,remaining),share=phase===2?Math.max(.38,sharedAuto(g,team)?Math.min(REAPING.most,reapers/Math.max(1,q.adults.length)):0):.32;
+  q.left+=Math.max(1,Math.floor(q.adults.length*share));
   q.fields.sort((a,b)=>phase===2?(b.crop?.remaining??0)-(a.crop?.remaining??0)||(a.id-b.id):(a.crop?.planted??0)-(b.crop?.planted??0)||(a.id-b.id));
   return q.left>0&&q.pool.length>0&&q.fields.length>0;
  }).sort((a,b)=>(a.id??-1)-(b.id??-1));
  // Rotate equally eligible districts rather than have a big capital win
  // every bounded admission. At most five new assignments per review.
- let left=5,assigned=false,examined=0;
+ let left=Math.max(5,sharedAuto(g,team)&&phase===2?Math.ceil(crews.reduce((n,q)=>n+q.adults.length,0)*.2):0),assigned=false,examined=0;
  const shift=crews.length?Math.floor(s.time/10)%crews.length:0;
- while(left>0&&examined<16&&crews.some(q=>q.left>0&&q.pool.length&&q.fields.length)){
-  for(let j=0;j<crews.length&&left>0&&examined<16;j++){
+ while(left>0&&examined<Math.max(16,left*3)&&crews.some(q=>q.left>0&&q.pool.length&&q.fields.length)){
+  for(let j=0;j<crews.length&&left>0&&examined<Math.max(16,left*3);j++){
    const q=crews[(j+shift)%crews.length];if(q.left<=0||!q.pool.length||!q.fields.length)continue;
    const f=q.fields.shift()!;examined++;
    const rank=(u:Unit)=>Math.hypot(u.x-f.x,u.z-f.z)+(u.order==='gather'?30:0)+(u.job==='food'?45:0)-(u.profession==='farming'?100:0);
@@ -394,13 +404,13 @@ export function reviewSeasonalFields(g:Game){
 // A cook can tie up a hearth for the whole walk from another town.
 // Look for a closer delivery of a full batch. This is a preference for
 // this dispatch only, never a reservation or an early deposit of food.
-function incomingCooks(g:Game,halls:Building[],worker:Unit){
+function incomingCooks(g:Game,halls:Building[],worker:Unit,team=0){
  const incoming=new Map<Building,Unit[]>();
  const fish=PRODUCTION_RECIPES.cookFish.foodInputs.fish!;
  const porridge=PRODUCTION_RECIPES.cookPorridge;
- const water=g.tribe(0).survival?.waterLiters??0;
+ const water=g.tribe(team).survival?.waterLiters??0;
  for(const u of g.state.units){
-  if(u.team!==0||u.order!=='return'||u.carryType!=='food'||u.jobLock||u.selected||u.huntOnly||
+  if(u.team!==team||u.order!=='return'||u.carryType!=='food'||u.jobLock||u.selected||u.huntOnly||
      u.stuckT>CEREAL_RULES.reviewSeconds)continue;
   if(!(u.carryFood==='fish'&&u.carry>=fish||
        u.carryFood==='grain'&&u.carry>=porridge.grain&&water>=porridge.water))continue;
@@ -413,8 +423,8 @@ function incomingCooks(g:Game,halls:Building[],worker:Unit){
  return incoming;
 }
 
-function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false, workerLimit?:number) {
- const tribe = g.tribe(0);
+function reviewPlayerMeals(g:Game, eventActorId?: number, urgentFollowup=false, workerLimit?:number,team=0) {
+ const tribe = g.tribe(team);
  if (!tribe?.alive) return false;
  const raw = tribe.items?.rawMeat ?? 0;
  const fish = tribe.foodLots?.fish ?? 0;
@@ -422,24 +432,24 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false,
  const grain = tribe.foodLots?.grain ?? 0;
  const milk = (tribe.foodLots?.milk ?? 0) >= 8 && (tribe.items?.saltLoaf ?? 0) >= 1;
  if (raw < 4 && fish < 4 && flour < 4 && grain < 4 && !milk) return false;
- const previous = mealReviews.get(g);
- if (!urgentFollowup&&eventActorId === undefined && previous?.state === g.state && previous.next > g.state.time) return false;
- const council=councilNeedsMeals(g);
- if(!council||eventActorId===undefined)mealReviews.set(g, {state: g.state, next: g.state.time + CEREAL_RULES.reviewSeconds});
+ const previous=mealReviews.next(g,team);
+ if(!urgentFollowup&&eventActorId===undefined&&previous!==undefined&&previous>g.state.time)return false;
+ const council=councilNeedsMeals(g,team);
+ if(!council||eventActorId===undefined)mealReviews.set(g,team,g.state.time+CEREAL_RULES.reviewSeconds);
 
- const active = g.state.production?.projects.filter(p => p.team === 0 && p.phase !== 'complete' && p.phase !== 'lost') ?? [];
- const sites = g.state.buildings.filter(b => b.team === 0 && b.hp > 0 && !b.plannedCost && g.finished(b));
+ const active = g.state.production?.projects.filter(p => p.team === team && p.phase !== 'complete' && p.phase !== 'lost') ?? [];
+ const sites = g.state.buildings.filter(b => b.team === team && b.hp > 0 && !b.plannedCost && g.finished(b));
  const canPay = (recipe: ProductionRecipe) => {
   const spec = PRODUCTION_RECIPES[recipe];
-  return !grainBatchIssue(g,0,recipe) && productionFuelAvailable(g,0,recipe,spec.wood) && (tribe.survival?.waterLiters ?? 0) >= spec.water;
+  return !grainBatchIssue(g,team,recipe) && productionFuelAvailable(g,team,recipe,spec.wood) && (tribe.survival?.waterLiters ?? 0) >= spec.water;
  };
- const urgent = reserveSeconds(g, 0) < CEREAL_RULES.foodTargetSeconds,flow1=g.state.worldOptions?.flowFieldVersion===1;
+ const urgent = reserveSeconds(g,team) < CEREAL_RULES.foodTargetSeconds,flow1=g.state.worldOptions?.flowFieldVersion===1;
  // COOK1: ready reserve under COOK_RULES.starvingReserve (400 s) with a raw backlog waiting (seed 178642132: grain eaten raw at 10% once the ready food ran out): any food hand may be pulled to a hearth, not only fish/cereal/forage gatherers. Auto, shared-routes worlds.
- const starvingWithRaw=flow1&&g.state.autoWorkEnabled===true&&reserveSeconds(g,0)<COOK_RULES.starvingReserve&&uncookedFoodUnits(g,0)>=COOK_RULES.starvingRaw;
- const emergency=council||urgentFoodResponse(g)||emptyFoodPriority(g);
- const quickMeals=emergency&&urgentReadyMealInputs(g);
- const grainLimit=workerLimit??mealWorkerLimit(g);
- const kitchenOpen=!urgent||activeFoodWorkers(g)<grainLimit;
+ const starvingWithRaw=flow1&&autoOn(g,team)&&reserveSeconds(g,team)<COOK_RULES.starvingReserve&&uncookedFoodUnits(g,team)>=COOK_RULES.starvingRaw;
+ const emergency=council||urgentFoodResponse(g,undefined,team)||emptyFoodPriority(g,team);
+ const quickMeals=emergency&&urgentReadyMealInputs(g,team);
+ const grainLimit=workerLimit??mealWorkerLimit(g,team);
+ const kitchenOpen=!urgent||activeFoodWorkers(g,team)<grainLimit;
  const recipes: ProductionRecipe[] = [];
  if (kitchenOpen && raw >= 4 && (urgent || raw >= 48 || !active.some(p => meatRecipes.includes(p.recipe) || p.recipe === 'manualSmokeMeat' || p.recipe === 'airDryMeat'))) {
   recipes.push(...(urgent ? meatRecipes : ['saltCureMeat', 'smokeMeat', 'cookMeatBulk', 'cookMeat'] as const));
@@ -460,7 +470,7 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false,
  // milling outputs too so independent stations cannot each reserve the same
  // apparent shortage. Existing reserved inputs and batches remain untouched.
  const futureFlour=flour+active.reduce((n,p)=>n+(PRODUCTION_RECIPES[p.recipe].outputs.flour||0),0);
- const flourTarget=Math.max(4,foodDemand(g,0)*CEREAL_RULES.flourBufferSeconds/(FOOD_NOURISHMENT.bread??1),
+ const flourTarget=Math.max(4,foodDemand(g,team)*CEREAL_RULES.flourBufferSeconds/(FOOD_NOURISHMENT.bread??1),
   dedicatedOvens.reduce((n,b)=>n+productionSlots(b),0)*4*CEREAL_RULES.flourBatchesPerOvenSlot);
  if (canBake && flour >= 4) recipes.push(...baking.filter(recipe=>
   flour>=(PRODUCTION_RECIPES[recipe].inputs.flour??0)&&
@@ -485,13 +495,13 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false,
  // for staffed council kitchens with enough stock for consecutive large batches.
  const shortQueue=urgent&&!council&&Math.max(raw,fish)<grainLimit*PRODUCTION_RECIPES.cookFishBulk.food
   &&sites.filter(b=>b.type==='hearth').length>=grainLimit&&tribe.wood>=grainLimit;
- if(shortQueue||(urgent&&reserveSeconds(g,0)<=0&&!active.some(p=>p.phase!=='paused'&&productionFoodOutput(p)>0))){
+ if(shortQueue||(urgent&&reserveSeconds(g,team)<=0&&!active.some(p=>p.phase!=='paused'&&productionFoodOutput(p)>0))){
   const quick=fish>=4&&(!council||fish<2*PRODUCTION_RECIPES.cookFishBulk.food)?'cookFish':
    raw>=4&&(!council||raw<2*PRODUCTION_RECIPES.cookMeatBulk.food)?'cookMeat':null;
   if(quick&&recipes.includes(quick)){recipes.splice(recipes.indexOf(quick),1);recipes.unshift(quick);}
  }
  // COOK1: fish (16 s) always sorted ahead of porridge (18 s), so grain was never cooked while any fish waited (seed 178642132: grain 468 -> 1038, porridge 0, all later lost). With the larger raw stock in grain, porridge goes first.
- if(emergency&&flow1&&g.state.autoWorkEnabled===true&&grain>Math.max(fish,raw)&&recipes.includes('cookPorridge')){recipes.splice(recipes.indexOf('cookPorridge'),1);recipes.unshift('cookPorridge');}
+ if(emergency&&flow1&&autoOn(g,team)&&grain>Math.max(fish,raw)&&recipes.includes('cookPorridge')){recipes.splice(recipes.indexOf('cookPorridge'),1);recipes.unshift('cookPorridge');}
  {const slots=recipes.map((r,i)=>stationRank(r)<10?i:-1).filter(i=>i>=0),ordered=slots.map(i=>recipes[i]).sort((a,b)=>stationRank(a)-stationRank(b));slots.forEach((i,k)=>{recipes[i]=ordered[k];});}
  // Preserve oven slots for flour when a long fish backlog could otherwise
  // take every dispatch. Prefer the fastest available recipe at each oven.
@@ -501,17 +511,17 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false,
  if(!payable.length)return false;
  const occupied=productionSlotSnapshot(g);
  const options = payable.flatMap(recipe => sites
-  .filter(site => site.type === PRODUCTION_RECIPES[recipe].workplace&&!grainBatchIssue(g,0,recipe,site)&&!millIssue(g,site)&&(occupied.get(site.id)??0)<productionSlots(site))
+  .filter(site => site.type === PRODUCTION_RECIPES[recipe].workplace&&!grainBatchIssue(g,team,recipe,site)&&!millIssue(g,site)&&(occupied.get(site.id)??0)<productionSlots(site))
   .map(site => ({recipe, site})));
  if (!options.length) return false;
- const workers = g.state.units.filter(u => u.team === 0 && (eventActorId === undefined || u.id === eventActorId) && free(g, u) &&
+ const workers = g.state.units.filter(u => u.team === team && (eventActorId === undefined || u.id === eventActorId) && free(g, u) &&
   (emergency||!(u.order==='gather'&&u.node&&'type' in u.node&&u.node.type==='farm'&&farmAvailable(g,u.node as Building))) &&
-  (u.order !== 'gather' || u.foodRole===true || !urgent || u.job !== 'food'||rawFoodGatherer(u)||(g.state.laborPolicy==='food'||urgent)&&forageFoodGatherer(u)||starvingWithRaw));
+  (u.order !== 'gather' || u.foodRole===true || !urgent || u.job !== 'food'||rawFoodGatherer(u)||((team===0&&g.state.laborPolicy==='food')||urgent)&&forageFoodGatherer(u)||starvingWithRaw));
  // A dedicated oven always gets the flour before hearth bread. Keep the
  // hearth available for porridge, fish and meat. If flour is the only
  // payable meal and the pantry is empty, use spare hearths too.
  if(!workers.length)return false;
- const breadOnly=canBake&&reserveSeconds(g,0)<=0&&!options.some(({recipe})=>
+ const breadOnly=canBake&&reserveSeconds(g,team)<=0&&!options.some(({recipe})=>
   !breadRecipes.includes(recipe)&&PRODUCTION_RECIPES[recipe].food>0);
  const ovenWorks=recipes.includes('bakeBread')&&dedicatedOvens.some(b=>
   breadOnly?options.some(o=>o.site===b&&breadRecipes.includes(o.recipe))&&workers.some(u=>!!g.interactionSpot(u,b)):
@@ -520,7 +530,7 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false,
  // Prefer an equivalent kitchen in the same town before sending food away.
  // Keep the recipe queue and the usual fallback when no local site works.
  let defer:(site:Building)=>boolean=()=>false;
- if(!council&&eventActorId!==undefined&&flow1&&g.state.autoWorkEnabled===true){
+ if(!council&&eventActorId!==undefined&&flow1&&autoOn(g,team)){
   const halls=sites.filter(b=>b.type==='townhall');
   if(halls.length>1){
    const here=territoryHall(halls,workers[0]);
@@ -536,7 +546,7 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false,
     if((occupied.get(site.id)??0)+1<productionSlots(site))return false;
     const hall=territoryHall(halls,site);
     if(!hall)return false;
-    incoming??=incomingCooks(g,halls,workers[0]);
+    incoming??=incomingCooks(g,halls,workers[0],team);
     const distance=Math.hypot(workers[0].x-site.x,workers[0].z-site.z);
     const closer=incoming.get(hall)?.some(u=>Math.hypot(u.x-site.x,u.z-site.z)<distance)??false;
     decisions.set(site,closer);
@@ -550,7 +560,7 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false,
  // Normal production still checks access, real stores, fuel and ownership.
  const trips=new Map<Building,Map<Unit,number>>();
  if(council){
-  const stores=supplyDrops(g,0);
+  const stores=supplyDrops(g,team);
   const pickup=workers.map(u=>{
    let nearest=Infinity,drop:{x:number;z:number}=u;
    for(const d of stores){
@@ -590,9 +600,9 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false,
  }
  // Only an active food pickup reserves this dispatch. Other deliveries
  // can stall independently and may be on another landmass.
- if (eventActorId !== undefined || activePickup(g,0,mealPickupReason)) return false;
- const drops = supplyDrops(g,0);
- const carrier = nearestPickupFirst(workers,drops).find(u => (u.order !== 'gather' || u.foodRole===true || (g.state.laborPolicy === 'food' || urgent) && u.job !== 'food'||urgent&&rawFoodGatherer(u)||(g.state.laborPolicy==='food'||urgent)&&forageFoodGatherer(u)||starvingWithRaw) && (!atCache(g, u)||automaticFoodSearch(u)) &&
+ if (eventActorId !== undefined || activePickup(g,team,mealPickupReason)) return false;
+ const drops = supplyDrops(g,team);
+ const carrier = nearestPickupFirst(workers,drops).find(u => (u.order !== 'gather' || u.foodRole===true || (team===0&&g.state.laborPolicy === 'food' || urgent) && u.job !== 'food'||urgent&&rawFoodGatherer(u)||((team===0&&g.state.laborPolicy==='food')||urgent)&&forageFoodGatherer(u)||starvingWithRaw) && (!atCache(g, u)||automaticFoodSearch(u)) &&
   drops.some(drop => !!supplyApproach(g, u, drop)) &&
   options.some(({site,recipe}) => !(recipe==='bakeBread'&&ovenWorks)&&!!g.interactionSpot(u, site)));
  return !!carrier && sendForInputs(g,carrier,mealPickupReason);

@@ -1,9 +1,21 @@
-/* Deeds panel (src/ui/achievements/AchievementsCard.tsx). Hearth tokens only. Text 14px+. */
-.hw-deeds{display:grid;gap:var(--hw-s2)}
-.hw-deeds h4{margin:0;font-size:var(--hw-fs-s);letter-spacing:.06em;text-transform:uppercase;color:var(--hw-dim)}
-.hw-deeds section{display:grid;gap:4px}
-.hw-deed{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:6px 8px;border-radius:var(--hw-r-s);border:1px solid var(--hw-line);background:rgba(0,0,0,.22);opacity:.7}
-.hw-deed b{font-size:var(--hw-fs-s)}.hw-deed p{grid-column:1 / -1;margin:0;color:var(--hw-dim)}
-.hw-deed-state{color:var(--hw-dim)}
-.hw-deed.is-done{opacity:1}.hw-deed.is-done b{color:var(--hw-gold-2)}
-.hw-deed.is-shame.is-done b{color:var(--hw-text)}
+/* Deeds: medals by age. Metal when earned, a faint outline when not. */
+.deeds{display:grid;gap:18px}
+.deeds-sum{display:flex;align-items:center;justify-content:center;gap:16px;font-size:19px}.deeds-sum p{margin:0}
+.deeds-ring{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:radial-gradient(closest-side,var(--hw-wood-800) calc(100% - 9px),transparent calc(100% - 8px)),conic-gradient(var(--hw-gold) calc(var(--share)*1turn),rgba(var(--hw-tint,255,236,190),.18) 0)}
+.deeds-ring b{font:600 25px/1 'Cormorant Garamond',Georgia,serif;color:var(--hw-gold-2)}
+.deeds section{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px;padding-top:14px;border-top:1px solid var(--hw-line)}
+.hw .deeds h3{margin:6px 0 0;font:600 24px/1.1 'Cormorant Garamond',Georgia,serif;color:var(--hw-gold-2)}
+.deeds h3 small{display:block;margin-top:3px;font:600 16px/1 var(--font-sans);color:var(--hw-dim)}
+.deeds-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px 6px}
+.deeds-row .game-tooltip-anchor{display:block}
+.deed{display:grid;justify-items:center;align-content:start;gap:6px;text-align:center;border-radius:8px;padding:4px 2px}
+.deed b{font-size:15px;font-weight:600;line-height:1.2;color:var(--hw-dim)}.deed.is-done b{color:var(--hw-text)}
+.deed-medal{display:grid;place-items:center;flex:none;width:58px;height:58px;border-radius:50%;border:2px solid rgba(var(--hw-tint,255,236,190),.28)}
+.deed-medal:not(.is-done) .hw-relief{opacity:.3}
+.deed-medal.is-done{border-color:var(--metal,var(--hw-gold));background:var(--medal,radial-gradient(circle at 38% 28%,#5e4932,#2a2016));box-shadow:0 0 0 2px rgba(0,0,0,.2),inset 0 1px 5px rgba(0,0,0,.4)}
+.is-shame .deed-medal.is-done{border-color:var(--hw-bad)}
+.hw-deedpop{position:absolute;left:50%;top:128px;z-index:22;transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:min(430px,calc(100% - 24px));padding:12px 22px 12px 14px;border-radius:14px;background:var(--hw-panel);border:1px solid var(--hw-line-strong);box-shadow:var(--hw-shadow);color:var(--hw-text);pointer-events:none;animation:deed-pop 5.2s ease both}
+.hw-deedpop b{display:block;font:600 24px/1.1 'Cormorant Garamond',Georgia,serif;color:var(--hw-gold-2)}.hw .hw-deedpop p{margin:2px 0 0;font-size:16px;line-height:1.25}
+@keyframes deed-pop{0%{opacity:0;transform:translate(-50%,-8px)}7%,90%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}
+@media(prefers-reduced-motion:reduce){.hw-deedpop{animation:none}}
+@media(max-width:760px){.deeds section{grid-template-columns:minmax(0,1fr)}.deeds-row{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}.hw-deedpop{top:240px}}

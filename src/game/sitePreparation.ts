@@ -1,5 +1,7 @@
 import {spares} from './autoWorth';
-import {sharedAuto} from './autoScope';
+import {sharedAuto,buildsAlike} from './autoScope';
+import {knownTo} from './autoKnown';
+import {scanNodesIn} from './resourceGrid';
 import {lifeEvent} from './communities';
 import {BUILDINGS} from './constants';
 import {towerPlatformSpec,validTowerPlatform} from './towerPlatforms';
@@ -21,13 +23,13 @@ export type PreparationKind='tree'|'stone'|'forage';
 export type PreparationResource={id:number;kind:PreparationKind;x:number;z:number;maxAmt:number};
 export type SitePreparation={version:1;createdAt:number;paused?:true;completedAt?:number;cancelledAt?:number;resources:PreparationResource[];site:{type:BldType;x:number;z:number;w:number;d:number;towerPlatform?:Building['towerPlatform']};quote:Cost;paid:Cost};
 export type PreparedSite=Building&{sitePreparation?:SitePreparation};
-const lists=(g:Game)=>[...g.state.trees,...g.state.stones,...g.state.forage];
 export function insidePreparationFootprint(b:Pick<Building,'x'|'z'|'w'|'d'>&{shape?:FieldShape},p:{x:number;z:number}){return shapeContains(b,p.x,p.z,SITE_PREPARATION_RULES.footprintMarginMetres);}
 /** This classifies observed resources only. The caller must independently keep
  * terrain, water, structures and full-footprint exploration checks in force. */
 export function sitePreparationSurvey(g:Game,b:Building){
- const nodes=lists(g).filter(n=>n.amount>0&&insidePreparationFootprint(b,n));
- const unknown=nodes.filter(n=>!g.exploredAt(n.x,n.z));
+ const nodes:ResourceNode[]=[],hw=b.w/2+1,hd=b.d/2+1,known=knownTo(g,b.team??0);
+ for(const list of [g.state.trees,g.state.stones,g.state.forage])scanNodesIn(list,b.x-hw,b.x+hw,b.z-hd,b.z+hd,n=>{if(n.amount>0&&insidePreparationFootprint(b,n))nodes.push(n);return false;});
+ const unknown=nodes.filter(n=>!known(n.x,n.z));
  const hard=nodes.filter(n=>n.kind==='stone'&&n.maxAmt>SITE_PREPARATION_RULES.maximumLooseStoneStock);
  // a tree on the line between two plots belongs to the site that claimed it first: claimed twice, the saved game could not be opened again
  const claimed=new Set<number>();if(nodes.length)for(const o of g.state.buildings){const p=o.sitePreparation;if(p&&o!==b&&o.id!==b.id&&o.hp>0&&p.completedAt===undefined&&p.cancelledAt===undefined)for(const r of p.resources)claimed.add(r.id);}
@@ -39,7 +41,7 @@ export function sitePreparationSurvey(g:Game,b:Building){
  * Unpaid housing/blueprints retain their separate material-payment executor. */
 export function reserveSitePreparation(g:Game,b:PreparedSite,mode:'fresh'|'paid'|'unpaid'='fresh',paidCost?:Cost){
  if(b.sitePreparation)return validSitePreparation(b.sitePreparation,b);
- if(g.state.ended||b.team!==0||b.hp<=0||g.state.buildings.includes(b)||(mode==='fresh'&&b.plannedCost)||b.expansion||(b.renovation&&b.renovation.mode!=='new')||(b.crop?.planted||0)>0)return false;
+ if(g.state.ended||!buildsAlike(g,b.team)||b.hp<=0||g.state.buildings.includes(b)||(mode==='fresh'&&b.plannedCost)||b.expansion||(b.renovation&&b.renovation.mode!=='new')||(b.crop?.planted||0)>0)return false;
  const survey=sitePreparationSurvey(g,b);if(survey.issue||!survey.clearable.length)return false;
  const cost=paidCost??(mode==='unpaid'?{}:buildingCost(b.type,g,b.team,{w:b.w,d:b.d,...(b.shape?{shape:b.shape}:{})}));if(mode==='fresh'&&!g.canAfford(b.team,cost))return false;
  const resources=survey.clearable.map(n=>({id:n.id,kind:n.kind as PreparationKind,x:n.x,z:n.z,maxAmt:n.maxAmt}));
@@ -254,7 +256,7 @@ function reviewClearingStall(g:Game,b:Building,remaining:ResourceNode[]):boolean
   if(!reachable){clearWildPlantStanding(g,n);cleared++;}
  }
  if(cleared){m.delete(b.id);for(const u of g.state.units)if(u.sitePreparationId===b.id&&u.node&&'amount' in u.node&&u.node.amount<=0)u.node=null;g.workBoard.reset();return false;}
- if(idle>=CLEARING_STALL_RULES.cancelSeconds&&b.team===0&&b.type!=='townhall'&&b.type!=='farm'&&cancelSitePreparation(g,b)){m.delete(b.id);g.banner('A building site could not be cleared and its cost was returned',6);return true;}
+ if(idle>=CLEARING_STALL_RULES.cancelSeconds&&(b.team!==0||b.type!=='townhall'&&b.type!=='farm')&&cancelSitePreparation(g,b)){m.delete(b.id);if(b.team===0)g.banner('A building site could not be cleared and its cost was returned',6);return true;}
  return false;
 }
 /** BT13-1: in a real new game (seed 178642132, Auto on) three Auto-laid fields stood at build 0 for 2000+ s, 35-38 m from the hearth as the crow flies but behind water or a ridge: the clearing crews
@@ -267,17 +269,17 @@ const abandonedFields=new WeakMap<Game['state'],{x:number;z:number}[]>();
 export const abandonedFieldSpots=(g:Game)=>abandonedFields.get(g.state)??[];
 export const autoFieldRules=(g:Game)=>g.state.worldOptions?.flowFieldVersion===1&&g.state.autoWorkEnabled===true;
 function reviewFieldSite(g:Game,b:Building):boolean{
- if(b.type!=='farm'||b.team!==0||!autoFieldRules(g)||!b.sitePreparation)return false;
+ if(b.type!=='farm'||!sharedAuto(g,b.team)||!b.sitePreparation)return false;
  const now=g.state.time,age=now-b.sitePreparation.createdAt;if(age<FIELD_SITE_RULES.minAgeSeconds)return false;
  let m=fieldChecks.get(g.state);if(!m){m=new Map();fieldChecks.set(g.state,m);}
  const due=m.get(b.id);if(due!==undefined&&due>now&&due<=now+FIELD_SITE_RULES.checkSeconds)return false;m.set(b.id,now+FIELD_SITE_RULES.checkSeconds);
- let home:Building|null=null,hd=Infinity;for(const o of g.state.buildings){if(o.team!==0||o.hp<=0||o.type!=='townhall'&&o.type!=='hearth'||!g.finished(o))continue;const d=Math.hypot(o.x-b.x,o.z-b.z);if(d<hd){hd=d;home=o;}}
- const from:{x:number;z:number}=home??g.campOf(0);if(!from)return false;
+ let home:Building|null=null,hd=Infinity;for(const o of g.state.buildings){if(o.team!==b.team||o.hp<=0||o.type!=='townhall'&&o.type!=='hearth'||!g.finished(o))continue;const d=Math.hypot(o.x-b.x,o.z-b.z);if(d<hd){hd=d;home=o;}}
+ const from:{x:number;z:number}=home??g.campOf(b.team);if(!from)return false;
  // Boris 12-23: a field nobody had time for waits for next year; only one that cannot be walked to is given back.
  if(siteReachable(g,from,b))return false;
  if(!cancelSitePreparation(g,b))return false;
  let list=abandonedFields.get(g.state);if(!list){list=[];abandonedFields.set(g.state,list);}list.push({x:b.x,z:b.z});if(list.length>24)list.shift();
- m.delete(b.id);g.banner('Nobody can walk to one of the new fields, so its seed was returned',6);return true;
+ m.delete(b.id);if(b.team===0)g.banner('Nobody can walk to one of the new fields, so its seed was returned',6);return true;
 }
 /** Stall rescue (AUTO2): a founding hall (one with a settlements record) still clearing its site this long after it was paid is given up:
  * cancelSitePreparation refunds the bill, its people go home to the capital, the hall record falls away at the next settlements review.

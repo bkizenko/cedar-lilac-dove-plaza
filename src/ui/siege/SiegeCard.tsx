@@ -43,7 +43,7 @@ export function SiegeCard({engine}:{engine:Engine|null}){
       <button type="button" disabled={!!why} onClick={()=>send({kind:'siege-order',action:'deploy',deviceId:d.id,targetId:tgt})}>Send with selected people</button>{why&&<span className="hw-siege-why">{why}</span>}</>}
      {(d.phase==='moving'||d.phase==='engaged')&&<button type="button" onClick={()=>send({kind:'siege-order',action:'recall',deviceId:d.id})}>Recall</button>}
     </div></div>;})}
-  {v.builds.map(b=><div key={b.kind} className="hw-siege-row"><b>{b.name}</b><small>{b.note}</small><small>Cost {costText(b.cost)} · crew {b.crewMin}-{b.crewMax} · frame {b.state} (margin {b.margin.toFixed(2)})</small>
+  {v.builds.filter(b=>b.shown).map(b=><div key={b.kind} className="hw-siege-row"><b>{b.name}</b><small>{b.note}. {b.against}</small><small>Cost {costText(b.cost)} · crew {b.crewMin}-{b.crewMax}</small>
    <div className="hw-siege-actions"><button type="button" disabled={!!b.issue} onClick={()=>send({kind:'siege-order',action:'build',deviceKind:b.kind,...(v.workshop!==null?{workplaceId:v.workshop}:{})})}>Build</button>{b.issue&&<span className="hw-siege-why">{b.issue}</span>}</div></div>)}
   {note&&<small role="status">{note}</small>}
   {v.advice.length>0&&<><h4>Strongholds</h4>{v.advice.map(a=><div key={a.questId} className="hw-siege-row"><b>{a.title}</b>
