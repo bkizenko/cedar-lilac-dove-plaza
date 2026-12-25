@@ -1,0 +1,20 @@
+typecheck	ok
+sea-field.test.mjs	ok	# pass 3
+naval-fleet.test.mjs	ok	# pass 11
+battle-field.test.mjs	FAILED
+battle-field.test.mjs	not ok 3 - every place sets out two armies that can reach each other, his picked and ready, and nobody moves until he does
+battle-field.test.mjs	  ---
+battle-field.test.mjs	  duration_ms: 12638.066409
+battle-field.test.mjs	  type: 'test'
+battle-field.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle-field.test.mjs:29:1'
+battle-field.test.mjs	  failureType: 'testCodeFailure'
+battle-field.test.mjs	  error: 'sea: both sides stand'
+battle-field.test.mjs	  code: 'ERR_ASSERTION'
+battle-field.test.mjs	  name: 'AssertionError'
+battle-field.test.mjs	  expected: true
+battle-field.test.mjs	  actual: false
+battle-field.test.mjs	  operator: '=='
+battle-field.test.mjs	  stack: |-
+battle-field.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle-field.test.mjs:35:182)
+battle-field.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+sea-war.test.mjs	ok	# pass 14
