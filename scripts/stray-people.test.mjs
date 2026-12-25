@@ -1,0 +1,23 @@
+// Nobody stands for good where they cannot get on (measured in natural games: up to 44 minutes on one spot). The same for the player's people and every other.
+import test from 'node:test';import assert from 'node:assert/strict';
+import {jamScene} from './helpers/jam-scenes.mjs';import {noPathThere,reachableCellNear,STRAY} from '../src/game/strayPeople.ts';
+const step=(g,u,secs,done=()=>false)=>{for(let i=0;i<secs*10&&!done();i++){g.state.time+=.1;g.navBudget=9;g.directBudget=9;u.vx=u.vz=0;const at=g.steer(u,.1);g.separate(.1);if(at)return'arrived';}return done()?'done':'time';};
+const field=(team,h=()=>4)=>{const {g,folk}=jamScene('gate',{people:1,carts:0,team,gameOnly:true});g.state.buildings=[];g.height=h;g.state.walkDirty=true;g.rebuildWalk();const u=folk[0].u;Object.assign(u,{x:0,z:0,y:h(0,0),order:'move',haulage:undefined});return{g,u};};
+const wall=(g,x0,x1,z0,z1,team=0)=>{for(let x=x0;x<=x1;x+=4)for(const z of [z0,z1]){const b=g.makeBld('stonewall',x,z,team);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);}for(let z=z0+4;z<z1;z+=4)for(const x of [x0,x1]){const b=g.makeBld('stonewall',x,z,team);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);}g.state.walkDirty=true;g.rebuildWalk();};
+for(const team of [0,1]){const who=team?'a rival':'the player';
+ test(`stray: ${who}: on a steep little shelf that the map counts as cut off, a person climbs down and goes on`,()=>{
+  const h=(x,z)=>4+9*Math.max(0,Math.min(1,(7-Math.max(Math.abs(x),Math.abs(z)))/3)),{g,u}=field(team,h);assert.equal(g.workBoard.connected(g,0,0,60,0),false,'cut off on the map');
+  Object.assign(u,{tx:60,tz:0});assert.equal(step(g,u,150,()=>Math.hypot(u.x-60,u.z)<1),'done',`${u.x},${u.z}`);
+ });
+ test(`stray: ${who}: shut in by walls nobody climbs over them; the errand is let go and the place left alone`,()=>{
+  const {g,u}=field(team);wall(g,-10,10,-10,10,team);Object.assign(u,{tx:70,tz:0});step(g,u,60,()=>u.order!=='move');
+  assert.ok(Math.abs(u.x)<10&&Math.abs(u.z)<10,'still inside');assert.notEqual(u.order,'move');assert.match(u.workReason,/No path/);assert.equal(noPathThere(g,team,{x:70,z:0}),true);g.state.time+=STRAY.shunSeconds+1;assert.equal(noPathThere(g,team,{x:70,z:0}),false);
+ });
+ test(`stray: ${who}: a goal in the middle of a big house is reached at its wall, not in a yard nobody can enter`,()=>{
+  const {g,u}=field(team),b=g.makeBld('townhall',50,0,team);b.build=1;b.hp=b.maxHp;b.w=b.d=16;g.state.buildings.push(b);g.state.walkDirty=true;g.rebuildWalk();assert.ok(reachableCellNear(g,u,50,0)>=0);
+  Object.assign(u,{tx:50,tz:0});const r=step(g,u,60,()=>Math.hypot(u.x-50,u.z)<12);assert.ok(r==='done'||Math.hypot(u.x-50,u.z)<13,`${r} ${u.x},${u.z}`);
+ });}
+test('stray: what the player ordered by hand, and traders with goods, are never dropped',()=>{
+ for(const mark of [{stationOnArrival:true},{selected:true},{tradeNeedsId:7}]){const {g,u}=field(0);wall(g,-10,10,-10,10);Object.assign(u,{tx:70,tz:0,...mark});step(g,u,40,()=>u.order!=='move');assert.equal(noPathThere(g,0,{x:70,z:0}),false,JSON.stringify(mark));}
+});
+test('stray: crowds still pass a narrow way both ways',()=>{const r=jamScene('pass',{people:40,carts:6,seconds:90});assert.ok(r.trips>150,JSON.stringify(r));assert.ok(r.still<2);});
