@@ -1,0 +1,7 @@
+ERR Switched to client rendering because the server rendering errored:
+
+window is not defined
+console aureline5 {"scene":{"frame":544,"calls":144,"triangles":68136,"points":0,"lines":0},"mem":{"geometries":157,"textures":33},"buildings":{"buckets":49,"drawCalls":49,"triangles":20028}}
+console skoldar6 {"scene":{"frame":1173,"calls":149,"triangles":76058,"points":0,"lines":0},"mem":{"geometries":163,"textures":33},"buildings":{"buckets":49,"drawCalls":49,"triangles":28662}}
+console nilemark7 {"scene":{"frame":2193,"calls":157,"triangles":87619,"points":0,"lines":0},"mem":{"geometries":170,"textures":33},"buildings":{"buckets":61,"drawCalls":61,"triangles":39187}}
+console hanrei10 {"scene":{"frame":2992,"calls":160,"triangles":101977,"points":0,"lines":0},"mem":{"geometries":185,"textures":33},"buildings":{"buckets":60,"drawCalls":60,"triangles":54357}}
