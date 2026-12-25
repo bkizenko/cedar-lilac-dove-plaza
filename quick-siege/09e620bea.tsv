@@ -1,0 +1,33 @@
+typecheck	ok
+war-peace.test.mjs	FAILED
+war-peace.test.mjs	not ok 7 - in peace a town is bought: the seat is never for sale, a low price is refused, the logs are carried over
+war-peace.test.mjs	  ---
+war-peace.test.mjs	  duration_ms: 18396.050282
+war-peace.test.mjs	  type: 'test'
+war-peace.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-peace.test.mjs:44:1'
+war-peace.test.mjs	  failureType: 'testCodeFailure'
+war-peace.test.mjs	  error: |-
+war-peace.test.mjs	    ["return","missed","The meeting was interrupted.",13]{"after":309,"alive":true,"x":-28,"z":-25,"order":"return","why":"Working: copper"} null 1.068076803742111
+war-peace.test.mjs	    
+war-peace.test.mjs	    2 !== 1
+war-peace.test.mjs	    
+war-peace.test.mjs	  code: 'ERR_ASSERTION'
+war-peace.test.mjs	  name: 'AssertionError'
+war-peace.test.mjs	  expected: 1
+war-peace.test.mjs	  actual: 2
+war-peace.test.mjs	--
+war-peace.test.mjs	not ok 9 - the player buys a town, and answers an envoy who wants his
+war-peace.test.mjs	  ---
+war-peace.test.mjs	  duration_ms: 4842.474448
+war-peace.test.mjs	  type: 'test'
+war-peace.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-peace.test.mjs:53:1'
+war-peace.test.mjs	  failureType: 'testCodeFailure'
+war-peace.test.mjs	  error: '{"accepted":false,"reason":"Nobody waits for an answer"}{"after":50,"alive":true,"x":-64,"z":-5,"order":"idle","why":"Bringing word home from the talks","envoy":{"team":0,"kind":"peace","treaty":"peace","terms":{"from":1,"to":0,"pay":8,"town":4268,"townFrom":0,"sale":true},"phase":"return","talk":20.000000000000014,"reply":"missed","reason":"Save is damaged or incompatible (Invalid treaty envoy). The current village was not changed."}}'
+war-peace.test.mjs	  code: 'ERR_ASSERTION'
+war-peace.test.mjs	  name: 'AssertionError'
+war-peace.test.mjs	  expected: true
+war-peace.test.mjs	  actual: false
+war-peace.test.mjs	  operator: '=='
+war-peace.test.mjs	  stack: |-
+war-peace.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-peace.test.mjs:56:89)
+war-peace.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
