@@ -45,6 +45,9 @@ export type DroppedCargoState={version:1;parcels:DroppedParcel[];marks:CargoMark
  reasons:Partial<Record<StolenCargoReason,number>>;ledger:{dropped:number;pickedUp:number;deposited:number;depositedByOwner:number;depositedByFinder:number};nextScanAt:number};
 type Point={x:number;z:number};
 const R=STOLEN_CARGO_RULES;
+// Older saves could already hold up to one unmarked load per return trip.
+// Leave new pickups at the normal limit while preserving those existing loads.
+const persistedMarkLimit=R.maximumMarks+R.maximumTrips;
 const KINDS:ParcelKind[]=['food','wood','stone','copper','iron',...PARCEL_ITEMS];
 
 function root(g:Game){return g.state.droppedCargo??={version:1,parcels:[],marks:[],trips:[],rest:[],reasons:{},ledger:{dropped:0,pickedUp:0,deposited:0,depositedByOwner:0,depositedByFinder:0},nextScanAt:0};}
@@ -129,8 +132,23 @@ export function dropTradeCargoItems(g:Game,u:Unit){
 }
 /** Bounded parcel tables leave undropped goods at the actual death site until room exists. */
 export function cargoBodyMustRemain(u:Unit){return u.hp<=0&&(!!u.tradeCargoPending||u.carry>0&&!!u.carryType||(u.expedition?.food??0)>0||Object.values(u.packJourneySupplies?.feed??{}).some(n=>(n??0)>0));}
-/** Explicit legacy-save migration: existing trips acquire their own reservation, never a new trip. */
-export function restoreCargoRecoveryCommitments(s:GameState){for(const t of s.droppedCargo?.trips||[]){const u=s.units.find(u=>u.id===t.unitId);if(u&&u.cargoRecoveryId===undefined)u.cargoRecoveryId=u.id;}}
+/** Restore reservations and custody for trips whose cargo was already picked up in an older save. */
+export function restoreCargoRecoveryCommitments(s:GameState){
+ const cargo=s.droppedCargo;
+ if(!cargo?.trips.length)return;
+ const units=new Map(s.units.map(u=>[u.id,u]));
+ const marked=new Set(cargo.marks.map(m=>m.unitId));
+ for(const trip of cargo.trips){
+  const u=units.get(trip.unitId);
+  if(!u)continue;
+  if(u.cargoRecoveryId===undefined)u.cargoRecoveryId=u.id;
+  if(trip.phase==='return'&&u.hp>0&&!marked.has(u.id)&&heldItems(u).length
+    &&cargo.marks.length<persistedMarkLimit){
+   cargo.marks.push({unitId:u.id,owner:trip.owner});
+   marked.add(u.id);
+  }
+ }
+}
 // ---- Eligibility for physical recovery.
 function freeAdult(g:Game,u:Unit){
  return u.type==='worker'&&u.team!==3&&u.hp>=u.maxHp*R.healthFraction&&!isDependent(g,u)&&!u.prisoner&&!u.militia&&!u.boat&&!u.jobLock&&u.carry===0&&!Object.values(u.itemCargo||{}).some(n=>(n||0)>0)&&
@@ -353,7 +371,7 @@ export function reconcileLoadedCargo(s:GameState){
  const r=s.droppedCargo;
  if(r===undefined)return true;
  if(!r||!Array.isArray(r.parcels)||!Array.isArray(r.trips)||!Array.isArray(r.marks)||!Array.isArray(r.rest)||
-   r.parcels.length>R.maximumParcels||r.trips.length>R.maximumTrips||r.marks.length>R.maximumMarks||r.rest.length>R.maximumRest||
+   r.parcels.length>R.maximumParcels||r.trips.length>R.maximumTrips||r.marks.length>persistedMarkLimit||r.rest.length>R.maximumRest||
    r.trips.some(t=>!t))return false;
  if(validDroppedCargoState(s))return true;
  const people=new Set(s.units.map(u=>u.id));
@@ -372,7 +390,7 @@ export function validDroppedCargoState(s:GameState){
  const half=(s.worldOptions?.size??1040)/2,fin=(n:unknown,max=1e9)=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=max,id=(n:unknown)=>Number.isSafeInteger(n)&&(n as number)>0&&(n as number)<s.nextId,
   point=(x:unknown,z:unknown)=>typeof x==='number'&&typeof z==='number'&&Number.isFinite(x)&&Number.isFinite(z)&&Math.abs(x)<=half&&Math.abs(z)<=half;
  if(!root||typeof root!=='object'||root.version!==1||!Array.isArray(root.parcels)||!Array.isArray(root.marks)||!Array.isArray(root.trips)||!Array.isArray(root.rest))return false;
- if(root.parcels.length>R.maximumParcels||root.marks.length>R.maximumMarks||root.trips.length>R.maximumTrips||root.rest.length>R.maximumRest||!fin(root.nextScanAt))return false;
+ if(root.parcels.length>R.maximumParcels||root.marks.length>persistedMarkLimit||root.trips.length>R.maximumTrips||root.rest.length>R.maximumRest||!fin(root.nextScanAt))return false;
  const l=root.ledger;if(!l||typeof l!=='object'||!['dropped','pickedUp','deposited','depositedByOwner','depositedByFinder'].every(k=>fin((l as any)[k],1e12)))return false;
  if(!root.reasons||typeof root.reasons!=='object'||Object.entries(root.reasons).some(([k,n])=>!(STOLEN_CARGO_REASONS as readonly string[]).includes(k)||!fin(n,1e12)))return false;
  const alive=new Map(s.units.map(u=>[u.id,u]));
