@@ -1,0 +1,15 @@
+scripts/stray-people.test.mjs
+scripts/ui6-bt12-layout.test.mjs
+scripts/riverboats.test.mjs
+scripts/sea-raider-return.test.mjs
+scripts/sea-raiders.test.mjs
+scripts/raider-bands.test.mjs
+scripts/arming-call.test.mjs
+scripts/emergency-shelter.test.mjs
+scripts/boat-real-shore.test.mjs
+scripts/entrances.test.mjs
+scripts/raid-exit-gate.test.mjs
+scripts/raider-settlement.test.mjs
+scripts/barracks-shelter.test.mjs
+scripts/mind-town.test.mjs
+scripts/site-preparation.test.mjs
