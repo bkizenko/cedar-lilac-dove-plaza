@@ -99,6 +99,14 @@
   background:none;border:1px solid transparent;border-image:var(--glass-frame) 24 fill/20px/0 stretch;box-shadow:none;color:var(--hw-text)}
  .hw-scrim{background:rgba(8,7,5,.62)}
 
+ .hw-moment h3{font:600 25px/1.12 var(--serif)}.hw-moment-main>div>small:first-child{color:var(--hw-dim);text-transform:none;letter-spacing:0;font-size:15px}
+ .hw-moment :is(.hw-ctl-s,.hw-btn){color:var(--hw-text);background:rgba(var(--hw-tint),.06);border-color:var(--hw-line)}
+ .hw-moment .hw-follow{background:var(--btn);color:var(--btn-ink)}
+ /* every age in sight, and later ages readable: quiet, not faded */
+ .hw-age-steps{flex-wrap:wrap;overflow:visible}
+ .hw-card.is-later{opacity:1;background:none}
+ .hw-card.is-later button:disabled{opacity:1;color:var(--hw-dim);background:none;border-color:transparent!important;cursor:default}
+
  /* titles */
  :is(h1,h2){font-family:var(--serif);font-weight:600;color:var(--hw-gold-2);font-size:1.28em;letter-spacing:.02em}
  :is(.hw-card h3,.hw-legacy h3,.hw-legacy h4,.hw-goals h3,.hw-prev h3,.hw-camp-guide strong,.hw-moment h3,.hw-war-declaration h3,.hw-critical h3,.hw-journeys h3){font-family:var(--serif);font-weight:600;font-size:23px;line-height:1.15;color:var(--hw-gold-2);letter-spacing:.01em}
