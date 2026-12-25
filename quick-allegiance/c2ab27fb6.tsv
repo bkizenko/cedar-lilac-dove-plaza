@@ -1,0 +1,21 @@
+typecheck	ok
+community-residency.test.mjs	ok	# pass 1
+exploration-party.test.mjs	ok	# pass 9
+settle-overseas.test.mjs	FAILED
+settle-overseas.test.mjs	not ok 5 - a save made at sea opens at sea, and the voyage goes on
+settle-overseas.test.mjs	  ---
+settle-overseas.test.mjs	  duration_ms: 2710.003775
+settle-overseas.test.mjs	  type: 'test'
+settle-overseas.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settle-overseas.test.mjs:48:1'
+settle-overseas.test.mjs	  failureType: 'testCodeFailure'
+settle-overseas.test.mjs	  error: "Cannot read properties of undefined (reading 'some')"
+settle-overseas.test.mjs	  code: 'ERR_TEST_FAILURE'
+settle-overseas.test.mjs	  name: 'TypeError'
+settle-overseas.test.mjs	  stack: |-
+settle-overseas.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settle-overseas.test.mjs:50:54)
+settle-overseas.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+settle-overseas.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+settle-overseas.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+settle-overseas.test.mjs	    Test.postRun (node:internal/test_runner/test:1173:19)
+town-purpose.test.mjs	ok	# pass 8
+save-roundtrip-fuzz.test.mjs	ok	# pass 14
