@@ -52,20 +52,20 @@ export class BlockCrowd{
  skinAt(row:number){this.dirtyRows=true;return row*ROW*4;}
  get rows(){return this.P;}
  place(row:number,x:number,y:number,z:number,yaw:number,sx:number,sy:number,sz:number,light:number){const o=(row*ROW+BLOCK_JOINTS*3)*4,P=this.P;P[o]=x;P[o+1]=y;P[o+2]=z;P[o+3]=yaw;P[o+4]=sx;P[o+5]=sy;P[o+6]=sz;P[o+7]=light;this.dirtyRows=true;}
- private prim(p:Part):number{
-  const round=p.shape==='cylinder'||p.shape==='cone',key=p.shape+(round?p.sides??8:'');let i=this.primId.get(key);if(i!==undefined)return i;
+ private prim(p:Part,sole:boolean):number{
+  const round=p.shape==='cylinder'||p.shape==='cone',key=p.shape+(round?p.sides??8:'')+(sole?'':'-');let i=this.primId.get(key);if(i!==undefined)return i;
   // one shape a metre wide, its corners shared: the light finds the faces by itself
   const tris=shapeTriangles({shape:p.shape,size:[1,1,1],sides:p.sides,pos:[0,0,0],lod:2} as unknown as Part),pos:number[]=[],idx:number[]=[],at=new Map<string,number>(),mid=p.shape==='wedge'?[0,1/3,-1/6]:[0,p.shape==='cone'||p.shape==='pyramid'?.25:p.shape==='prism'?1/3:.5,0];
-  for(const t of tris){const [a,b,c]=t,u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],w=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];if(Math.hypot(...n)<1e-9)continue;const out=n[0]*((a[0]+b[0]+c[0])/3-mid[0])+n[1]*((a[1]+b[1]+c[1])/3-mid[1])+n[2]*((a[2]+b[2]+c[2])/3-mid[2]);
+  for(const t of tris){const [a,b,c]=t;if(!sole&&a[1]<1e-6&&b[1]<1e-6&&c[1]<1e-6)continue;const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],w=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];if(Math.hypot(...n)<1e-9)continue;const out=n[0]*((a[0]+b[0]+c[0])/3-mid[0])+n[1]*((a[1]+b[1]+c[1])/3-mid[1])+n[2]*((a[2]+b[2]+c[2])/3-mid[2]);
    for(const v of out<0?[a,c,b]:[a,b,c]){const k=v.map(x=>Math.round(x*1e4)).join();let j=at.get(k);if(j===undefined){j=pos.length/3;pos.push(...v);at.set(k,j);}idx.push(j);}}
   const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));g.setIndex(idx);const data=new Float32Array(512),attr=new THREE.InstancedBufferAttribute(data,2);attr.setUsage(THREE.DynamicDrawUsage);g.setAttribute('aWho',attr);g.instanceCount=0;
   const mesh=new THREE.Mesh(g,this.material);mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.visible=false;mesh.customDepthMaterial=this.depth;mesh.name='block:'+key;mesh.raycast=()=>{};this.root.add(mesh);
   i=this.prims.length;this.prims.push({mesh,geo:g,data,attr,n:0,tris:idx.length/3});this.primId.set(key,i);return i;
  }
  /** Number of a block in the table; equal blocks of different people are one. */
- part(p:RigPart,joint:number,colour:string):number{
+ part(p:RigPart,joint:number,colour:string,/** false: without its underside, for people seen from above and afar */sole=true):number{
   const r=p.rot??[0,0,0],cyl=p.shape==='cylinder',ov=p.oval??1,size=cyl?[p.size[0],p.size[1],p.size[0]*ov]:p.size,taper=cyl?[p.size[2]/(p.size[0]||1e-6),p.size[2]/(p.size[0]||1e-6)]:p.shape==='box'?p.taper??[1,1]:[1,1];
-  const prim=this.prim(p),f=(x:number)=>Math.round(x*2e3)/2e3,v=[f(p.pos[0]),f(p.pos[1]),f(p.pos[2]),joint,f(size[0]),f(size[1]),f(size[2]),f(taper[0]),f(r[0]),f(r[1]),f(r[2]),0],key=prim+'|'+v.join()+'|'+f(taper[1])+colour;
+  const prim=this.prim(p,sole||!!p.rot&&(Math.abs(p.rot[0])>.6||Math.abs(p.rot[2])>.6)),f=(x:number)=>Math.round(x*2e3)/2e3,v=[f(p.pos[0]),f(p.pos[1]),f(p.pos[2]),joint,f(size[0]),f(size[1]),f(size[2]),f(taper[0]),f(r[0]),f(r[1]),f(r[2]),0],key=prim+'|'+v.join()+'|'+f(taper[1])+colour;
   let i=this.ids.get(key);if(i===undefined){i=this.ids.size;if(i>=this.partCap)this.growParts(i+1);this.ids.set(key,i);this.meta[i]=prim;const n=parseInt(colour.slice(1),16);this.T.set([...v,(n>>16&255)/255,(n>>8&255)/255,(n&255)/255,f(taper[1])],i*TEX*4);this.dirtyParts=true;}
   return i;
  }

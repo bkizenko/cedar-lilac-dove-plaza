@@ -11,7 +11,7 @@ export function watchButtons(){
  const key=(e:KeyboardEvent)=>{if(e.repeat||(e.target as Element|null)?.closest?.('input,textarea'))return;of('key '+e.key).pressed++;changed=true;};
  const look=()=>{if(document.hidden)return;const names=new Set<string>();for(const el of document.querySelectorAll(BUTTON)){const r=el.getBoundingClientRect();if(r.width&&r.height&&r.bottom>0&&r.top<innerHeight)names.add(buttonName(el));}for(const n of names)of(n).seen++;if(names.size)changed=true;};
  const keep=()=>{if(!changed)return;changed=false;const text=JSON.stringify(use);try{localStorage.setItem(KEY,text);}catch{/* a village needs the room more */}
-  if(location.hostname==='127.0.0.1'||location.hostname==='localhost')void fetch('/__hearthwild_buttons',{method:'POST',body:text}).catch(()=>{/* only the file is missed */});};
+  if((location.hostname==='127.0.0.1'||location.hostname==='localhost')&&location.port==='8126')void fetch('/__hearthwild_buttons',{method:'POST',body:text}).catch(()=>{/* only the file is missed */});};
  document.addEventListener('click',press,true);document.addEventListener('keydown',key,true);const a=setInterval(look,20000),b=setInterval(keep,60000);
  return()=>{document.removeEventListener('click',press,true);document.removeEventListener('keydown',key,true);clearInterval(a);clearInterval(b);keep();};
 }

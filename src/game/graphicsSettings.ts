@@ -37,10 +37,10 @@ export const TREE_CHOICES:readonly TreeChoice[]=['auto',...TREE_STEPS];
 export type TreeDetail={step:TreeStep;label:string;nearMetres:number;farScale:number;fillerCap:number;fillerDetail:number;cardScale:number};
 const NEAR=DETAIL_RULES.treeNear;
 export const TREE_DETAIL:Record<TreeStep,TreeDetail>={
- /** step 1 is below the old Low: shortest near radius, half the cards, only the cheap merged crowns beyond it */
- 1:{step:1,label:'Sparse',nearMetres:Math.round(NEAR.low*.55),farScale:.3,fillerCap:.08,fillerDetail:.4,cardScale:.55},
- /** step 2 is the new Low: the old Low radius, but fewer leaf cards and a lighter filler forest, so it is cheaper than the old Low */
- 2:{step:2,label:'Light',nearMetres:NEAR.low,farScale:.45,fillerCap:.4,fillerDetail:.55,cardScale:.72},
+ /** steps 1 and 2 have no detailed trees at all, near or far: every tree is its plain merged crown */
+ 1:{step:1,label:'Sparse',nearMetres:0,farScale:.3,fillerCap:.08,fillerDetail:.4,cardScale:.55},
+ /** step 2 is Low: the same plain trees, more of them */
+ 2:{step:2,label:'Light',nearMetres:0,farScale:.45,fillerCap:.4,fillerDetail:.55,cardScale:.72},
  /** the default for Auto: the middle of Low and Medium */
  3:{step:3,label:'Balanced',nearMetres:Math.round((NEAR.low+NEAR.med)/2),farScale:.72,fillerCap:.65,fillerDetail:.78,cardScale:.85},
  /** step 4 equals the Medium graphics tier's trees */

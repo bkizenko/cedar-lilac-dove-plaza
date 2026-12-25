@@ -1,7 +1,7 @@
 /** Read-only combat doctrine view for the owner UI: formations, guard duty, the latest raid and route transit terms. Plain data only; nothing here mutates the world. */
 import type {Game} from './sim';
 import {bracedFront,canSkirmish} from './combatSpacing';
-import {doctrineOf,combatMatchup} from './combatDoctrine';
+import {doctrineOf,formationOf,combatMatchup} from './combatDoctrine';
 import {FORMATION_KINDS,FORMATION_PROFILES,type FormationKind} from './formations';
 import {latestRaidReport,raidReportText,type RaidRecord,type Loot} from './raidReports';
 import {transitStatus,routeAbandoned} from './transit';
@@ -21,6 +21,11 @@ export type CombatModel={
  flags:{counters:boolean;formations:boolean;guardDuty:boolean;raidReports:boolean;transit:boolean};
 };
 const OFF:CombatModel={enabled:false,preferred:'line',formations:[],groups:[],duties:[],routes:[],flags:{counters:false,formations:false,guardDuty:false,raidReports:false,transit:false}};
+/** The ranks most of the chosen people stand in just now: the lit button tells what is, not what was pressed last. */
+function shapeOf(g:Game):FormationKind|undefined{
+ const n=new Map<FormationKind,number>();for(const u of g.selectedUnits()){const k=u.hp>0?formationOf(g,u)?.kind:undefined;if(k)n.set(k,(n.get(k)??0)+1);}
+ return [...n].sort((a,b)=>b[1]-a[1])[0]?.[0];
+}
 export function combatModel(g:Game):CombatModel{
  const d=doctrineOf(g);if(!d)return OFF;
  const s=g.state as unknown as {formations?:{id:number;team:number;kind:FormationKind;memberIds:number[];commanderId?:number;cohesion:number;morale:number;casualties:number}[];guardDuties?:{team:number;unitId:number;kind:GuardDutyKind}[]};
@@ -30,7 +35,7 @@ export function combatModel(g:Game):CombatModel{
   const st=transitStatus(g,0,i);
   return [{team:i,name:t.name,mode:st.mode,guards:st.guardsNeeded,...(st.agreement?{expiresIn:Math.max(0,Math.round(st.agreement.expiresAt-g.state.time)),passages:st.agreement.passages}:{}),abandoned:routeAbandoned(g,i),reason:st.reason}];
  }):[];
- return{enabled:true,preferred:d.preferred,
+ return{enabled:true,preferred:shapeOf(g)??d.preferred,
   formations:FORMATION_KINDS.map(k=>({kind:k,name:FORMATION_PROFILES[k].name,offense:FORMATION_PROFILES[k].offense,pace:FORMATION_PROFILES[k].pace,melee:FORMATION_PROFILES[k].takenMelee,ranged:FORMATION_PROFILES[k].takenRanged})),
   groups:(s.formations??[]).filter(f=>f.team===0).map(f=>({id:f.id,kind:f.kind,members:f.memberIds.length,cohesion:Math.round(f.cohesion*100),morale:Math.round(f.morale*100),casualties:f.casualties,commander:f.commanderId!==undefined})),
   duties:(s.guardDuties??[]).filter(x=>x.team===0).map(x=>({unitId:x.unitId,kind:x.kind})),

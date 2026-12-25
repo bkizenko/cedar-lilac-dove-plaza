@@ -262,10 +262,12 @@ function Campaign({field=false}:{/** a prepared field with two armies: never a s
       <SoldierBar engine={engineRef.current} />
       {field&&hud.started&&engineRef.current&&<Suspense fallback={null}><BattleSetup engine={engineRef.current}/></Suspense>}
       <Still sig={(e=>e?`${e.keyboard.help}|${e.keyboard.mode}|${hud.placing}|${e.loggingMode}|${hud.awaitingStart}|${e.keyboard.help?beat(500):0}|${e.sessionEpoch}`:'')(engineRef.current)}><PlayTools engine={engineRef.current} /></Still>
+      {!field&&<>
       <SettlementLedger engine={engineRef.current} hud={hud} />
       <EncounterDialog engine={engineRef.current} />
       <UltimatumDialog engine={engineRef.current} tick={hud} />
       <SettlementIndependenceDialog engine={engineRef.current} tick={hud} />
+      </>}
       {SHOW_WELCOME && hud.awaitingStart && hud.started && !fail ? (
         <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-ink/55 backdrop-blur-[2px]">
           <p className="font-display text-xs tracking-[0.4em] text-bronze uppercase">

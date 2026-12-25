@@ -80,3 +80,52 @@ test('food handed over across a town boundary counts at the receiving store only
  console.log(JSON.stringify({carrierX:p.x,storeX:store.x,receipt:event,nourishmentByHall:totals}));
  assert.deepEqual(totals,[0,10]);
 });
+
+test('raw hunted meat records one physical depot receipt and no edible food receipt for either society',()=>{
+ for(const team of [0,1]){
+  const g=new Game();
+  g.reset(42,2);
+  g.enterIsland();
+  g.tribe(team).alive=true;
+  g.state.units=[];
+  const store=g.makeBld('warehouse',30,40,team);
+  g.state.buildings=[store];
+  g.world.heights.fill(4);
+  g.world.rivers=[];
+  g.world.features=[];
+  g.rebuildWalk();
+  const u=g.spawnUnit('worker',60,40,team);
+  Object.assign(u,{order:'return',job:'food',jobLock:true,carry:7,carryType:'food',carryFood:'meat',rawHuntMeat:true});
+  const receipts=world=>world.state.simulationEvents?.recent.filter(e=>e.kind==='cargo_delivered'&&e.actorId===u.id)??[];
+  g.workerAI(u,.1);
+  assert.equal(u.carry,7);
+  assert.deepEqual(receipts(g),[]);
+  const spot=g.interactionSpot(u,store);
+  assert.ok(spot);
+  Object.assign(u,{x:spot.x,z:spot.z,y:4});
+  const stock=g.tribe(team);
+  const initialReady=stock.food;
+  const initialRaw=stock.items?.rawMeat??0;
+  const fullStock=stock.items??={};
+  // Mixed cargo with a manufactured item cannot use the outdoor harvest pile.
+  fullStock.pottery=100000;
+  u.itemCargo={pottery:1};
+  g.workerAI(u,.1);
+  assert.equal(u.carry,7);
+  assert.deepEqual(u.itemCargo,{pottery:1});
+  assert.deepEqual(receipts(g),[]);
+  delete fullStock.pottery;
+
+  g.workerAI(u,.1);
+  assert.equal(u.carry,0);
+  assert.equal(stock.items.rawMeat,initialRaw+7);
+  assert.equal(stock.items.pottery,1);
+  assert.equal(stock.food,initialReady);
+  assert.equal(supplyAccounting(g,team).foodReceived,0);
+  assert.deepEqual(receipts(g).map(e=>[e.team,e.resource,e.storeId,e.amount]),[[team,'food',store.id,7]]);
+  const continued=decodeGame(encodeGame(g));
+  continued.workerAI(continued.state.units.find(a=>a.id===u.id),.1);
+  assert.deepEqual(receipts(continued),receipts(g));
+  assert.equal(continued.tribe(team).items.rawMeat,initialRaw+7);
+ }
+});

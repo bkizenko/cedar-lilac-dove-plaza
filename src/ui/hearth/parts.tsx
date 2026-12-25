@@ -31,7 +31,9 @@ import {GrowStrip} from '../growth/GrowStrip';
 import {PeaceActions,ConquestActions,type WarCommand} from './warActions';
 import {nerveOf} from '../../game/battle';
 import './fightPanel.css';
-import {Sprout,ChevronsRight,FlaskConical,Minimize2,Landmark,Anchor,Flag,X,Pause,Play,Sun,Moon,Menu as MenuIcon,Hammer,Repeat,BookOpen,Crown,Home,Users,Heart,Swords,Package,Droplets,Snowflake,ClipboardList,Compass,Hand,Sword,Skull,Flame,Shield,Check,Info,Wheat,Axe,Pickaxe,Recycle,ChevronLeft,ChevronRight,Map as MapIcon,Bell,TriangleAlert,Footprints,Clock,Wrench,LayoutGrid,UserRound,Eye} from 'lucide-react';
+import {allPacked} from '../../game/company/pack';
+import {CompanyCard} from '../soldiers/CompanyCard';
+import {Sprout,MoveHorizontal,MoveVertical,ChevronsRight,FlaskConical,Minimize2,Landmark,Anchor,Flag,X,Pause,Play,Sun,Moon,Menu as MenuIcon,Hammer,Repeat,BookOpen,Crown,Home,Users,Heart,Swords,Package,Droplets,Snowflake,ClipboardList,Compass,Hand,Sword,Skull,Flame,Shield,Check,Info,Wheat,Axe,Pickaxe,Recycle,ChevronLeft,ChevronRight,Map as MapIcon,Bell,TriangleAlert,Footprints,Clock,Wrench,LayoutGrid,UserRound,Eye} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import {MusicChip} from './MusicControls';
 import {FoldHandle,FoldMin,useFold} from './fold';
@@ -287,7 +289,7 @@ function KitChips({units}:{units:readonly Unit[]}){
 /** Plain orders for whoever is selected and armed: seven labelled buttons, four formations, the rest folded away. */
 function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
  const Q={kind:'combat-doctrine'} as const,read=useOwnerReadModels(engine,[Q]),c=read(Q).model?.combat;
- const [sure,setSure]=useState(false),units=engine.game.selectedUnits().filter(playerCombatant),key=units.map(u=>u.id).join();
+ const [sure,setSure]=useState(false),units=engine.game.selectedUnits().filter(playerCombatant),key=units.map(u=>u.id).join(),packed=allPacked(engine.game,units);
  useEffect(()=>{setSure(false);},[key]);
  const send=(command:Parameters<Engine['dispatch']>[0])=>{void engine.dispatch(command).then(()=>engine.pushHud());};
  const all=(k:GuardDutyKindName)=>units.length>0&&units.every(u=>c?.duties.find(d=>d.unitId===u.id)?.kind===k);
@@ -299,17 +301,21 @@ function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
    <Order label="Guard" tip="Hold this spot and fight whoever comes near" icon={<Shield size={26}/>} on={all('post')} onClick={()=>engine.soldierOrder('guard')}/>
    <Order label="Patrol" tip="Walk a loop round this spot" icon={<Footprints size={26}/>} on={all('patrol')} onClick={()=>engine.soldierOrder('patrol')}/>
    <Order label="Retreat" tip="Break off and go home together" icon={<Flag size={26}/>} on={units.length>0&&units.every(u=>u.withdraw)} onClick={()=>engine.fallBack()}/>
+   {packed?<Order label="Unfold" tip="Press where the line shall stand and drag the way it shall look" icon={<MoveHorizontal size={26}/>} on={engine.lineArmed} onClick={()=>engine.toggleUnfold()}/>
+   :<Order label="Pack up" tip="Fall in as one marching column. Faster on the way, weak in a fight." icon={<MoveVertical size={26}/>} onClick={()=>engine.packUp()}/>}
   </div>
+  <CompanyCard engine={engine}/>
   {c?.enabled&&c.flags.formations&&<div className="hw-forms" role="radiogroup" aria-label="Formation">
    {c.formations.map(f=>{const I=FORMATION_ICON[f.kind];return <button key={f.kind} type="button" role="radio" aria-checked={c.preferred===f.kind} className={cx('hw-form',c.preferred===f.kind&&'is-on')} title={FORMATION_TIP[f.kind]} onClick={()=>engine.formUp(f.kind)}>{I({size:20})}<span>{f.name}</span></button>;})}</div>}
+  {!engine.game.fieldOnly&&<>
   <div className="hw-row"><KitChips units={units}/><NerveChip engine={engine}/><MatchupChip engine={engine} hud={hud}/></div>
   <p className="hw-mil-hint">Click the ground to send them, an enemy to attack.</p>
   <details className="hw-mil-more"><summary>Drill, squads and more</summary>
-   {!engine.game.fieldOnly&&<div className="hw-orders" role="group" aria-label="Army life">
+   <div className="hw-orders" role="group" aria-label="Army life">
    <Order label={units.length>0&&units.every(u=>u.drilling)?'Stop drill':'Drill'} tip="March, hold rank, shoot and spar, every day until you stop it. Best on a training ground. Costs food." icon={<Sword size={26}/>} on={units.length>0&&units.every(u=>u.drilling)} onClick={()=>engine.soldierOrder('drill')}/>
    <Order label="Stand down" tip="Keep arms at home, work until called" icon={<Home size={26}/>} onClick={()=>engine.soldierOrder('stand-down')}/>
    <Order label={sure?`Sure? ${units.length}`:'Disband'} className={sure?'is-sure':undefined} tip="Hand weapons in at the stores and become villagers again" icon={<X size={26}/>} onClick={()=>{if(!sure){setSure(true);return;}setSure(false);engine.soldierOrder('disband');}}/>
-   </div>}
+   </div>
    <div className="hw-row">
     <button type="button" className="hw-btn-wide" onClick={()=>engine.raidRival()}>{hud.raidName?`Attack ${hud.raidName}`:'Raid a camp'}</button>
     <button type="button" className="hw-btn-wide" title={`They arm, meet and wait for your order · ${hud.spears+hud.bows+hud.blades} weapons ready`} onClick={()=>engine.callToArms()}>Gather army</button></div>
@@ -318,6 +324,7 @@ function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
    <SquadRow engine={engine} send={send}/>
    {c?.enabled&&<GroupChips groups={c.groups}/>}
   </details>
+  </>}
  </div>;
 }
 type GuardDutyKindName='post'|'patrol';
@@ -386,7 +393,7 @@ export function SelectionCard({hud,engine,hallId=null,onOffer,onTownStores}:{hud
  const hp=sel.maxHp>0?Math.round(100*sel.hp/sel.maxHp):0;
  const person=sel.kind==='unit'||sel.kind==='units';
  const icon=sel.kind==='building'?(portrait(sel.type,48)??bldIcon(sel.type,40)):sel.kind==='resource'?(sel.type==='tree'?<RES_ICON.wood size={40}/>:sel.type==='fish'?bldIcon('dock',40):sel.type==='forage'||sel.type==='plot'?<Sprout size={38}/>:<RES_ICON.stone size={40}/>):sel.kind==='boat'?bldIcon('dock',40):<Users size={40}/>;
- const own=sel.team===0;
+ const own=sel.team===0,field=!!engine?.game.fieldOnly; // on a battle field only the orders matter
  const selectedTown=engine?selectedTownHall(engine.game,sel):null;
  const townName=selectedTown===null||!engine?null:settlementOptions(engine.game).find(h=>h.hall===selectedTown)?.name;
  const title=townName??sel.name;
@@ -407,20 +414,20 @@ export function SelectionCard({hud,engine,hallId=null,onOffer,onTownStores}:{hud
    <FoldMin f={f}/>
   </header>
   {engine&&person&&<SelectedForeignVerbs engine={engine}/>}
-  {stats.length>0&&<div className="hw-sel-meta">{stats.map(s=><Stat key={s.k} icon={s.icon} value={s.value} label={s.label} tone={s.tone} className="hw-chip"/>)}</div>}
+  {stats.length>0&&!field&&<div className="hw-sel-meta">{stats.map(s=><Stat key={s.k} icon={s.icon} value={s.value} label={s.label} tone={s.tone} className="hw-chip"/>)}</div>}
   {sel.kind==='unit'&&sel.skills&&<SkillStrip card={sel.skills}/>}
   {own&&sel.kind==='building'&&sel.completed&&engine&&sel.buildingId&&!fire&&<GrowStrip key={sel.buildingId} engine={engine} buildingId={sel.buildingId}/>}
   {own&&sel.kind==='building'&&sel.type==='farm'&&sel.completed&&engine&&fireB&&!fire&&<SelectedFieldOrders key={fireB.id} engine={engine} field={fireB}/>}
   {engine&&sel.kind==='resource'&&(sel.type==='forage'||sel.type==='plot')&&<PlantCard engine={engine}/>}
   {info&&!!sel.info&&selectedTown===null&&!(own&&(sel.type==='pen'||sel.type==='farm'||sel.type==='house')&&sel.completed)&&<p className="hw-info">{sel.info}</p>}
   {!direct&&!more&&own&&sel.kind==='building'&&sel.completed&&engine?.game.state.selBld&&(n=>n&&<p className="hw-info" role="status">{n}</p>)(eraNotes(engine.game,engine.game.state.selBld))}
-  {tabs.length>1&&<div className="hw-ctx" role="tablist" aria-label="Orders">{tabs.map(t=><GameTooltip key={t.id} title={t.label}><button type="button" role="tab" aria-selected={ctx===t.id} aria-label={t.label} className={cx('hw-ctx-tab',ctx===t.id&&'is-on')} onClick={()=>setTab(t.id)}>{t.icon}<span>{t.label}</span></button></GameTooltip>)}</div>}
+  {tabs.length>1&&!field&&<div className="hw-ctx" role="tablist" aria-label="Orders">{tabs.map(t=><GameTooltip key={t.id} title={t.label}><button type="button" role="tab" aria-selected={ctx===t.id} aria-label={t.label} className={cx('hw-ctx-tab',ctx===t.id&&'is-on')} onClick={()=>setTab(t.id)}>{t.icon}<span>{t.label}</span></button></GameTooltip>)}</div>}
   {ctx==='work'&&engine&&engine.game.selectedUnits().some(u=>u.reserve)&&<button type="button" className="hw-btn-wide" title="Take up the arms they keep at home" onClick={()=>engine.soldierOrder('call-up')}><Swords size={24}/>Call up</button>}
   {ctx==='work'&&showJobs&&<div className="hw-jobs" role="group" aria-label="Assign work">{JOBS.filter(j=>!j.need||j.need(hud)).map(j=><GameTooltip key={j.id} title={j.label} description={JOB_TIP[j.id]}><button type="button" className={cx('hw-job',hud.job===j.id&&'is-on')} aria-pressed={hud.job===j.id} aria-label={j.label} onClick={()=>engine?.assignJob(j.id as never)}>{j.icon}<span>{j.label}</span></button></GameTooltip>)}</div>}
   {ctx==='fight'&&engine&&mil&&<MilitaryPanel hud={hud} engine={engine}/>}
   {ctx==='command'&&engine&&cmdOk&&<>{sel.kind==='boat'&&<BoatStrip engine={engine}/>}<CommanderStrip engine={engine}/></>}
   {engine&&sel.kind==='building'&&sel.buildingId!==undefined&&engine.game.state.selBld?.raiderCamp&&<RaiderCampOrders key={sel.buildingId} engine={engine} campId={sel.buildingId}/>}
-  <div className="hw-actions">
+  {!field&&<div className="hw-actions">
    {selectedTown!==null&&onTownStores&&<button type="button" className="hw-primary" onClick={()=>onTownStores(selectedTown)}><Package size={26}/>Stores</button>}
    {sel.kind==='building'&&own&&sel.completed&&engine&&sel.buildingId&&['townhall','barracks'].includes(sel.type||'')&&<button type="button" className="hw-primary" onClick={()=>void engine.dispatch({kind:'defense-horn',hall:sel.buildingId!}).then(()=>engine.pushHud())}><Bell size={26}/>Sound defense horn</button>}
    {sel.kind==='building'&&!own&&engine&&engine.game.state.selBld&&canReclaimSite(engine.game,engine.game.state.selBld)&&<button type='button' className='hw-primary' onClick={()=>void engine.dispatch({kind:'reclaim-site',buildingId:sel.buildingId!}).then(()=>engine.pushHud())}>Reclaim settlement</button>}
@@ -436,7 +443,7 @@ export function SelectionCard({hud,engine,hallId=null,onOffer,onTownStores}:{hud
    {sel.kind==='building'&&engine&&engine.game.state.selBld&&(hallId===null?engine.game.state.buildings:scopeBuildings(engine.game,hallId)).some(b=>b.id!==engine.game.state.selBld?.id&&b.type===engine.game.state.selBld?.type&&b.team===engine.game.state.selBld?.team&&b.hp>0)&&<><IconBtn label='Previous building of this type' onClick={()=>cycleSite(-1)}><ChevronLeft size={26}/></IconBtn><IconBtn label='Next building of this type' onClick={()=>cycleSite(1)}><ChevronRight size={26}/></IconBtn></>}
    {person&&!(mil&&sel.kind==='units')&&<><IconBtn label="Previous person" tip="Shift+," onClick={()=>cyclePerson(-1)}><ChevronLeft size={26}/></IconBtn><IconBtn label="Next person" tip="," onClick={()=>cyclePerson(1)}><ChevronRight size={26}/></IconBtn></>}
    {!direct&&<span className="hw-more"><IconBtn label={more?'Fewer orders':'More orders'} tip="Contact, equipment, storage and everything else" active={more} onClick={()=>setMore(v=>!v)}><ClipboardList size={26}/></IconBtn></span>}
-  </div>
+  </div>}
   {(more||direct)&&!engine?.game.fieldOnly&&!(sel.kind==='resource'&&(sel.type==='plot'||sel.type==='forage'&&!!engine?.game.state.foragers&&!!engine.game.selectedResource?.cropCandidate))&&<div className="hw-legacy hw-sel-more">{selectedTown!==null?<GameDisclosure key={selectedTown} label="Hall details & orders"><SelectionDetails hud={hud} engine={engine} selMin={false} onOffer={onOffer} hideJobs hideCommand={cmdOk} hideGrow lean fighters={mil}/></GameDisclosure>:<SelectionDetails hud={hud} engine={engine} selMin={false} onOffer={onOffer} hideJobs hideCommand={cmdOk} hideGrow lean fighters={mil}/>}</div>}
  </section>;
 }

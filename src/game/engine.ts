@@ -1,3 +1,4 @@
+import {isPacked,wholeCompanies} from './company/pack';
 import {chosenShips,sendAboard,shipsAttack,shipsBatter} from './sea/orders';
 import type {UnitType} from './types';
 import {goReady} from './battle';
@@ -511,6 +512,22 @@ export class Engine {
     void this.dispatch({kind:'soldier-life',unitIds:ids,order}).then(r=>{if(r.accepted)this.presentationNotice(r.reason,3);this.pushHud();}).catch(error=>this.presentationNotice(String(error),4));
   }
   formUp(formation:import('./formations').FormationKind){const ids=this.fighterIds();if(ids.length)void this.dispatch({kind:'form-up',unitIds:ids,formation}).catch(error=>this.presentationNotice(String(error),4));}
+  /** Fall in for the road, or show with a drag where the line shall stand and which way it looks. */
+  lineArmed=false;
+  private lineDrag:{x:number;z:number}|null=null;
+  packUp(){const ids=this.fighterIds();this.disarmLine();if(!ids.length)return;void this.dispatch({kind:'column',unitIds:ids,action:'pack'}).then(r=>{if(r.accepted)this.pickCompanies();this.pushHud();}).catch(error=>this.presentationNotice(String(error),4));}
+  toggleUnfold(){if(this.lineArmed){this.disarmLine();this.pushHud();return;}if(!this.fighterIds().length)return;this.attackMoveArmed=false;this.moveMode=false;this.lineArmed=true;this.canvas.focus();this.presentationNotice('Press where the line shall stand and drag the way it shall look.',4);this.pushHud();}
+  disarmLine(){this.lineArmed=false;if(this.lineDrag){this.lineDrag=null;this.view.setLinePreview([]);}}
+  /** The way the drawn line looks: along the drag, or onward from where they stand. */
+  private lineFacing(to:{x:number;z:number}|null){const a=this.lineDrag!,us=this.game.selectedUnits();if(to&&Math.hypot(to.x-a.x,to.z-a.z)>2)return Math.atan2(to.x-a.x,to.z-a.z);const x=us.reduce((n,u)=>n+u.x,0)/us.length,z=us.reduce((n,u)=>n+u.z,0)/us.length;return Math.atan2(a.x-x,a.z-z);}
+  private showLine(to:{x:number;z:number}|null){
+    const a=this.lineDrag!,f=this.lineFacing(to),n=Math.min(40,Math.max(3,Math.round(this.fighterIds().length*.36))),dot=(x:number,z:number)=>({x,z,y:this.game.height(x,z),ok:this.game.walkable(x,z),w:1.3,d:1.3}),out=[];
+    for(let i=0;i<n;i++){const s=(i-(n-1)/2)*2;out.push(dot(a.x+Math.cos(f)*s,a.z-Math.sin(f)*s));}
+    for(let i=1;i<=4;i++)out.push(dot(a.x+Math.sin(f)*i*1.8,a.z+Math.cos(f)*i*1.8));for(const k of [-1,1])out.push(dot(a.x+Math.sin(f)*5.6+Math.cos(f)*k*1.6,a.z+Math.cos(f)*5.6-Math.sin(f)*k*1.6));
+    this.view.setLinePreview(out);
+  }
+  /** Of a packed company nobody is picked alone. */
+  pickCompanies(){const us=this.game.selectedUnits().filter(playerCombatant);if(!us.some(u=>isPacked(this.game,u)))return;const ids=wholeCompanies(this.game,us).men.map(u=>u.id);if(ids.length>us.length)this.selectPlayerGroup(ids);}
   /** Warriors sent at a town: the player is asked once what they are to do there. */
   townAttack:{hallId:number;town:string;unitIds:number[]}|null=null;
   /** The people whose peace terms are on the screen now. */
@@ -1230,6 +1247,7 @@ export class Engine {
       return;
     }
     if (e.button === 0) {
+      if(this.lineArmed){const g=this.view.groundAt(p.x,p.y);this.drag=null;if(g){this.lineDrag={x:g.x,z:g.z};this.showLine(null);}return;}
       if(this.waterDraft){this.drag=null;return;}
       if(this.roadMode){const g=this.view.groundAt(p.x,p.y);this.roadPress=g?{x:g.x,z:g.z,px:p.x,py:p.y}:null;this.drag=null;return;}
       if(this.paintMode&&this.game.state.placing==='farm'){const g=this.view.groundAt(p.x,p.y);this.paintStroking=true;this.paintLast=null;if(g)this.stampPaint(g);this.drag=null;return;}
@@ -1258,6 +1276,7 @@ export class Engine {
     const p = this.canvasXY(e);
     this.pointer.x = p.x;
     this.pointer.y = p.y;
+    if(this.lineDrag){this.showLine(this.view.groundAt(p.x,p.y));return;}
     const now=performance.now();
     if(!this.drag&&this.view.previewUnitIds)this.view.previewUnitIds=null;
     if(this.game.state.placing||this.roadMode||this.loggingMode||this.drag||this.panDrag||this.rotDrag)this.view.hoveredUnitId=null;
@@ -1305,6 +1324,11 @@ export class Engine {
     const p = this.canvasXY(e);
     this.pointer.x = p.x;
     this.pointer.y = p.y;
+    if(e.button===0&&this.lineArmed){
+      const at=this.lineDrag,ids=this.fighterIds();if(!at){return;}const facing=this.lineFacing(this.view.groundAt(p.x,p.y));this.disarmLine();
+      if(ids.length)void this.dispatch({kind:'column',unitIds:ids,action:'unfold',x:at.x,z:at.z,facing}).then(()=>this.pushHud()).catch(error=>this.presentationNotice(String(error),4));
+      this.pushHud();return;
+    }
     if(e.button===0&&this.roadMode){this.roadRelease(p.x,p.y);this.drag=null;return;}
     if(e.button===0&&this.waterDraft){this.leftClick(p.x,p.y,false);this.drag=null;return;}
     if (this.rotDrag && e.button === 2) {
@@ -1335,7 +1359,7 @@ export class Engine {
         // Own fighters win a plain combat box, then hostile inspection retains
         // priority over civilians. Alt retains the existing animal gesture.
         const combatIds=this.loggingMode||e.altKey?null:boxPlayerCombatants(this.game.state.units,raidBox,(x,y,z)=>this.view.project(x,y,z),e.shiftKey);
-        if(combatIds){this.selectPlayerGroup(combatIds);this.drag=null;return;}
+        if(combatIds){this.selectPlayerGroup(combatIds);this.pickCompanies();this.drag=null;return;}
         const raidIds=this.loggingMode||e.altKey?[]:boxRaiderIds(this.game,raidBox,(x,y,z)=>this.view.project(x,y,z),e.shiftKey);
         if(raidIds.length){
           if(this.workerHost)this.workerHost.select({selectedUnitIds:raidIds});
@@ -1522,7 +1546,7 @@ export class Engine {
     if(boat&&boat.team!==0){this.game.selectForeignBoat(boat.id);this.pushHud();return;}
     const entity = this.view.pickEntity(cx, cy, this.game);
     if(entity?.kind==="building"&&entity.team===0&&!this.game.finished(entity)&&!additive&&this.game.selectedUnits().length)this.game.orderConstruction(entity);
-    else if (entity) {const crew=entity.kind==="building"&&entity.team===0&&!additive?this.game.selectedUnits().filter(u=>u.type==="worker").map(u=>u.id):[];this.game.selectEntity(entity, additive, true);if(entity.kind==="building"&&entity.team===0&&!additive)this.fightFire(entity.id,crew);}
+    else if (entity) {const crew=entity.kind==="building"&&entity.team===0&&!additive?this.game.selectedUnits().filter(u=>u.type==="worker").map(u=>u.id):[];this.game.selectEntity(entity, additive, true);if(entity.kind==='unit'&&entity.team===0)this.pickCompanies();if(entity.kind==="building"&&entity.team===0&&!additive)this.fightFire(entity.id,crew);}
     else {
       const animal=this.view.pickWildlife(cx,cy,this.game);
       const plot=animal||additive?undefined:plotNear(this.game,g.x,g.z);
@@ -1903,6 +1927,7 @@ export class Engine {
   /** Escape once deselects (the keyboard does that); Escape twice within 0.7 s also clears the orders of the people (or the hunt on the animal) that were just deselected.
    *  Returns true when this press was the second one and has been handled completely (selection is already empty). */
   escapeSelection():boolean{
+    if(this.lineArmed){this.disarmLine();this.pushHud();return true;}
     if(this.attackMoveArmed){this.attackMoveArmed=false;this.lastPlayerClick=null;this.pushHud();return true;}
     const now=performance.now(),prev=this.lastEscape,g=this.game;
     if(prev&&now-prev.at<700&&(prev.ids.length||prev.animal!==undefined)){

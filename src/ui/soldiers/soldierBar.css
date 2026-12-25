@@ -12,4 +12,5 @@
 body:has(.sb) .hw .hw-status .hw-hint{visibility:hidden}
 /* a box drawn over the ground must not mark the words on the panels */
 #game-root{user-select:none;-webkit-user-select:none}#game-root :is(input,textarea,[contenteditable=true]){user-select:text;-webkit-user-select:text}
-@media(max-width:1160px){.sb{left:50%;max-width:calc(100vw - 24px)}}
+@media(max-width:1160px){.sb{left:470px;right:320px;width:auto;max-width:none;transform:none}}
+@media(max-width:860px){.sb{left:12px;right:12px}}
