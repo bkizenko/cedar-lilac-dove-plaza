@@ -1,0 +1,2 @@
+scripts/bf2-bt3-fixes.test.mjs
+scripts/bf1-playtest-fixes.test.mjs
