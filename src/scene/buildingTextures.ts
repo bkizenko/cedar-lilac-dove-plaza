@@ -131,22 +131,29 @@ export const LAYER_IS_ROOF=[1,1,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,1] as const;
 export type TextureUniforms={a:{value:unknown};b:{value:unknown};set:{value:number};bump:{value:number};wet:{value:number};sun:{value:number};moss:{value:number}};
 type ShaderLike={uniforms:Record<string,{value:unknown}>;vertexShader:string;fragmentShader:string};
 const arr=(a:readonly number[])=>a.map(v=>v.toFixed(2)).join(',');
-export const BUILDING_SHADER_KEY='bld-tex-v4-panes';
+export const BUILDING_SHADER_KEY='bld-tex-v5-panes';
 /** How much lamplight shows in windows: 0 by day, 1 at night. One value for every building of every age; world.ts sets it. */
 export const buildingNight={value:0};
 /** Patch a MeshStandardMaterial shader (instanced, vertex coloured, flat shaded) to use the packed set. Call BEFORE patchSnowShader. */
 export function patchBuildingShader(shader:ShaderLike,u:TextureUniforms){
  shader.uniforms.uBldNight=buildingNight;shader.uniforms.uBldA=u.a;shader.uniforms.uBldB=u.b;shader.uniforms.uBldSet=u.set;shader.uniforms.uBldBump=u.bump;shader.uniforms.uBldWet=u.wet;shader.uniforms.uBldSun=u.sun;shader.uniforms.uBldMoss=u.moss;
- shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 bm;\nvarying vec4 vBm;\nvarying vec3 vBldN;\nvarying float vBldY;\nvarying vec3 vBldInst;\nflat varying float vPane;\nflat varying float vPaneSeed;\nvarying float vBuilt;')
+ shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 bmat;\nvarying vec4 vBm;\nvarying vec3 vBldN;\nvarying float vBldY;\nvarying vec3 vBldInst;\nflat varying float vPane;\nflat varying float vPaneSeed;\nvarying float vBuilt;')
   .replace('#include <begin_vertex>',`#include <begin_vertex>
- vBm=bm;vBldY=position.y;vPane=grain;vBuilt=1.0;vPaneSeed=bm.w;
+ vBm=bmat;vBldY=position.y;vPane=grain;vBuilt=1.0;vPaneSeed=bmat.w;
  #ifdef USE_INSTANCING
   vBuilt=smoothstep(0.97,0.995,length(instanceMatrix[1].xyz)); // no lamps in a house still going up
-  vPaneSeed=fract(bm.w+fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453));
+  vPaneSeed=fract(bmat.w+fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453));
+ #endif
+ #ifdef USE_BATCHING
+  vBuilt=smoothstep(0.97,0.995,length(batchingMatrix[1].xyz));
+  vPaneSeed=fract(bmat.w+fract(sin(dot(batchingMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453));
  #endif
  {vec3 bn=normal;vBldInst=vec3(0.0);
  #ifdef USE_INSTANCING
   bn=mat3(instanceMatrix)*bn;vBldInst=vec3(instanceMatrix[3].x,instanceMatrix[3].y,instanceMatrix[3].z);
+ #endif
+ #ifdef USE_BATCHING
+  bn=mat3(batchingMatrix)*bn;vBldInst=batchingMatrix[3].xyz;
  #endif
   vBldN=normalize(mat3(modelMatrix)*bn);}`);
  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
@@ -168,7 +175,7 @@ vec3 bldPerturb(vec3 pos,vec3 N,vec2 dH,float fd){vec3 sx=normalize(dFdx(pos)),s
   bldOn=1.0;float lay=floor(vBm.x*255.0+0.5)-1.0,wear=vBm.y,hF=vBm.z,sd=vBm.w;
   vec2 off=bldHash2(vBldInst.xz*0.173+vBldInst.y)+sd*vec2(0.37,0.71);
   vec2 uvM=vMapUv;vec2 gx=bldDx,gy=bldDy;if(vPane>${(PANE_BASE-.5).toFixed(1)}){float pv=vPane-${PANE_BASE.toFixed(1)};vec2 ps=vec2(mod(floor(pv/128.0),128.0)*0.1,floor(mod(pv,128.0)/2.0)*0.2)/1.8*(mod(pv,2.0)>0.5?2.0:1.0);uvM*=ps;gx*=ps;gy*=ps;}vec2 uvT=uvM+off;vec4 A=textureGrad(uBldA,vec3(uvT,lay),gx,gy);vec4 B=textureGrad(uBldB,vec3(uvT,lay),gx,gy);
-  float nz=textureGrad(uBldA,vec3(uvT*0.23+off,lay),gx*0.23,gy*0.23).g;
+  float nz=0.78+0.2*sin(uvT.x*2.3+1.5*sin(uvT.y*1.7+off.x));
   diffuseColor.rgb*=A.rgb*1.14*mix(1.0,B.g,0.85);bldH=A.a;bldRough=clamp(B.r/0.9,0.5,1.15);
   vec3 N=normalize(vBldN);float up=N.y,side=1.0-abs(up);int li=int(lay);
   float north=smoothstep(0.15,0.85,-N.z)*side,roofN=smoothstep(0.1,0.8,-N.z)*smoothstep(0.2,0.7,up),low=1.0-smoothstep(0.15,1.3,vBldY);

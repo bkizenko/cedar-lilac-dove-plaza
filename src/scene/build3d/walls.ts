@@ -91,11 +91,11 @@ export function gableEnd(b:Build,mat:string,axis:'x'|'z',at:number,y:number,hs:n
 }
 /** Horizontal logs with crossing ends on a rectangle. The flat wall behind must be drawn by the caller for mid and far distance. */
 export function logWall(b:Build,mat:string,w:number,d:number,h:number,y0:number,cx:number,cz:number,openings:{side:'front'|'back'|'left'|'right';x:number;w:number;y0:number;y1:number}[],seed=1){
- const r=.125,course=.257,k=Math.max(3,Math.round(h/course)),ch=h/k,sh=b.m(mat),end=.24;
+ const large=w>6,r=large?.165:.125,course=large?.34:.257,k=Math.max(3,Math.round(h/course)),ch=h/k,sh=b.m(mat),end=.24;
  for(let i=0;i<k;i++)for(const side of ['front','back','left','right'] as const){
   const alongX=side==='front'||side==='back',half=(alongX?w:d)/2,off=alongX?0:ch*.5,y=y0+i*ch+ch*.5+off*.98;if(!alongX&&i===k-1)continue;const rr=r*(1+.12*wob(i,alongX?1:2,seed)),L=half+end+.05*wob(i*2.3,3,seed);
   let segs:[number,number][]=[[-L,L]];for(const o of openings)if(o.side===side&&y-r*.6<y0+o.y1&&y+r*.6>y0+o.y0)segs=segs.flatMap(([a,c]):[number,number][]=>o.x-o.w/2>a&&o.x+o.w/2<c?[[a,o.x-o.w/2],[o.x+o.w/2,c]]:[[a,c]]);
-  for(const [a,c] of segs){const z=(side==='front'||side==='right'?1:-1),P=(t:number):V3=>alongX?[cx+t,y,cz+z*d/2]:[cx+z*w/2,y,cz+t];sh.log(P(a),P(c),rr,rr*.94,b.near?6:4,{tone:.94+.1*wob(i,side.length,seed),capTone:1.25});}
+  for(const [a,c] of segs){const z=(side==='front'||side==='right'?1:-1),P=(t:number):V3=>alongX?[cx+t,y,cz+z*d/2]:[cx+z*w/2,y,cz+t];sh.log(P(a),P(c),rr,rr*.94,b.near?5:4,{tone:.94+.1*wob(i,side.length,seed),capTone:1.25});}
  }
 }
 /** Upright posts along a line of points. */

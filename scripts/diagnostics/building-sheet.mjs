@@ -14,7 +14,8 @@ const plan=JSON.parse(readFileSync(process.argv[2],'utf8')),out=process.argv[3];
 const W=plan.w??1600,H=plan.h??1000,AA=plan.aa??2,cols=plan.cols??7,cell=plan.cell??14,cellZ=plan.cellZ??cell,tier=plan.tier??0,night=plan.night??0,snow=plan.snow??0;
 const atlas=generateMaterialSet(128),S=atlas.size;
 const tris=[];// flat arrays: 9 pos,3 n,3 col,6 uv,layer,glow
-const push=(m,ox,oz,ry)=>{const c=Math.cos(ry),s=Math.sin(ry);for(let i=0;i<m.positions.length/3;i+=3){const t=new Float32Array(25);
+const flat=m=>{if(!m.index)return m;const n=m.index.length,pick=(a,k)=>{const o=new a.constructor(n*k);for(let i=0;i<n;i++)for(let j=0;j<k;j++)o[i*k+j]=a[m.index[i]*k+j];return o;};return {positions:pick(m.positions,3),normals:pick(m.normals,3),uvs:pick(m.uvs,2),colors:pick(m.colors,3),grain:pick(m.grain,1),bm:pick(m.bm,4)};};
+const push=(m0,ox,oz,ry)=>{const m=flat(m0);const c=Math.cos(ry),s=Math.sin(ry);for(let i=0;i<m.positions.length/3;i+=3){const t=new Float32Array(25);
  for(let k=0;k<3;k++){const x=m.positions[(i+k)*3],y=m.positions[(i+k)*3+1],z=m.positions[(i+k)*3+2];t[k*3]=x*c+z*s+ox;t[k*3+1]=y;t[k*3+2]=-x*s+z*c+oz;t[15+k*2]=m.uvs[(i+k)*2];t[16+k*2]=m.uvs[(i+k)*2+1];}
  const n=m.normals,j=i*3;t[9]=n[j]*c+n[j+2]*s;t[10]=n[j+1];t[11]=-n[j]*s+n[j+2]*c;for(let k=0;k<3;k++)t[12+k]=m.colors[j+k];t[21]=m.bm[i*4]-1;t[22]=m.grain[i]>=PANE_BASE?m.grain[i]:0;t[23]=m.bm[i*4+3]/255+ox*.37+oz*.11;tris.push(t);}};
 const personSpec={family:'p',variantKey:'p',footprint:{w:1,d:1},notes:{reference:''},parts:[

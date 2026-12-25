@@ -7,5 +7,5 @@ const b=await rolldown({input:join(root,'scripts/diagnostics/building-stage.ts')
 writeFileSync(join(dir,'i.html'),`<script>window.PLAN=${plan}</script><body></body><script src="s.js"></script>`);
 const p=JSON.parse(plan),br=await chromium.launch({executablePath:process.env.CHROME??'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--allow-file-access-from-files','--disable-background-networking','--no-first-run']});
 try{const page=await br.newPage({viewport:{width:p.w??1600,height:p.h??1000}});page.on('console',m=>{if(m.type()==='error'||m.type()==='warning')console.log(m.text().slice(0,1800));});page.on('pageerror',e=>console.log('ERR',e.message));
- await page.goto('file://'+join(dir,'i.html'));await page.waitForFunction(()=>window.DONE,null,{timeout:180000});console.log(JSON.stringify(await page.evaluate(()=>window.DONE)));await page.screenshot({path:out,type:'jpeg',quality:88});}
+ await page.goto('file://'+join(dir,'i.html'),{waitUntil:'commit',timeout:180000});await page.waitForFunction(()=>window.DONE,null,{timeout:180000});console.log(JSON.stringify(await page.evaluate(()=>window.DONE)));await page.screenshot({path:out,type:'jpeg',quality:88});}
 finally{await br.close();rmSync(dir,{recursive:true,force:true});}

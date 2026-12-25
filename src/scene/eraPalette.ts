@@ -67,6 +67,7 @@ function bannerBands(p:Part,mark:number):Part[]{
  return out;
 }
 const isBannerCloth=(p:Part,use:PigmentUse|null)=>use==='cloth'&&p.shape==='box'&&Math.min(p.size[0],p.size[2])<.1&&p.size[1]>.6;
+export const wearsDye=(allow:PaletteAllowance)=>shownPigments(allow).some(p=>p.uses.includes('cloth'));
 /** The material table of a building as its society can really colour it now. */
 export function earnTable<T extends Record<string,{hex:string;course?:string}>>(table:T,allow:PaletteAllowance):T{
  return Object.fromEntries(Object.entries(table).map(([k,v])=>{const use=useOfMaterial(k,v.course),hex=use?earnedHex(v.hex,use,allow):v.hex;return [k,hex===v.hex?v:{...v,hex}];})) as T;

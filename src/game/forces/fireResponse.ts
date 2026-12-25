@@ -21,7 +21,7 @@ export const RESPONSE_RULES=Object.freeze({
   /** people within this many metres of a burning building's edge when it falls may be hurt */ruinMetres:3,ruinChance:.55,ruinShare:.15,sheltered:.3,
  /** share of a building's local store lost when it burns to a ruin, and per unit of progress when saved */storeLossRuin:.8,storeLossSaved:.5,
  maximumFires:6,
- steward:{seconds:60,breakMinChance:.008,wellCluster:3,clusterMetres:16,rebuildWindow:2400},
+ steward:{seconds:60,breakMinChance:.008,wellCluster:3,wellAgainSeconds:600,clusterMetres:16,rebuildWindow:2400},
 });
 const R=RESPONSE_RULES;
 const unit=(seed:number,a:number,b:number,c=0)=>{let h=(seed^Math.imul(a+1,0x9e3779b1)^Math.imul(b+7,0x85ebca6b)^Math.imul(c+53,0xc2b2ae35))>>>0;h=Math.imul(h^(h>>>15),0x2c1b3c6d)>>>0;h=Math.imul(h^(h>>>12),0x297a2d39)>>>0;return((h^(h>>>15))>>>0)/4294967296;};
@@ -52,7 +52,7 @@ function onEnded(g:Game,burn:Burn,outcome:FireEnd['outcome'],b:Building|undefine
 fireHooks.ended.push(onEnded);
 
 /* ---------------- steward ---------------- */
-const rebuilt=new WeakMap<GameState,Set<number>>();
+const rebuilt=new WeakMap<GameState,Set<number>>(),dryRoofs=new WeakMap<GameState,Map<number,number>>();
 /** Switch the player village steward on or off (AI tribes always act). */
 export function setFireSteward(g:Game,on:boolean){const f=g.state.fires;if(f)f.steward=on||undefined;return !!f?.steward;}
 export const stewardTeams=(g:Game)=>{const s=new Set<number>();if(g.state.fires?.steward)s.add(0);for(const b of g.state.buildings)if(b.hp>0&&isRivalTeam(b.team))s.add(b.team);return[...s].sort((a,b)=>a-b).slice(0,8);};
@@ -71,11 +71,14 @@ export function stewardPass(g:Game,team:number):string[]{
  const wellOpen=g.state.buildings.some(b=>b.team===team&&b.type==='well'&&b.hp>0&&!g.finished(b)),W=BUILDINGS.well;
  if(!wellOpen&&W&&g.canAfford(team,{wood:W.wood,stone:W.stone})){
   const wet=new Map<Building,boolean>(),watered=(b:Building)=>{let w=wet.get(b);if(w===undefined)wet.set(b,w=suppression(g,b.x,b.z,team)>0);return w;}; // each roof is asked once a pass
-  for(const c of mine){if(watered(c))continue;
+  // Where no ground for a well was found the search is not made again for a while: it is long, and roofs seldom make way.
+  const tried=dryRoofs.get(g.state)??new Map<number,number>();dryRoofs.set(g.state,tried);
+  for(const c of mine){if((tried.get(c.id)??-Infinity)>g.state.time||watered(c))continue;
    const group=mine.filter(o=>Math.hypot(o.x-c.x,o.z-c.z)<=R.steward.clusterMetres);if(group.length<R.steward.wellCluster)continue;
    if(group.some(watered))continue;
    const cx=group.reduce((s,o)=>s+o.x,0)/group.length,cz=group.reduce((s,o)=>s+o.z,0)/group.length,spot=g.findDryFoundation('well',cx,cz,14);
-   if(spot&&g.placeBuilding('well',spot.x,spot.z,team)){acts.push('well');break;}}}
+   if(spot&&g.placeBuilding('well',spot.x,spot.z,team)){acts.push('well');break;}
+   for(const o of group)tried.set(o.id,g.state.time+R.steward.wellAgainSeconds);}}
  // 3. rebuild a building lost to fire
  const done=rebuilt.get(g.state)??new Set<number>();rebuilt.set(g.state,done);
  for(const r of g.state.buildings){

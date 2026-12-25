@@ -20,7 +20,7 @@ import type {PaneSpec} from './build3d/panes';
  * pane: one flat front w × h (d = 0) facing +Z before `rot`; its windows are drawn by the shader (build3d/panes.ts, field `pane`). */
 export type PartShape='box'|'cylinder'|'cone'|'prism'|'wedge'|'sphere'|'pyramid'|'hip'|'pane'|'mesh';
 /** Free triangles of a 'mesh' part (build3d/shell.ts): corners relative to `pos` (the base centre of the bounding box `size`), normals, metric UVs, baked shade per corner. */
-export type MeshData={p:Float32Array;n:Float32Array;uv:Float32Array;t:Float32Array};
+export type MeshData={p:Float32Array;n:Float32Array;uv:Float32Array;t:Float32Array;/** three corner numbers per triangle */i:Uint32Array};
 /** Coarsest LOD tier at which a part is still drawn: 2 = core massing
  * (near, mid and far), 1 = near and mid, 0 = near-only detail. */
 export type LodTier=0|1|2;
@@ -52,7 +52,7 @@ export type BuildingSpec={family:string;variantKey:string;footprint:{w:number;d:
  /** Texture hints for the per-material set (buildingTextures.ts): building age (era) and wear 0 new .. 1 ruined; absent = era 2, wear .3 */
  tex?:{era:number;wear:number};
  /** What stands in for the building far away, when the generator knows it: main wall and roof, eave and ridge height, size of the block. */
- card?:{wall:CarvedMaterialId;roof:CarvedMaterialId;eave:number;height:number;width:number;depth:number;/** ridge runs along x */turn?:boolean;/** a plain house: the stand-in takes over from the middle level already */soon?:boolean};
+ card?:{wall:CarvedMaterialId;roof:CarvedMaterialId;eave:number;height:number;width:number;depth:number;/** ridge runs front to back */turn?:boolean;/** 0 gabled, 1 round, 2 flat */form?:0|1|2;/** a plain house: the stand-in takes over from the middle level already */soon?:boolean};
  /** Mouths of chimneys and stacks, for smoke and steam. */
  vents?:readonly {x:number;y:number;z:number;k:number;steam?:boolean}[];
  /** Drawn on demand, one level of detail at a time (build3d): `parts` is then computed on each read and nothing is kept. */
@@ -161,7 +161,7 @@ export function floatingParts(spec:BuildingSpec,tolerance=.06){
 export const SPHERE_SEGMENTS={lon:8,lat:6} as const;
 export function partTriangles(p:Part){
  const n=p.sides??8;
- switch(p.shape){case 'mesh':return p.mesh!.p.length/9;case 'box':return 12;case 'prism':return 8;case 'wedge':return 8;case 'hip':return 8;case 'pyramid':return 6;case 'pane':return 2;case 'cone':return n*2;case 'cylinder':return n*4;case 'sphere':return SPHERE_SEGMENTS.lon*2+SPHERE_SEGMENTS.lon*(SPHERE_SEGMENTS.lat-2)*2;}
+ switch(p.shape){case 'mesh':return p.mesh!.i.length/3;case 'box':return 12;case 'prism':return 8;case 'wedge':return 8;case 'hip':return 8;case 'pyramid':return 6;case 'pane':return 2;case 'cone':return n*2;case 'cylinder':return n*4;case 'sphere':return SPHERE_SEGMENTS.lon*2+SPHERE_SEGMENTS.lon*(SPHERE_SEGMENTS.lat-2)*2;}
 }
 export function specTriangles(spec:BuildingSpec,tier:LodTier){return partsAtLod(spec,tier).reduce((sum,p)=>sum+partTriangles(p),0);}
 

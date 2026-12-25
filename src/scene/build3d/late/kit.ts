@@ -39,8 +39,8 @@ export class Kit{
  /** mouths of chimneys and stacks, for smoke: x, top, z, and how much */
  vents:{x:number;y:number;z:number;k:number;steam?:boolean}[]=[];
  /** the largest roof put on so far, for the far stand-in */
- top?:{wall:Mat;roof:Mat;eave:number;height:number;width:number;depth:number;turn?:boolean};
- private crown(wall:Mat,roof:Mat,eave:number,height:number,width:number,depth:number,turn=false){if(!this.top||width*depth*(height+1)>this.top.width*this.top.depth*(this.top.height+1))this.top={wall,roof,eave,height,width,depth,turn};}
+ top?:{wall:Mat;roof:Mat;eave:number;height:number;width:number;depth:number;turn?:boolean;form?:0|1|2};
+ private crown(wall:Mat,roof:Mat,eave:number,height:number,width:number,depth:number,turn=false){if(!this.top||width*depth*(height+1)>this.top.width*this.top.depth*(this.top.height+1))this.top={wall,roof,eave,height,width,depth,turn,...(height-eave<.05?{form:2 as const}:{})};}
  readonly r:Rng;readonly frame:PaneFrame;
  constructor(r:Rng,frame:PaneFrame='white'){this.r=r;this.frame=frame;}
  rnd(a:number,b:number){return a+(b-a)*this.r();}
@@ -81,7 +81,7 @@ export class Kit{
  // ---------------------------------------------------------------- roofs. (x,z) middle, y = eave
  /** Gable roof with real thickness: a wall triangle under two slabs. axis = direction of the ridge. */
  gable(roof:Mat,wall:Mat,w:number,d:number,x:number,y:number,z:number,axis:'x'|'z',rise:number,over=.25,lod:LodTier=2,th=.13,ends=over){
-  this.crown(wall,roof,y,y+rise,w+.3,d+.3,axis==='x');
+  this.crown(wall,roof,y,y+rise,w+.3,d+.3,axis==='z');
   const span=axis==='x'?d:w,len=axis==='x'?w:d,rot:V|undefined=axis==='x'?[0,Math.PI/2,0]:undefined;
   this.parts.push(part('prism',wall,[span,rise,len],[x,y,z],lod,rot));
   const half=span/2,a=Math.atan2(rise,half),L=(half+over)/Math.cos(a),cut=over*Math.tan(a);
@@ -94,14 +94,14 @@ export class Kit{
   return y+rise;
  }
  hip(roof:Mat,w:number,d:number,x:number,y:number,z:number,rise:number,over=.3,inset?:number,lod:LodTier=2,edge:Mat=roof){
-  this.crown('plaster',roof,y,y+rise*.9,w+.3,d+.3,w>d);
+  this.crown('plaster',roof,y,y+rise*.9,w+.3,d+.3,w<=d);
   const W=w+2*over,D=d+2*over,turn=W>D,span=turn?D:W,len=turn?W:D,i=Math.min(len/2,inset??span/2);
   this.box(edge,W,.12,D,x,y-.02,z,1);
   this.parts.push({...part('hip',roof,[span,rise,len],[x,y+.05,z],lod,turn?[0,Math.PI/2,0]:undefined),inset:i});return y+rise;
  }
  /** Two pitches, shallow at the eave and steep above: the flared roofs of the east. Horns lift the corners. */
  flare(roof:Mat,edge:Mat,w:number,d:number,x:number,y:number,z:number,rise:number,over=.55,horns=true,lod:LodTier=2){
-  this.crown('plaster',roof,y,y+rise*.9,w+.3,d+.3,w>d);
+  this.crown('plaster',roof,y,y+rise*.9,w+.3,d+.3,w<=d);
   const W=w+2*over,D=d+2*over,k=.70,low=rise*.32;
   this.box(edge,W-.1,.1,D-.1,x,y-.06,z,1);this.box(roof,W,low,D,x,y+.02,z,lod,undefined,[k,k]);
   const w2=W*k,d2=D*k,turn=w2>d2;this.parts.push({...part('hip',roof,[turn?d2:w2,rise-low,turn?w2:d2],[x,y+low,z],lod,turn?[0,Math.PI/2,0]:undefined),inset:Math.min(w2,d2)*.32});

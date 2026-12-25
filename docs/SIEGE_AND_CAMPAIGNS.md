@@ -23,7 +23,24 @@ Read from the saves inside four studies of the merged branch (2019, 2041, 2048, 
 5. The host gathers 34 m outside its town, marches in stages of 46 m with the head waiting, halts out of bowshot and looks again. If the town is much stronger than told, it goes home.
 6. It storms, or makes means on the spot, or shuts the town in.
 7. The defender goes out when 1.3 times stronger, else stays behind the walls (`meetHost`). The player's own people wait for the player unless the council rules.
-8. After a war between rivals there is peace for a year and a half. The player is offered peace, never given it.
+8. Nobody makes peace by magic. Envoys do (below).
+
+## How a general decides (`campaign/tactics.ts`)
+
+At the halt he prices five ways in seconds and lives, and takes the cheapest: storm, feint, lure, night, ring. A poor general only thinks of storming and misjudges by up to 60%; a commander with levels, a wise ruler or old hands think of more. A people trusts what worked before (`warLessons`). In the open, riders or the quick go round the side while the line holds.
+
+- Lure: the enemy is drawn out by a show of flight. [UNVERIFIED: Hastings, 1066, is the usual example; the English Heritage page could not be opened.]
+- Wing: Hannibal's centre gave ground while his best foot and horse stood at the ends and closed in (Cannae, 216 BC): https://www.ebsco.com/research-starters/military-history-and-science/battle-cannae
+- Ring: Caesar's double line at Alesia, 52 BC: https://www.worldhistory.org/roman_siege_warfare/
+- Trenches towards the wall in parallels: Vauban at Maastricht, 1673; the Turks are said to have used them before at Candia: https://militarymaps.rct.uk/other-17th-century-conflicts/siege-of-maastricht-1673-pianta-della-citta-di . Not in the game yet.
+
+## Peace (`campaign/account.ts`, `campaign/terms.ts`)
+
+Every war keeps an account: the fallen, hosts beaten, towns taken. From it comes `standing`, -1 beaten to 1 victorious. Terms weigh against it: goods, tribute, a town, a town bought back, or just stopping. A side signs when the terms fit how the war stands, its pride and how tired it is. Prisoners go home. Tribute is carried by real people. A hard peace leaves a grudge.
+
+An envoy walks to the other hall and brings the answer home. Nobody strikes him, except raiders. The player has one sheet, "Peace with ...": who is winning, why, and what each offer would probably get. A war nobody fights for 1.6 years between rivals dies down.
+
+A hall remembers its former peoples (`pastTeams`). They want it back: it is the first mark of their next war, or they buy it back.
 
 ## Means by age
 

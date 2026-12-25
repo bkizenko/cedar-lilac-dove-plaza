@@ -74,7 +74,8 @@ function tideBounds(entry:Cache,waterY:number,tide:number|undefined):Bounds{
  * Row count per call is fixed (no clock, no Math.random), so runs stay deterministic. */
 type Warm={entry:Cache;level:string;waterY:number;tide:number|undefined;grid:Uint8Array;row:number;bounds:Bounds};
 const warming=new WeakMap<Game,Warm>();
-export const WARM_ROWS_DIVISOR=40;
+/** Thin slices: a sea level lasts 120 seconds of the village, never fewer than 141 steps at the fastest speed, so 120 slices are ready in time and each costs a third of what 40 did. */
+export const WARM_ROWS_DIVISOR=120;
 export function warmWalkLevel(g:Game,waterY:number,tide:number|undefined){
  const entry=entries.get(g);if(!entry||entry.world!==g.world)return;
  const w=g.world as Game['world'];const level=`${waterY}|${tide??0}`;

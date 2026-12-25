@@ -9,7 +9,7 @@ const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:tru
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=plan.night?1.1:1.02;document.body.style.margin='0';document.body.append(renderer.domElement);
 const scene=new THREE.Scene(),night=plan.night??0;scene.background=new THREE.Color(night?'#0c1420':'#b9cfd9');scene.fog=new THREE.Fog(scene.background.getHex(),180,600);
 scene.add(new THREE.HemisphereLight(night?'#33476b':'#dcebf8',night?'#1a1a16':'#7d7a5a',night?.75:1.25));
-const sun=new THREE.DirectionalLight(night?'#8fa6cf':'#fff0d8',night?.62:2.6);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);
+const sun=new THREE.DirectionalLight(night?'#8fa6cf':'#fff0d8',night?.62:2.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 const cols=plan.cols??7,cell=plan.cell??14,cellZ=plan.cellZ??cell,rows=Math.ceil(plan.items.length/cols),span=Math.max(cols*cell,rows*cellZ);
 sun.position.set(-span*.8,span*1.05,span*.6);Object.assign(sun.shadow.camera,{left:-span*.75,right:span*.75,top:span*.75,bottom:-span*.75,near:1,far:span*4});sun.shadow.bias=-.0004;sun.shadow.normalBias=.04;scene.add(sun);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:plan.ground??'#6f7a4a',roughness:1}));ground.receiveShadow=true;scene.add(ground);
