@@ -1,0 +1,61 @@
+typecheck	ok
+held-ranks.test.mjs	ok	# pass 4
+battle-field.test.mjs	ok	# pass 11
+horse-and-charge.test.mjs	ok	# pass 7
+company-breaking.test.mjs	FAILED
+company-breaking.test.mjs	not ok 1 - a company gives way in steps, together, long before it is half dead, and that ends the fight
+company-breaking.test.mjs	  ---
+company-breaking.test.mjs	  duration_ms: 29196.555628
+company-breaking.test.mjs	  type: 'test'
+company-breaking.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/company-breaking.test.mjs:10:1'
+company-breaking.test.mjs	  failureType: 'testCodeFailure'
+company-breaking.test.mjs	  error: 'it ends'
+company-breaking.test.mjs	  code: 'ERR_ASSERTION'
+company-breaking.test.mjs	  name: 'AssertionError'
+company-breaking.test.mjs	  expected: true
+company-breaking.test.mjs	  actual: ~
+company-breaking.test.mjs	  operator: '=='
+company-breaking.test.mjs	  stack: |-
+company-breaking.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/company-breaking.test.mjs:12:30)
+company-breaking.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+loose-body.test.mjs	ok	# pass 6
+battle-sandbox.test.mjs	ok	# pass 10
+fighter-hands.test.mjs	FAILED
+fighter-hands.test.mjs	not ok 4 - the company follows, holds, forms a line before the leader, charges and falls back
+fighter-hands.test.mjs	  ---
+fighter-hands.test.mjs	  duration_ms: 2016.971023
+fighter-hands.test.mjs	  type: 'test'
+fighter-hands.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fighter-hands.test.mjs:32:1'
+fighter-hands.test.mjs	  failureType: 'testCodeFailure'
+fighter-hands.test.mjs	  error: 'the line stands before the leader (north is -z)'
+fighter-hands.test.mjs	  code: 'ERR_ASSERTION'
+fighter-hands.test.mjs	  name: 'AssertionError'
+fighter-hands.test.mjs	  expected: true
+fighter-hands.test.mjs	  actual: false
+fighter-hands.test.mjs	  operator: '=='
+fighter-hands.test.mjs	  stack: |-
+fighter-hands.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fighter-hands.test.mjs:38:150)
+fighter-hands.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+player-combat-controls.test.mjs	ok	# pass 5
+commanders.test.mjs	ok	# pass 10
+soldier-controls.test.mjs	ok	# pass 7
+captivity.test.mjs	ok	# pass 13
+companies.test.mjs	ok	# pass 9
+firearms.test.mjs	ok	# pass 7
+guns.test.mjs	FAILED
+guns.test.mjs	not ok 8 - a raid finds a village: some come from behind for goods and people, houses burn, and the end says what it cost; a stormed town falls and the men stop
+guns.test.mjs	  ---
+guns.test.mjs	  duration_ms: 17165.097915
+guns.test.mjs	  type: 'test'
+guns.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/guns.test.mjs:45:1'
+guns.test.mjs	  failureType: 'testCodeFailure'
+guns.test.mjs	  error: |-
+guns.test.mjs	    The expression evaluated to a falsy value:
+guns.test.mjs	    
+guns.test.mjs	      assert.ok(rosterOf(b.g).mine.filter(u=>u.hp>0&&!u.rout&&!u.withdraw&&!u.prisoner).every(u=>u.order==='hold'))
+guns.test.mjs	    
+guns.test.mjs	  code: 'ERR_ASSERTION'
+guns.test.mjs	  name: 'AssertionError'
+guns.test.mjs	  expected: true
+guns.test.mjs	  actual: false
+rival-invasion.test.mjs	ok	# pass 14
