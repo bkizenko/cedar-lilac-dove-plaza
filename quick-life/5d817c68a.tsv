@@ -1,0 +1,6 @@
+typecheck	ok
+peoples-rise-fall.test.mjs	ok	# pass 4
+sea-war.test.mjs	ok	# pass 8
+coastal-trade.test.mjs	ok	# pass 9
+commerce.test.mjs	ok	# pass 7
+trade-needs.test.mjs	ok	# pass 27
