@@ -19,6 +19,7 @@ import {hasTaskCommitment} from './workCommitments';
 import {resumeHaulageProject} from './haulage';
 import {buildingCost} from './construction';
 import {isRivalTeam} from './factions';
+import {seeksShore} from './settlements/overseas';
 import {SETTLEMENT_OBSERVATION_RULES} from './settlementKnowledge';
 
 /** Rival docked-hull sea exploration. Orchestration only: hulls, docks, packs,
@@ -121,7 +122,7 @@ export function reviewSeaExploration(g:Game){
 }
 function reviewTeam(g:Game,team:number){
  const open=openVoyage(g,team);if(open&&ACTIVE.includes(open.phase))return true;
- if(knowsPartner(g,team)){if(open?.phase==='ready'){open.phase='complete';open.reason='A partner hall is known; the idle hull is left for trade';}return reject(g,team,'partner-known');}
+ if(knowsPartner(g,team)&&!seeksShore(g,team)){if(open?.phase==='ready'){open.phase='complete';open.reason='A partner hall is known; the idle hull is left for trade';}return reject(g,team,'partner-known');}
  if(open?.phase==='commission')return advanceCommission(g,open);
  if(open?.phase==='ready'&&open.boatId!==undefined&&paidHullWork(g,open.boatId)){open.reason='The paid hull waits for its existing service or sail fitting';return reject(g,team,'hull-pending',open.reason);}
  const hull=idleHull(g,team,open?.dockId,open?.boatId);

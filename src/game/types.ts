@@ -388,7 +388,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   house?:number;fine?:import('./wealth/state').FineDress;
   /** carrying food out and goods back between two towns of one people */
   townRun?:import('./settlements/townRuns').TownRun;
-  foundingJourney?: {x:number;z:number;leader:boolean;timber?:number;rations?:number;reclaimId?:number};
+  foundingJourney?: {x:number;z:number;leader:boolean;timber?:number;rations?:number;reclaimId?:number;/** the ship these settlers cross the water in (settlements/overseas.ts) */ship?:import('./settlements/overseas').Passage};
   /** hunger refugee of another society walking to the player's hall (src/game/refugees.ts); rides the foundingJourney slot */
   refugee?: {home:number;phase:'walking'|'waiting'|'home';year:number};
   /** real food carried on foot to a house as blood-price (src/game/bloodPrice.ts); rides the foundingJourney slot */

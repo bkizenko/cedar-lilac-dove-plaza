@@ -119,7 +119,7 @@ function choosePlace(g:Game,team:number,L:Look,t:StrategyTeam){
  const me=L.w.p[0];delete t.place;delete me.site;if(!L.offers.length){me.cannot=[...(me.cannot??[]),'settle'];return;}
  const mind=mindsetOf(g,team),heart=heartOf(g,team,t.star),seed=hash32('place',g.state.seed,team,Math.floor(g.state.time)),years=Array(6).fill({v:'rest',to:-1}) as Act[];let top=-1;
  for(const o of L.offers){const site={land:o.land,wild:o.wild,ore:Math.min(BRAIN.oreCap,o.ore/BRAIN.metalUnit+2*o.rich),tin:Math.min(12,o.tin/BRAIN.tinUnit/2),far:clamp01(o.away/BRAIN.farMetres)},w:Sketch={...L.w,p:[{...me,site},...L.w.p.slice(1)]};
-  const v=liking(forecastOf(w,0,[{v:'settle',to:-1},...years],t.craft,{...mind,ahead:7},seed,40,t.star).mean,heart);if(v>top){top=v;me.site=site;t.place={x:o.x,z:o.z,why:`${o.best}, ${Math.round(o.away)} m away`};}}
+  const v=liking(forecastOf(w,0,[{v:'settle',to:-1},...years],t.craft,{...mind,ahead:7},seed,40,t.star).mean,heart);if(v>top){top=v;me.site=site;t.place={x:o.x,z:o.z,why:`${o.best}, ${o.sea?'over the water':`${Math.round(o.away)} m away`}`,...(o.sea?{sea:true as const}:{})};}}
 }
 type Thought={for:string;t:ReturnType<typeof thinker>;L:Look;heart:Heart;mind:Mindset;seed:number;why:string;news:boolean};
 /** Thoughts in progress are not saved: a ruler interrupted by a reload begins the thought again. */
