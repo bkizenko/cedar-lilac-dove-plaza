@@ -70,11 +70,26 @@ export function craftingReport(g: Game, id: number) {
     : "";
 }
 
-/** New village priorities release waiting hands without erasing their paid projects. */
-export function pauseQueuedCrafting(g:Game,team=0){
- for(const b of g.state.buildings){
-  if(b.team!==team)continue;
-  const waiting=craftingQueue(g,b).slice(craftingBenches(b));
-  for(const u of waiting)for(const job of [u.weaponWork,u.haulageWork,u.farmToolWork,u.copperStudy])if(job)job.paused=true;
- }
+const benchJobs=['weaponWork','haulageWork','farmToolWork','copperStudy'] as const;
+export function activeBenchJob(u:Unit){
+  return u.order==='hold'?benchJobs.find(key=>u[key]&&!u[key]!.paused):undefined;
+}
+
+/** Snapshot the queue before reassignment changes the order at any bench.
+ * Helpers and siege crews count towards occupancy but keep their own orders. */
+export function waitingCrafters(g:Game,team:number){
+  const sites=new Set<number>(), waiting=new Set<Unit>();
+  for(const u of g.state.units){
+    if(u.team!==team||u.hp<=0)continue;
+    const key=activeBenchJob(u);
+    if(key)sites.add(u[key]!.workplace);
+  }
+  if(!sites.size)return waiting;
+  for(const b of g.state.buildings){
+    if(b.team!==team||!sites.has(b.id)||!g.finished(b))continue;
+    const benches=craftingBenches(b);
+    if(!benches)continue;
+    for(const u of craftingQueue(g,b).slice(benches))waiting.add(u);
+  }
+  return waiting;
 }

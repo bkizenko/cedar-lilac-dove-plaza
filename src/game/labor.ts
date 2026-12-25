@@ -3,13 +3,16 @@ import {reservedVoyager} from './playerSeaVoyages';
 import type {GameState,Unit} from './types';
 import {isDependent} from './settlement';
 import {invalidateFoodGuard} from './foodGuard';
+import {availableToPlanner} from './workCommitments';
+import {activeBenchJob,waitingCrafters} from './crafting';
+import {workerAuto} from './settlements/localPolicy';
 import {onGuardDuty} from './guardDuty';
 
 /** Release old reservations as a group before anyone claims the new work. */
 export function applyLaborPriority(g:Game,policy:NonNullable<GameState['laborPolicy']>){
+  const waiting=g.state.laborPolicy!==policy?waitingCrafters(g,0):undefined;
   g.state.laborPolicy=policy;
   invalidateFoodGuard(g);
-  // A focus change must not silently cancel paid orders waiting for a bench.
   if(policy==='trade')for(const route of g.state.routes)if(!route.paused)route.t=Math.min(route.t,1);
   const available:Unit[]=[];
   for(const u of g.state.units){
@@ -19,8 +22,13 @@ export function applyLaborPriority(g:Game,policy:NonNullable<GameState['laborPol
     // Paid active projects and dispatched shipments keep their commitments.
     // Paused projects are stored progress, not a reason to exclude a worker.
     if(u.productionProjectId!==undefined&&g.state.production?.projects.some(p=>p.id===u.productionProjectId&&p.actorId===u.id&&!['paused','stored','complete','lost'].includes(p.phase)))continue;
-    if(u.waterWork||u.escortId!==undefined||u.buildingRepairId!==undefined||u.practicalHelper&&u.practicalHelper.phase!=='paused'||u.envoy||u.order==='trade'||u.visit||u.foundingJourney||u.studyCrop||u.drill!=null||
-      (u.order==='hold'&&(u.copperStudy&&!u.copperStudy.paused||u.tamingWork&&!u.tamingWork.paused||u.husbandryWork&&!u.husbandryWork.paused||u.weaponWork&&!u.weaponWork.paused||u.haulageWork&&!u.haulageWork.paused||u.farmToolWork&&!u.farmToolWork.paused)))continue;
+    if(u.siegeRamId!==undefined||u.waterWork||u.escortId!==undefined||u.buildingRepairId!==undefined||u.practicalHelper&&u.practicalHelper.phase!=='paused'||u.envoy||u.order==='trade'||u.visit||u.foundingJourney||u.studyCrop||u.drill!=null||
+      (u.order==='hold'&&(u.tamingWork&&!u.tamingWork.paused||u.husbandryWork&&!u.husbandryWork.paused)))continue;
+    // Release only workers waiting for a bench. The normal interrupt below
+    // keeps their paid inputs and releases any project reservation.
+    const benchJob=activeBenchJob(u);
+    if(benchJob&&(!waiting?.has(u)||u.militia||!availableToPlanner(u,benchJob)||
+      (policy!=='food'&&!workerAuto(g,u.homeHall))))continue;
     if(u.jobLock)continue;
     if(u.expedition||u.scout||u.scoutProvisions||u.seaExplorationId||u.order==='explore'&&!u.searchJob)continue;
     // A village focus steers new work; avoid interrupting an entire economy
