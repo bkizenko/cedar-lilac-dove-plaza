@@ -468,7 +468,7 @@ export function tickRivalInvasion(g:Game){
   // siege
   if(!c.loot&&c.stormAt!==undefined&&all.some(u=>u.order==='return'&&u.carry>0))c.loot=true;
   c.absentSeconds=near?0:(c.absentSeconds??0)+1;
-  if((c.absentSeconds??0)>=R.absentLimit||g.state.time-c.since>T.siegeMax){end(g,c,c.loot?'won':'withdrawn',c.loot?'They carried off what they came for':(c.absentSeconds??0)>=R.absentLimit?'The host left the field':'The siege ran out of time');continue;}
+  if((c.absentSeconds??0)>=R.absentLimit||g.state.time-c.since>T.siegeMax*(c.plan==='ring'?1.7:1)){end(g,c,c.loot?'won':'withdrawn',c.loot?'They carried off what they came for':(c.absentSeconds??0)>=R.absentLimit?'The host left the field':'The siege ran out of time');continue;}
   // The council answers for its own host when the beaten town asks for terms.
   if(c.team===0)for(const f of capitulationOffers(g,0))if(f.hallId===hall.id){acceptCapitulation(g,f.id,'occupy',0);break;}
   const held=(st(g).occupations||[]).find(o=>o.hallId===hall.id&&o.controllerTeam===c.team&&o.phase==='held');

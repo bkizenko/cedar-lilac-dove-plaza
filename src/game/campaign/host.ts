@@ -108,7 +108,7 @@ export function leadHost(g:Game,c:InvasionCampaign,hall:Building,help:HostHelp):
  const line=HOST.breakOff*(1.4-.8*bold(g,c.team));
  if(foes.length>=2&&odds<line){c.badSince??=now;if(now-c.badSince>=HOST.breakSeconds){withdrawFighters(g,men,'judged');return 'broken';}}else c.badSince=undefined;
  const up=(p:P)=>free.length?free.filter(u=>dist(u,p)<=HOST.together).length/free.length:1,since=now-(c.stageAt??now),next=(s:HostStage)=>{c.stage=s;c.stageAt=now;};
- const enemyNear=foes.filter(o=>dist(o,heart)<30);
+ const enemyNear=foes.filter(o=>dist(o,heart)<30&&g.workBoard.connected(g,heart.x,heart.z,o.x,o.z)); // men behind a shut wall are not met in the field
  if(c.stage!=='storm'&&enemyNear.length&&enemyNear.reduce((n,o)=>n+strength(o),0)>.12*mine.reduce((n,u)=>n+strength(u),0)){ // met on the way: the host turns on them together
   // the line meets them in front; if the general has men for it, a wing goes round
   const at=heartOfHost(enemyNear),able=mine.filter(u=>!atEngines.has(u.id));let m=wings.get(g);if(!m)wings.set(g,m=new Map());let w=m.get(c.id);if(!w||now-w.at>40)m.set(c.id,w={at:now,ids:new Set(wingOf(g,c.team,able,enemyNear).map(u=>u.id)),side:c.id%2?1:-1});
@@ -134,8 +134,10 @@ export function leadHost(g:Game,c:InvasionCampaign,hall:Building,help:HostHelp):
   if(!c.stormAt&&them>0&&us/them<HOST.begin*(1.3-.6*bold(g,c.team))){withdrawFighters(g,men,'judged');return 'tooStrong';}
   if(!c.plan&&free.length){const look=studyTown(g,c.team,hall,men,c.camp!),pick=choosePlan(g,c,men,sightOf(g,hall,men,there,Math.min(700,look.byHand),wallsRound(g,hall).length>=6));c.plan=pick.plan;c.planAt=now;
    if(c.target===0||c.team===0||g.visibleAt(heart.x,heart.z))g.banner(`${c.team===0?'Our host':`${g.tribe(c.team)?.name??'The'}'s host`} ${PLAN_WORDS[c.plan]}.`,8);}
-  if(free.length&&carryPlan(g,c,hall,free,there,help.goal,Math.max(HOST.halt,dist(c.camp!,hall))))return 'arrived';
-  if(help.waits?.(men,c.camp!))return 'arrived';
+  const hold=free.length>0&&carryPlan(g,c,hall,free,there,help.goal,Math.max(HOST.halt,dist(c.camp!,hall)));
+  // a ring does not idle: engines are made meanwhile, and once the wall is open they go in
+  if(hold&&c.plan!=='ring')return 'arrived';const wait=!!help.waits?.(men,c.camp!);if(wait)return 'arrived';
+  if(hold){const door=g.interactionSpot(free[0],hall);if(!door||!g.workBoard.connected(g,c.camp!.x,c.camp!.z,door.x,door.z))return 'arrived';}
   next('storm');storm(g,c,free.length?free:men,hall,help.goal);return 'arrived';
  }
  // storm: whoever stands about goes back in

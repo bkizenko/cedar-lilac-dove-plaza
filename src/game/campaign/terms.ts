@@ -25,10 +25,10 @@ export function gain(q:PeaceTerms,team:number):number{let v=0;const s=(giver:num
 const traits=(g:Game,team:number)=>rulerOf(g,team)?.ruler?.traits;
 /** How much a people longs for quiet, 0..1. */
 export function weariness(g:Game,team:number,other:number):number{const w=accountOf(g,team,other);if(!w)return 0;const me=w.a===team?0:1,folk=Math.max(1,g.popNow(team));return Math.min(1,warYears(g,w)/P.tiredYears*.6+Math.min(.5,w.fallen[me]/folk)+(reserveSeconds(g,team)<150?.25:0)+.1*w.beaten[me]);}
-/** A victor does not hold out for everything his victory might be worth. */
-const bar=(s:number)=>s>0?s*.65:s;
+/** A victor does not hold out for everything his victory might be worth, nor for more than the other has to give. */
+const bar=(g:Game,s:number,other:number)=>s>0?Math.min(s*.65,P.tribute+(halls(g,other).length>1?P.town:0)):s;
 /** Above 0: they would sign. */
-export function leaning(g:Game,team:number,q:PeaceTerms):number{const other=q.from===team?q.to:q.from,pride=(traits(g,team)?.pride??50)/100;return gain(q,team)-bar(standing(g,team,other))+.12+.3*weariness(g,team,other)-.22*pride;}
+export function leaning(g:Game,team:number,q:PeaceTerms):number{const other=q.from===team?q.to:q.from,pride=(traits(g,team)?.pride??50)/100;return gain(q,team)-bar(g,standing(g,team,other),other)+.12+.3*weariness(g,team,other)-.22*pride;}
 export function termsIssue(g:Game,q:PeaceTerms):string|null{
  if(!g.tribe(q.from)?.alive||!g.tribe(q.to)?.alive)return 'One of the two peoples is gone';if(!g.isFoe(q.from,q.to))return 'There is no war to end';
  if((q.pay||q.tribute)&&g.tribe(q.from).tribute)return 'They already pay somebody';
@@ -86,7 +86,7 @@ export function handTown(g:Game,hallId:number,to:number):boolean{
 /** Send someone with terms. The envoy walks there, is heard, and brings the answer home (deals/treaties.ts). */
 export function sendPeace(g:Game,q:PeaceTerms,by:number):{ok:boolean;reason:string}{
  const other=q.from===by?q.to:q.from,why=termsIssue(g,q);if(why)return{ok:false,reason:why};if(g.state.units.some(u=>u.team===by&&u.hp>0&&u.envoy?.kind==='peace'&&u.envoy.team===other))return{ok:false,reason:'An envoy is already on the way'};
- const known=knownSettlementSite(g,other,by),site=known&&g.state.buildings.filter(b=>b.team===other&&b.type==='townhall'&&b.hp>0&&g.finished(b)).sort((a,b)=>Math.hypot(a.x-known.x,a.z-known.z)-Math.hypot(b.x-known.x,b.z-known.z))[0];if(!site)return{ok:false,reason:'We do not know the way to their hall'};
+ const known=knownSettlementSite(g,other,by),site=(known?g.state.buildings.filter(b=>b.team===other&&b.type==='townhall'&&b.hp>0&&g.finished(b)).sort((a,b)=>Math.hypot(a.x-known.x,a.z-known.z)-Math.hypot(b.x-known.x,b.z-known.z))[0]:undefined)??(accountOf(g,by,other)?halls(g,other)[0]:undefined);if(!site)return{ok:false,reason:'We do not know the way to their hall'};
  const home=halls(g,by)[0],u=home&&g.state.units.filter(p=>p.team===by&&p.hp>p.maxHp*.5&&p.type==='worker'&&!p.militia&&!isDependent(g,p)&&!p.boat&&!p.prisoner&&availableToPlanner(p)&&!p.playerTactical).sort((a,b)=>Math.hypot(a.x-home.x,a.z-home.z)-Math.hypot(b.x-home.x,b.z-home.z)).find(p=>g.interactionSpot(p,site)&&g.interactionSpot(p,home));
  if(!u)return{ok:false,reason:'Nobody is free to go'};
  beginSettlementJourney(g,u,site);u.envoy={team:other,kind:'peace',treaty:'peace',terms:{...q},phase:'outbound',talk:0};u.order='move';u.stationOnArrival=false;u.searchJob=undefined;u.node=null;u.job=null;u.target=null;u.pillage=-1;u.attackDestination=null;u.tx=site.x;u.tz=site.z;u.workReason='Carrying an offer of peace';

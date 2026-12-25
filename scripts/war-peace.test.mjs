@@ -15,6 +15,7 @@ test('an even war ends in just stopping; a won war ends in tribute or a town, an
  const o=peaceOptions(g,1,2),get=id=>o.find(x=>x.id===id);assert.equal(get('tribute').mood,'yes');assert.ok(leaning(g,1,get('white').terms)<0,'the winner does not just go home');
  const q=wisestOffer(g,1,2);assert.ok(q.from===2&&(q.tribute||q.town),JSON.stringify(q));assert.ok(validTerms(q));assert.ok(!validTerms({from:1,to:1}));
 });
+test('a beaten people with one town can still buy peace',()=>{const {g,H}=world();g.state.buildings=g.state.buildings.filter(b=>b.id!==H[2][1].id);const w=accountOf(g,1,2);w.beaten=[0,3];w.fallen=[0,12];w.taken=[[999],[]];assert.ok(peaceOptions(g,2,1).some(o=>o.mood!=='no'),JSON.stringify(peaceOptions(g,2,1)));});
 test('a town handed over keeps its houses and people, remembers its old lords, and is a reason to come back',()=>{
  const {g,H}=world(),id=H[2][1].id,people=g.state.units.filter(u=>u.homeHall===id).length,r=concludePeace(g,{from:2,to:1,town:id,townFrom:2});assert.ok(r.ok,r.reason);
  const h=g.state.buildings.find(b=>b.id===id);assert.equal(h.team,1);assert.ok(g.state.units.filter(u=>u.homeHall===id&&u.team===1).length>=people-2,'its people stay');watchHalls(g);assert.deepEqual(h.pastTeams,[2]);assert.equal(lostTo(g,2,1).length,1);
