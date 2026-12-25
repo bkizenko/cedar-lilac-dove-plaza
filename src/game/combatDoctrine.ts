@@ -95,8 +95,8 @@ export function assignFormation(g:Game,units:Unit[],x:number,z:number,raiding=fa
   start=end;
  }
  if(kind==='wedge')nearestPlaces(order,slots,facing,cx,cz);
- // The leader walks at the head, and stands before the middle of the front.
- {const head=leaderAmong(g,units),k=order.findIndex(o=>o.u===head);if(k>=0){const top=Math.max(...slots.map(s=>s.oz));let at=0,low=Infinity;slots.forEach((s,i)=>{const q=Math.abs(s.ox)+(top-s.oz)*9;if(q<low){low=q;at=i;}});[order[at],order[k]]=[order[k],order[at]];slots[at]={ox:slots[at].ox,oz:slots[at].oz+(kind==='column'?1.2:2.4)};}}
+ // The leader walks at the head, and stands in the middle of the front.
+ {const head=leaderAmong(g,units),k=order.findIndex(o=>o.u===head);if(k>=0){const top=Math.max(...slots.map(s=>s.oz));let at=0,low=Infinity;slots.forEach((s,i)=>{const q=Math.abs(s.ox)+(top-s.oz)*9;if(q<low){low=q;at=i;}});[order[at],order[k]]=[order[k],order[at]];}}
  order.forEach((o,k)=>{out[o.i]=rotateSlot(slots[k],facing);});
  const taken=new Set(units.map(u=>u.id)),list=groups(g);
  for(const gr of list)gr.memberIds=gr.memberIds.filter(m=>!taken.has(m));

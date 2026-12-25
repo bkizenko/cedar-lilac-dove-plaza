@@ -18,7 +18,7 @@ const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z
 const add=(c:Commander,d:Deed,n:number)=>{if(n>0)(c.deeds??={})[d]=Math.min(1e6,Math.round(((c.deeds[d]??0)+n/COMPANY.worth[d])*1e4)/1e4);};
 
 /** Whom the others would follow: the most tried, the steadiest, a ruler or a warden before the rest. */
-export const leadership=(u:Unit)=>(u.combatXP??0)+(u.discipline??0)*30+(u.type==='leader'||u.type==='warden'?60:0)+u.hp/Math.max(1,u.maxHp)*10;
+export const leadership=(u:Unit)=>(u.combatXP??0)+(u.discipline??0)*30+(u.type==='leader'||u.type==='warden'?60:0)+(u.range<8?25:0)/* he stands in front */+u.hp/Math.max(1,u.maxHp)*10;
 export const bestLeader=(list:readonly Unit[])=>[...list].sort((a,b)=>leadership(b)-leadership(a)||a.id-b.id)[0];
 /** One of these takes the lead of the rest. */
 export function raiseLeader(g:Game,men:readonly Unit[],replaces?:number):Commander|undefined{
