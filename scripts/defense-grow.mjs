@@ -45,6 +45,17 @@ export function productiveTowns(halls,adults,deliveries,now){
  });
 }
 
+// A short visit by two residents can fall between the 100-second reports.
+// Verify the same live evidence before each step is discarded, including
+// the last step before a wall-time or simulation limit.
+export function workingPair(g,deliveries,halls,adults){
+ if(g.state.ended||g.state.paused||deliveries.length<2||g.popNow()<minimumPopulation)return false;
+ const sites=halls();
+ if(sites.length<2)return false;
+ return productiveTowns(sites,adults(),deliveries,g.state.time)
+  .filter(h=>h.present>=2&&h.deliveringResidents>=1).length>=2;
+}
+
 function continuity(s){
  return {time:s.time,seed:s.seed,speed:s.speed,fullAutonomy:s.fullAutonomy,focusMode:s.focusMode,wave:s.raidWave,
   journalSequence:s.simulationEvents?.nextSequence,
@@ -268,13 +279,13 @@ export function runDefenseGrowth({seed,out,wallSeconds,simSeconds,partial,resume
     const raids=g.state.units.filter(u=>u.hp>0&&u.seaRaid&&g.isFoe(0,u.team)).map(u=>({actor:u.id,team:u.team,phase:u.seaRaid.phase}));
     console.log(JSON.stringify({event:'wave-counter',at:g.state.time,wave:raidWave,active:g.state.raidCampaign?.active??false,raids}));
    }
-   if(g.state.time<nextSample)continue;
-   nextSample=g.state.time+100;
    while(foodReceipts[0]?.at<g.state.time-workWindow)foodReceipts.shift();
    while(deliveries[0]?.at<g.state.time-workWindow)deliveries.shift();
-   const current=summary();
-   console.log(JSON.stringify(current));
-   if(current.people<minimumPopulation||current.halls.filter(h=>h.present>=2&&h.deliveringResidents>=1).length<2)continue;
+   const qualified=workingPair(g,deliveries,halls,adults);
+   if(!qualified&&g.state.time<nextSample)continue;
+   nextSample=g.state.time+100;
+   console.log(JSON.stringify(summary()));
+   if(!qualified)continue;
    const serialized=verifiedSnapshot(g,rng);
    writeFileSync(out,serialized,{flag:'wx'});
    saved=true;

@@ -8,7 +8,7 @@ import {foodGuardFresh} from '../src/game/foodGuard.ts';
 import {village} from './one-auto-world.mjs';
 import {armFromStock} from '../src/game/armingCall.ts';
 import {finishStandDown,queueStandDown} from '../src/game/demobilization.ts';
-import {traceDefenseWait,landCrewSnapshot,traceLandWindow,expansionSnapshot,localDeliveryReceipt,localDeliveryHall,productiveTowns,runDefenseGrowth} from './defense-grow.mjs';
+import {workingPair,traceDefenseWait,landCrewSnapshot,traceLandWindow,expansionSnapshot,localDeliveryReceipt,localDeliveryHall,productiveTowns,runDefenseGrowth} from './defense-grow.mjs';
 
 const halls=[{id:1,x:0,z:0},{id:2,x:145,z:0}];
 const resident=(id,homeHall,x,extra={})=>({id,homeHall,x,z:0,hp:10,team:0,...extra});
@@ -233,4 +233,20 @@ test('return diagnostics distinguish real store, cargo, alarm and attacker decis
  assert.equal(tribe.spears,1);
  assert.equal(events.length,5);
  stop();assert.equal(g.observeDefenseWait,undefined);
+});
+
+test('a working pair qualifies between reports only with current residents and fresh receipts in both towns',()=>{
+ let people=27;
+ const g={state:{time:4774},popNow:()=>people};
+ const residents=[resident(1,1,2),resident(2,1,4),resident(3,2,145),resident(4,2,146)];
+ const deliveries=[{at:4764,hall:1,actor:1},{at:4768,hall:2,actor:3}];
+ const meets=()=>workingPair(g,deliveries,()=>halls,()=>residents);
+ assert.equal(meets(),true);
+ people=23;assert.equal(meets(),false);
+ people=24;assert.equal(meets(),true);
+ residents[3].x=0;assert.equal(meets(),false);
+ residents[3].x=146;
+ g.state.time=4944;assert.equal(meets(),true);
+ g.state.time=4944.1;assert.equal(meets(),false);
+ g.state.time=4774;g.state.ended='defeat';assert.equal(meets(),false);
 });
