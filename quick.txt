@@ -1,0 +1,3 @@
+scripts/wonder-registry.test.mjs
+scripts/forces-bridges.test.mjs
+scripts/renderer-observability.test.mjs
