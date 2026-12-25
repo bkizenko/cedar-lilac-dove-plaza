@@ -45,7 +45,8 @@ import {prepareOwnedHandover} from './communityHandover';
 import {CONFLICT_RULES,type OccupationControl} from './conflictIntent';
 import {aimAgainst,goalFor,AIM_WORDS,WAR_AIMS,type WarAim} from './campaign/aims';
 import {agreeSocietyTruce} from './societyRelations';
-import {queueDiplomaticMessage} from './diplomaticKnowledge';
+import {countCampaign,lostTo,openAccount} from './campaign/account';
+import './campaign/terms';
 import {yearSecondsOf} from './calendarPacing';
 import {rulerOf} from './rulersRuntime';
 import {makeTrain,trainReady,waitsForMeans,MEANS} from './siege/means';
@@ -54,7 +55,7 @@ import type {ObservedSettlement} from './settlementKnowledge';
 
 export type InvasionPhase='scouting'|'demand'|'declared'|'marching'|'siege'|'won'|'appeased'|'withdrawn';
 export type InvasionCampaign={id:number;team:number;target:number;hallId:number;x:number;z:number;phase:InvasionPhase;since:number;createdAt:number;
- reason:string;/** what it is for (campaign/aims.ts) */aim?:WarAim;/** goods were carried off */loot?:boolean;survey?:{at:number;power:number;armed:number};delivered?:boolean;scoutId?:number;seen?:boolean;demand?:{food:number;wood:number;expires:number};prepareUntil?:number;armyIds:number[];initialArmy:number;
+ reason:string;/** what it is for (campaign/aims.ts) */aim?:WarAim;/** goods were carried off */loot?:boolean;/** of the host */fallen?:number;/** left in the taken town */garrison?:number;survey?:{at:number;power:number;armed:number};delivered?:boolean;scoutId?:number;seen?:boolean;demand?:{food:number;wood:number;expires:number};prepareUntil?:number;armyIds:number[];initialArmy:number;
  /** where the host stands in its march (campaign/host.ts) */stage?:HostStage;stageAt?:number;leg?:number;camp?:{x:number;z:number};stormAt?:number;badSince?:number;/** when the town last went out to meet it */sallied?:number;/** scouts sent so far */scouts?:number;
  arrivedAt?:number;absentSeconds?:number;endedAt?:number;outcome?:string;warned?:number};
 export type InvasionState={version:1;campaigns:InvasionCampaign[];nextReview?:Record<string,number>;cooldown?:Record<string,number>};
@@ -160,7 +161,7 @@ export function assessInvasion(g:Game,team:number):InvasionAssessment{
   const target=t.id;if(target===team||target===3||!t.alive)continue;
   if(busy.has(target)){considered.push({target,why:'Another society is already invading'});continue;}
   const veto=invasionVeto(g,team,target);if(veto){considered.push({target,why:veto});continue;}
-  const hall=targetHall(g,team,target);if(!hall){considered.push({target,why:'Hall not known'});continue;}
+  const hall=lostTo(g,team,target).find(h=>knownSettlementSite(g,target,team))??targetHall(g,team,target); // a town that was ours comes firstif(!hall){considered.push({target,why:'Hall not known'});continue;}
   // The player's council goes to war only when its ruler has resolved on it, or, without such a ruler, to answer a deep wrong.
   if(team===0&&mind?.course[target]!=='take'&&(mind?.steps.length||!(g.isFoe(0,target)&&societyRelation(g,0,target).grievance>=R.grievanceEarly))){considered.push({target,why:'The council has not resolved on it'});continue;}
   const d=dist(home,hall);if(d>reach){considered.push({target,why:`Too far (${Math.round(d)} m > ${Math.round(reach)} m)`});continue;}
@@ -253,7 +254,7 @@ function declare(g:Game,c:InvasionCampaign,why:string){
   if(c.target===0)g.banner(name(g,c.team)+' withdrew its threat without marching.',6);
   return;
  }
- declareSocietyHostility(g,c.team,c.target);
+ declareSocietyHostility(g,c.team,c.target);openAccount(g,c.team,c.target).lastAt=g.state.time;
  if(c.team===0){g.makeHostile(c.target);g.banner(`Your host of ${c.initialArmy} marches on ${name(g,c.target)}.`,10);g.onSfx?.('horn');}
  if(c.target===0){
   g.makeHostile(c.team);
@@ -280,13 +281,6 @@ function payOff(g:Game,c:InvasionCampaign){
  g.spend(c.target,{food,wood});receiveFood(g,c.team,food);to.wood+=wood;agreeSocietyTruce(g,c.team,c.target,yearSecondsOf(g.state)*R.quietYears);end(g,c,'appeased','They paid rather than fight');
  if(societyRelation(g,0,c.team).known&&societyRelation(g,0,c.target).known)g.banner(`${name(g,c.target)} pays ${name(g,c.team)} to be left in peace.`,6);
 }
-/** A war fought out ends: the aim is reached or the price was too high, and both sides want quiet. The player is asked, never made to. */
-function weary(g:Game,c:InvasionCampaign){
- if(!c.initialArmy||!g.tribe(c.target)?.alive||!g.tribe(c.team)?.alive||!g.isFoe(c.team,c.target))return;
- const player=c.team===0||c.target===0,other=c.team===0?c.target:c.team;
- if(!player){agreeSocietyTruce(g,c.team,c.target,yearSecondsOf(g.state)*R.quietYears);return;}
- if(governsItself(g.state,0))g.agreeTruce(other);else if(c.target===0&&c.phase!=='won')queueDiplomaticMessage(g,other,'peaceOffer','whitePeace');
-}
 function end(g:Game,c:InvasionCampaign,phase:'won'|'appeased'|'withdrawn',why:string){
  if(c.scoutId!==undefined)releaseScout(g,c);
  dismissHost(g.state.units.filter(u=>c.armyIds.includes(u.id)));
@@ -303,7 +297,7 @@ function end(g:Game,c:InvasionCampaign,phase:'won'|'appeased'|'withdrawn',why:st
  c.phase=phase;c.endedAt=g.state.time;c.outcome=why;
  const s=root(g),cd=s.cooldown??={};cd[`${c.team}:${c.target}`]=g.state.time+invasionTuning(g).cooldown*(phase==='won'?1.5:1);
  for(const k of Object.keys(cd))if(cd[k]<=g.state.time)delete cd[k];
- weary(g,c);
+ c.fallen=Math.max(0,c.initialArmy-g.state.units.filter(u=>c.armyIds.includes(u.id)&&u.hp>0).length-(c.garrison??0));countCampaign(g,c); // who asks for peace, and at what price, is settled by envoys (campaign/terms.ts)
 }
 function march(g:Game,c:InvasionCampaign,hall:Building){
  const T=invasionTuning(g),adults=g.state.units.filter(u=>u.team===c.team&&u.hp>0&&!u.prisoner&&!isDependent(g,u));
@@ -356,7 +350,7 @@ export function keepGarrison(g:Game,c:{team:number;armyIds:number[];initialArmy:
   if(spot){u.order='move';u.tx=spot.x;u.tz=spot.z;u.stationOnArrival=true;}else u.order='hold';
   if(c.team===0)u.standingGuard=true;u.workReason='Garrison of the taken town';
  });
- c.armyIds=c.armyIds.filter(id=>!ids.has(id));return stay.length;
+ c.armyIds=c.armyIds.filter(id=>!ids.has(id));(c as InvasionCampaign).garrison=stay.length;return stay.length;
 }
 function capture(g:Game,c:InvasionCampaign,hall:Building,occupationId:number){
  const loser=hall.team;let kept=0;
@@ -396,7 +390,7 @@ export function tickRivalInvasion(g:Game){
   if(!hall||hall.hp<=0){end(g,c,'won','The hall was burned');if(c.target===0)g.banner(`${name(g,c.team)}'s host burned your hall.`,10);continue;}
   if(hall.team!==c.target){end(g,c,hall.team===c.team?'won':'withdrawn','The hall changed hands');continue;}
   const veto=c.phase==='scouting'||c.phase==='demand'?invasionVeto(g,c.team,c.target):null;
-  if(veto&&veto!=='Recovering from the last campaign'){end(g,c,'withdrawn',veto);continue;}
+  if(veto&&veto!=='Recovering from the last campaign'&&(veto!=='Relationship forbids war'||g.state.ladderG===1)){end(g,c,'withdrawn',veto);continue;}
   // Peace made with the player after declaration sends the host home.
   if(c.team===0&&!governsItself(g.state,0)){end(g,c,'withdrawn','You called the war off');g.banner('The war is called off. Your people come home.',7);continue;}
   if((['marching','siege'].includes(c.phase)||c.phase==='declared'&&c.prepareUntil===undefined)&&!g.isFoe(c.team,c.target)){end(g,c,'withdrawn','Peace was made');continue;}
@@ -495,6 +489,7 @@ export function validRivalInvasion(value:unknown,tribeCount:number):boolean{
   if(c.delivered!==undefined&&(typeof c.delivered!=='boolean'||!c.survey))return false;
   if(c.survey!==undefined&&(!c.survey||!fin(c.survey.at)||c.survey.at<0||!fin(c.survey.power)||c.survey.power<0||!Number.isSafeInteger(c.survey.armed)||c.survey.armed<0))return false;
   if(c.outcome!==undefined&&(typeof c.outcome!=='string'||c.outcome.length>120)||c.seen!==undefined&&typeof c.seen!=='boolean')return false;
+  if([c.fallen,c.garrison].some(v=>v!==undefined&&!fin(v)))return false;
   if(c.aim!==undefined&&!WAR_AIMS.includes(c.aim)||c.loot!==undefined&&typeof c.loot!=='boolean')return false;
   if(c.stage!==undefined&&!['gather','march','halt','storm'].includes(c.stage)||c.camp!==undefined&&(!c.camp||!fin(c.camp.x)||!fin(c.camp.z))||[c.stageAt,c.leg,c.stormAt,c.badSince,c.sallied,c.scouts].some(v=>v!==undefined&&!fin(v)))return false;
   if(c.demand!==undefined&&(!c.demand||!fin(c.demand.food)||!fin(c.demand.wood)||!fin(c.demand.expires)||c.demand.food<0||c.demand.wood<0))return false;

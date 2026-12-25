@@ -269,7 +269,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   settlementJourney?: {version:1;owner:number;siteId?:number;x:number;z:number;recordedAt:number};
   diplomaticAccount?:import('./diplomaticKnowledge').DiplomaticAccount;
   envoy?: {team:number; kind:"peace"|"trade"|"gift"|"compact"; term?:PeaceTerm;
-    treaty?:'peace'|'truce'; reply?:'accepted'|'refused'|'counter'|'expired'|'missed'; reason?:string;
+    treaty?:'peace'|'truce'; reply?:'accepted'|'refused'|'counter'|'expired'|'missed'; reason?:string;/** what the peace costs whom (campaign/terms.ts) */terms?:import('./campaign/terms').PeaceTerms;
     phase:"outbound"|"return"; talk:number; report?: {time:number; offers:TradeDeal[]}};
   sickUntil?: number;
   /** a lasting injury: walks with a limp, or lost the use of a hand */lame?: 'leg'|'hand';
@@ -447,6 +447,8 @@ export type Building = {
   townResourceFlow?:import('./townResourceDelivery').TownResourceFlow;
   /** Stone building hardened once with dressed stone and lime (masonry.ts); absent on old saves. */
   faced?:boolean;
+  /** Halls only: the peoples it belonged to before, the last one last. */
+  pastTeams?:number[];
   /** Earth piled behind and before a wall, 0..1: it swallows cannon balls (siege/banks.ts). */
   banked?:number;
   /** A way over this wall stands here now: anyone can cross (siege/defence.ts). */
@@ -653,7 +655,7 @@ export type Tribe = {
   peaceOffer?: { from: number; term: PeaceTerm; expires: number };
   peaceTerm?: PeaceTerm;
   tributeUntil?: number;
-  tribute?: {amount:number; remaining:number; next:number; owed:number; paid:number};
+  tribute?: {amount:number; remaining:number; next:number; owed:number; paid:number;/** whom it is brought to; absent = the player's people */to?:number;/** seconds between two loads */every?:number};
   nextPeaceOffer?: number;
 };
 
@@ -748,6 +750,7 @@ export type GameState = {
   commons?:import('./commons').CommonsState;
   /** Rival invasion campaigns (rivalInvasion.ts). Optional; absent = none yet. */
   rivalInvasion?:import('./rivalInvasion').InvasionState;
+  warAccounts?:import('./campaign/account').WarAccount[];
   towerPlacement?:import('./towerPlatforms').TowerPlatform;
   fibre?:import('./fibre').FibreState;
   clay?:import('./pottery').ClayState;
