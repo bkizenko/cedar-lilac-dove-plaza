@@ -1,10 +1,9 @@
 import {useEffect,useRef,useState} from 'react';
 import {Copy,Plus,RotateCcw,Swords} from 'lucide-react';
 import type {Engine} from '../game/engine';
-import {UNITS} from '../game/constants';
 import {AGE_NAMES} from '../game/ladder/industry';
 import {COMBAT_RANKS} from '../game/warfare';
-import {FIELD_AGES,applyTune,armySize,ENEMY,enemyTeam,fairArmies,FIELD,fieldText,kindsAt,PLACES,plainTune,reinforce,setEnemy,TUNES,usualEnemy,type Army,type Enemy,type FieldKind,type FieldSettings,type Place} from '../game/battleField';
+import {FIELD_AGES,applyTune,armySize,ENEMY,enemyTeam,fairArmies,FIELD,fieldText,kindName,kindSays,kindsAt,PLACES,plainTune,reinforce,setEnemy,TUNES,usualEnemy,type Army,type Enemy,type FieldKind,type FieldSettings,type Place} from '../game/battleField';
 import {fieldSettings,openField,reopen,watchField} from '../game/battleOpen';
 import './BattleSetup.css';
 
@@ -41,7 +40,7 @@ export default function BattleSetup({engine}:{engine:Engine}){
    <button type="button" className="hw-btn-wide" aria-pressed={!!adding} onClick={()=>setAdding(adding?null:{side:0,type:'spearman',n:10})}><Plus size={18}/>Add troops</button>
    {adding&&<div className="hw-battle-add">
     <select aria-label="Whose" value={adding.side} onChange={e=>setAdding({...adding,side:Number(e.target.value) as 0|1})}><option value={0}>Yours</option><option value={1}>{theirs}</option></select>
-    <select aria-label="Kind to add" value={adding.type} onChange={e=>setAdding({...adding,type:e.target.value as FieldKind})}>{kindsAt(set.age).map(k=><option key={k} value={k}>{UNITS[k].name}</option>)}</select>
+    <select aria-label="Kind to add" value={adding.type} onChange={e=>setAdding({...adding,type:e.target.value as FieldKind})}>{kindsAt(set.age).map(k=><option key={k} value={k}>{kindName(k)}</option>)}</select>
     <input aria-label="How many to add" type="number" min={1} max={100} value={adding.n} onChange={e=>setAdding({...adding,n:Math.max(1,Math.min(100,Number(e.target.value)||1))})}/><p>Click the ground.</p>
    </div>}
    <details><summary>Tune</summary>
@@ -58,8 +57,8 @@ function Troops({name,side,army,age,change}:{name:string;side:'own'|'foe';army:A
  const size=armySize(army),of=(k:FieldKind)=>army.groups.find(g=>g.type===k)?.count??0;
  const put=(k:FieldKind,n:number)=>{const c=Math.max(0,Math.min(n,FIELD.most-(size-of(k)))),groups=[...army.groups.filter(g=>g.type!==k),{type:k,count:c}].filter(g=>g.count).sort((a,b)=>kindsAt(9).indexOf(a.type)-kindsAt(9).indexOf(b.type));if(groups.length)change({...army,groups});};
  return <fieldset className={side}><legend>{name} <b>{size}</b></legend>
-  {kindsAt(age).map(k=><div key={k}><span>{UNITS[k].name}</span><button type="button" aria-label={`Fewer ${UNITS[k].name}`} disabled={!of(k)} onClick={()=>put(k,of(k)-5)}>−</button>
-   <input type="number" aria-label={`${name} ${UNITS[k].name}`} min={0} max={FIELD.most} value={of(k)} onChange={e=>put(k,Number(e.target.value)||0)}/><button type="button" aria-label={`More ${UNITS[k].name}`} disabled={size>=FIELD.most} onClick={()=>put(k,of(k)+5)}>+</button></div>)}
+  {kindsAt(age).map(k=><div key={k}><span title={kindSays(k)}>{kindName(k)}</span><button type="button" aria-label={`Fewer ${kindName(k)}`} disabled={!of(k)} onClick={()=>put(k,of(k)-5)}>−</button>
+   <input type="number" aria-label={`${name} ${kindName(k)}`} min={0} max={FIELD.most} value={of(k)} onChange={e=>put(k,Number(e.target.value)||0)}/><button type="button" aria-label={`More ${kindName(k)}`} disabled={size>=FIELD.most} onClick={()=>put(k,of(k)+5)}>+</button></div>)}
   <label>Skill<select value={army.skill} onChange={e=>change({...army,skill:Number(e.target.value)})}>{COMBAT_RANKS.map((r,i)=><option key={r} value={i}>{r}</option>)}</select></label>
  </fieldset>;
 }

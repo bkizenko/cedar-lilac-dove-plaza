@@ -22,3 +22,6 @@ What follows from it here:
 - About half of the arrows that come at a shield from the front stick in it. Shields do not stop a ball.
 - An arrow that goes wide hits whoever stands there, a friend too.
 - With an enemy upon them shooters slip back behind their own spears, or draw a side arm (`arms/pressed.ts`).
+- Hand guns (`arms/firearms.ts`): hand cannon in the Medieval age, matchlock and flintlock with bayonet in the Renaissance, rifled musket and repeating rifle in the Industrial, machine gun and bolt rifle in the Electric, self-loading rifle in the Atomic. The flintlock comes earlier and the machine gun a little later than strict dates would put them, so that each age has something of its own.
+- Slow guns fire rank by rank, flintlocks by volley, quick ones at will. Nobody fires while a friend stands in the way: they wait, then step aside.
+- Powder makes smoke that hides the enemy until the wind takes it. Rain drowns a match and a flint, not a cartridge.

@@ -339,6 +339,7 @@ import {inBand,noticeMeters,strikesPast,waitsBehind,RANK_RULES} from './ranks';
 import {strayPoint,launch,flyOn,setWay} from './archery';
 import {AIM_RULES,noteShot,wearyArms} from './arms/aim';
 import {strikeFriend} from './arms/friendly';
+import {shoot} from './arms/gunfire';
 import {spendArrow,layArrow,dropQuiver,towerArrow,tickFallenArrows} from './arms/quiver';
 import {shieldOfAge,takeShield} from './arms/shields';
 import {tickArmsSupply} from './arms/supply';
@@ -6009,11 +6010,12 @@ export class Game {
     return Math.hypot(Math.max(0,Math.abs(u.x-t.x)-t.w*.4),Math.max(0,Math.abs(u.z-t.z)-t.d*.4));
   }
 
-  dealDamage(attacker: Unit | Building, target: Unit | Building) {
+  /** `sure`: the aim was already judged (arms/gunfire.ts). */
+  dealDamage(attacker: Unit | Building, target: Unit | Building, sure=false) {
     if(!target||target.hp<=0||target.team===attacker.team)return;
     if(attacker.kind==='unit'&&!(target.kind==='building'?missionMayTargetBuilding(this,attacker,target):missionMayTargetCivilian(this,attacker,target)))return;
     // A ball that goes wide is still fired: the eye is trained, nobody is hurt. A cannon is laid on the whole crowd.
-    if(attacker.kind==='unit'&&attacker.range>=8){learnArms(this,attacker,'bow',ARMS_RULES.arrow);if(unitCombatRole(attacker)!=='artillery'&&strayPoint(this,attacker,target))return;}
+    if(!sure&&attacker.kind==='unit'&&attacker.range>=8){learnArms(this,attacker,'bow',ARMS_RULES.arrow);if(unitCombatRole(attacker)!=='artillery'&&strayPoint(this,attacker,target))return;}
     const skill=attacker.kind==="unit"?combatPractice(attacker)*armsBlow(attacker):1;
     const dmg = ("dmg" in attacker ? attacker.dmg * predisposition(attacker).fighting * predisposition(attacker).strength * skill : 8) * this.dmgMul(attacker.team,attacker.x,attacker.z);
     // Without a weapon, the tool in the hand decides the blow, and pays for it.
@@ -6337,6 +6339,7 @@ export class Game {
         if (u.cd <= 0) {
           u.cd = strikeRecovery(this,u,t);
           if ((u.type === "archer" || u.type === "ranger")&&u.range>=8) this.fireArrow(u, t);
+          else if(unitCombatRole(u)==='gun'&&u.range>=8){shoot(this,u,t);return;}
           else this.dealDamage(u, t);
           noteSwing(this,u);swingCue(this,u);
         }

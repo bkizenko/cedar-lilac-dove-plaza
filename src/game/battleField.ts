@@ -11,6 +11,7 @@ import {clearFled,fledFrom,leavingField} from './fieldStep';
 import {createRaidPlan} from './raidIntent';
 import {tuneCombat,type CombatTuning} from './combatTuning';
 import {FORMATION_RULES} from './formations';
+import {FIREARMS,FIREARM_KINDS,gunOfAge,isFirearm,takeGun,type FirearmKind} from './arms/firearms';
 import type {BldType,ResourceNode,Unit,UnitType} from './types';
 
 /** The ground and the two armies behind /?sandbox=battle. Everything after that is the game itself: its engine, orders, rules and rival commanders.
@@ -18,7 +19,7 @@ import type {BldType,ResourceNode,Unit,UnitType} from './types';
 export const FIELD={size:1040,segs:512,land:150,water:.42,/** most on one side */most:200,rival:1,raiders:3} as const;
 export const PLACES=[['field','Open field'],['ford','River ford'],['hill','Take the hill'],['attack','Attack the walls'],['defend','Hold the walls'],['land','Raiders by land'],['boat','Raiders by boat']] as const;
 export type Place=typeof PLACES[number][0];
-export const FIELD_KINDS=['spearman','archer','swordsman','cavalry','hoplite','pikeman','arquebusier','rifleman','fieldGun'] as const satisfies readonly UnitType[];
+export const FIELD_KINDS=['spearman','archer','swordsman','cavalry','hoplite','pikeman','arquebusier','rifleman',...FIREARM_KINDS,'fieldGun'] as const satisfies readonly (UnitType|FirearmKind)[];
 /** From stone to the age of rifles and tanks; later ones bring no new arms for people on foot. */
 export const FIELD_AGES=9;
 export type FieldKind=typeof FIELD_KINDS[number];
@@ -44,7 +45,12 @@ export const fairArmies=(place:Place):[Army,Army]=>{
  return[some(more[0]),some(more[1])];
 };
 export const armySize=(a:Army)=>a.groups.reduce((n,g)=>n+g.count,0);
-export const kindsAt=(age:number)=>FIELD_KINDS.filter(k=>UNITS[k].age<=Math.max(1,age));
+/** Every hand gun is a kind of its own here. */
+export const bodyOf=(k:FieldKind):UnitType=>isFirearm(k)?FIREARMS[k].body:k;
+export const kindName=(k:FieldKind)=>isFirearm(k)?FIREARMS[k].name:UNITS[k].name;
+export const kindSays=(k:FieldKind)=>isFirearm(k)?FIREARMS[k].says:'';
+/** All that this age can field. The old names for gunners still open a shared battle, but are not offered: they mean the usual gun of the age. */
+export const kindsAt=(age:number)=>FIELD_KINDS.filter(k=>k!=='arquebusier'&&k!=='rifleman'&&(isFirearm(k)?FIREARMS[k].age:UNITS[k].age)<=Math.max(1,age));
 
 const clamp=(v:number)=>Math.max(0,Math.min(1,v)),smooth=(v:number)=>{const t=clamp(v);return t*t*(3-2*t);},hill=(x:number,z:number,cx:number,cz:number,r:number,h:number)=>h*Math.exp(-((x-cx)**2+(z-cz)**2)/(r*r));
 const river=(z:number)=>30+6*Math.sin(z/25),FORDS=[75,-30];
@@ -122,10 +128,11 @@ export function applyTune(g:Game,tune:Tune){
   const top=Math.max(1,Math.round(b.maxHp*tune.health));if(top!==u.maxHp){u.maxHp=top;u.hp=Math.max(1,top*share);}
  }
 }
-function raise(g:Game,type:FieldKind,team:number,x:number,z:number,skill:number,age:number){
- const u=g.spawnUnit(type,x,z,team),d=UNITS[type];
+function raise(g:Game,kind:FieldKind,team:number,x:number,z:number,skill:number,age:number){
+ const type=bodyOf(kind),u=g.spawnUnit(type,x,z,team),d=UNITS[type];
  // The peoples of a village game start with small gifts of their own. Here the same arms are worth the same on both sides.
  u.hp=u.maxHp=Math.round(d.hp*AGE_STAT[age]);u.dmg=d.dmg*AGE_STAT[age];u.range=d.range;u.speed=d.speed;u.rof=d.rof;
+ if(type==='arquebusier'||type==='rifleman')takeGun(u,isFirearm(kind)?kind:gunOfAge(type,age),age);
  u.combatXP=skill?6*Math.min(5,skill)**2:0;u.militia=true;u.garment={item:'lightClothes',condition:1} as Unit['garment'];
  bases.set(u,{speed:u.speed,range:u.range,dmg:u.dmg,rof:u.rof,maxHp:u.maxHp});return u;
 }

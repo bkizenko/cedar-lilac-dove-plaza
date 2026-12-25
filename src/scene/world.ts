@@ -1,3 +1,4 @@
+import {GunSmokeLayer} from './gunSmokeLayer';
 import {chosenShips} from '../game/sea/orders';
 import {boatClass} from '../game/boatClasses';
 import {AGE_TYPES} from "../game/ages/table";
@@ -483,6 +484,7 @@ export class WorldView {
   huntingStones: THREE.InstancedMesh;
   smoke: THREE.Points;
   smokeGeo: THREE.BufferGeometry;
+  gunSmoke: GunSmokeLayer;
   smokePos: Float32Array;
   smokeTexture: THREE.DataTexture;
   flames!: THREE.InstancedMesh;
@@ -751,6 +753,7 @@ export class WorldView {
     );
     this.smoke.frustumCulled=false;
     this.scene.add(this.smoke);
+    this.gunSmoke=new GunSmokeLayer(this.scene);
 
     this.rainPos = new Float32Array(520 * 3);
     this.rainGeo = new THREE.BufferGeometry();
@@ -1770,6 +1773,7 @@ export class WorldView {
     this.syncGhost(game);
     this.syncArrows(game);
     this.syncSmoke(game, dt);
+    this.gunSmoke.sync(game,this.look);
     this.timeU.value = game.state.time;
     this.syncFow(game);
     this.syncRain(game, dt);
@@ -3789,7 +3793,7 @@ export class WorldView {
       /* already torn down */
     }
     this.buildingSelection.geometry.dispose();this.buildingSelection.material.dispose();
-    this.smokeTexture.dispose();
+    this.smokeTexture.dispose();this.gunSmoke.dispose();
     (this.smoke.material as THREE.PointsMaterial).dispose();
     this.smokeGeo.dispose();
     disposeBuildingSurfaceTextures(Object.values(this.mats));

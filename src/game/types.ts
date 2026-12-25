@@ -364,7 +364,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   hullRecovery?:import('./hullLossRecovery').HullLossRecovery;
   boat?: {id:number;phase:'boarding'|'aboard'|'landing';x?:number;z?:number};
   plantingWork?: {treeId:number;progress:number};
-  /** arrows in the quiver; not counted yet = full */arrows?:number;/** the bow put by while a knife is out */bowAside?:import('./arms/quiver').BowAside;shield?:import('./arms/shields').Shield;
+  /** arrows in the quiver; not counted yet = full */arrows?:number;/** which hand gun; the usual one of the age until named */firearm?:import('./arms/firearms').FirearmKind;/** the bow put by while a knife is out */bowAside?:import('./arms/quiver').BowAside;shield?:import('./arms/shields').Shield;
   weaponWork?: {kind: "spear" | "bow" | "blade" | "arrows" | "shield"; material?:import('./arms/goods').ShieldKind; progress:number; duration:number; workplace:number; paused?:boolean};
   combatXP?: number;
   target: Unit | Building | null;
