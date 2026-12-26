@@ -1,0 +1,1368 @@
+{
+  "source": "3a31286c12375fa387df83fd450ab5f00bc2a875",
+  "node": "v22.15.0",
+  "dt": 0.05,
+  "limit": 120,
+  "rows": [
+    {
+      "seed": 1,
+      "seconds": 120,
+      "verdict": "unresolved",
+      "fourSlotted": {
+        "seconds": 0.2,
+        "candidates": 4,
+        "slots": 4,
+        "spears": [
+          {
+            "id": 1025,
+            "hp": 138,
+            "maxHp": 138,
+            "order": "hold",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": true,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 1026,
+            "hp": 138,
+            "maxHp": 138,
+            "order": "hold",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": true,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 1027,
+            "hp": 138,
+            "maxHp": 138,
+            "order": "hold",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": true,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 1028,
+            "hp": 138,
+            "maxHp": 138,
+            "order": "hold",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": true,
+            "formation": 4,
+            "cohesion": 0.6
+          }
+        ]
+      },
+      "threeCandidates": {
+        "seconds": 23.45,
+        "candidates": 3,
+        "slots": 0,
+        "spears": [
+          {
+            "id": 1025,
+            "hp": 21.38,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.28
+          },
+          {
+            "id": 1026,
+            "hp": 88.97,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.28
+          },
+          {
+            "id": 1027,
+            "hp": 98.97,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.28
+          },
+          {
+            "id": 1028,
+            "hp": 84.45,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.28
+          }
+        ]
+      },
+      "threeWithoutSlots": {
+        "seconds": 23.45,
+        "candidates": 3,
+        "slots": 0,
+        "spears": [
+          {
+            "id": 1025,
+            "hp": 21.38,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.28
+          },
+          {
+            "id": 1026,
+            "hp": 88.97,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.28
+          },
+          {
+            "id": 1027,
+            "hp": 98.97,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.28
+          },
+          {
+            "id": 1028,
+            "hp": 84.45,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.28
+          }
+        ]
+      },
+      "regular": {
+        "before": 30,
+        "after": 9,
+        "bracedBefore": 8,
+        "bracedAfter": 0
+      },
+      "direct": {
+        "before": 0,
+        "after": 0,
+        "recoilBefore": 0,
+        "recoilAfter": 0
+      },
+      "openingRegular": {
+        "seconds": 6.2,
+        "spear": 1026,
+        "slots": 4,
+        "candidates": 4,
+        "held": true,
+        "regularBrace": true,
+        "formation": 4,
+        "cohesion": 0.98,
+        "morale": 0.96,
+        "riderCooldown": 2.2,
+        "normalRecovery": 1.1
+      },
+      "postLossRegular": {
+        "seconds": 24.1,
+        "spear": 1026,
+        "slots": 0,
+        "candidates": 3,
+        "held": false,
+        "regularBrace": false,
+        "formation": 4,
+        "cohesion": 0.27,
+        "morale": 0.56,
+        "riderCooldown": 1.1,
+        "normalRecovery": 1.1
+      },
+      "postLossBraced": null,
+      "postLossTrample": null
+    },
+    {
+      "seed": 2,
+      "seconds": 40.5,
+      "verdict": "spears",
+      "fourSlotted": {
+        "seconds": 0.2,
+        "candidates": 4,
+        "slots": 4,
+        "spears": [
+          {
+            "id": 941,
+            "hp": 138,
+            "maxHp": 138,
+            "order": "hold",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": true,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 942,
+            "hp": 138,
+            "maxHp": 138,
+            "order": "hold",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": true,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 943,
+            "hp": 138,
+            "maxHp": 138,
+            "order": "hold",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": true,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 944,
+            "hp": 138,
+            "maxHp": 138,
+            "order": "hold",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": true,
+            "formation": 4,
+            "cohesion": 0.6
+          }
+        ]
+      },
+      "threeCandidates": {
+        "seconds": 23.1,
+        "candidates": 3,
+        "slots": 0,
+        "spears": [
+          {
+            "id": 941,
+            "hp": 68.71,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 942,
+            "hp": 103.91,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 943,
+            "hp": 39.5,
+            "maxHp": 138,
+            "order": "move",
+            "routed": true,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 944,
+            "hp": 72.86,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.6
+          }
+        ]
+      },
+      "threeWithoutSlots": {
+        "seconds": 23.1,
+        "candidates": 3,
+        "slots": 0,
+        "spears": [
+          {
+            "id": 941,
+            "hp": 68.71,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 942,
+            "hp": 103.91,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 943,
+            "hp": 39.5,
+            "maxHp": 138,
+            "order": "move",
+            "routed": true,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 944,
+            "hp": 72.86,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.6
+          }
+        ]
+      },
+      "regular": {
+        "before": 27,
+        "after": 8,
+        "bracedBefore": 10,
+        "bracedAfter": 0
+      },
+      "direct": {
+        "before": 1,
+        "after": 1,
+        "recoilBefore": 0,
+        "recoilAfter": 0
+      },
+      "openingRegular": {
+        "seconds": 6.45,
+        "spear": 942,
+        "slots": 4,
+        "candidates": 4,
+        "held": true,
+        "regularBrace": true,
+        "formation": 4,
+        "cohesion": 0.98,
+        "morale": 1,
+        "riderCooldown": 2.2,
+        "normalRecovery": 1.1
+      },
+      "postLossRegular": {
+        "seconds": 23.75,
+        "spear": 943,
+        "slots": 0,
+        "candidates": 3,
+        "held": false,
+        "regularBrace": false,
+        "formation": 4,
+        "cohesion": 0.6,
+        "morale": 0.06,
+        "riderCooldown": 1.1,
+        "normalRecovery": 1.1
+      },
+      "postLossBraced": null,
+      "postLossTrample": {
+        "seconds": 28.5,
+        "spear": 941,
+        "loss": 17
+      }
+    },
+    {
+      "seed": 3,
+      "seconds": 27.95,
+      "verdict": "riders",
+      "fourSlotted": {
+        "seconds": 0.2,
+        "candidates": 4,
+        "slots": 4,
+        "spears": [
+          {
+            "id": 1006,
+            "hp": 138,
+            "maxHp": 138,
+            "order": "hold",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": true,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 1007,
+            "hp": 138,
+            "maxHp": 138,
+            "order": "hold",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": true,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 1008,
+            "hp": 138,
+            "maxHp": 138,
+            "order": "hold",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": true,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 1009,
+            "hp": 138,
+            "maxHp": 138,
+            "order": "hold",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": true,
+            "formation": 4,
+            "cohesion": 0.6
+          }
+        ]
+      },
+      "threeCandidates": {
+        "seconds": 19.8,
+        "candidates": 3,
+        "slots": 0,
+        "spears": [
+          {
+            "id": 1006,
+            "hp": 93.36,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.42
+          },
+          {
+            "id": 1007,
+            "hp": 118.12,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.42
+          },
+          {
+            "id": 1008,
+            "hp": 74.34,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.42
+          },
+          {
+            "id": 1009,
+            "hp": 72.8,
+            "maxHp": 138,
+            "order": "move",
+            "routed": true,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.42
+          }
+        ]
+      },
+      "threeWithoutSlots": {
+        "seconds": 19.8,
+        "candidates": 3,
+        "slots": 0,
+        "spears": [
+          {
+            "id": 1006,
+            "hp": 93.36,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.42
+          },
+          {
+            "id": 1007,
+            "hp": 118.12,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.42
+          },
+          {
+            "id": 1008,
+            "hp": 74.34,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.42
+          },
+          {
+            "id": 1009,
+            "hp": 72.8,
+            "maxHp": 138,
+            "order": "move",
+            "routed": true,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.42
+          }
+        ]
+      },
+      "regular": {
+        "before": 23,
+        "after": 11,
+        "bracedBefore": 11,
+        "bracedAfter": 0
+      },
+      "direct": {
+        "before": 2,
+        "after": 0,
+        "recoilBefore": 0,
+        "recoilAfter": 0
+      },
+      "openingRegular": {
+        "seconds": 6.35,
+        "spear": 1007,
+        "slots": 4,
+        "candidates": 4,
+        "held": true,
+        "regularBrace": true,
+        "formation": 4,
+        "cohesion": 0.98,
+        "morale": 1,
+        "riderCooldown": 2.2,
+        "normalRecovery": 1.1
+      },
+      "postLossRegular": {
+        "seconds": 20.05,
+        "spear": 1008,
+        "slots": 0,
+        "candidates": 3,
+        "held": false,
+        "regularBrace": false,
+        "formation": 4,
+        "cohesion": 0.37,
+        "morale": 0.23,
+        "riderCooldown": 1.1,
+        "normalRecovery": 1.1
+      },
+      "postLossBraced": null,
+      "postLossTrample": null
+    },
+    {
+      "seed": 4,
+      "seconds": 40.5,
+      "verdict": "spears",
+      "fourSlotted": {
+        "seconds": 0.2,
+        "candidates": 4,
+        "slots": 4,
+        "spears": [
+          {
+            "id": 941,
+            "hp": 138,
+            "maxHp": 138,
+            "order": "hold",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": true,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 942,
+            "hp": 138,
+            "maxHp": 138,
+            "order": "hold",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": true,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 943,
+            "hp": 138,
+            "maxHp": 138,
+            "order": "hold",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": true,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 944,
+            "hp": 138,
+            "maxHp": 138,
+            "order": "hold",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": true,
+            "formation": 4,
+            "cohesion": 0.6
+          }
+        ]
+      },
+      "threeCandidates": {
+        "seconds": 23.1,
+        "candidates": 3,
+        "slots": 0,
+        "spears": [
+          {
+            "id": 941,
+            "hp": 68.71,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 942,
+            "hp": 103.91,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 943,
+            "hp": 39.5,
+            "maxHp": 138,
+            "order": "move",
+            "routed": true,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 944,
+            "hp": 72.86,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.6
+          }
+        ]
+      },
+      "threeWithoutSlots": {
+        "seconds": 23.1,
+        "candidates": 3,
+        "slots": 0,
+        "spears": [
+          {
+            "id": 941,
+            "hp": 68.71,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 942,
+            "hp": 103.91,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 943,
+            "hp": 39.5,
+            "maxHp": 138,
+            "order": "move",
+            "routed": true,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 944,
+            "hp": 72.86,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.6
+          }
+        ]
+      },
+      "regular": {
+        "before": 27,
+        "after": 8,
+        "bracedBefore": 10,
+        "bracedAfter": 0
+      },
+      "direct": {
+        "before": 1,
+        "after": 1,
+        "recoilBefore": 0,
+        "recoilAfter": 0
+      },
+      "openingRegular": {
+        "seconds": 6.45,
+        "spear": 942,
+        "slots": 4,
+        "candidates": 4,
+        "held": true,
+        "regularBrace": true,
+        "formation": 4,
+        "cohesion": 0.98,
+        "morale": 1,
+        "riderCooldown": 2.2,
+        "normalRecovery": 1.1
+      },
+      "postLossRegular": {
+        "seconds": 23.75,
+        "spear": 943,
+        "slots": 0,
+        "candidates": 3,
+        "held": false,
+        "regularBrace": false,
+        "formation": 4,
+        "cohesion": 0.6,
+        "morale": 0.06,
+        "riderCooldown": 1.1,
+        "normalRecovery": 1.1
+      },
+      "postLossBraced": null,
+      "postLossTrample": {
+        "seconds": 28.5,
+        "spear": 941,
+        "loss": 17
+      }
+    },
+    {
+      "seed": 5,
+      "seconds": 41.95,
+      "verdict": "riders",
+      "fourSlotted": {
+        "seconds": 0.2,
+        "candidates": 4,
+        "slots": 4,
+        "spears": [
+          {
+            "id": 992,
+            "hp": 138,
+            "maxHp": 138,
+            "order": "hold",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": true,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 993,
+            "hp": 138,
+            "maxHp": 138,
+            "order": "hold",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": true,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 994,
+            "hp": 138,
+            "maxHp": 138,
+            "order": "hold",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": true,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 995,
+            "hp": 138,
+            "maxHp": 138,
+            "order": "hold",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": true,
+            "formation": 4,
+            "cohesion": 0.6
+          }
+        ]
+      },
+      "threeCandidates": {
+        "seconds": 18.75,
+        "candidates": 3,
+        "slots": 4,
+        "spears": [
+          {
+            "id": 992,
+            "hp": 20.62,
+            "maxHp": 138,
+            "order": "attackmove",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.26
+          },
+          {
+            "id": 993,
+            "hp": 120.64,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.26
+          },
+          {
+            "id": 994,
+            "hp": 69.82,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.26
+          },
+          {
+            "id": 995,
+            "hp": 76.06,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.26
+          }
+        ]
+      },
+      "threeWithoutSlots": {
+        "seconds": 18.8,
+        "candidates": 3,
+        "slots": 0,
+        "spears": [
+          {
+            "id": 992,
+            "hp": 20.62,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.26
+          },
+          {
+            "id": 993,
+            "hp": 120.64,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.26
+          },
+          {
+            "id": 994,
+            "hp": 69.82,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.26
+          },
+          {
+            "id": 995,
+            "hp": 76.06,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.26
+          }
+        ]
+      },
+      "regular": {
+        "before": 25,
+        "after": 11,
+        "bracedBefore": 7,
+        "bracedAfter": 0
+      },
+      "direct": {
+        "before": 1,
+        "after": 1,
+        "recoilBefore": 0,
+        "recoilAfter": 0
+      },
+      "openingRegular": {
+        "seconds": 6.3,
+        "spear": 994,
+        "slots": 4,
+        "candidates": 4,
+        "held": true,
+        "regularBrace": true,
+        "formation": 4,
+        "cohesion": 0.98,
+        "morale": 1,
+        "riderCooldown": 2.2,
+        "normalRecovery": 1.1
+      },
+      "postLossRegular": {
+        "seconds": 19.75,
+        "spear": 995,
+        "slots": 0,
+        "candidates": 3,
+        "held": false,
+        "regularBrace": false,
+        "formation": 4,
+        "cohesion": 0.26,
+        "morale": 0.38,
+        "riderCooldown": 1.1,
+        "normalRecovery": 1.1
+      },
+      "postLossBraced": null,
+      "postLossTrample": {
+        "seconds": 20.1,
+        "spear": 992,
+        "loss": 20.45
+      }
+    },
+    {
+      "seed": 6,
+      "seconds": 32.65,
+      "verdict": "riders",
+      "fourSlotted": {
+        "seconds": 0.2,
+        "candidates": 4,
+        "slots": 4,
+        "spears": [
+          {
+            "id": 1020,
+            "hp": 138,
+            "maxHp": 138,
+            "order": "hold",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": true,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 1021,
+            "hp": 138,
+            "maxHp": 138,
+            "order": "hold",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": true,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 1022,
+            "hp": 138,
+            "maxHp": 138,
+            "order": "hold",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": true,
+            "formation": 4,
+            "cohesion": 0.6
+          },
+          {
+            "id": 1023,
+            "hp": 138,
+            "maxHp": 138,
+            "order": "hold",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": true,
+            "heldBrace": true,
+            "formation": 4,
+            "cohesion": 0.6
+          }
+        ]
+      },
+      "threeCandidates": {
+        "seconds": 22.85,
+        "candidates": 3,
+        "slots": 0,
+        "spears": [
+          {
+            "id": 1020,
+            "hp": 57,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.44
+          },
+          {
+            "id": 1021,
+            "hp": 96.71,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.44
+          },
+          {
+            "id": 1022,
+            "hp": 122.5,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.44
+          },
+          {
+            "id": 1023,
+            "hp": 19.6,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.44
+          }
+        ]
+      },
+      "threeWithoutSlots": {
+        "seconds": 22.85,
+        "candidates": 3,
+        "slots": 0,
+        "spears": [
+          {
+            "id": 1020,
+            "hp": 57,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.44
+          },
+          {
+            "id": 1021,
+            "hp": 96.71,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.44
+          },
+          {
+            "id": 1022,
+            "hp": 122.5,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.44
+          },
+          {
+            "id": 1023,
+            "hp": 19.6,
+            "maxHp": 138,
+            "order": "attack",
+            "routed": false,
+            "withdrawing": false,
+            "captive": false,
+            "slotted": false,
+            "heldBrace": false,
+            "formation": 4,
+            "cohesion": 0.44
+          }
+        ]
+      },
+      "regular": {
+        "before": 24,
+        "after": 10,
+        "bracedBefore": 12,
+        "bracedAfter": 1
+      },
+      "direct": {
+        "before": 2,
+        "after": 3,
+        "recoilBefore": 0,
+        "recoilAfter": 0
+      },
+      "openingRegular": {
+        "seconds": 6.1,
+        "spear": 1021,
+        "slots": 4,
+        "candidates": 4,
+        "held": true,
+        "regularBrace": true,
+        "formation": 4,
+        "cohesion": 0.98,
+        "morale": 0.97,
+        "riderCooldown": 2.2,
+        "normalRecovery": 1.1
+      },
+      "postLossRegular": {
+        "seconds": 23.05,
+        "spear": 1020,
+        "slots": 0,
+        "candidates": 3,
+        "held": false,
+        "regularBrace": true,
+        "formation": 4,
+        "cohesion": 0.59,
+        "morale": 0.36,
+        "riderCooldown": 2.2,
+        "normalRecovery": 1.1
+      },
+      "postLossBraced": {
+        "seconds": 23.05,
+        "spear": 1020,
+        "slots": 0,
+        "candidates": 3,
+        "held": false,
+        "regularBrace": true,
+        "formation": 4,
+        "cohesion": 0.59,
+        "morale": 0.36,
+        "riderCooldown": 2.2,
+        "normalRecovery": 1.1
+      },
+      "postLossTrample": {
+        "seconds": 22.95,
+        "spear": 1022,
+        "loss": 22.24
+      }
+    }
+  ]
+}
