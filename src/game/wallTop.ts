@@ -35,9 +35,15 @@ export function manWall(g:Game,units:readonly Unit[],at:Building,now=false):numb
   u.wallStand={b:f.b.id,side:f.side};if(now){u.wallStand.top=true;set(g,u,stand(f.b,inward(g,f.b),f.side),topOf(f.b));}u.order='hold';u.stationOnArrival=true;u.target=null;u.node=null;u.assault=undefined;u.attackDestination=null;u.pillage=-1;delete u.playerTactical;delete u.withdraw;g.invalidateRoute(u);}
  return n+up;
 }
+/** Ladders are knocked together for an assault, out of the people's own timber: one for every eight on foot. */
+function cutLadders(g:Game,go:readonly Unit[]){
+ const team=go[0].team,t=g.tribe(team),L=g.state.ladders??={list:[],left:{}},want=Math.min(8,Math.ceil(go.filter(melee).length/8))-(L.left[team]??0),n=t?Math.max(0,Math.min(want,Math.floor(t.wood/LADDER_WOOD))):0;if(n>0&&t.age>=1){t.wood-=n*LADDER_WOOD;L.left[team]=(L.left[team]??0)+n;}
+}
+export const LADDER_WOOD=6;
 /** Sent at a wall of theirs: the foot spreads over several pieces, each with its ladder; bows stand off and shoot at those on top; horse waits behind them. */
 export function stormWall(g:Game,units:readonly Unit[],at:Building):number{
  if(!TOPS.has(at.type)||at.hp<=0)return 0;const go=units.filter(u=>u.hp>0&&g.isFoe(u.team,at.team)&&!u.prisoner&&!u.boat&&!u.rout&&u.gunId===undefined);if(!go.length)return 0;
+ if(!g.fieldOnly)cutLadders(g,go);
  const i=inward(g,at),hands=go.filter(melee),bows=go.filter(u=>u.range>=8),horse=go.filter(u=>!hands.includes(u)&&!bows.includes(u)),along=(p:P)=>p.x*i.z+p.z*i.x,left=g.state.ladders?.left[go[0].team]??0;
  const pieces=g.state.buildings.filter(b=>b.team===at.team&&b.hp>0&&TOPS.has(b.type)&&(b.type!=='gate'||!left)&&Math.abs((b.x-at.x)*i.x+(b.z-at.z)*i.z)<1.5).sort((p,q)=>dist(p,at)-dist(q,at)||p.id-q.id).slice(0,Math.max(1,Math.min(left,Math.ceil(hands.length/8)))).sort((p,q)=>along(p)-along(q));
  const free=(u:Unit)=>{if(u.wallStand)leave(g,u);u.target=null;u.node=null;u.assault=undefined;u.attackDestination=null;u.pillage=-1;u.stationOnArrival=undefined;delete u.playerTactical;delete u.withdraw;delete u.standingGuard;g.invalidateRoute(u);};

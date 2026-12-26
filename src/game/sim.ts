@@ -297,6 +297,7 @@ import {attachBridgeTechnique,planTeamBridge,bridgeSpanIssue,bridgeRefusal,bridg
 import {resourceCaps,isCappedResource,resourceFull,RESOURCE_CAP_RULES} from "./storageCaps";
 import {quarryAvailable,quarryReport,quarryPlacementIssue,digStone,reviewStandingQuarries} from "./mining";
 import {tickDockStaffing,fishingGrounds,fishingBank,fishingReport,catchDockFish,renewFish,fishRecoveryEstimateSeconds,consumeFishStock} from "./fishing";
+import {tickLadders} from './wallTop';
 import {nightRaidAI,tickNightRaids} from './nightRaid';
 import {combatLevel,type WeaponKind,combatDefence,beginWeaponWork,weaponWorkAI,raidLootAI,campLootAI,lootableCamp,combatPractice,spoilRuinSupplies} from "./warfare";
 import {tickCommunities,foundingJourneyAI,lifeEvent} from "./communities";
@@ -7543,7 +7544,7 @@ export class Game {
         this.tickRegen(sdt);
         this.tickPeople(sdt);
         tickSurvival(this,sdt);
-        tickCaptivity(this,sdt);tickNightRaids(this);
+        tickCaptivity(this,sdt);tickNightRaids(this);if(this.state.ladders)tickLadders(this,sdt);
         yield;phases?.mark('observation');
         this.updateVision(sdt);
         tickPrestigeEvidence(this,geographicInfluenceDiagnostics(this,0).paintReady);

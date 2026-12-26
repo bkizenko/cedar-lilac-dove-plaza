@@ -598,6 +598,10 @@ export class Engine {
     const at=this.view.groundAt(cx,cy),land=at&&Math.abs(at.x)<g.world.size/2&&Math.abs(at.z)<g.world.size/2?at:null,sea=this.view.waterAt(cx,cy,seaSurfaceY(g.world)),p=land&&g.height(land.x,land.z)>g.waterAt(land.x,land.z)+.3?land:sea??land;
     if(p)g.issueMove(p.x,p.z,fight);this.pushHud();return true;
   }
+  /** An enemy close by the pointer: a click that just missed them still means them. */
+  private foeBy(cx:number,cy:number){
+    const g=this.game;let foe:import('./types').Unit|undefined,near=26;for(const u of g.state.units){if(u.team===0||u.hp<=0||u.prisoner||!g.isFoe(0,u.team)||!g.visibleAt(u.x,u.z))continue;const p=this.view.project(u.x,u.y+.9,u.z),d=p.behind?1e9:Math.hypot(p.x-cx,p.y-cy);if(d<near){near=d;foe=u;}}return foe;
+  }
   /** On the battle page a click on or close by an enemy always means: attack them. */
   private fieldAttackClick(cx:number,cy:number):boolean{
     const g=this.game,ids=g.fieldOnly?this.fighterIds():[];if(!ids.length)return false;const hit=this.view.pickEntity?.(cx,cy,g);if(hit&&(hit.team===0||hit.kind!=='unit'))return false;
@@ -1659,7 +1663,7 @@ export class Engine {
   /** Soldiers sent to a wall of ours go up on it; in a battle, to a wall of theirs with ladders. */
   private ontoWall(cx:number,cy:number):boolean{
     const ids=this.game.selectedUnits().filter(playerCombatant).map(u=>u.id).slice(0,ORDER_LIMIT);if(!ids.length||this.game.state.placing)return false;const b=this.view.pickEntity(cx,cy,this.game);
-    if(b?.kind!=='building'||b.team!==0&&(!this.game.fieldOnly||!this.game.isFoe(0,b.team))||!['palisade','stonewall','gate'].includes(b.type)||!this.game.finished(b))return false;
+    if(b?.kind!=='building'||b.team!==0&&!this.game.isFoe(0,b.team)||!['palisade','stonewall','gate'].includes(b.type)||!this.game.finished(b))return false;
     void this.dispatch({kind:'man-wall',unitIds:ids,wallId:b.id}).then(r=>{if(r.reason)this.presentationNotice(r.reason,3);this.pushHud();}).catch(error=>this.presentationNotice(String(error),4));return true;
   }
   private orderAt(cx: number, cy: number,queue=false) {
@@ -1705,7 +1709,7 @@ export class Engine {
     }
     const selected=this.game.selectedUnits();
     if(selected.length&&selected.every(playerCombatant)){
-      const target=this.view.pickEntity(cx,cy,this.game);
+      const target=this.view.pickEntity(cx,cy,this.game)??this.foeBy(cx,cy);
       if(target&&target.team!==0&&this.game.visibleAt(target.x,target.z)){if(!this.askTownGoal(target,selected.map(u=>u.id)))this.game.issuePlayerAttack(target);}
       else this.game.issueMove(g.x,g.z,goReady(this.game,selected));
       this.pushHud();return;

@@ -200,3 +200,8 @@ Older requests: `claude/MASTER-LEDGER-2026-12-05.md` and the dated request files
 - Update at 19:09 with done / left / master plan.
 
 **Boris, 26 Dec, 17:11:** "Also ppl should he able to light buildings on fire and brung torches" (torches carried, buildings set alight on purpose; from the map and in first person).
+
+**Boris, 26 Dec, 17:58:** "Buildings follow the land. Materials and structure now come from the biome, colors from the people. ^ how robust is this? Also in solar age should have like solar type blades. Want to have a dune style world that will enable interstellar travel and need to harvest the spice there. Dont want to take that copyright but maybe some up w another idea i can use for this. I think goal at zenith when u set off on interstellar mission. Also how much are ppl using all these systems? I bet in global economy some ppl will be more agrarian, others more extraction based, some more industrial, some more financial; all the things."
+- Answer with measurements: biome coverage; how much each system is really used by the peoples of long saves.
+- Solar: energy blades. A harsh far world with one precious thing needed for the interstellar engine: own idea, own names, nothing of that book.
+- Economies differ: farming, extraction, industry, finance peoples, out of land and history, not by script.
