@@ -603,6 +603,8 @@ export type BowLaunch = {
   role: 'archer' | 'skirmisher'; speed: number; formation?: import('./formations').FormationKind;
   cohesion: number; morale: number; advancing: boolean;
   commanderAttack: number; weaponWorth: number; onWall: boolean; covered?: boolean;
+  /** Combined practice and drill at release. Older bow snapshots lack the bonus. */
+  trainingForce?: number;
 };
 
 export type Projectile = {

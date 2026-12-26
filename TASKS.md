@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 26 · Paid armor and trained bows through Continue.** The same sewn piece changed the intended defender's damage from 26.10 to 10.18 HP when equipped during flight. Putting it away reversed the result. The new integration also let an arrow lose its drill bonus when the shooter disappeared. The release now keeps that bonus. C00 still needs the original two-town checkpoint. C01 next needs matched and native mirrored fights on the integrated combat rules. [Native evidence](docs/playtests/combat-field-dec26/bow-armor-flight.md)
+
 **Dec 26 · Arrows use the defense they meet.** A shield bearer who turned after release still received the frontal reduction on `781464f1`. The same rear collision now uses the current facing through strict Continue. A descending defender can leave the arrow's path. C01 remains open for fresh mirrored fights and readable impact causes. C00 still needs the original two-town checkpoint. [Native evidence](docs/playtests/combat-field-dec26/live-bow-defense.md)
 
 **Dec 26 · Contact-only self-defense returns to Hold.** After strict Continue, a posted spearman picked a second enemy instead of going back. He now goes directly to the saved post, answers a fresh hit on arrival, and still obeys a newer Move. C00 still needs the original two-town checkpoint. C01 next checks defender movement during arrow flight. [Native evidence](docs/playtests/combat-field-dec26/contact-post.md)

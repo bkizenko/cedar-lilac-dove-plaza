@@ -8,7 +8,7 @@ import {arrowsOf, drawKnife} from '../src/game/arms/quiver.ts';
 import {COUNTER_RULES} from '../src/game/combatCounters.ts';
 import {blowWatch, enableCombatDoctrine, formationOf} from '../src/game/combatDoctrine.ts';
 import {applyEngineCommand} from '../src/game/engineDispatch.ts';
-import {decodeGame, encodeGame} from '../src/game/persistence.ts';
+import {decodeGame, encodeGame, validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 import {mulberry32} from '../src/game/rng.ts';
 import {nativeDairyVillage} from './helpers/native-dairy-village.mjs';
 
@@ -346,6 +346,115 @@ if (process.argv[2] === '--arrow-witness') {
     assert.equal(cached.holder.kind, 'cache');
     assert.equal(worn.holder.id, fixture.spearId);
     t.diagnostic(JSON.stringify({asset: fixture.armor, paidStock: fixture.paid, cached, worn}));
+  });
+}
+
+function aimedArmorFlight(fixture, wornAtRelease) {
+  const game = decodeGame(structuredClone(fixture.start));
+  const target = game.state.units.find(unit => unit.id === fixture.spearId);
+  const archer = game.state.units.find(unit => unit.id === fixture.attackerId);
+  const maker = game.state.units.find(unit => unit.id === fixture.makerId);
+  const dx = archer.x - target.x, dz = archer.z - target.z, distance = Math.hypot(dx, dz);
+  const side = [3, -3, 4, -4].map(offset => ({x: target.x + offset * dz / distance, z: target.z - offset * dx / distance}))
+    .find(({x, z}) => game.walkable(x, z) && game.workBoard.connected(game, maker.x, maker.z, x, z));
+  assert.ok(side, 'the maker can stand outside the test lane');
+  Object.assign(maker, side, {y: game.travelHeight(side.x, side.z)});
+  if (wornAtRelease) command(game, {kind: 'equip-armor', unitId: target.id, armorId: fixture.armor.id});
+  const ammo = arrowsOf(archer);
+  const y = archer.y + 1.2, ty = target.y + 1.2, time = .4;
+  game.fireArrow(archer, target, {y, tx: target.x, ty, tz: target.z,
+    vx: (target.x - archer.x) / time, vy: (ty - y) / time + .5 * 9.8 * time,
+    vz: (target.z - archer.z) / time, life: 1, share: .5});
+  assert.equal(arrowsOf(archer), ammo - 1);
+  game.state.time += .05;
+  game.updateProjectiles(.05);
+  const [shot] = game.state.projectiles;
+  assert.equal(game.state.projectiles.length, 1);
+  assert.equal(shot.target, target);
+  assert.equal(shot.meant, wornAtRelease ? COUNTER_RULES.rangedVsArmoured : COUNTER_RULES.rangedVsUnarmoured);
+  return {snapshot: encodeGame(game), ammo: ammo - 1, launchMultiplier: shot.meant};
+}
+
+function resolveArmorFlight(fixture, flight, wornAtImpact) {
+  let game = decodeGame(structuredClone(flight.snapshot));
+  const unit = id => game.state.units.find(row => row.id === id);
+  let target = unit(fixture.spearId);
+  if (wornAtImpact && !wornArmor(game, target)) {
+    command(game, {kind: 'equip-armor', unitId: target.id, armorId: fixture.armor.id});
+  } else if (!wornAtImpact && wornArmor(game, target)) {
+    command(game, {kind: 'unequip-armor', unitId: target.id});
+  }
+  const snapshot = encodeGame(game);
+  validateGameSnapshotForWrite(snapshot);
+  game = decodeGame(snapshot);
+  target = unit(fixture.spearId);
+  assert.equal(wornArmor(game, target)?.id, wornAtImpact ? fixture.armor.id : undefined);
+  const [shot] = game.state.projectiles;
+  assert.equal(shot.target, target, 'the original target survives Continue');
+  const hp = target.hp;
+  let incoming;
+  const apply = game.applyCombatDamage.bind(game);
+  game.applyCombatDamage = (team, receiver, amount, sourceId, ...rest) => {
+    assert.equal(receiver, target);
+    assert.equal(sourceId, fixture.attackerId);
+    assert.equal(incoming, undefined);
+    incoming = amount;
+    return apply(team, receiver, amount, sourceId, ...rest);
+  };
+  let ticks = 0;
+  for (; ticks < 20 && game.state.projectiles.length; ticks++) {
+    game.state.time += .05;
+    game.updateProjectiles(.05);
+  }
+  assert.ok(incoming > 0 && target.hp > 0 && target.hp < hp);
+  assert.equal(game.state.projectiles.length, 0);
+  assert.deepEqual(game.simulationErrors, []);
+  const result = {incoming, loss: hp - target.hp, ticks, position: position(shot)};
+  const armor = game.state.armor.assets[0];
+  game = reload(game);
+  const [saved] = game.state.armor.assets;
+  assert.equal(game.state.armor.assets.length, 1);
+  assert.equal(game.state.armor.metrics.crafted, 1);
+  assert.deepEqual(identity(saved), fixture.armor);
+  assert.deepEqual(saved.holder, armor.holder);
+  assert.equal(saved.condition, armor.condition);
+  assert.deepEqual(inventory(game), fixture.paid);
+  assert.equal(arrowsOf(unit(fixture.attackerId)), flight.ammo);
+  assert.equal(unit(fixture.spearId).hp, hp - result.loss);
+  return {...result, condition: saved.condition, holder: saved.holder.kind};
+}
+
+if (process.argv[2] !== '--arrow-witness') {
+  test('paid armor equipped or stored during flight protects the intended defender through Continue', t => {
+    const random = Math.random;
+    t.after(() => { Math.random = random; });
+    Math.random = mulberry32(42);
+    const fixture = prepareFight('archer', 7);
+    const bare = aimedArmorFlight(fixture, false);
+    const armored = aimedArmorFlight(fixture, true);
+    const stayedBare = resolveArmorFlight(fixture, bare, false);
+    const equipped = resolveArmorFlight(fixture, bare, true);
+    const stored = resolveArmorFlight(fixture, armored, false);
+    const stayedArmored = resolveArmorFlight(fixture, armored, true);
+    t.diagnostic(JSON.stringify({asset: fixture.armor, paidStock: fixture.paid,
+      launch: [bare.launchMultiplier, armored.launchMultiplier], stayedBare, equipped, stored, stayedArmored}));
+    const sameImpact = (a, b) => {
+      assert.deepEqual(a.position, b.position);
+      assert.equal(a.ticks, b.ticks);
+      assert.equal(a.holder, b.holder);
+      for (const key of ['incoming', 'loss', 'condition']) assert.ok(Math.abs(a[key] - b[key]) < 1e-8, key);
+    };
+    sameImpact(stayedBare, stored);
+    sameImpact(stayedArmored, equipped);
+    assert.deepEqual(stayedBare.position, equipped.position);
+    assert.equal(stayedBare.ticks, equipped.ticks);
+    assert.equal(stayedBare.condition, 1);
+    assert.equal(stayedBare.holder, 'cache');
+    assert.equal(equipped.holder, 'unit');
+    assert.ok(equipped.condition < 1 && equipped.loss < stayedBare.loss);
+    const ratio = COUNTER_RULES.rangedVsArmoured / COUNTER_RULES.rangedVsUnarmoured;
+    assert.ok(Math.abs(equipped.incoming / stayedBare.incoming - ratio) < 1e-8);
+    assert.ok(Math.abs(equipped.loss / stayedBare.loss - ratio * (1 - ARMOR_RULES.protection)) < 1e-8);
   });
 }
 

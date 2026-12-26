@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {arrowsOf, drawKnife} from '../src/game/arms/quiver.ts';
 import {SHIELD_RULES, takeShield} from '../src/game/arms/shields.ts';
+import {BATTLE_RULES} from '../src/game/battleRules.ts';
 import {COUNTER_RULES} from '../src/game/combatCounters.ts';
 import {enableCombatDoctrine} from '../src/game/combatDoctrine.ts';
 import {manWall, onTop, wallAI, WALL_TOP} from '../src/game/wallTop.ts';
@@ -50,6 +51,10 @@ function flight(kind) {
   const archer = game.spawnUnit('archer', start.x, start.z, 0);
   const target = game.spawnUnit('spearman', end.x, end.z, 1);
   game.makeHostile(1);
+  if (kind === 'trained') {
+    archer.combatXP = 55;
+    archer.discipline = .75;
+  }
   let friend;
   if (kind === 'wall') {
     const wall = game.makeBld('stonewall', middle.x, middle.z, 1);
@@ -94,7 +99,7 @@ function flight(kind) {
   // make the wall and friendly contacts deterministic.
   game.fireArrow(archer, target, {tx: target.x, ty, tz: target.z, y,
     vx: (target.x - archer.x) / time, vy: (ty - y) / time + .5 * 9.8 * time,
-    vz: (target.z - archer.z) / time, life: time + .6, share: shield || raised ? .35 : 1});
+    vz: (target.z - archer.z) / time, life: time + .6, share: shield || raised || kind === 'trained' ? .35 : 1});
   const [arrow] = game.state.projectiles;
   assert.ok(arrow);
   const release = {damage: arrow.dmg, matchup: arrow.meant, onWall: arrow.bowLaunch?.onWall};
@@ -115,11 +120,12 @@ function resolve(game, shot, beforeTick) {
   assert.equal(game.state.projectiles.length, 0);
   assert.deepEqual(game.simulationErrors, []);
   const unit = id => game.state.units.find(row => row.id === id);
+  const archer = unit(shot.archer.id);
   return {
     ticks, point: {x: projectile.x, y: projectile.y, z: projectile.z},
     targetLoss: shot.hp - unit(shot.target.id).hp,
     friendLoss: shot.friend ? shot.friendlyHp - unit(shot.friend.id).hp : 0,
-    arrows: arrowsOf(unit(shot.archer.id)),
+    arrows: archer ? arrowsOf(archer) : undefined,
   };
 }
 
@@ -272,4 +278,31 @@ test('the line screening a bow remains part of the release after it moves away',
   malformed.state.projectiles[0].bowLaunch.covered = 'yes';
   assert.throws(() => decodeGame(malformed), /bow launch/);
   t.diagnostic(JSON.stringify({covered: launch.covered, unchanged, resumed}));
+});
+
+test('a trained archer’s released arrow keeps its force after the shooter is lost', t => {
+  const shot = flight('trained');
+  const lost = decodeGame(encodeGame(shot.game));
+  lost.state.units = lost.state.units.filter(unit => unit.id !== shot.archer.id);
+  const snapshot = encodeGame(lost);
+  validateGameSnapshotForWrite(snapshot);
+  const force = snapshot.state.projectiles[0].bowLaunch.trainingForce;
+  assert.equal(force, 1 + 3 * BATTLE_RULES.levelForce + .75 * BATTLE_RULES.drillForce);
+  const restored = decodeGame(snapshot);
+  const aliveHit = resolve(shot.game, shot);
+  const lostHit = resolve(restored, shot);
+  assert.equal(aliveHit.arrows, shot.expectedArrows);
+  assert.equal(lostHit.arrows, undefined);
+  assert.deepEqual(aliveHit.point, lostHit.point);
+  assert.equal(aliveHit.ticks, lostHit.ticks);
+  assert.ok(aliveHit.targetLoss > 0 && lostHit.targetLoss > 0);
+  t.diagnostic(JSON.stringify({aliveHit, lostHit}));
+  assert.equal(lostHit.targetLoss, aliveHit.targetLoss);
+  const legacy = structuredClone(snapshot);
+  delete legacy.state.projectiles[0].bowLaunch.trainingForce;
+  const legacyHit = resolve(decodeGame(legacy), shot);
+  assert.ok(Math.abs(legacyHit.targetLoss * force - lostHit.targetLoss) < 1e-8);
+  const malformed = structuredClone(snapshot);
+  malformed.state.projectiles[0].bowLaunch.trainingForce = .5;
+  assert.throws(() => decodeGame(malformed), /bow launch/);
 });
