@@ -19,6 +19,7 @@ import {societyRelation,declareSocietyHostility} from '../src/game/societyRelati
 import {invasionModifiers} from '../src/game/invasionModifiers.ts';
 import {wreck,burstStore} from '../src/game/eras/strikes.ts';
 import {productionIssue} from '../src/game/production.ts';
+import {HANDS} from '../src/game/eras/industrial/hands.ts';
 import {UNITS} from '../src/game/constants.ts';
 const appetite=(g,a,b)=>invasionModifiers.reduce((n,m)=>n+m(g,a,b),0);
 for(const team of [0,1]){const who=team?'a rival':'the player';
@@ -27,7 +28,7 @@ test(`${who}: pumps, sewers, radio and cold store live on one wire, and stop wit
  work(f,'runPumps');work(f,'cleanSewage');work(f,'broadcast');assert.ok(eraIllness(g,team)<sick*.4);assert.ok(agePeace(g,team).why.some(w=>/radio/.test(w)));
  const litres=t.survival.waterLiters;run(g,40,()=>t.survival.waterLiters>litres+40);assert.match(serviceLine(g,cold),/Cold\./);
  for(const b of g.state.buildings)if(b.type==='powerStation')wreck(g,b,1e6,'bombed');g.state.time+=1;
- assert.equal(gridOf(g,team).supply,0);assert.equal(serviceOn(g,team,'runPumps'),false);assert.equal(eraIllness(g,team),sick);assert.ok(foodSpoilage(g,team)>loss,'it thaws');assert.match(serviceLine(g,cold),/Thawing/);
+ assert.equal(gridOf(g,team).supply,0);assert.equal(serviceOn(g,team,'runPumps'),false);assert.ok(Math.abs(eraIllness(g,team)-(sick-2*HANDS.smoke))<1e-9,'foul water is back; two bombed stations no longer smoke');assert.ok(foodSpoilage(g,team)>loss,'it thaws');assert.match(serviceLine(g,cold),/Thawing/);
  // the way out: engines of one's own, the most needed first, while the fuel lasts
  Object.assign(t.items,{engineSet:1,motorFuel:1});g.state.time+=1;assert.equal(gridOf(g,team).own.size,1);assert.equal(serviceOn(g,team,'runPumps'),true);assert.equal(powerAt(g,cold),0);
  run(g,120,()=>t.items.motorFuel<1);assert.ok(g.state.future.burnt>0);t.items.motorFuel=0;g.state.time+=1;assert.equal(serviceOn(g,team,'runPumps'),false);

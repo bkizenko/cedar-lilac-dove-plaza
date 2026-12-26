@@ -16,6 +16,7 @@ import {isRivalTeam} from '../factions';
 import {societyRelation} from '../societyRelations';
 import {lifeEvent} from '../communities';
 import {suggestSite} from '../settlements/volunteers';
+import {nextGoal,goalOutcome} from './ageGoals';
 import {QUEST_RULES,sanitizeQuestsState,type Quest,type QuestKind,type QuestsState} from './schema';
 
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -49,7 +50,7 @@ export function questWhere(g:Game,q:Pick<Quest,'x'|'z'>&{kind?:QuestKind}){
 }
 /** BT3-7: a found-a-hall quest with no suggested site (or an old save's offer) sits on an existing hall: it has no place to look. */
 export function questHasPlace(g:Game,q:Pick<Quest,'x'|'z'|'kind'>){
- return q.kind!=='foundHall'||!playerHalls(g).some(h=>dist(h,q)<R.noPlaceMeters);
+ return q.kind!=='ageGoal'&&(q.kind!=='foundHall'||!playerHalls(g).some(h=>dist(h,q)<R.noPlaceMeters));
 }
 
 function open(g:Game,st:QuestsState,q:Omit<Quest,'id'|'status'|'offeredAt'>){
@@ -72,6 +73,7 @@ export function questOutcome(g:Game,q:Quest):'done'|'lapsed'|undefined{
    const tr=g.state.tribes.find(t=>t.id===q.team),h=b(q.target);
    return !tr||!tr.alive||!h||h.hp<=0||h.team!==q.team?'done':undefined;
   }
+  case 'ageGoal':return goalOutcome(g,q);
   case 'foundHall':return playerHalls(g).length>=q.target?'done':undefined;
   case 'foundNearRival':{
    const site=b(q.target);if(!site||site.hp<=0||site.team!==q.team)return 'lapsed';
@@ -135,9 +137,17 @@ export function reviewQuests(g:Game,force=false){
  if(!force&&now>=st.lastCheckAt&&now-st.lastCheckAt<R.checkSeconds)return out;st.lastCheckAt=now;
  for(const q of [...st.open]){const o=questOutcome(g,q);if(o){close(g,st,q,o);out.closed.push(q);}}
  creditHalls(g,st);
- if(g.state.tutorial?.active||now<R.firstOfferSeconds||st.open.length>=R.maxOpen||(now>=st.lastOfferAt&&now-st.lastOfferAt<R.offerGapSeconds))return out;
+ if(g.state.tutorial?.active||now<R.firstOfferSeconds)return out;
+ const goal=offerGoal(g,st,now);if(goal)out.offered.push(goal);
+ if(st.open.filter(q=>q.kind!=='ageGoal').length>=R.maxOpen||(now>=st.lastOfferAt&&now-st.lastOfferAt<R.offerGapSeconds))return out;
  const o=nextOffer(g,st);if(o)out.offered.push(open(g,st,o));
  return out;
+}
+/** The goal of the age has a place of its own beside the other quests: one at a time, with a breath between. */
+function offerGoal(g:Game,st:QuestsState,now:number):Quest|undefined{
+ if(!playerHalls(g).length||st.open.some(q=>q.kind==='ageGoal')||st.closed.some(q=>q.kind==='ageGoal'&&now>=(q.closedAt??0)&&now-(q.closedAt??0)<R.goalGapSeconds))return;
+ const a=nextGoal(g,id=>st.declined.includes(key('ageGoal',id)));if(!a)return;const h=playerHalls(g)[0],at=st.lastOfferAt;
+ const q=open(g,st,{kind:'ageGoal',title:a.title,text:a.text,x:h.x,z:h.z,target:a.id,team:0,glory:a.glory,gloryMult:a.mult});st.lastOfferAt=at;return q;
 }
 /** Each finished player hall earns the ledger's land stream once. Halls that stood when the feature was first reviewed are adopted without credit. */
 function creditHalls(g:Game,st:QuestsState){

@@ -7,6 +7,7 @@ import {emptyQuestsState} from './schema';
 export * from './schema';
 export * from './runtime';
 export * from './view';
+export * from './ageGoals';
 export * from './siteSchema';
 export * from './siteDefs';
 export * from './sites';

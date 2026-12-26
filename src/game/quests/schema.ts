@@ -8,7 +8,7 @@ import type {GameState} from '../types';
 import {STREAMS,emptyLedger,type Ledger} from '../glory';
 import {sanitizeSiteState,type SiteState} from './siteSchema';
 
-export const QUEST_KINDS=['putDownCamp','putDownCult','foundHall','foundNearRival'] as const;
+export const QUEST_KINDS=['putDownCamp','putDownCult','foundHall','foundNearRival',/** one goal of the age, target = AGE_GOALS id */'ageGoal'] as const;
 export type QuestKind=typeof QUEST_KINDS[number];
 export const QUEST_STATUSES=['open','done','lapsed'] as const;
 export type QuestStatus=typeof QUEST_STATUSES[number];
@@ -33,7 +33,7 @@ export type QuestsState={
 export const QUEST_RULES={
  version:1,maxOpen:3,maxClosed:24,maxCredited:64,maxDeclined:64,
  /** no offer before this much game time, and never while the tutorial is active */firstOfferSeconds:420,
- offerGapSeconds:150,checkSeconds:5,
+ offerGapSeconds:150,/** a breath between one age goal and the next */goalGapSeconds:60,checkSeconds:5,
  /** a camp or hall is offered once someone of ours has come this close, or it has been seen */knownMeters:170,
  /** foundNearRival: the site must be this close to the rival hall (and the rival must not have been closer to our land than this) */nearRivalMeters:170,
  /** most halls the quest ladder asks for (the five-hall administrative cap) */maxHalls:5,
@@ -67,7 +67,7 @@ export function sanitizeQuestsState(s:GameState){
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||(raw as {version?:unknown}).version!==1){delete (s as {quests?:unknown}).quests;return;}
  const r=raw as Record<string,unknown>,seen=new Set<number>();
  const list=(x:unknown,max:number,status?:QuestStatus)=>(Array.isArray(x)?x:[]).map(sanitizeQuest).filter((q):q is Quest=>!!q&&(status===undefined?q.status!=='open':q.status===status)).filter(q=>!seen.has(q.id)&&!!seen.add(q.id)).slice(-max);
- const open=list(r.open,QUEST_RULES.maxOpen,'open'),closed=list(r.closed,QUEST_RULES.maxClosed);
+ const open=list(r.open,QUEST_RULES.maxOpen+1,'open'),closed=list(r.closed,QUEST_RULES.maxClosed);
  const top=Math.max(0,...open.map(q=>q.id),...closed.map(q=>q.id));
  s.quests={version:1,nextId:Math.max(int(r.nextId)&&r.nextId>0?r.nextId:1,top+1),open,closed,ledger:sanitizeLedger(r.ledger),credited:ints(r.credited,QUEST_RULES.maxCredited),
   declined:(Array.isArray(r.declined)?r.declined.filter((x):x is string=>str(x,40)):[]).slice(-QUEST_RULES.maxDeclined),

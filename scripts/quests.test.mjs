@@ -72,9 +72,9 @@ test('rival cult: put down by taking or razing its hall, or when the society fal
 });
 
 test('declining closes the quest and it is not offered again; open quests are capped',()=>{
- const g=on();crowd(g,12);later(g,QUEST_RULES.firstOfferSeconds+1);const q=reviewQuests(g,true).offered[0];assert.ok(q);
- assert.ok(declineQuest(g,q.id));assert.equal(g.state.quests.open.length,0);assert.equal(g.state.quests.closed.at(-1).status,'lapsed');assert.equal(declineQuest(g,q.id),false);
- later(g,g.state.time+QUEST_RULES.offerGapSeconds+1);const again=reviewQuests(g,true).offered[0];assert.ok(!again||`${again.kind}:${again.target}`!==`${q.kind}:${q.target}`);
+ const g=on();crowd(g,12);later(g,QUEST_RULES.firstOfferSeconds+1);const q=reviewQuests(g,true).offered.find(x=>x.kind!=='ageGoal');assert.ok(q);
+ assert.ok(declineQuest(g,q.id));assert.deepEqual(g.state.quests.open.map(x=>x.kind),['ageGoal'],'only the goal of the age, which has a place of its own, is left');assert.equal(g.state.quests.closed.at(-1).status,'lapsed');assert.equal(declineQuest(g,q.id),false);
+ later(g,g.state.time+QUEST_RULES.offerGapSeconds+1);const again=reviewQuests(g,true).offered.find(x=>x.kind!=='ageGoal');assert.ok(!again||`${again.kind}:${again.target}`!==`${q.kind}:${q.target}`);
  assert.ok(g.state.quests.open.length<=QUEST_RULES.maxOpen);
 });
 
@@ -85,7 +85,7 @@ test('offers are paced by the gap and deterministic for a seed',()=>{
 
 test('view is plain second-person data with a bearing',()=>{
  const g=on();crowd(g,12);later(g,QUEST_RULES.firstOfferSeconds+1);reviewQuests(g,true);
- const v=questsView(g);assert.equal(v.open.length,1);const q=v.open[0];
+ const v=questsView(g),rest=v.open.filter(x=>x.kind!=='ageGoal');assert.equal(rest.length,1);assert.equal(v.open.length,2);const q=rest[0];
  // BF2 (BT3-7): a found-a-hall quest with no suggested site has no place (where null) rather than '0 m south' of the hall
  if(q.where===null)assert.equal(q.kind,'foundHall');else{assert.ok(q.where.meters>=0);assert.match(q.where.compass,/north|south|east|west/);}assert.ok(typeof v.renown==='number');
 });
