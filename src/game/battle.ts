@@ -138,6 +138,7 @@ export function holdsTheField(g:Game,u:Unit){
 }
 /** Every half second of a fight: what each fighter sees fall, how the numbers stand, who is running. */
 function reviewNerve(g:Game,dt:number){
+ const going:{u:Unit;why:string;next:number}[]=[];
  const all=g.state.units.filter(fighter),lost=(fallen.get(g)??[]).map(u=>({x:u.x,z:u.z,team:u.prisoner?.originTeam??u.team,s:strength({...u,hp:u.maxHp})+.15,lead:u.type==='leader'||u.type==='warden'||commanderOnce(g,u.id)}));fallen.delete(g);
  const homes=new Map<number,Point[]>();
  for(const u of all){
@@ -172,11 +173,13 @@ function reviewNerve(g:Game,dt:number){
   if(!homes.has(u.team))homes.set(u.team,ownHomes(g,u.team));
   if(homes.get(u.team)!.some(h=>dist(h,u)<45))fear*=R.homeGround;
   fear/=tuningOf(g,u.team).nerve;
-  if(g.fieldOnly)fear*=1-.72*clamp(u.discipline??0,0,1); // what drill and old wars are for
+  if(g.fieldOnly)fear*=.5*(1-.72*clamp(u.discipline??0,0,1)); // what drill and old wars are for
   const next=clamp(old+heart-fear,0,1);setNerve(u,next);if(next>=1)causes.delete(u);else causes.set(u,cause);
   // People differ: the shaky go first, and their running shakes the rest.
-  if(!u.rout&&!byHand(g,u)&&foes>0&&next<=(u.id*2654435761>>>0)%100/900&&!holdsTheField(g,u))breakAndRun(g,u,whyBroken(cause));
+  if(!u.rout&&!byHand(g,u)&&foes>0&&next<=(u.id*2654435761>>>0)%100/900&&!holdsTheField(g,u)){if(g.fieldOnly)going.push({u,why:whyBroken(cause),next});else breakAndRun(g,u,whyBroken(cause));}
  }
+ // On the battle page both sides are judged before anybody turns, and an army comes apart man by man, not all in one breath.
+ if(going.length){const left=new Map<number,number>();for(const {u,why} of going.sort((a,b)=>a.next-b.next)){let n=left.get(u.team);if(n===undefined)n=Math.max(1,Math.ceil(g.state.units.filter(o=>o.team===u.team&&o.hp>0&&!o.rout&&fighter(o)).length*.03));if(n>0)breakAndRun(g,u,why);left.set(u.team,n-1);}}
 }
 /** Group morale is simply how its people feel. */
 function groupMorale(g:Game){

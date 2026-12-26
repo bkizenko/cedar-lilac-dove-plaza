@@ -8,7 +8,7 @@ import {markOf} from '../game/company/marks';
 /** how much larger a leader stands */export const CHIEF=1.32;
 /** how high a rider sits */const RIDE=.75;
 /** the plain device of a young company */const STAR='M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7-6-3.4-6 3.4 1.3-6.7-5-4.7 6.8-.8z';
-const POLE=3.5,W=1.25,H=.95,UP=2.92;
+const POLE=2.7,W=.8,H=.6,UP=2.35;
 type Flag={group:T.Group;cloth:T.Mesh;dress:T.Group;cape:T.Mesh;crest:T.Mesh;key:string;fell?:number};
 /** What a leader wears, for a body one metre tall that looks along +z. */
 function capeGeometry(){
@@ -57,7 +57,7 @@ export class StandardLayer{
     if(f.key!==key){f.key=key;f.cloth.material=this.material(key,color,marks,c.level);f.cape.material=this.cloth('#f3ead2');f.crest.material=this.cloth(color);}
     const tall=1.65*CHIEF*(u.stature||1),rides=u.type==='cavalry';f.dress.visible=true;f.dress.scale.setScalar(tall);f.dress.position.set(u.x,u.y+(rides?RIDE:0),u.z);f.dress.rotation.y=u.facing;f.fell=undefined;
     // From high up the standard grows with the distance, so that it can always be found.
-    const far=Math.hypot(camera.position.x-u.x,camera.position.y-u.y,camera.position.z-u.z);f.group.scale.setScalar(Math.max(1,Math.min(3.4,far/26)));f.dress.visible=f.group.visible=far>3.6; // not before the eyes of the one who wears it
+    const far=Math.hypot(camera.position.x-u.x,camera.position.y-u.y,camera.position.z-u.z);f.group.scale.setScalar(Math.max(1,Math.min(1.8,far/32)));f.dress.visible=f.group.visible=far>3.6; // not before the eyes of the one who wears it
     // Beside the bearer, and always turned so that the cloth can be read.
     f.group.position.set(u.x-Math.cos(u.facing)*.34,u.y,u.z+Math.sin(u.facing)*.34);f.group.rotation.y=Math.atan2(camera.position.x-u.x,camera.position.z-u.z);f.group.rotation.x=0;f.group.rotation.z=u.rout?.5:0;
     for(const m of [...f.group.children,...f.dress.children])m.castShadow=shadows;
