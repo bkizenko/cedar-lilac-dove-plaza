@@ -1242,6 +1242,15 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     if(p.attackerId!==undefined&&(!Number.isSafeInteger(p.attackerId)||p.attackerId<1||p.attackerId>=s.nextId))fail("p.attackerId!==undefined&&(!Number.isSafeInteger(p.attackerId)||p.attackerId<1||…");
     if(p.conflictIntent!==undefined&&!['loot','capture','occupy','dominate'].includes(p.conflictIntent))fail("p.conflictIntent!==undefined&&!['loot','capture','occupy','dominate'].includes(p…");
     for(const k of ['vx','vy','vz','meant'] as const)if(p[k]!==undefined&&!(typeof p[k]==='number'&&Number.isFinite(p[k])&&Math.abs(p[k]!)<1e3))fail('arrow flight');
+    if(p.arrowWay!==undefined){
+      const way=p.arrowWay;
+      if(!obj(way)||!Array.isArray(way.blockerIds)||
+        way.blockerIds.some(id=>!Number.isSafeInteger(id)||id<1||id>=s.nextId)||
+        new Set(way.blockerIds).size!==way.blockerIds.length)fail('arrow blockers');
+      const friendly=way.friendly;
+      if(friendly!==undefined&&(!obj(friendly)||!num(friendly.x)||!num(friendly.z)||
+        friendly.after!==undefined&&(!num(friendly.after)||friendly.after<0)))fail('arrow friendly fire');
+    }
     if(p.stray!==undefined&&p.stray!==true)fail("p.stray!==undefined&&p.stray!==true");
     if(p.wildlifeTargetId!==undefined&&(!Number.isSafeInteger(p.wildlifeTargetId)||p.wildlifeTargetId<1||p.wildlifeTargetId>=s.nextId||!['stone','bow'].includes(p.huntingWeapon)||p.target!==null||p.conflictIntent!==undefined||p.attackerId===undefined||p.speed!==HUNTING_WEAPONS[p.huntingWeapon as 'bow'|'stone'].speed||p.dmg!==HUNTING_WEAPONS[p.huntingWeapon as 'bow'|'stone'].damage))fail("p.wildlifeTargetId!==undefined&&(!Number.isSafeInteger(p.wildlifeTargetId)||p.wi…");
     if(p.wildlifeTargetId!==undefined){const v=p.huntingVelocity;if(!obj(v)||![v.x,v.y,v.z].every(num)||Math.abs(Math.hypot(v.x,v.y,v.z)-p.speed)>.001||p.life<0||p.life>HUNTING_FLIGHT_RULES.maxFlightSeconds)fail("!obj(v)||![v.x,v.y,v.z].every(num)||Math.abs(Math.hypot(v.x,v.y,v.z)-p.speed)>.0…");}
