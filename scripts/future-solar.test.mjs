@@ -1,7 +1,8 @@
 // The Solar Age played from both sides: real people and loads leave the map, a town on another world starts near the beginning, lives or dies by its loops, and is free when they close.
 import test from 'node:test';import assert from 'node:assert/strict';
 import {town,run,work,saved} from './helpers/future.mjs';
-import {settle,settleIssue,supply,supplyIssue,found,live,daily,closed,runsOut,answerFreedom,coloniesOf,worldsPrestige,COLONY,WORLDS} from '../src/game/eras/solar/colony.ts';
+import {settle,settleIssue,supply,supplyIssue,found,live,daily,closed,runsOut,answerFreedom,coloniesOf,worldsPrestige,COLONY} from '../src/game/eras/solar/colony.ts';
+import {worldOf} from '../src/game/eras/solar/system.ts';
 import {planWorlds} from '../src/game/eras/solar/index.ts';
 import {futureState} from '../src/game/eras/future.ts';
 import {choicesFor,answerEraChoice} from '../src/game/eras/choices.ts';
@@ -27,7 +28,7 @@ test('what was learned living sealed in at home saves lives there',()=>{
  f.power();f.add('closedGarden');f.t.items.airTank=1;work(f,'liveSealed');assert.equal(f.t.productionPractice.liveSealed.batches,1);
 });
 test('the day its loops close it asks to go: yes and it stays kin, no and it goes anyway; the word takes its time',()=>{
- const f=town(0,10,20),{g}=f,c=found(g,0,'mars',20,{...COLONY.load,food:400},4);Object.assign(c,{air:500,water:500,nitrogen:200,parts:60,panels:40,homes:4});c.loops={air:.97,water:.97,soil:.97};live(g,c);assert.equal(c.free,'asked');const m=c.mail.find(m=>m.ask);assert.ok(m.at>=g.state.time+WORLDS.mars.word-1);
+ const f=town(0,10,20),{g}=f,c=found(g,0,'mars',20,{...COLONY.load,food:400},4);Object.assign(c,{air:500,water:500,nitrogen:200,parts:60,panels:40,homes:4});c.loops={air:.97,water:.97,soil:.97};live(g,c);assert.equal(c.free,'asked');const m=c.mail.find(m=>m.ask);assert.ok(m.at>=g.state.time+worldOf(g.state.seed,'mars').word-1);
  g.state.realm??={version:1,nextId:1,reports:[],regions:[],policies:[],orders:[],ledgers:[]};const port=f.add('spaceport'),list=choicesFor(g,port);assert.ok(list.some(x=>/stay kin/.test(x.label)));assert.equal(answerEraChoice(g,`era:world:0:yes-${c.id}`).ok,true);assert.equal(c.free,'kin');
  assert.ok(daily(c).air>=-1&&!runsOut(c).what||runsOut(c).looks>50,JSON.stringify(runsOut(c)));const d=found(g,1,'moon',14,{...COLONY.load},4);d.free='asked';assert.ok(answerFreedom(g,d,false));assert.equal(d.free,'broke');assert.equal(answerFreedom(g,d,true),false);assert.ok(worldsPrestige(g,0)>worldsPrestige(g,1));assert.ok(civicPrestige(g,0).total>=20);
 });

@@ -6,7 +6,7 @@ export type P={x:number;z:number};
 export type Craft={id:number;team:number;kind:AirKind;x:number;y:number;z:number;yaw:number;/** leaning into the turn, nose up: for the eye */bank:number;nose:number;speed:number;hp:number;/** flying, coming down, lying there */phase:'up'|'falling'|'wreck';
  /** where it circles when it has nothing to do, and where it fetches shot and bombs */station:P;home:P;rounds:number;bombs:number;/** what it is to attack; the ground when nobody is named */mark?:P&{unit?:number;building?:number;craft?:number;given?:true};
  /** looks for its own marks */free?:true;/** told to do nothing before the fight begins */quiet?:true;/** pulls away from the mark until then */awayUntil?:number;/** on its way home, or there until */homeward?:true;readyAt?:number;/** bombs of this pass still to go, and when the next one does */stick?:number;nextBomb?:number;
- burst?:number;firedAt?:number;hitAt?:number;wreckAt?:number;/** picked by the player */picked?:boolean};
+ /** 0..1: what this pilot has learned, by flying and most of all by fighting */flown?:number;burst?:number;firedAt?:number;hitAt?:number;wreckAt?:number;/** picked by the player */picked?:boolean};
 /** For the eye only: where bullets strike the ground, and flak in the sky. */
 export type Speck={x:number;y:number;z:number;at:number;kind:'dirt'|'flak'};
 export type Air={list:Craft[];specks:Speck[]};

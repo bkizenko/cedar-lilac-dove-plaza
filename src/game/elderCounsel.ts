@@ -23,7 +23,7 @@ const SAYING:Record<SkillId,string>={
  leading:'Listen to every elder before the hall decides.',fighting:'The best fight is the one a strong wall prevents.',
  bow:'Draw to the same place every time, and loose between two breaths.',spear:'Keep the point low and your neighbour close.',blade:'Watch the shoulder, not the edge.',shield:'Your shield is for the one on your left.',
  shipwright:'Build the next hull a little longer than the last one that came home, and no more.',
- riding:'Ride the horse you trust, and walk it cool before you let it drink.',
+ gunnery:'Old hands show how to hold a gun steady',artillery:'Old gunners teach how to lay a piece',flying:'Old pilots tell what the wind does',unarmed:'Old fighters show how to stand and strike',riding:'Ride the horse you trust, and walk it cool before you let it drink.',
 };
 export function elderCounsel(g:Game,team=0):ElderCounsel|null{
  if(!skillsEnabled(g))return null;

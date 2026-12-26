@@ -1,4 +1,5 @@
 /** What flies, and what it does where it comes down. Every shot is a body in the air: it starts at the muzzle, falls, and strikes whoever and whatever stands in its way, friends too. */
+import {armsLevel,learnArms,ARMS_RULES} from '../armsSkill';
 import type {Game} from '../sim';
 import type {Building,Unit} from '../types';
 import {eachNear,hot,pastHelp} from '../strike';
@@ -18,7 +19,7 @@ export function lay(kind:GunKind,d:number,dy:number,canister=false):{angle:numbe
 export const muzzleOf=(g:Game,q:Gun)=>{const [l,h]=GUNS[q.kind].muzzle;return{x:q.x+Math.sin(q.facing)*l,z:q.z+Math.cos(q.facing)*l,y:g.height(q.x,q.z)+h};};
 /** How well this crew lays its piece on this mark: 1 is the piece's own spread. */
 export function steadiness(q:Gun,crew:readonly Unit[],at:P):number{
- const skill=crew.length?crew.reduce((n,u)=>n+Math.min(1,combatLevel(u)/5)*(u.type==='gunner'?1:.3),0)/crew.length:0,again=q.laid&&Math.hypot(q.laid.x-at.x,q.laid.z-at.z)<R.sameMark?q.laid.n:0;
+ const skill=crew.length?crew.reduce((n,u)=>n+Math.max(Math.min(1,combatLevel(u)/5)*.7,armsLevel(u,'artillery'))*(u.type==='gunner'?1:.3),0)/crew.length:0,again=q.laid&&Math.hypot(q.laid.x-at.x,q.laid.z-at.z)<R.sameMark?q.laid.n:0;
  return(1.35-.6*skill)*(crew.some(u=>u.type==='gunner')?1:1.5)*Math.max(R.rangedBest,R.ranging**again);
 }
 export function shoot(g:Game,q:Gun,crew:readonly Unit[],at:P&{y:number},foe:number,kind:ShotKind){
@@ -26,7 +27,7 @@ export function shoot(g:Game,q:Gun,crew:readonly Unit[],at:P&{y:number},foe:numb
  const off=steadiness(q,crew,at)*(spotted(g,q.team,at)?AIR_RULES.spotted:1),yaw=Math.atan2(at.x-m.x,at.z-m.z)+spread(g)*def.yaw*rad*off,v=aim.speed*(1+spread(g)*def.reach*off*(def.lay==='high'?.5:1)),angle=aim.angle+(def.lay==='flat'?spread(g)*def.yaw*.35*rad*off:0);
  if(kind==='canister')canister(g,q,m,yaw,foe);
  else if(s.air.length<R.maxShots)s.air.push({id:++s.n,gun:q.id,team:q.team,foe,kind,by:q.kind,x:m.x,y:m.y,z:m.z,vx:Math.sin(yaw)*Math.cos(angle)*v,vy:Math.sin(angle)*v,vz:Math.cos(yaw)*Math.cos(angle)*v,force:1,hit:[],at:g.state.time});
- q.shots[kind]=Math.max(0,(q.shots[kind]??0)-1);q.laid=q.laid&&Math.hypot(q.laid.x-at.x,q.laid.z-at.z)<R.sameMark?{x:at.x,z:at.z,n:Math.min(20,q.laid.n+1)}:{x:at.x,z:at.z,n:1};q.firedAt=g.state.time;q.fired++;
+ q.shots[kind]=Math.max(0,(q.shots[kind]??0)-1);q.laid=q.laid&&Math.hypot(q.laid.x-at.x,q.laid.z-at.z)<R.sameMark?{x:at.x,z:at.z,n:Math.min(20,q.laid.n+1)}:{x:at.x,z:at.z,n:1};q.firedAt=g.state.time;q.fired++;for(const u of crew)learnArms(g,u,'artillery',ARMS_RULES.arrow);
  return true;
 }
 /** A blow from a piece. Shot does not ask whose side a man is on. */

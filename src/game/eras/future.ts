@@ -1,5 +1,6 @@
 /** Saved facts of the ages after steam: what is worn, poisoned, flying, believed and living on other worlds. One optional field, made on first use,
  *  repaired on load, never a reason to reject a save. Every list is capped, and the oldest goes first. */
+import {isWorldId} from './solar/system';
 import type {Game} from '../sim';
 import type {GameState} from '../types';
 import {registerStateSanitizer} from '../extensions';
@@ -14,13 +15,11 @@ export type Alarm={id:number;team:number;foe:number;at:number;until:number;fligh
 /** Something said about a people. `heard` = the peoples that believe it, and how firmly. */
 export type Rumour={id:number;about:number;by:number;at:number;lie:boolean;what:string;heard:Record<string,number>;/** who said it is known */out?:boolean;/** the player was asked about it */told?:boolean};
 /** People living on another world, kept by the same rules for every people (solar/colony.ts). */
-/** Where people can live away from home, nearest first. */
-export const WORLD_IDS=['moon','mars','venus','mercury','ceres','callisto','titan'] as const;
-export type WorldId=typeof WORLD_IDS[number];
-const isWorld=(v:unknown)=>(WORLD_IDS as readonly unknown[]).includes(v);
+/** A world of this game's own solar system (solar/system.ts). */
+export type WorldId=string;
 /** The ship that left for another star, with everybody aboard. It never comes back. */
 export type StarShip={team:number;at:number;people:number;name:string};
-export type Colony={id:number;team:number;world:WorldId;name:string;people:number;air:number;water:number;nitrogen:number;food:number;parts:number;panels:number;homes:number;loops:{air:number;water:number;soil:number};mood:number;at:number;/** seasons of life sealed in that its first people had seen at home */taught:number;/** what is sent home, as a share of what they could spare */asked:number;/** it keeps itself: asked to be let go, let go, or went */free?:'asked'|'kin'|'broke';/** words on their way home, with the time they arrive */mail:{at:number;text:string;ask?:true}[];/** the saved map of this town, once the player has been there */map?:string};
+export type Colony={id:number;team:number;world:WorldId;/** what one panel makes there in a look */ways?:{air:number;water:number;nitrogen:number};name:string;people:number;air:number;water:number;nitrogen:number;food:number;parts:number;panels:number;homes:number;loops:{air:number;water:number;soil:number};mood:number;at:number;/** seasons of life sealed in that its first people had seen at home */taught:number;/** what is sent home, as a share of what they could spare */asked:number;/** it keeps itself: asked to be let go, let go, or went */free?:'asked'|'kin'|'broke';/** words on their way home, with the time they arrive */mail:{at:number;text:string;ask?:true}[];/** the saved map of this town, once the player has been there */map?:string};
 export type Voyage={id:number;team:number;colony:number;world:WorldId;people:number;goods:Record<string,number>;at:number;arrives:number;home?:true};
 export type FutureState={v:1;next:number;fed:Record<string,1>;worn:Record<string,number>;shut:Shut[];fallout:Fallout[];/** all the coal, oil and wood gas ever burnt for power and engines, in loads */burnt:number;
  charge:Record<string,number>;/** building id -> how hot a reactor's core is, 0 to 1 */cores:Record<string,number>;flights:Flight[];alarms:Alarm[];rumours:Rumour[];/** peoples that cut their cable */cut:Record<string,1>;/** batches of chips ever made, by people */made:Record<string,number>;/** what a people does with its robots */rule?:Record<string,'share'|'hold'>;colonies:Colony[];voyages:Voyage[];stars?:StarShip[]};
@@ -66,8 +65,8 @@ registerStateSanitizer('eras:future',s=>{
   rumours:rows<Rumour>(raw.rumours,C.rumours,['id','about','by','at'],r=>team(r.about)&&team(r.by)&&typeof r.lie==='boolean'&&typeof r.what==='string'&&(r.what as string).length<200&&obj(r.heard)).map(r=>({...r,heard:nums(r.heard,64,isTeam,0,1)})),
   cut:nums(raw.cut,64,isTeam,1,1) as Record<string,1>,made:nums(raw.made,64,isTeam,0,1e6),
   ...(obj(raw.rule)?{rule:Object.fromEntries(Object.entries(raw.rule).filter(([k,v])=>isTeam(k)&&(v==='share'||v==='hold'))) as Record<string,'share'|'hold'>}:{}),
-  colonies:rows<Colony>(raw.colonies,C.colonies,['id','team','people','air','water','nitrogen','food','parts','panels','homes','mood','at','taught','asked'],r=>team(r.team)&&isWorld(r.world)&&typeof r.name==='string'&&(r.name as string).length<60&&obj(r.loops)&&['air','water','soil'].every(k=>fin((r.loops as Record<string,unknown>)[k]))&&(r.free===undefined||['asked','kin','broke'].includes(r.free as string))).map(r=>({...r,mail:rows<Colony['mail'][number]>(r.mail,12,['at'],m=>typeof m.text==='string'&&(m.text as string).length<300)})),
-  voyages:rows<Voyage>(raw.voyages,C.voyages,['id','team','colony','people','at','arrives'],r=>team(r.team)&&isWorld(r.world)&&obj(r.goods)).map(r=>({...r,goods:nums(r.goods,24,k=>/^[a-zA-Z]{2,20}$/.test(k),0,1e5)})),
+  colonies:rows<Colony>(raw.colonies,C.colonies,['id','team','people','air','water','nitrogen','food','parts','panels','homes','mood','at','taught','asked'],r=>team(r.team)&&isWorldId(r.world)&&typeof r.name==='string'&&(r.name as string).length<60&&obj(r.loops)&&['air','water','soil'].every(k=>fin((r.loops as Record<string,unknown>)[k]))&&(r.free===undefined||['asked','kin','broke'].includes(r.free as string))).map(r=>({...r,mail:rows<Colony['mail'][number]>(r.mail,12,['at'],m=>typeof m.text==='string'&&(m.text as string).length<300)})),
+  voyages:rows<Voyage>(raw.voyages,C.voyages,['id','team','colony','people','at','arrives'],r=>team(r.team)&&isWorldId(r.world)&&obj(r.goods)).map(r=>({...r,goods:nums(r.goods,24,k=>/^[a-zA-Z]{2,20}$/.test(k),0,1e5)})),
   ...(Array.isArray(raw.stars)?{stars:rows<StarShip>(raw.stars,64,['team','at','people'],r=>team(r.team)&&typeof r.name==='string'&&(r.name as string).length<60)}:{})};
  s.future=out;
 });

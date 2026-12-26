@@ -6,23 +6,24 @@ import type {Game} from '../../sim';
 import {registerTickHook} from '../../extensions';
 import {registerCardNote,registerFame} from '../hooks';
 import {registerChoices,type Choice} from '../choices';
-import {WORLD_IDS,peoples,stock} from '../future';
+import {KINDS,solarSystem,whereIs,worldOf} from './system';
+import {peoples,stock} from '../future';
 import {daylightNow,running} from '../grid';
-import {sailForStars,starShipOf,starsIssue,starsProgress,WORLDS,answerFreedom,coloniesOf,people,runsOut,settle,settleIssue,supply,supplyIssue,worldsPrestige,COLONY,type World} from './colony';
+import {sailForStars,starShipOf,starsIssue,starsProgress,stepIssue,answerFreedom,coloniesOf,people,runsOut,settle,settleIssue,supply,supplyIssue,worldsPrestige,COLONY,type World} from './colony';
 
 registerFame('solar:kin',(g,team)=>{const points=worldsPrestige(g,team);return points?{id:'later:worlds',points}:null;});
 const pct=(n:number)=>Math.round(n*100);
 registerCardNote('solar:port',(g,b)=>{
- if(b.type!=='spaceport')return null;const out=coloniesOf(g,b.team).slice(0,4).map(c=>{const r=runsOut(c);return `${c.name} on ${WORLDS[c.world].name}: ${people(c)} people, air ${pct(c.loops.air)}%, water ${pct(c.loops.water)}%, soil ${pct(c.loops.soil)}% kept going round${c.free==='kin'?', free and kin':c.free==='broke'?', free of us':r.what&&r.looks<40?`, short of ${r.what} soon`:''}`;});
- for(const v of (g.state.future?.voyages??[]).filter(v=>v.team===b.team).slice(0,3))out.push(`${v.home?'A load comes home':v.people?`${v.people} people fly to ${WORLDS[v.world].name}`:`Supplies fly to ${WORLDS[v.world].name}`}: ${Math.max(0,Math.round(v.arrives-g.state.time))}s`);return out.join(' · ')||null;
+ if(b.type!=='spaceport')return null;const out=coloniesOf(g,b.team).slice(0,4).map(c=>{const r=runsOut(c);return `${c.name} on ${worldOf(g.state.seed,c.world).name}: ${people(c)} people, air ${pct(c.loops.air)}%, water ${pct(c.loops.water)}%, soil ${pct(c.loops.soil)}% kept going round${c.free==='kin'?', free and kin':c.free==='broke'?', free of us':r.what&&r.looks<40?`, short of ${r.what} soon`:''}`;});
+ for(const v of (g.state.future?.voyages??[]).filter(v=>v.team===b.team).slice(0,3))out.push(`${v.home?'A load comes home':v.people?`${v.people} people fly to ${worldOf(g.state.seed,v.world).name}`:`Supplies fly to ${worldOf(g.state.seed,v.world).name}`}: ${Math.max(0,Math.round(v.arrives-g.state.time))}s`);return out.join(' · ')||null;
 });
 registerCardNote('solar:sun',(g,b)=>b.type==='solarField'?(daylightNow(g)<=0?'Night: no current':null):b.type==='batteryHouse'?`${Math.floor(stock(g,b.team,'battery'))} batteries, ${Math.round(g.state.future?.charge[b.team]??0)} kept`:null);
 registerChoices('world',{
- list:(g,b)=>{if(b.type!=='spaceport')return [];const out:Choice[]=[];for(const w of WORLD_IDS)if((!WORLDS[w].after||coloniesOf(g,0).some(c=>c.people>=1&&WORLDS[w].after!.includes(c.world)))&&!coloniesOf(g,0).some(c=>c.world===w&&!c.free))out.push({answer:`go-${w}`,label:`Send people to ${WORLDS[w].name}`,blocked:settleIssue(g,0,w)});
+ list:(g,b)=>{if(b.type!=='spaceport')return [];const out:Choice[]=[];for(const W of solarSystem(g.state.seed))if(!stepIssue(g,0,W)&&!coloniesOf(g,0).some(c=>c.world===W.id&&!c.free))out.push({answer:`go-${W.id}`,label:`Send people to ${whereIs(W)}: ${KINDS[W.kind].what}`,blocked:settleIssue(g,0,W.id)});
   if(!starShipOf(g,0)&&starsProgress(g,0).worlds>=2)out.push({answer:'stars',label:'Send a town to another star',blocked:starsIssue(g,0)});
   for(const c of coloniesOf(g,0).slice(0,8)){if(c.free==='asked'){out.push({answer:`yes-${c.id}`,label:`Let ${c.name} go and stay kin`},{answer:`no-${c.id}`,label:`Refuse ${c.name}`});continue;}if(c.free)continue;
    out.push({answer:`help-${c.id}`,label:`Send supplies to ${c.name}`,blocked:supplyIssue(g,0,c)},c.asked?{answer:`ease-${c.id}`,label:`Ask nothing of ${c.name}`}:{answer:`ask-${c.id}`,label:`Ask metal of ${c.name}`});}return out;},
- run:(g,_b,a)=>{const[what,id]=a.split('-');if(what==='stars')return sailForStars(g,0)?{ok:true,reason:'They are on their way to another star'}:{ok:false,reason:starsIssue(g,0)??'They could not leave'};if(what==='go')return settle(g,0,id as World)?{ok:true,reason:`They are on their way to ${WORLDS[id as World].name}`}:{ok:false,reason:settleIssue(g,0,id as World)??'They could not leave'};
+ run:(g,_b,a)=>{const[what,id]=a.split('-');if(what==='stars')return sailForStars(g,0)?{ok:true,reason:'They are on their way to another star'}:{ok:false,reason:starsIssue(g,0)??'They could not leave'};if(what==='go')return settle(g,0,id as World)?{ok:true,reason:`They are on their way to ${worldOf(g.state.seed,id).name}`}:{ok:false,reason:settleIssue(g,0,id as World)??'They could not leave'};
   const c=coloniesOf(g,0).find(c=>c.id===Number(id));if(!c)return{ok:false,reason:'Nobody is there any more'};
   if(what==='help')return supply(g,0,c)?{ok:true,reason:'Supplies are flying'}:{ok:false,reason:supplyIssue(g,0,c)??'They could not leave'};
   if(what==='ask'||what==='ease'){c.asked=what==='ask'?1:0;return{ok:true,reason:what==='ask'?`${c.name} will send metal. They will not thank us`:`${c.name} keeps what it digs`};}
@@ -31,7 +32,7 @@ registerChoices('world',{
 const at=new WeakMap<Game,number>();
 export function planWorlds(g:Game,team:number):boolean{
  for(const c of coloniesOf(g,team))if(!c.free){const r=runsOut(c);if((r.looks<30||c.parts<4)&&supply(g,team,c))return true;}
- if(team===0)return false;if(sailForStars(g,team))return true;const next=WORLD_IDS.find(w=>!settleIssue(g,team,w));return next?!!settle(g,team,next):false;
+ if(team===0)return false;if(sailForStars(g,team))return true;const next=solarSystem(g.state.seed).find(w=>!settleIssue(g,team,w.id));return next?!!settle(g,team,next.id):false;
 }
 registerTickHook('solar:worlds',g=>{
  if(g.state.ladderG!==1)return;const now=g.state.time,n=at.get(g)??0;if(now<n&&n-now<=COLONY.shipOut)return;at.set(g,now+COLONY.shipOut);

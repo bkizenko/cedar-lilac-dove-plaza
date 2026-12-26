@@ -12,24 +12,26 @@ import {receiveFood} from '../../pantry';
 import {lifeEvent} from '../../communities';
 import {registerCardNote,registerPeace} from '../hooks';
 import {registerChoices} from '../choices';
-import {WORLD_IDS,itemsOf,standing,stock,type Colony} from '../future';
-import {COLONY as R,WORLDS,closed,type World} from './colony';
+import {itemsOf,standing,stock,type Colony} from '../future';
+import {isWorldId,KINDS,worldOf} from './system';
+import {COLONY as R,closed,type World} from './colony';
 
-export type Away={v:1;/** this town as the old world last knew it, kept true by what happens here */town:Colony;home:{/** where the old world is kept */id:string;name:string;time:number}};
+export type Away={v:1;/** the colours of this ground and sky */look?:{low:string;high:string;sky:string};/** this town as the old world last knew it, kept true by what happens here */town:Colony;home:{/** where the old world is kept */id:string;name:string;time:number}};
 export const AWAY={/** what one batch gives */air:12,water:60,/** what a batch teaches about keeping a thing going round */batch:.004,nitrogen:1.5,litres:.16,choke:.16,parts:3} as const;
 /** The ground of a world. The seed comes from the old world, so the same place is found again. */
-export const worldRequest=(home:Pick<GameState,'difficulty'|'yearLength'>):WorldRequest=>({...FULL_HEARTHWILD_FLAGS,stoneCampVersion:undefined,languagesVersion:0,civsVersion:0,questsVersion:0,neighboursVersion:undefined,megafaunaVersion:0,populationVersion:undefined,siegeVersion:0,shipsVersion:undefined,tideVersion:undefined,mindVersion:undefined,rulersVersion:0,victoryVersion:undefined,
- airless:1,preset:'desert',size:1040,geologyVersion:1,mountainVersion:1,difficulty:home.difficulty,...(home.yearLength?{yearLength:home.yearLength}:{})} as WorldRequest);
-export const worldSeed=(seed:number,world:World,id:number)=>(Math.imul(seed^(world==='moon'?0x1d0c9:0x3a7b1+Math.max(0,WORLD_IDS.indexOf(world)-1)*0x51f3),0x9e3779b1)+id*7919)|0;
+export const worldRequest=(home:Pick<GameState,'difficulty'|'yearLength'>&{seed?:number},world?:string):WorldRequest=>({...FULL_HEARTHWILD_FLAGS,stoneCampVersion:undefined,languagesVersion:0,civsVersion:0,questsVersion:0,neighboursVersion:undefined,megafaunaVersion:0,populationVersion:undefined,siegeVersion:0,shipsVersion:undefined,tideVersion:undefined,mindVersion:undefined,rulersVersion:0,victoryVersion:undefined,
+ airless:1,preset:world===undefined?'desert':landOf(home.seed??0,world),size:1040,geologyVersion:1,mountainVersion:1,difficulty:home.difficulty,...(home.yearLength?{yearLength:home.yearLength}:{})} as WorldRequest);
+const landOf=(seed:number,id:string)=>{const l=KINDS[worldOf(seed,id).kind].look.land;return l[(seed>>>0)%l.length];};
+export const worldSeed=(seed:number,world:World,id:number)=>(Math.imul(seed^(world==='moon'?0x1d0c9:0x3a7b1+(world==='mars'?0:[...world].reduce((n,x)=>n*31+x.charCodeAt(0),7)%99991*3)),0x9e3779b1)+id*7919)|0;
 /** Empty the made world and set the landed people down in it with what they have. */
-export function land(g:Game,home:Pick<GameState,'tribes'|'agePicks'|'ageBenefits'|'methods'|'skins'|'time'|'age'>,town:Colony,homeId:string){
+export function land(g:Game,home:Pick<GameState,'tribes'|'agePicks'|'ageBenefits'|'methods'|'skins'|'time'|'age'>&{seed?:number},town:Colony,homeId:string){
  const s=g.state,from=home.tribes[0],camp=g.campOf(0);
  for(const k of ['units','buildings','trees','forage','fish','wildlife','projectiles'] as const)(s as unknown as Record<string,unknown[]>)[k]=[];s.livestock=[];s.boats=[];
  s.lodes=(s.lodes??[]).filter(n=>['tin','silverLead','sand','alum','uranium','marble'].includes(n.kind));s.campSites=[{team:0,x:camp.x,z:camp.z}];
  for(const t of s.tribes)if(t.id!==0){t.alive=false;t.food=0;t.foodLots={};}
  const t=s.tribes[0];Object.assign(t,{name:from.name,short:from.short,color:from.color,leader:from.leader,age:from.age,alive:true,wood:0,stone:40,copper:20,iron:40,food:0,foodLots:{},items:{}});
  s.age=home.age;s.agePicks=[...home.agePicks];s.ageBenefits=structuredClone(home.ageBenefits);if(home.skins)s.skins=structuredClone(home.skins);
- s.away={v:1,town:{...structuredClone(town),mail:[]},home:{id:homeId,name:from.name,time:home.time}};
+ s.away={v:1,look:KINDS[worldOf(home.seed??0,town.world).kind].look,town:{...structuredClone(town),mail:[]},home:{id:homeId,name:from.name,time:home.time}};
  const spot=(type:BldType)=>{const p=type==='townhall'?{x:camp.x,z:camp.z}:g.findOpenSpot(camp.x,camp.z,type,0);if(!p)return null;const b=g.makeBld(type,p.x,p.z,0);b.build=1;b.hp=b.maxHp;s.buildings.push(b);s.walkDirty=true;g.rebuildWalk();return b;};
  const hall=spot('townhall');for(let i=0;i<Math.max(1,Math.min(4,Math.ceil(town.people/8)-1));i++)spot('dome');for(const k of ['airWorks','solarField','iceWorks'] as const)spot(k);
  for(let i=0;i<Math.floor(town.people);i++){const u=g.spawnUnit('worker',camp.x-6+(i%6)*2,camp.z+8+Math.floor(i/6)*2,0);if(hall)u.homeHall=hall.id;}
@@ -37,7 +39,7 @@ export function land(g:Game,home:Pick<GameState,'tribes'|'agePicks'|'ageBenefits
  if(home.methods&&s.methods){const mine=s.methods.teams['0']??={},hands=s.units.slice(0,6).map(u=>u.id);for(const[id,m]of Object.entries(home.methods.teams['0']??{}))mine[id]={...structuredClone(m),holders:['working','refined'].includes(m.stage)?hands:[],firstAt:0,lastPractisedAt:0,...(m.workingAt!==undefined?{workingAt:0}:{}),pending:undefined,orphanedAt:undefined};}
  stores(g,town);Object.assign(itemsOf(g,0),{copperWire:14,microchip:Math.max(2,stock(g,0,'microchip')),battery:2,ironPick:4});
  s.autoWorkEnabled=false;s.conflict='quiet';calm(g);g.enterIsland();g.updateVision(0);
- g.banner(`${town.name}. ${WORLDS[town.world].ice[0].toUpperCase()+WORLDS[town.world].ice.slice(1)}, daylight, and nothing to breathe but what we make`,9);
+ g.banner(`${town.name}. ${worldOf(home.seed??0,town.world).ice.replace(/^./,x=>x.toUpperCase())}, daylight, and nothing to breathe but what we make`,9);
 }
 /** Bring the stores in line with what the town has. */
 function stores(g:Game,c:Colony){const t=g.tribe(0),it=itemsOf(g,0);it.solarPanel=Math.floor(c.panels);it.steel=Math.floor(c.parts);it.airTank=Math.floor(c.nitrogen/4);t.food=0;t.foodLots={};receiveFood(g,0,Math.max(10,c.food),'provisions');if(t.survival)t.survival.waterLiters=Math.max(20,c.water);}
@@ -60,7 +62,7 @@ export function takeReport(home:Pick<GameState,'future'|'time'>,c:Colony,map:str
 for(const k of ['makeAir','meltIce','growGreens'] as const)registerRecipeIssue(k,g=>!g.state.away?'Only on a world without air':k==='growGreens'&&g.state.away.town.nitrogen<1?'No nitrogen left for the plants':null);
 registerProductionPracticeHook('away:work',(g,ev)=>{
  const c=g.state.away?.town;if(!c||!ev.success||ev.team!==0)return;const learn=(k:'air'|'water'|'soil')=>{c.loops[k]=Math.min(R.ceiling,c.loops[k]+AWAY.batch*(1.05-c.loops[k])*4);};
- if(ev.recipe==='makeAir'){c.air+=AWAY.air*WORLDS[c.world].air/.24;learn('air');}
+ if(ev.recipe==='makeAir'){c.air+=AWAY.air*(c.ways?.air??(c.world==='moon'?.144:.24))/.24;learn('air');}
  if(ev.recipe==='meltIce'){const s=g.tribe(0).survival;if(s){s.waterLiters+=AWAY.water;s.waterDeliveredLiters+=AWAY.water;}learn('water');}
  if(ev.recipe==='growGreens'){c.nitrogen=Math.max(0,c.nitrogen-AWAY.nitrogen*(1-c.loops.soil));learn('soil');}
 });
@@ -81,6 +83,6 @@ registerPeace('away:kin',(g,team)=>g.state.away&&team===0?{calm:4,why:'Everybody
 registerChoices('away',{list:(g,b)=>b.type==='townhall'&&g.state.away?.town.free==='asked'?[{answer:'free',label:'Govern ourselves and stay kin'}]:[],run:g=>{const c=g.state.away?.town;if(!c||c.free!=='asked')return{ok:false,reason:'Not yet'};c.free='kin';return{ok:true,reason:`${c.name} governs itself, and still calls the old world home`};}});
 registerStateSanitizer('away:town',s=>{
  const a=(s as {away?:unknown}).away as Away|undefined;if(a===undefined)return;const c=a?.town as Colony|undefined,ok=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
- if(!a||a.v!==1||!c||!(WORLD_IDS as readonly string[]).includes(c.world)||typeof c.name!=='string'||![c.id,c.air,c.nitrogen,c.homes,c.people,c.loops?.air,c.loops?.water,c.loops?.soil].every(ok)||!a.home||typeof a.home.id!=='string'||typeof a.home.name!=='string'){delete s.away;return;}
+ if(!a||a.v!==1||!c||!isWorldId(c.world)||typeof c.name!=='string'||![c.id,c.air,c.nitrogen,c.homes,c.people,c.loops?.air,c.loops?.water,c.loops?.soil].every(ok)||!a.home||typeof a.home.id!=='string'||typeof a.home.name!=='string'){delete s.away;return;}
  c.mail=[];
 });

@@ -20,7 +20,11 @@ Heat, worn land, tired seams, one world for everyone, and machines without a pur
 
 **Without a spaceport:** a people can stay, live from daylight and mended soil, and trade with those who left.
 
-## Moon and Mars
+## Worlds of each game
+
+Each game makes its own solar system from its seed (`src/game/eras/solar/system.ts`). The kinds below lean on known worlds, not on their names. Trips are the least-fuel half orbit between two circles: half of ((1 + a) / 2)^1.5 years, with a the distance from the Sun next to home. [Europa and Enceladus hide oceans under ice, and Titan has a thick air with rain and lakes of methane](https://science.nasa.gov/?p=200402). Amounts of air, water and nitrogen per panel are game units. That gas giants form far from the Sun because ices freeze there: [UNVERIFIED - general knowledge].
+
+## Moon and Mars (the worlds the rules began with)
 
 | | Moon | Mars |
 |---|---|---|

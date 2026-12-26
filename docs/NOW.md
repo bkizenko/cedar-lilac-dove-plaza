@@ -18,10 +18,13 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 
 1. `main` Run the realm in first person: I Village, K Council, J Ages, on the same pages as from above. `next`: build and trade from first person.
 2. `main` City-states: a settled people on good land under a quiet ruler wants one town; restless ones, herders and seafarers want many. `next`: watch it in long games, and show it (name, look, what they want from you).
-3. `main` A specialised town gains more with every age (5% an age, up to 35%). `next`: towns that depend on each other for goods.
+3. `main` A specialised town gains more with every age (see 6b). `next`: towns that depend on each other for goods.
 4. `next` Quests: 4 main kinds and about 15 places to find; none belongs to a late age. Quests for every age, and a chain that leads to space.
 5. `next` Ages: play every age through. Iron to Solar have content; nobody has reached Classical or later in a natural game.
-6. `next` Space as the end of the game: rockets, spaceport, Moon and Mars colonies are in the rules. Not yet: seen in play, a launch to watch, a place to visit there, more worlds.
+6. `main` Space as the end of the game: every game has its own solar system (1 to 3 moons, rock near the Sun, gas giants with moons far out), 13 kinds of world. Towns there can be visited. The last deed is a town sent to another star: a win, and the game goes on. A test plays it from raw goods to a living town. `next`: seen on screen, a launch to watch, more that is different to do on each kind of world.
+6b. `main` A specialised town gains by what history shows: workshops several times over from the Industrial Age, farms far less (Adam Smith's pin makers).
+6c. `main` Riding, guns, cannon, bare hands are skills beside bow, spear, blade, shield; pilots get better by flying. Drill stops at half mastery; a real fight teaches about two and a half times more than before.
+6d. `main` Own models for 124 of 137 buildings. Without: trench, moat, training ground, vineyard, farm, bridge, pen, ink house, watermill, windmill, aqueduct, fishpond, canal (some are drawn by an older way).
 7. `main` From the battle page into the game: ranks that hold together, panic man by man, trampling, faster horses, shouting, small standards. Still only on the battle page: braver soldiers, one-key orders in first person.
 
 ## What the night showed

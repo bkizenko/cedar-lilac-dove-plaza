@@ -6037,12 +6037,12 @@ export class Game {
     if(!target||target.hp<=0||target.team===attacker.team)return;
     if(attacker.kind==='unit'&&!(target.kind==='building'?missionMayTargetBuilding(this,attacker,target):missionMayTargetCivilian(this,attacker,target)))return;
     // A ball that goes wide is still fired: the eye is trained, nobody is hurt. A cannon is laid on the whole crowd.
-    if(!sure&&attacker.kind==='unit'&&attacker.range>=8){learnArms(this,attacker,'bow',ARMS_RULES.arrow);if(unitCombatRole(attacker)!=='artillery'&&strayPoint(this,attacker,target))return;}
+    if(!sure&&attacker.kind==='unit'&&attacker.range>=8){learnArms(this,attacker,armsSkillOf(attacker),ARMS_RULES.arrow);if(unitCombatRole(attacker)!=='artillery'&&strayPoint(this,attacker,target))return;}
     const skill=attacker.kind==="unit"?combatPractice(attacker)*armsBlow(attacker):1;
     const dmg = ("dmg" in attacker ? attacker.dmg * predisposition(attacker).fighting * predisposition(attacker).strength * skill : 8) * this.dmgMul(attacker.team,attacker.x,attacker.z);
     // Without a weapon, the tool in the hand decides the blow, and pays for it.
     const tool=attacker.kind==='unit'&&attacker.type==='worker'?toolBlow(this,attacker):1;if(tool!==1)wearToolArm(this,attacker as Unit,wearFarmTool);
-    if(attacker.kind==="unit"){attacker.combatXP=Math.min(150,(attacker.combatXP||0)+.2);if(attacker.range<8)learnArms(this,attacker,armsSkillOf(attacker),ARMS_RULES.blow);}
+    if(attacker.kind==="unit"){attacker.combatXP=Math.min(150,(attacker.combatXP||0)+.2);if(attacker.range<8)learnArms(this,attacker,armsSkillOf(attacker),ARMS_RULES.blow);if(attacker.type==='cavalry')recordPractice(this,attacker,'riding',ARMS_RULES.ride);}
     if(attacker.kind==='unit'&&target.kind==='building')heapBrush(this,attacker,target);
     const matchup=combatMatchup(this,attacker,target);noteMatchup(this,matchup,attacker.kind==='unit'?attacker.team:undefined);
     // A cannon ball does not stop at one man.
@@ -6155,7 +6155,7 @@ export class Game {
       dmg: ("dmg" in from ? from.dmg * predisposition(from).fighting * predisposition(from).strength * combatPractice(from) * armsBlow(from) : stones?4:8) * this.dmgMul(from.team, from.x, from.z) * arrowMatchup.multiplier * (aimed?.share??1),
       team: from.team,
     };
-    if(from.kind==="unit"){from.combatXP=Math.min(150,(from.combatXP||0)+.2);learnArms(this,from,'bow',ARMS_RULES.arrow);from.cd*=1+AIM_RULES.slower*wearyArms(this,from);noteShot(this,from);}
+    if(from.kind==="unit"){from.combatXP=Math.min(150,(from.combatXP||0)+.2);learnArms(this,from,armsSkillOf(from),ARMS_RULES.arrow);from.cd*=1+AIM_RULES.slower*wearyArms(this,from);noteShot(this,from);}
     this.state.projectiles.push(p);setWay(p,{blocks,ox,oz,risk,after});
     if (from.kind==="building"&&(from.team === 0 || to?.team === 0)) this.onSfx("bow",from); // a bowman is heard as he looses
     // Room for the volleys of two large companies: dropping older arrows made half a volley vanish.

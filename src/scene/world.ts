@@ -1,3 +1,4 @@
+import {strangeGround} from './strangeGround';
 import {GunSmokeLayer} from './gunSmokeLayer';
 import {BattleDust} from './battleDust';
 import {arrowsInShield} from '../game/arms/shields';
@@ -487,6 +488,8 @@ export class WorldView {
   /** First person: the controlled villager is not drawn for its own eye (no clipping into the head); the sim still animates and moves it. */
   hiddenUnitId:number|null=null;
   /** The body the player is in: how high it leaps, and what its hands do before the eye. */
+  /** The colours of another world, while its map is open. */
+  private awayLook:{low:string;high:string;sky:string}|null=null;private awaySky=new THREE.Color();
   walker:WalkerPose|null=null;private walkerHands:WalkerHands|null=null;
   previewUnitIds:ReadonlySet<number>|null=null;
   rings!: THREE.InstancedMesh;
@@ -1126,7 +1129,7 @@ export class WorldView {
     geo.setAttribute("surfaceRock",new THREE.BufferAttribute(surfaceRock,1));
     geo.setAttribute("surfaceSand",new THREE.BufferAttribute(surfaceSand,1));
     if(game.world.bankTerrain)geo.setAttribute('surfaceBank',new THREE.BufferAttribute(new Float32Array(pos.count),1));
-    this.terrainSurface=new TerrainSurface(game.world.heights,game.world.size,game.state.seed,game.world.bankTerrain,game.world.bankTerrain?geo.getAttribute('color').array as Float32Array:undefined);
+    this.awayLook=game.state.away?.look??null;this.terrainSurface=new TerrainSurface(game.world.heights,game.world.size,game.state.seed,game.world.bankTerrain,game.world.bankTerrain?geo.getAttribute('color').array as Float32Array:undefined);
     const ecology=(game.world as typeof game.world&{ecology?:EcologicalProvinceGrid}).ecology;
     const desert=(game.state.worldOptions?.region??game.world.mapgen?.preset)==='desert';
     if(ecology){const attributes=yield* scaleSteps(biomeSurfaceAttributesSteps(ecology,pos as THREE.BufferAttribute,desert),0.45,0.5);
@@ -1957,6 +1960,7 @@ export class WorldView {
     this.fill.intensity = painter?painter.fillIntensity:night ? 0.45 : ATMOSPHERE_RULES.daylightFill + elev * ATMOSPHERE_RULES.elevatedFill;
     this.bounce.intensity = night ? 0.22 : 0.12 + elev * 0.12;
     (this.scene.fog as THREE.FogExp2).color.copy(this.litFog);
+    if(this.awayLook)this.litFog.copy(this.awaySky.set(this.awayLook.sky)).multiplyScalar(.35+.65*Math.min(1,this.litSun/1.5));(this.scene.fog as THREE.FogExp2).color.copy(this.litFog);
     this.scene.background = this.litFog;
     (this.scene.fog as THREE.FogExp2).density = (painter?-this.litFogD:this.litFogD)*this.drawBandsNow.fogScale; // negative density opts into the painterly aerial haze (painterFog.ts)
     this.renderer.toneMappingExposure = painter?painter.exposure:
@@ -3494,7 +3498,7 @@ export class WorldView {
   private knownGround: ExploredGround | null = null;
   private groundSeason: SeasonLook | null = null;
   private groundJob: {season:SeasonLook;ground:SpanWalk;block:number;budget:number}|null = null;
-  private groundPainter(season:SeasonLook){const painter=this.painterGround!,out=this.terrain.geometry.getAttribute('color').array as Float32Array;return (from:number,to:number)=>{painter.paint(out,season,from,to);};}
+  private groundPainter(season:SeasonLook){const painter=this.painterGround!,out=this.terrain.geometry.getAttribute('color').array as Float32Array;return (from:number,to:number)=>{painter.paint(out,season,from,to);const l=this.awayLook;if(l)strangeGround(out,this.terrain.geometry.getAttribute('position').array as Float32Array,from,to,l.low,l.high);};}
   /** Newly explored land: paint its ground, then hand it to the graphics card, and send for its river banks. */
   private learnGround(game:Game,vision:ArrayLike<number>,fog:number){
     const width=game.world.segs+1;

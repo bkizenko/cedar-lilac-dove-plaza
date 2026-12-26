@@ -1086,7 +1086,7 @@ export class Engine {
       const shelf=await archiveWorld(saved.checkpoint.serialized,'campaign',`Old world, left for ${name}`,undefined,true);
       let game:Game;const known=kept.map&&savedWorlds().some(w=>w.id===kept.map)?await openSavedWorld(kept.map):null;
       if(known){game=openGame(known);if(!resumeTown(game,kept))return 'That world could not be opened.';game.state.away!.home={id:shelf.id,name:game.state.away!.home.name,time:home.state.time};}
-      else{game=new Game();const made=await runSliced(game.resetSteps(worldSeed(home.state.seed,kept.world,kept.id),21,worldRequest(home.state)),{onProgress:f=>loadProgress.advance(f),cancelled:()=>!this.currentLifecycle(t)});if(made===undefined&&!this.currentLifecycle(t))return 'The voyage was broken off.';land(game,home.state,kept,shelf.id);}
+      else{game=new Game();const made=await runSliced(game.resetSteps(worldSeed(home.state.seed,kept.world,kept.id),21,worldRequest(home.state,kept.world)),{onProgress:f=>loadProgress.advance(f),cancelled:()=>!this.currentLifecycle(t)});if(made===undefined&&!this.currentLifecycle(t))return 'The voyage was broken off.';land(game,home.state,kept,shelf.id);}
       raw=encodeGame(game);
     }catch(error){return error instanceof Error?error.message:'The voyage was broken off.';}finally{this.finishLifecycle(t);}
     const done=await this.importVillage(new File([JSON.stringify(raw)],'world.json',{type:'application/json'}),true);return done.applied?`You are at ${name}. The old world waits.`:done.message;

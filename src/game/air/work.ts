@@ -51,8 +51,8 @@ function pull(g:Game,c:Craft,seconds:number=R.awaySeconds){c.awayUntil=g.state.t
 function fire(g:Game,c:Craft,a:Aim,dt:number){
  const guns=AIRCRAFT[c.kind].guns!,now=g.state.time;c.burst=(c.burst??0)+guns.rate*dt;if(c.firedAt===undefined||now-c.firedAt>.35)g.onSfx('fight:gun',{x:c.x,z:c.z},{weapon:'gun',team:c.team,heavy:true});c.firedAt=now;
  while(c.burst>=1&&c.rounds>0){c.burst--;c.rounds--;
-  if(a.craft){const near=1-Math.min(1,Math.hypot(a.x-c.x,a.z-c.z,a.y-c.y)/R.bullets);if(roll(g)<.12+.3*near)hurtCraft(g,a.craft,guns.bite*(.7+.6*roll(g)));continue;}
-  const along=spread(g)*2.6,side=spread(g)*.95,fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),x=a.x+fx*along+fz*side,z=a.z+fz*along-fx*side;let hit:Unit|undefined,best=.75;
+  if(a.craft){const near=1-Math.min(1,Math.hypot(a.x-c.x,a.z-c.z,a.y-c.y)/R.bullets);if(roll(g)<(.12+.3*near)*(.8+.7*(c.flown??.1)))hurtCraft(g,a.craft,guns.bite*(.7+.6*roll(g)));continue;}
+  c.flown=Math.min(1,(c.flown??.1)+.0012);const steady=1.15-.6*c.flown,along=spread(g)*2.6*steady,side=spread(g)*.95*steady,fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),x=a.x+fx*along+fz*side,z=a.z+fz*along-fx*side;let hit:Unit|undefined,best=.75;
   eachNear(g,x,z,best,(u,d)=>{if(d<best&&u.hp>0){best=d;hit=u;}});if(hit)g.applyCombatDamage(hit.team===c.team?a.foe:c.team,hit,hit.maxHp*guns.hit,c.id);if(!hit||c.rounds%3===0)speck(g,x,g.height(x,z),z,'dirt');if(c.rounds%5===0)frighten(g,x,z,'canister',.5);
  }
 }
