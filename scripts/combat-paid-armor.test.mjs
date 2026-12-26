@@ -348,3 +348,118 @@ if (process.argv[2] === '--arrow-witness') {
     t.diagnostic(JSON.stringify({asset: fixture.armor, paidStock: fixture.paid, cached, worn}));
   });
 }
+
+function prepareInterception() {
+  const crafted = prepareArmor();
+  const game = decodeGame(structuredClone(crafted.start));
+  const cache = game.state.armor.assets[0].holder;
+  const lanes = Array.from({length: 16}, (_, i) => {
+    const angle = i * Math.PI / 8;
+    return distance => ({x: cache.x + Math.sin(angle) * distance, z: cache.z + Math.cos(angle) * distance});
+  });
+  const lane = lanes.find(at => {
+    const mark = at(-3);
+    const height = game.travelHeight(mark.x, mark.z);
+    return Array.from({length: 12}, (_, i) => at(i - 3)).every(({x, z}) =>
+      game.walkable(x, z) && Math.abs(game.travelHeight(x, z) - height) < .4);
+  });
+  assert.ok(lane, 'two reachable camp positions and a clear line beyond');
+  const spawn = (type, offset, team) => {
+    const {x, z} = lane(offset);
+    const unit = game.spawnUnit(type, x, z, team);
+    unit.order = 'hold';
+    return unit;
+  };
+  const intended = spawn('spearman', -3, 0);
+  const interceptor = spawn('spearman', 3, 0);
+  const archer = spawn('archer', 8, 1);
+  game.makeHostile(1);
+  enableCombatDoctrine(game);
+  return {...crafted, start: encodeGame(game), intendedId: intended.id, interceptorId: interceptor.id, attackerId: archer.id};
+}
+
+function interceptedShot(fixture, wearerId) {
+  let game = decodeGame(structuredClone(fixture.start));
+  command(game, {kind: 'equip-armor', unitId: wearerId, armorId: fixture.armor.id});
+  game = reload(game);
+  const unit = id => game.state.units.find(row => row.id === id);
+  const intended = unit(fixture.intendedId);
+  const archer = unit(fixture.attackerId);
+  const ammo = arrowsOf(archer);
+  const clock = game.state.time;
+  const y = archer.y + 1.2, ty = intended.y + 1.2, time = .5;
+  // Native aimed release keeps the intended mark the same in both trials.
+  game.fireArrow(archer, intended, {y, tx: intended.x, ty, tz: intended.z,
+    vx: (intended.x - archer.x) / time, vy: (ty - y) / time + .5 * 9.8 * time,
+    vz: (intended.z - archer.z) / time, life: 1, share: 1});
+  const [projectile] = game.state.projectiles;
+  assert.equal(projectile.target, intended);
+  assert.equal(arrowsOf(archer), ammo - 1);
+  const release = {multiplier: projectile.meant, damage: projectile.dmg,
+    position: position(projectile), velocity: [projectile.vx, projectile.vy, projectile.vz]};
+  game.state.time += .05;
+  game.updateProjectiles(.05);
+  assert.equal(game.state.projectiles.length, 1);
+  game = reload(game);
+  assert.equal(game.state.projectiles[0].target, unit(fixture.intendedId));
+  const hp = {intended: unit(fixture.intendedId).hp, interceptor: unit(fixture.interceptorId).hp};
+  let impact;
+  const damage = game.applyCombatDamage.bind(game);
+  game.applyCombatDamage = (team, target, amount, sourceId, ...rest) => {
+    assert.equal(sourceId, fixture.attackerId);
+    assert.equal(target, unit(fixture.interceptorId), 'the nearer enemy intercepted the arrow');
+    assert.equal(impact, undefined, 'the arrow strikes once');
+    impact = {applied: amount, seconds: game.state.time - clock};
+    return damage(team, target, amount, sourceId, ...rest);
+  };
+  for (let i = 0; i < 20 && game.state.projectiles.length; i++) {
+    game.state.time += .05;
+    game.updateProjectiles(.05);
+  }
+  assert.ok(impact);
+  assert.deepEqual(game.simulationErrors, []);
+  assert.equal(game.state.projectiles.length, 0);
+  assert.equal(unit(fixture.intendedId).hp, hp.intended);
+  assert.ok(unit(fixture.interceptorId).hp > 0);
+  impact.loss = hp.interceptor - unit(fixture.interceptorId).hp;
+  const condition = game.state.armor.assets[0].condition;
+  game = reload(game);
+  const [asset] = game.state.armor.assets;
+  assert.equal(game.state.armor.assets.length, 1);
+  assert.deepEqual(identity(asset), fixture.armor);
+  assert.equal(wornArmor(game, unit(wearerId)), asset);
+  assert.equal(asset.condition, condition);
+  assert.equal(game.state.armor.metrics.crafted, 1);
+  assert.equal(unit(fixture.intendedId).hp, hp.intended);
+  assert.equal(unit(fixture.interceptorId).hp, hp.interceptor - impact.loss);
+  assert.equal(arrowsOf(unit(fixture.attackerId)), ammo - 1);
+  assert.deepEqual(inventory(game), fixture.paid);
+  return {release, impact, condition, ammo: arrowsOf(unit(fixture.attackerId))};
+}
+
+if (process.argv[2] !== '--arrow-witness') {
+  test('an intercepted arrow substitutes the actual enemy armor matchup after strict reload', t => {
+    const random = Math.random;
+    Math.random = mulberry32(43);
+    try {
+      const fixture = prepareInterception();
+      const intended = interceptedShot(fixture, fixture.intendedId);
+      const intercepted = interceptedShot(fixture, fixture.interceptorId);
+      assert.equal(intended.release.multiplier, COUNTER_RULES.rangedVsArmoured);
+      assert.equal(intercepted.release.multiplier, COUNTER_RULES.rangedVsUnarmoured);
+      assert.deepEqual(intended.release.position, intercepted.release.position);
+      assert.deepEqual(intended.release.velocity, intercepted.release.velocity);
+      assert.equal(intended.impact.seconds, intercepted.impact.seconds);
+      const ratio = COUNTER_RULES.rangedVsArmoured / COUNTER_RULES.rangedVsUnarmoured;
+      assert.equal(intended.impact.applied / intended.release.damage, 1 / ratio);
+      assert.equal(intercepted.impact.applied / intercepted.release.damage, ratio);
+      assert.ok(intended.impact.loss > 0 && intercepted.impact.loss > 0);
+      assert.ok(Math.abs(intercepted.impact.loss / intended.impact.loss - ratio * (1 - ARMOR_RULES.protection)) < 1e-8);
+      assert.equal(intended.condition, 1);
+      assert.ok(intercepted.condition > 0 && intercepted.condition < 1);
+      t.diagnostic(JSON.stringify({asset: fixture.armor, intended, intercepted}));
+    } finally {
+      Math.random = random;
+    }
+  });
+}

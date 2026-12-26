@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 26 · Paid armor on the actual arrow interceptor.** Matched shots through a strict mid-flight reload hit the nearer spearman and applied its armor. It lost 39.58 HP bare and 15.44 HP armored. The intended target took no hit. C00 still needs the original checkpoint. C01 next checks a missing shooter or weapon change before interception. [Interception evidence](docs/playtests/combat-field-dec26/paid-interception.md)
+
 **Dec 26 · Native arrows survive mid-flight reload.** Reload on `9676d581` let an arrow pass through a wall or miss a friendly it otherwise hit. Clear, wall and friendly lanes now match uninterrupted play. C00 still needs the original checkpoint. C01 next checks enemy interception with different armor. [Arrow reload evidence](docs/playtests/combat-field-dec26/arrow-reload.md)
 
 **Dec 26 · Paid armor against arrows.** A matched arrow took 52.21 HP with the item cached and 20.36 HP with it worn. The game applied protection at release and impact, and the exact asset retained 91.94% condition after reload. C00 still needs the original checkpoint. C01 next checks mid-flight reload and interception. [Paid arrow evidence](docs/playtests/combat-field-dec26/paid-arrow.md)
