@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 26 · Explicit Retreat and spear frontage.** [Six paired native fights](docs/playtests/combat-field-dec26/retreat-frontage.md) reproduced and cleared a front-line slot assigned to a spear already home. Four held slots reappeared in 6/6 baseline runs and 0/6 fixed runs. Natural wound and rout traces still matched. C01 stays open for paid armor and terrain. C00 remains first when the original checkpoint is accessible.
+
 **Dec 26 · Spear frontage after wounds and rout.** [Six four-on-four traces](docs/playtests/combat-field-dec26/frontage-loss.md) lost physical slots at three eligible spears. One actual regular hit still braced at zero slots. Compare explicit withdrawal with wounds and rout before deciding how the two brace rules should interact.
 
 **Dec 26 · Held line and charge bearing.** [18 matched starts](docs/playtests/combat-field-dec26/charge-angle.md). All three groups went 0/6 for spears. A frontal start produced six direct recoil hits versus one and zero at the two offsets. Track physical rank and regular bracing after eligible frontage drops from four to three.

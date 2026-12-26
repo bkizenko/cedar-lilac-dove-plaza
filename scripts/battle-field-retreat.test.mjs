@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {breakAndRun, nearestEnemy, rallyNow, withdrawFighters} from '../src/game/battle.ts';
 import {beginFight, buildField, outOfIt, plainField, resultOf, rosterOf} from '../src/game/battleField.ts';
+import {formationOf} from '../src/game/combatDoctrine.ts';
+import {placeOf} from '../src/game/heldRanks.ts';
 import {applyEngineCommand} from '../src/game/engineDispatch.ts';
 import {mulberry32} from '../src/game/rng.ts';
 
@@ -136,4 +138,52 @@ test('rally resumes explicit Retreat even while other riders remain on Attack', 
     assert.deepEqual([rider.tx, rider.tz], [retreat.x, retreat.z]);
     assert.ok(ally.assault, 'the ally keeps attacking');
   });
+});
+
+test('a healthy spear arriving home on explicit Retreat stays out of the front-line ranks', () => {
+  const random = Math.random;
+  Math.random = mulberry32(1);
+  try {
+    const settings = plainField();
+    settings.age = 4;
+    settings.armies = [
+      {groups: [{type: 'spearman', count: 4}], skill: 1},
+      {groups: [{type: 'cavalry', count: 4}], skill: 1},
+    ];
+    const g = buildField(settings);
+    const {mine, theirs} = rosterOf(g);
+    const [spear, ...line] = mine;
+    beginFight(g, settings);
+    assert.equal(applyEngineCommand(g, {kind: 'hold-selected', unitIds: mine.map(u => u.id)}).accepted, true);
+    advance(g, 1);
+    assert.ok(mine.every(u => placeOf(g, u)), 'four spears held real slots before the order');
+    const company = formationOf(g, line[0]);
+    assert.equal(company?.memberIds.length, 4);
+
+    assert.equal(applyEngineCommand(g, {kind: 'fall-back', unitIds: [spear.id]}).accepted, true);
+    const home = spear.withdraw;
+    assert.equal(home?.by, 'order');
+    assert.ok(Math.hypot(home.x - spear.x, home.z - spear.z) > 40);
+    advance(g, 3);
+    assert.equal(spear.withdraw, home);
+    assert.ok(mine.every(u => !placeOf(g, u)), 'three front-line spears cannot fill the held ranks');
+
+    advance(g, 5, () => !spear.withdraw);
+    assert.ok(!spear.withdraw);
+    assert.equal(spear.order, 'hold');
+    assert.equal(spear.hp, spear.maxHp);
+    assert.ok(theirs.every(u => Math.hypot(u.x - spear.x, u.z - spear.z) > 40));
+    const {x, z} = spear;
+    advance(g, 1);
+    assert.deepEqual([spear.x, spear.z], [x, z], 'the returned spear stays at the home post');
+    assert.equal(spear.workReason, 'Back home — waiting for orders');
+    assert.ok(!placeOf(g, spear), 'a spear at home cannot refill the line');
+    assert.equal(formationOf(g, spear), undefined);
+    assert.equal(formationOf(g, line[0]), company, 'the other spears keep their company');
+    assert.deepEqual([...company.memberIds].sort(), line.map(u => u.id).sort());
+    assert.ok(line.every(u => !placeOf(g, u)));
+    assert.deepEqual(g.simulationErrors, []);
+  } finally {
+    Math.random = random;
+  }
 });

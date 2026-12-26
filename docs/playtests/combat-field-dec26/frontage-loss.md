@@ -24,5 +24,5 @@ In seed 6, a spear fell to 19.60 of 138 HP by 22.85 game seconds. The four-membe
 ## Next checks
 
 1. C00 first when the original two-town cooking checkpoint `.play/return25/continued.json` is accessible. Mac port 8126 was unreachable here.
-2. For C01, compare taking one member out by explicit Retreat with losing one to a wound or rout. Measure morale, cohesion and actual damaging contacts after the line drops below four. Then verify the remaining armor and terrain controls.
+2. The [explicit Retreat comparison](retreat-frontage.md) now covers loss of a spear by order. Continue C01 with paid armor and terrain controls.
 3. For C02, test a pursuer reaching the retreating fighter’s home post. Verify nearby self-defense and return to the post after the threat passes.
