@@ -178,7 +178,10 @@ function liveTheAge(g:Game,team:number):boolean{
 /** Current is made where a station has an engine, a dynamo, wire and coal: whichever is lacking is seen to first. */
 function raisePower(g:Game,team:number):boolean{
  if(!hasSite(g,team,'powerStation')&&place(g,team,'powerStation'))return true;let moved=false;
- for(const[k,n]of[['dynamo',1],['steamEngine',1],['copperWire',6],['coal',12]] as const)if(held(g,team,k)<n&&obtain(g,team,k,TINKER.deep))moved=true;return moved;
+ const stations=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&b.type==='powerStation'),up=stations.filter(b=>g.finished(b)).length;
+ for(const[k,n]of[['dynamo',Math.max(1,up)],['steamEngine',1],['copperWire',6],['coal',12]] as const)if(held(g,team,k)<n&&obtain(g,team,k,TINKER.deep))moved=true;
+ // all of it runs and is still too little: another station
+ return moved||stations.length===up&&up<4&&held(g,team,'dynamo')>=up&&place(g,team,'powerStation');
 }
 /** One step on the way to a method: its workplace, the practice it grows from, the stuff to try it with. */
 export function stepToward(g:Game,team:number,d:MethodDef):boolean{
