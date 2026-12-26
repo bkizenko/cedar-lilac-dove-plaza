@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 26 · Paid armor against arrows.** A matched arrow took 52.21 HP with the item cached and 20.36 HP with it worn. The game applied protection at release and impact, and the exact asset retained 91.94% condition after reload. C00 still needs the original checkpoint. C01 next checks mid-flight reload and interception. [Paid arrow evidence](docs/playtests/combat-field-dec26/paid-arrow.md)
+
 **Dec 26 · Matched terrain counter trials.** At +25% grade, riders met a brace in 3/3 opening strikes versus 0/3 on level ground or downhill. First strikes stayed below one meter of height difference. C01 continues with paid arrow damage and a built-in hill check. C00 still requires the original checkpoint. [Terrain evidence](docs/playtests/combat-field-dec26/terrain.md)
 
 **Dec 26 · Paid armor in a native mounted strike.** One sewn piece cut the first matched hit from 6.77 to 5.28 HP. The same asset returned to its cache and reequipped with 97.91% condition after strict reloads. C01 terrain and ranged armor remain open. C00 still needs the original checkpoint. [Paid armor evidence](docs/playtests/combat-field-dec26/paid-armor.md)
