@@ -1,8 +1,18 @@
 # NOW: the one Hearthwild list
 
-**BLUF:** Most of the list is built and merged and waits for one release to his Mac. Next: 60 pictures a second in the village and at 16x, farming found and new ways learned, hard levels, wars and trade that happen often enough. Growth on normal is healthy: 56 people at year 10.
+**BLUF:** The battle page and the whole new game are each on a private link he can play. His copy on 8126 is still the old build. Next: finish the battle page (guns in first person, river, idle army), then join the finished lanes, then speed.
 
-Last updated 2026-12-25, 10:15 ET. Boris never has to remind anyone: anything he asks for is added here, and leaves only when he has seen it in the running game.
+Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he asks for is added here, and leaves only when he has seen it in the running game.
+
+## Master plan, 25 Dec evening
+
+1. **Battle page.** Guns in first person; the enemy goes wrong when the river is crossed; an army without orders still loses about three fights in four; more formations; the four extra grounds (team-siege).
+2. **Join the lanes that are built but not in the game.** team-ui (farming found, new ways), team-allegiance, team-build3d, team-build3d-late, team-jams, team-brain2, team-worldlife.
+3. **Speed** on an 8 GB Mac: village at 1x and 16x, battle page.
+4. **Main game play-through** with neighbours: trade screen seen working with a real partner, wars and trade often enough, hard levels.
+5. **Release to 8126** (its server must be restarted on his Mac).
+6. **Sea battles and air war.**
+7. Later: home screen, contest maps, Earth maps, several players.
 
 ## What the night showed
 
