@@ -22,4 +22,4 @@ export function serveRam(g:Game,q:Gun,crew:readonly Unit[],quick:number,dt:numbe
  if(b.hp<=0){q.mark=undefined;delete q.advance;}
 }
 /** What of an arrow gets through to those who work under the roof. */
-export function roofed(g:Game,source:Unit,t:Unit):number{if(t.gunId===undefined||source.range<8)return 1;const q=g.state.guns?.list.find(q=>q.id===t.gunId);return q&&GUNS[q.kind].touch&&q.phase!=='wreck'&&dist(q,t)<4.5?GUN_RULES.roof:1;}
+export function roofed(g:Game,source:Pick<Unit,'range'>,t:Unit):number{if(t.gunId===undefined||source.range<8)return 1;const q=g.state.guns?.list.find(q=>q.id===t.gunId);return q&&GUNS[q.kind].touch&&q.phase!=='wreck'&&dist(q,t)<4.5?GUN_RULES.roof:1;}

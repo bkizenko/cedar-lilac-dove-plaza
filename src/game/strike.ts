@@ -37,6 +37,17 @@ export function strikeSide(target:Unit,from:Point):'front'|'side'|'rear'{
 /** An arrow or ball that goes by is answered like one that hits. */
 export function noteShotAt(g:Game,t:Unit|Building|null|undefined,by?:number){if(t?.kind!=='unit'||t.hp<=0||by===undefined)return;const m=moment(t);m.shotAt=g.state.time;m.shotBy=by;}
 export const inReach=(u:Unit,t:Unit,slack=0)=>Math.hypot(u.x-t.x,u.z-t.z)<=u.range+t.r+.35+slack;
+function screenedShooter(g:Game,a:Pick<Unit,'x'|'z'|'team'>&{id?:number},t:Unit,distance:number){
+ let covered=false;
+ eachNear(g,a.x,a.z,R.coverMeters,(u,d)=>{if(!covered&&u.id!==a.id&&u.team===a.team&&u.range<8&&(u.militia||u.type!=='worker')&&!u.prisoner&&!isLeaving(u)&&d>.5&&((u.x-a.x)*(t.x-a.x)+(u.z-a.z)*(t.z-a.z))/(d*(distance||1))>.5&&d<distance)covered=true;});
+ return covered;
+}
+const attackSide=(t:Unit,a:Point)=>t.withdraw?.by==='order'&&!t.rout&&strikeSide(t,a)==='rear'?'front':strikeSide(t,a);
+/** The geometry of a bow shot comes from its release point. */
+export function bowStrikeFacts(g:Game,a:Pick<Unit,'x'|'y'|'z'|'range'|'team'>&{id?:number},t:Unit):StrikeFacts{
+ const distance=dist(a,t);if(distance>a.range+t.r+3)return {};
+ return {distance,height:a.y-t.y,side:attackSide(t,a),covered:screenedShooter(g,a,t,distance)};
+}
 export function strikeFacts(g:Game,a:Unit,t:Unit):StrikeFacts{
  const distance=dist(a,t);if(distance>a.range+t.r+3)return {};
  let packed=0,around=0;
@@ -44,9 +55,8 @@ export function strikeFacts(g:Game,a:Unit,t:Unit):StrikeFacts{
   if(u===t)return;if(u.team===t.team){if(d<=2.4)packed++;}
   else if(u.target===t&&u.range<8&&u.order==='attack'&&!isLeaving(u)&&inReach(u,t))around++;
  });
- const cavalry=roleOfType(a.type)==='mounted';let covered=false;
- if(a.range>=8)eachNear(g,a.x,a.z,R.coverMeters,(u,d)=>{if(!covered&&u.team===a.team&&u.range<8&&(u.militia||u.type!=='worker')&&!u.prisoner&&!isLeaving(u)&&d>.5&&((u.x-a.x)*(t.x-a.x)+(u.z-a.z)*(t.z-a.z))/(d*(distance||1))>.5&&d<distance)covered=true;});
- return {covered,backed:a.range<8?backing(g,a):0,shoulders:covering(g,t),tip:a.range<8&&atTip(g,a),rush:!cavalry&&a.range<8&&moment(a).run>=R.rushRun&&!braced(g,t),side:t.withdraw?.by==='order'&&!t.rout&&strikeSide(t,a)==='rear'?'front':strikeSide(t,a)/* going back in order, their shields are to the enemy */,height:a.y-t.y,distance,packed,around,charge:cavalry&&moment(a).run>=R.chargeRun,weight:tuningOf(g,a.team).charge*horseWeight(a)};
+ const cavalry=roleOfType(a.type)==='mounted',covered=a.range>=8&&screenedShooter(g,a,t,distance);
+ return {covered,backed:a.range<8?backing(g,a):0,shoulders:covering(g,t),tip:a.range<8&&atTip(g,a),rush:!cavalry&&a.range<8&&moment(a).run>=R.rushRun&&!braced(g,t),side:attackSide(t,a),height:a.y-t.y,distance,packed,around,charge:cavalry&&moment(a).run>=R.chargeRun,weight:tuningOf(g,a.team).charge*horseWeight(a)};
 }
 export const hot=new WeakMap<Game,number>();
 /** Struck so that no surgeon helps: set round one blow by whatever deals it (a cannon ball). */

@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 26 · Arrows keep their bow attack after release.** On `b8b0c6b7` the same intercepted shot took 15.44 HP normally, 4.94 HP after a knife switch and 27.59 HP after the shooter was removed. All three fixed replays took 15.44 HP after strict reload. C00 still needs the original checkpoint. [Arrow source evidence](docs/playtests/combat-field-dec26/arrow-source.md)
+
 **Dec 26 · Paid armor on the actual arrow interceptor.** Matched shots through a strict mid-flight reload hit the nearer spearman and applied its armor. It lost 39.58 HP bare and 15.44 HP armored. The intended target took no hit. C00 still needs the original checkpoint. C01 next checks a missing shooter or weapon change before interception. [Interception evidence](docs/playtests/combat-field-dec26/paid-interception.md)
 
 **Dec 26 · Native arrows survive mid-flight reload.** Reload on `9676d581` let an arrow pass through a wall or miss a friendly it otherwise hit. Clear, wall and friendly lanes now match uninterrupted play. C00 still needs the original checkpoint. C01 next checks enemy interception with different armor. [Arrow reload evidence](docs/playtests/combat-field-dec26/arrow-reload.md)

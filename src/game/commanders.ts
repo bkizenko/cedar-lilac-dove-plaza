@@ -231,13 +231,13 @@ export function fleetAuraFor(g:Game,b:Pick<Boat,'id'|'x'|'z'>):Aura|null{
  return noAura(c,commanderEffects(c));
 }
 /** Applies attacker and defender auras to a matchup as one bounded factor with a readable reason. */
-export function commanderMatchup(g:Game,attacker:Unit,target:Unit,base:Matchup,/** the blow comes out of a run */running=false):Matchup{
- if(!st(g).commanders?.roster.length)return base;
- const a=auraOver(g,attacker),d=auraOver(g,target);if(!a&&!d)return base;
+export function commanderMatchup(g:Game,attacker:Unit|undefined,target:Unit,base:Matchup,/** the blow comes out of a run */running=false,shotAttack?:number):Matchup{
+ if(!shotAttack&&!st(g).commanders?.roster.length)return base;
+ const a=attacker?auraOver(g,attacker):null,d=auraOver(g,target),attack=shotAttack??a?.attack??0;if(!attack&&!a&&!d)return base;
  const reasons=[...base.reasons];let m=base.multiplier;
- if(a&&a.attack>0){m*=1+a.attack;reasons.push(`${a.name} leads the attack ×${(1+a.attack).toFixed(2)}`);}
- if(a&&running&&a.charge>0&&attacker.range<8){m*=1+a.charge;reasons.push(`Shock ×${(1+a.charge).toFixed(2)}`);}
- if(index(g).byLeader.has(target.id)){m*=.5;reasons.push('His guard covers him ×0.50');}
+ if(attack>0){m*=1+attack;reasons.push(`${a?.name??'Commander'} leads the attack ×${(1+attack).toFixed(2)}`);}
+ if(a&&running&&a.charge>0&&attacker&&attacker.range<8){m*=1+a.charge;reasons.push(`Shock ×${(1+a.charge).toFixed(2)}`);}
+ if(st(g).commanders?.roster.length&&index(g).byLeader.has(target.id)){m*=.5;reasons.push('His guard covers him ×0.50');}
  if(d&&d.defense>0){const f=1/(1+d.defense);m*=f;reasons.push(`${d.name} steadies the defence ×${f.toFixed(2)}`);}
  return {multiplier:m,reasons};
 }

@@ -109,7 +109,7 @@ import {FLINT_WORDS,flintGround,flintOpen,placeFlint,tickFlint} from './flint';i
 import {serveBatchOrders} from './batchOrders';
 import {enableSkillModel,advanceSkillDay,gatherSkillStep,personSkillCard,villageSkillCard,recordPractice} from './skillRuntime';
 import {bracedFront,mountedApproach,skirmishStep,strikeRecovery} from './combatSpacing';
-import {ranksCover,leaveRanks,enableCombatDoctrine,assignCompanies,combatMatchup,noteMatchup,tickFormations,formationPace,formingPoint} from './combatDoctrine';
+import {ranksCover,leaveRanks,enableCombatDoctrine,assignCompanies,combatMatchup,factsFor,interceptedBowMatchup,noteMatchup,tickFormations,formationPace,formingPoint} from './combatDoctrine';
 import {gamePrestigeView,gamePrestigeRivals,tickPrestigeEvidence} from './prestigeGame';
 import type {WaterReach} from './waterReach';
 import { tickGoatSearchOrders, searchSpecies, goatSearchTarget, captureGoatFromSearch, finishGoatSearch, goatSearchPen, visibleGoatsForPen } from './animalOrders';
@@ -6072,27 +6072,35 @@ export class Game {
     this.applyCombatDamage(attacker.team,target,dmg*tool*matchup.multiplier*torch*(attacker.kind==='unit'&&target.kind==='building'?wallBite(attacker,target)*(1+(auraOver(this,attacker)?.siege??0)):1),attacker.id,attacker.kind==='unit'?attacker.conflictIntent:undefined);
   }
 
-  applyCombatDamage(attackerTeam:number,target:Unit|Building,dmg:number,sourceId?:number,sourceIntent?:import('./conflictIntent').ConflictIntent) {
+  applyCombatDamage(attackerTeam:number,target:Unit|Building,dmg:number,sourceId?:number,sourceIntent?:import('./conflictIntent').ConflictIntent,bow?:Projectile['bowLaunch']) {
     if(!target || target.hp<=0 || !Number.isFinite(dmg) || dmg<=0 || target.team===attackerTeam)return;
     const source=sourceId===undefined?undefined:this.state.units.find(u=>u.id===sourceId);
     const intent=source?.conflictIntent||sourceIntent;
     if(target.kind==='building'&&(intent==='capture'||(intent==='occupy'||intent==='loot')&&!['palisade','stonewall','gate','watchtower','keep'].includes(target.type)))return;
     if(source&&target.kind==='unit'&&!missionMayTargetCivilian(this,source,target))return;
-    if(source&&target.kind==='unit'){if(target.wallStand?.climb===undefined&&source.id!==target.id&&outOfHand(source,target))return;dmg*=wallCover(source,target)*roofed(this,source,target);}
+    if(bow&&target.kind==='unit')dmg*=wallCover(source,target,bow)*roofed(this,bow,target);
+    else if(source&&target.kind==='unit'){if(target.wallStand?.climb===undefined&&source.id!==target.id&&outOfHand(source,target))return;dmg*=wallCover(source,target)*roofed(this,source,target);}
     // Sent for prisoners: unarmed people are seized, never cut down.
     if(source?.townGoal==='prisoners'&&target.kind==='unit'&&target.type==='worker'&&!target.militia){acceptPrisonerSurrender(this,target,attackerTeam,true);return;}
     if(target.team===0&&attackerTeam!==0)dmg*=difficulty(this).damage;
     if(this.state.wonders?.length)dmg*=wonderDefenceFactor(this.state,target.team,target.x,target.z);
-    dmg*=hacking(this,source,target);
-    if(source)dmg*=source.range<8?windedBlow(this,source)*handForce(source):handForce(source);
-    if(target.kind==='unit'&&source&&this.state.combatDoctrine?.counters)dmg*=source.range<8?(target.rout&&!target.prisoner?BATTLE_RULES.chasePace:BATTLE_RULES.fightPace):['gun','artillery'].includes(unitCombatRole(source))?BATTLE_RULES.shotPace:Math.hypot(source.x-target.x,source.z-target.z)>BATTLE_RULES.armsLength?BATTLE_RULES.arrowPace:BATTLE_RULES.fightPace;
-    if(target.kind==='unit'&&source&&source.range>=8&&this.state.siege?.devices.length)dmg*=1-coverOf(this,target);
+    if(!bow)dmg*=hacking(this,source,target);
+    if(source&&!bow)dmg*=source.range<8?windedBlow(this,source)*handForce(source):handForce(source);
+    if(target.kind==='unit'&&bow&&this.state.combatDoctrine?.counters)dmg*=Math.hypot(bow.x-target.x,bow.z-target.z)>BATTLE_RULES.armsLength?BATTLE_RULES.arrowPace:BATTLE_RULES.fightPace;
+    else if(target.kind==='unit'&&source&&this.state.combatDoctrine?.counters)dmg*=source.range<8?(target.rout&&!target.prisoner?BATTLE_RULES.chasePace:BATTLE_RULES.fightPace):['gun','artillery'].includes(unitCombatRole(source))?BATTLE_RULES.shotPace:Math.hypot(source.x-target.x,source.z-target.z)>BATTLE_RULES.armsLength?BATTLE_RULES.arrowPace:BATTLE_RULES.fightPace;
+    if(target.kind==='unit'&&(bow||source&&source.range>=8)&&this.state.siege?.devices.length)dmg*=1-coverOf(this,target);
     if(target.kind==='unit')dmg=armorCombatDamage(this,target,dmg);
     if(target.kind==='unit'&&target.team!==3){dmg/=combatDefence(target);}
     // what each of them happens to carry (arms/quality.ts)
-    if(target.kind==='unit'){if(source)dmg*=worthOf(source,'weapon');dmg/=worthOf(target,'armour');}
-    if(target.kind==='unit'&&source&&target.team===0)dmg*=guardTurns(this,target,source);
-    if(target.kind==='unit'&&source&&!(source.range>=8&&['gun','artillery'].includes(unitCombatRole(source))))dmg*=shieldTurns(this,target,strikeSide(target,source)==='front',source.range>=8,unitCombatRole(source)==='warden'||unitCombatRole(source)==='mounted'||toolBite(source)>0)*(source.range<8?ranksCover(this,target):1);
+    if(target.kind==='unit'){
+      if(bow)dmg*=bow.weaponWorth;
+      else if(source)dmg*=worthOf(source,'weapon');
+      dmg/=worthOf(target,'armour');
+    }
+    const direction=bow??source;
+    if(target.kind==='unit'&&direction&&target.team===0)dmg*=guardTurns(this,target,direction);
+    if(target.kind==='unit'&&bow)dmg*=shieldTurns(this,target,strikeSide(target,bow)==='front',true);
+    else if(target.kind==='unit'&&source&&!(source.range>=8&&['gun','artillery'].includes(unitCombatRole(source))))dmg*=shieldTurns(this,target,strikeSide(target,source)==='front',source.range>=8,unitCombatRole(source)==='warden'||unitCombatRole(source)==='mounted'||toolBite(source)>0)*(source.range<8?ranksCover(this,target):1);
     if(target.kind==='unit'&&attackerTeam===0&&isRivalTeam(target.team)&&source?.contactAttackTargetId!==target.id&&dmg>=target.hp&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
     // A runner who is caught gives up rather than die, whoever caught them.
     if(target.kind==='unit'&&isRouted(target)&&source&&attackerTeam!==3&&target.team!==3&&(dmg>=target.hp||target.hp<target.maxHp*.35)&&Math.hypot(source.x-target.x,source.z-target.z)<4&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
@@ -6175,6 +6183,12 @@ export class Game {
       team: from.team,
     };
     if(from.kind==="unit"){from.combatXP=Math.min(150,(from.combatXP||0)+.2);learnArms(this,from,armsSkillOf(from),ARMS_RULES.arrow);from.cd*=1+AIM_RULES.slower*wearyArms(this,from);noteShot(this,from);}
+    if(from.kind==='unit'&&from.range>=8&&(from.type==='archer'||from.type==='ranger')){
+      const {speed,formation,cohesion,morale,advancing}=factsFor(this,from,true);
+      p.bowLaunch={x:from.x,y:from.y,z:from.z,range:from.range,role:from.type==='archer'?'archer':'skirmisher',
+        speed,formation,cohesion,morale,advancing,commanderAttack:auraOver(this,from)?.attack??0,
+        weaponWorth:worthOf(from,'weapon'),onWall:onTop(from)};
+    }
     this.state.projectiles.push(p);setWay(p,{blocks,ox,oz,risk,after});
     if (from.kind==="building"&&(from.team === 0 || to?.team === 0)) this.onSfx("bow",from); // a bowman is heard as he looses
     // Room for the volleys of two large companies: dropping older arrows made half a volley vanish.
@@ -6490,8 +6504,15 @@ export class Game {
       const t=met.hit;layArrow(this,p.x,p.z,!!t);if(t!==p.target)noteShotAt(this,p.target,p.attackerId);if(t?.kind==='unit'&&t.team===p.team){strikeFriend(this,t,p.dmg);continue;}if(!t||t.team===p.team)continue;
       if(t.kind==='building'){if(t===p.target)this.applyCombatDamage(p.team,t,p.dmg*(WALL_TYPES.has(t.type)?wallBite(this.state.units.find(u=>u.id===p.attackerId)??{type:'archer',range:20} as Unit,t):1),p.attackerId,p.conflictIntent);continue;}
       // Meant for one and met by another: what counts is who it met.
-      const by=t===p.target?undefined:this.state.units.find(u=>u.id===p.attackerId),fit=by&&p.meant?combatMatchup(this,by,t).multiplier/p.meant:1;
-      this.applyCombatDamage(p.team,t,p.dmg*fit,p.attackerId,p.conflictIntent);
+      let fit=1;
+      if(t!==p.target&&p.meant){
+        if(p.bowLaunch)fit=interceptedBowMatchup(this,p.bowLaunch,p.team,t,p.attackerId).multiplier/p.meant;
+        else {
+          const by=this.state.units.find(u=>u.id===p.attackerId);
+          if(by)fit=combatMatchup(this,by,t).multiplier/p.meant;
+        }
+      }
+      this.applyCombatDamage(p.team,t,p.dmg*fit,p.attackerId,p.conflictIntent,p.bowLaunch);
     }
   }
 

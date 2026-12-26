@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import {ARMOR_RULES, armorMovementMultiplier, wornArmor} from '../src/game/armor.ts';
-import {arrowsOf} from '../src/game/arms/quiver.ts';
+import {arrowsOf, drawKnife} from '../src/game/arms/quiver.ts';
 import {COUNTER_RULES} from '../src/game/combatCounters.ts';
 import {blowWatch, enableCombatDoctrine, formationOf} from '../src/game/combatDoctrine.ts';
 import {applyEngineCommand} from '../src/game/engineDispatch.ts';
@@ -378,7 +378,7 @@ function prepareInterception() {
   return {...crafted, start: encodeGame(game), intendedId: intended.id, interceptorId: interceptor.id, attackerId: archer.id};
 }
 
-function interceptedShot(fixture, wearerId) {
+function interceptedShot(fixture, wearerId, shooter = 'bow') {
   let game = decodeGame(structuredClone(fixture.start));
   command(game, {kind: 'equip-armor', unitId: wearerId, armorId: fixture.armor.id});
   game = reload(game);
@@ -397,10 +397,33 @@ function interceptedShot(fixture, wearerId) {
   assert.equal(arrowsOf(archer), ammo - 1);
   const release = {multiplier: projectile.meant, damage: projectile.dmg,
     position: position(projectile), velocity: [projectile.vx, projectile.vy, projectile.vz]};
+  if (shooter === 'knife') {
+    drawKnife(archer);
+    assert.ok(archer.bowAside && archer.range < 8);
+    // A shooter drawing a knife can walk ahead of the release point.
+    // That person must not count as a separate soldier screening the bow.
+    const distance = Math.hypot(intended.x - archer.x, intended.z - archer.z);
+    archer.x += (intended.x - archer.x) / distance;
+    archer.z += (intended.z - archer.z) / distance;
+    archer.y = game.travelHeight(archer.x, archer.z);
+  }
+  if (shooter === 'lost') {
+    archer.hp = 0;
+    game.state.units = game.state.units.filter(row => row !== archer);
+  }
   game.state.time += .05;
   game.updateProjectiles(.05);
   assert.equal(game.state.projectiles.length, 1);
-  game = reload(game);
+  const checkpoint = encodeGame(game);
+  if (shooter === 'lost') {
+    const legacy = structuredClone(checkpoint);
+    delete legacy.state.projectiles[0].bowLaunch;
+    assert.doesNotThrow(() => decodeGame(legacy));
+    const malformed = structuredClone(checkpoint);
+    malformed.state.projectiles[0].bowLaunch.range = 1;
+    assert.throws(() => decodeGame(malformed), /bow launch/);
+  }
+  game = decodeGame(structuredClone(checkpoint));
   assert.equal(game.state.projectiles[0].target, unit(fixture.intendedId));
   const hp = {intended: unit(fixture.intendedId).hp, interceptor: unit(fixture.interceptorId).hp};
   let impact;
@@ -432,9 +455,11 @@ function interceptedShot(fixture, wearerId) {
   assert.equal(game.state.armor.metrics.crafted, 1);
   assert.equal(unit(fixture.intendedId).hp, hp.intended);
   assert.equal(unit(fixture.interceptorId).hp, hp.interceptor - impact.loss);
-  assert.equal(arrowsOf(unit(fixture.attackerId)), ammo - 1);
+  const survivingArcher = unit(fixture.attackerId);
+  if (shooter === 'lost') assert.equal(survivingArcher, undefined);
+  else assert.equal(arrowsOf(survivingArcher), ammo - 1);
   assert.deepEqual(inventory(game), fixture.paid);
-  return {release, impact, condition, ammo: arrowsOf(unit(fixture.attackerId))};
+  return {release, impact, condition, ammo: arrowsOf(archer)};
 }
 
 if (process.argv[2] !== '--arrow-witness') {
@@ -458,6 +483,24 @@ if (process.argv[2] !== '--arrow-witness') {
       assert.equal(intended.condition, 1);
       assert.ok(intercepted.condition > 0 && intercepted.condition < 1);
       t.diagnostic(JSON.stringify({asset: fixture.armor, intended, intercepted}));
+    } finally {
+      Math.random = random;
+    }
+  });
+}
+
+
+if (process.argv[2] !== '--arrow-witness') {
+  test('an arrow already loosed keeps its damage when the shooter switches or dies', t => {
+    const random = Math.random;
+    Math.random = mulberry32(43);
+    try {
+      const fixture = prepareInterception();
+      const bow = interceptedShot(fixture, fixture.interceptorId);
+      const knife = interceptedShot(fixture, fixture.interceptorId, 'knife');
+      const lost = interceptedShot(fixture, fixture.interceptorId, 'lost');
+      t.diagnostic(JSON.stringify({bow, knife, lost}));
+      assert.deepEqual({knife, lost}, {knife: bow, lost: bow});
     } finally {
       Math.random = random;
     }

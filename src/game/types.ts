@@ -596,7 +596,15 @@ export type Floater = {
   max: number;
 };
 
+export type BowLaunch = {
+  x: number; y: number; z: number; range: number;
+  role: 'archer' | 'skirmisher'; speed: number; formation?: import('./formations').FormationKind;
+  cohesion: number; morale: number; advancing: boolean;
+  commanderAttack: number; weaponWorth: number; onWall: boolean;
+};
+
 export type Projectile = {
+  bowLaunch?: BowLaunch;
   wildlifeTargetId?:number;
   huntingWeapon?:"stone"|"bow";
   huntingVelocity?:{x:number;y:number;z:number};
