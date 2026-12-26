@@ -4,7 +4,7 @@ import type {Building,Unit} from './types';
 export const PLAYER_TACTICS={pursuitMeters:12,acquireMeters:16,slotTolerance:0.65} as const;
 type Point={x:number;z:number};
 export type PlayerTacticalOrder={
- mode:'focus'|'advance';
+ mode:'focus'|'advance'|'post';
  /** Assigned formation destination, retained while engaging an enemy. */
  rally:Point;
  /** Formation offset for the approach, before spreading into combat slots. */
@@ -19,7 +19,7 @@ export function validPlayerTactical(value:unknown,half:number,nextId:number):val
  const t=value as PlayerTacticalOrder;
  const point=(p:Point|undefined,limit:number)=>!!p&&typeof p==='object'&&!Array.isArray(p)&&Object.keys(p).every(k=>k==='x'||k==='z')&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<=limit&&Math.abs(p.z)<=limit;
  return Object.keys(t).every(k=>['mode','rally','offset','slot','anchor','ignoredTarget'].includes(k))&&
-  (t.mode==='focus'||t.mode==='advance')&&point(t.rally,half)&&point(t.offset,half)&&
+  (t.mode==='focus'||t.mode==='advance'||t.mode==='post')&&point(t.rally,half)&&point(t.offset,half)&&
   Number.isSafeInteger(t.slot)&&t.slot>=0&&t.slot<nextId&&
   (t.anchor===undefined||point(t.anchor,half))&&
   (t.ignoredTarget===undefined||Number.isSafeInteger(t.ignoredTarget)&&t.ignoredTarget>0&&t.ignoredTarget<nextId);
@@ -48,6 +48,9 @@ export function tacticalContactSlot(g:Game,u:Unit,target:Unit|Building,slot:numb
 export function newAdvanceTactic(g:Game,rally:Point,offset:Point,slot:number):PlayerTacticalOrder{
  return {mode:'advance',rally:inside(g,rally),offset,slot};
 }
+export function newPostTactic(g:Game,u:Unit,attacker:Unit):PlayerTacticalOrder{
+ return {mode:'post',rally:inside(g,u),offset:{x:0,z:0},slot:u.id%16,anchor:{x:attacker.x,z:attacker.z}};
+}
 export function newFocusTactic(g:Game,u:Unit,target:Unit|Building,offset:Point,slot:number):PlayerTacticalOrder{
  const p=tacticalContactSlot(g,u,target,slot,true);
  const rally=g.walkable(p.x,p.z)&&g.workBoard.connected(g,u.x,u.z,p.x,p.z)?p:inside(g,{x:u.x,z:u.z});
@@ -67,7 +70,8 @@ export function beyondPursuit(t:PlayerTacticalOrder,target:Unit|Building){
 
 /** A completed/abandoned click must not become an unsolicited campaign of pillage.
  * Attack-move resumes the original slot, while a focused attack returns to its
- * initial engagement area and holds. The fleeing target cannot immediately
+ * initial engagement area and holds. Self-defense goes directly to the post.
+ * The fleeing target cannot immediately
  * re-trigger this same attack-move. */
 export function finishTacticalContact(g:Game,u:Unit,t:PlayerTacticalOrder,ignore?:number){
  if(ignore!==undefined)t.ignoredTarget=ignore;
@@ -76,6 +80,6 @@ export function finishTacticalContact(g:Game,u:Unit,t:PlayerTacticalOrder,ignore
  u.stationOnArrival=true;
  u.order=t.mode==='advance'?'attackmove':'move';
  u.attackDestination=t.mode==='advance'?{...t.rally}:null;
- u.workReason=t.mode==='advance'?'Resuming attack-move':'Returning to engagement position';
+ u.workReason=t.mode==='advance'?'Resuming attack-move':t.mode==='post'?'Returning to your post':'Returning to engagement position';
  g.invalidateRoute(u);
 }

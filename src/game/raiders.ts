@@ -8,7 +8,7 @@ import {arrivalName,captiveBehind,frontierClan,peacefulFrontierVisitor} from './
 import {withdrawCarriedFood,setCarriedFood,receiveCarriedFood} from './tradeFood';
 import{campInspectionRange,campRaidGrace,finiteCampGuardAI,campTripAI,beginCampTrip,campGuardsAtHome,FINITE_CAMP_RULES}from'./finiteCamp';
 import{limitedRaidAI,observeRaidIntent,RAID_INTENT_RULES,raidThreateningDefender}from'./raidIntent';
-import {explicitArmedOrder,hasLocalLootPursuer} from './defense';
+import {explicitArmedOrder,hasLocalLootPursuer,hasSavedDefensePost} from './defense';
 import {beginOverlandReturn,beginSeaRaiderReturn,SEA_RAIDER_RETURN_RULES} from './seaRaiderReturn';
 import {supplyDrops} from './campAnchor';
 import {markStolenLoad,stolenMarkRoom} from './stolenCargo';
@@ -72,9 +72,8 @@ export function finishSeaRaid(g:Game){
  if(leaving.length&&campaign.loss===0)g.banner(leaving.every(u=>u.seaRaid?.plan?.intent==='scout')?'The scouts have seen enough and turn for home.':'The raiders turn for home.',6);
  for(const u of g.state.units){
   if(u.team!==0||!canReturnAfterDefense(g,u)||u.demobilizing)continue;
-  // A newer healthy player command remains authoritative after the band ends.
-  // Actual alarm-controlled defenders still return their borrowed equipment.
-  if(!u.emergency&&explicitArmedOrder(g,u))continue;
+  // Alarm expiry restores the saved post. Actual loans still go back to stock.
+  if(hasSavedDefensePost(u)||!u.emergency&&explicitArmedOrder(g,u))continue;
   if(supplyDrops(g,0).some(b=>Math.hypot(u.x-b.x,u.z-b.z)<60))queueStandDown(g,u,true);
  }
  const hungry=g.tribe(0).food<foodDemand(g)*120;

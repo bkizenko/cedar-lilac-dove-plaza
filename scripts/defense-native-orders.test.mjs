@@ -4,7 +4,7 @@ import { withdrawingRaider } from '../src/game/demobilization.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../src/game/sim.ts';
-import { encodeGame, decodeGame } from '../src/game/persistence.ts';
+import { encodeGame, decodeGame, validateGameSnapshotForWrite } from '../src/game/persistence.ts';
 import { createHash } from 'node:crypto';
 function scenario(name, fn) {
   test(name, () => {
@@ -292,3 +292,49 @@ scenario(
     assert.equal(g.tribe(0).spears, 1);
   },
 );
+
+
+scenario('an armed resident answers two native raids and returns to the ordered post through Continue', () => {
+  let { g, u, home } = setup();
+  const destination = reachable(g, u, home, 8, 12);
+  g.issueMove(destination.x, destination.z);
+  assert.ok(drive(g, 30, () => u.order === 'hold'), detail(g, u));
+  const post = { x: u.x, z: u.z };
+  const distanceFromPost = () => Math.hypot(u.x - post.x, u.z - post.z);
+  g.clearSelect();
+  for (let wave = 1; wave <= 2; wave++) {
+    const p = reachable(g, u, home, 12, 16);
+    let e = landing(g, p, home);
+    g.updateVision();
+    assert.ok(
+      drive(g, 40, () => u.emergency?.defending && e.hp < e.maxHp),
+      detail(g, u, e),
+    );
+    let away = distanceFromPost();
+    const resume = { ...u.emergency.resume };
+    if (wave === 1) {
+      const actorId = u.id, enemyId = e.id;
+      const saved = encodeGame(g);
+      validateGameSnapshotForWrite(saved);
+      g = decodeGame(saved);
+      g.state.paused = false;
+      u = g.state.units.find((a) => a.id === actorId);
+      e = g.state.units.find((a) => a.id === enemyId);
+      assert.deepEqual(u.emergency?.resume, resume);
+    }
+    assert.ok(drive(g, 70, () => {
+      away = Math.max(away, distanceFromPost());
+      return repelled(e) && !g.state.raidCampaign.active;
+    }), detail(g, u, e));
+    const heldPost = drive(g, 45, () => !u.emergency && u.order === 'hold' && distanceFromPost() < 1.2);
+    const result = { wave, away, resume, returned: distanceFromPost(), type: u.type, stockSpears: g.tribe(0).spears };
+    console.log(JSON.stringify(result));
+    assert.ok(heldPost, detail(g, u, e));
+    assert.ok(away - result.returned > 0.5, 'the posted resident physically moved back');
+    assert.equal(u.type, 'spearman');
+    assert.equal(u.militia, true);
+    assert.equal(u.stationOnArrival, true);
+    assert.equal(u.demobilizing, undefined);
+    assert.equal(g.tribe(0).spears, 0);
+  }
+});

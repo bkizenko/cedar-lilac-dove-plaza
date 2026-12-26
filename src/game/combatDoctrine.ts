@@ -11,7 +11,7 @@ import {toolBite} from './toolWeapons';
 import {hurried} from './looseBody';
 import {dressing,facingOfRanks,placeOf,tickRanks} from './heldRanks';
 import {companySize} from './combatTuning';
-import {combinedMatchup,roleOfType,type CombatFacts,type Matchup} from './combatCounters';
+import {combinedMatchup,roleOfType,type CombatFacts,type Matchup,type StrikeFacts} from './combatCounters';
 import {auraOver,commanderMatchup,commanderOf,commanderPace} from './commanders';
 import {HORSE_ROOM,FORMATION_PROFILES,FORMATION_RULES,companySlots,formationSlots,rotateSlot,validFormationKind,type FormationKind,type Slot} from './formations';
 /** Combat doctrine switch plus formation groups. Absent state means the legacy combat rules, so old saves are unchanged. */
@@ -263,14 +263,14 @@ export function factsFor(g:Game,u:Unit,ranged:boolean):CombatFacts{
  return {role:unitCombatRole(u),speed:u.speed,armoured:!!a&&a.condition>0,ranged,formation:gr?.kind,cohesion:gr?.cohesion??0,morale:u.nerve??gr?.morale??1,advancing:u.order==='attackmove'||u.order==='attack',shield:hasShield(u),longReach:u.range>=3.4&&u.range<8,routed:isRouted(u),bite:toolBite(u)};
 }
 /** One call per hit. Returns 1 with no reasons when the doctrine switch is off or either side is not a person. */
-export function combatMatchup(g:Game,attacker:Unit|{kind:string},target:Unit|{kind:string}):Matchup{
+export function combatMatchup(g:Game,attacker:Unit|{kind:string},target:Unit|{kind:string},strike?:StrikeFacts):Matchup{
  const d=st(g).combatDoctrine;
  if(!d?.counters&&!d?.formations||attacker.kind!=='unit'||target.kind!=='unit')return {multiplier:1,reasons:[]};
  const a=attacker as Unit,t=target as Unit,ranged=a.range>=8;
- return commanderMatchup(g,a,t,combinedMatchup(factsFor(g,a,ranged),factsFor(g,t,false),{counters:d.counters,formations:d.formations},{...strikeFacts(g,a,t),flank:flanks(g,a,t)}),(moments.get(a)?.run??0)>=BATTLE_RULES.chargeRun*.6);
+ return commanderMatchup(g,a,t,combinedMatchup(factsFor(g,a,ranged),factsFor(g,t,false),{counters:d.counters,formations:d.formations},{...(strike??strikeFacts(g,a,t)),flank:flanks(g,a,t)}),(moments.get(a)?.run??0)>=BATTLE_RULES.chargeRun*.6);
 }
-/** Reclassify an intercepted bow shot from its original attack and current defender. */
-export function interceptedBowMatchup(g:Game,launch:BowLaunch,team:number,target:Unit,shooterId?:number):Matchup{
+/** Match the loosed shot against the person it reaches, using their current defense. */
+export function bowImpactMatchup(g:Game,launch:BowLaunch,team:number,target:Unit,shooterId?:number):Matchup{
  const d=st(g).combatDoctrine;
  if(!d?.counters&&!d?.formations)return {multiplier:1,reasons:[]};
  const a:CombatFacts={role:launch.role,speed:launch.speed,ranged:true,armoured:false,formation:launch.formation,
