@@ -102,7 +102,7 @@ import {tickWillingMigrants} from './willingMigrants';
 import {tickVineyards,pickVineyard,vineyardGrapes,vineyardIssue} from './vineyards';
 import {soldierHeart} from './eras/shared/state';
 import {governanceJobMul,governanceDmgMul,advanceGovernance} from './governance';
-import {practiceBuilder,PRACTICE_BUILDER_RULES} from './autoLabour';
+import {heldForCraft,practiceBuilder,PRACTICE_BUILDER_RULES} from './autoLabour';
 import {isStoneCamp,stoneProgress,updateStoneStage,updateStoneStages} from './stoneStages';
 import {FLINT_WORDS,flintGround,flintOpen,placeFlint,tickFlint} from './flint';import {ensureForagersState} from './foragers/index';import {foragersOn,notePicked} from './foragers/state';import {cropName,plantName,plotsOn} from './foragers/plots';import {tryWorkAI} from './methods/tries';import {leaveCamp,seasonCampAI} from './foragers/camps';import {reasonToSow,trialReserve,tendWhilePicking} from './foragers/tending';import {wayNext} from './foragers/ways';
 import {serveBatchOrders} from './batchOrders';
@@ -2026,6 +2026,7 @@ export class Game {
       if (team === 0) this.banner(eraIssue, isStoneCamp(this.state)?4:1.4);
       return false;
     }
+    if(!(team===0&&this.state.placing)&&heldForCraft(this,team,type,buildingCost(type,this,team)))return false;
     if(type==="house")return planAdvancedHome(this,x,z,team);
     if(type==="farm"&&cultivationIssue(this,team)){
       if(team===0)this.banner(cultivationIssue(this,team)!,5);return false;

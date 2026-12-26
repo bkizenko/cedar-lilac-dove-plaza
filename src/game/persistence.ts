@@ -150,7 +150,7 @@ import {generateWorld,sampleHeight} from './worldgen';
 import {WORLD_LAYOUTS,WORLD_SIZES} from './worldOptions';
 import {fowCells} from './gridScale';
 import {MAP_PRESETS} from './mapgen/presets';
-import {syncRiverboats} from './boats';
+import {leaveStrangeBoats,syncRiverboats} from './boats';
 import {DIFFICULTIES} from './difficulty';
 import {normalizeYearLength,yearSecondsOf,yearScaleOf,LIFE_YEAR_SECONDS} from './calendarPacing';
 import {expandablePlot,validPlot,expansionCost} from './plots';
@@ -204,6 +204,9 @@ export function reconcileStaleBuildOrders(g:Game){
   }
 }
 function reconcileForSave(g: Game) {
+  leaveStrangeBoats(g);
+  // Called away to a fire on the way to load for a trade: nothing was paid yet, so the errand is simply dropped.
+  for(const u of g.state.units)if(u.tradeLoading&&!validTradeLoadingUnit(u)){delete u.tradeLoading;u.trade=null;u.tradeTeam=0;u.caravanRoute=undefined;u.procurement=undefined;u.customOffer=undefined;}
   trimOrigins(g.state.tribes);dropStaleJourneys(g.state.units,g.state);
   for(const u of g.state.units)if(u.visit?.quote)releaseShortLoad(u);
   if(g.state.rulers!==undefined)repairRulersState(g.state.rulers);

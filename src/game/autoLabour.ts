@@ -46,7 +46,16 @@ export const SITE_LABOUR_RULES={/** food reserve (seconds) below which even a wa
 // A blocked plan counts its full bill towards both stock targets. Only
 // materials it cannot currently pay for should widen their gathering crew.
 /** Timber and stone that people working on something new are waiting for (methods/tinker.ts tells). A need like any other plan's. */
-export const craftStuff=new WeakMap<Game,Map<number,{wood:number;stone:number}>>();
+export type CraftAim={type:string;wood:number;stone:number;until:number};
+export const craftStuff=new WeakMap<Game,Map<number,{wood:number;stone:number;aim?:CraftAim}>>();
+/** Homes, fires and fields are never put off for a workshop. */
+const FIRST:ReadonlySet<string>=new Set(['hut','house','hearth','farm','townhall','well','gate','palisade','bridge']);
+export const craftAim=(g:Game,team:number)=>{const a=craftStuff.get(g)?.get(team)?.aim;return a&&a.until>g.state.time?a:null;};
+/** The stores are being filled for a workshop a new craft needs: lesser things wait for it. */
+export function heldForCraft(g:Game,team:number,type:string,cost:{wood?:number;stone?:number}):boolean{
+ const a=craftAim(g,team),t=g.tribe(team);if(!a||!t||a.type===type||FIRST.has(type)||team===0&&g.state.autoWorkEnabled!==true)return false;
+ return !!cost.stone&&(t.stone||0)-cost.stone<a.stone||!!cost.wood&&(t.wood||0)-cost.wood<a.wood;
+}
 function plannedMaterials(g:Game,team:number){
  const needs={wood:0,stone:0},waits={wood:false,stone:false},t=g.tribe(team),aim=sharedAuto(g,team)?savingFor(g,team):null;
  if(aim&&t){needs.wood=aim.wood;needs.stone=aim.stone;waits.wood=aim.wood>(t.wood||0);waits.stone=aim.stone>(t.stone||0);}

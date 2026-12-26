@@ -228,6 +228,7 @@ function applyBoatDrift(g:Game,b:Riverboat,dt:number,captain?:Unit){
 }
 
 export function syncRiverboats(g:Game,dt=0){
+ if(dt>0&&Math.floor(g.state.time)!==Math.floor(g.state.time-dt))leaveStrangeBoats(g);
  for(const b of g.state.boats||[]){
   const aboard=boatCrew(g,b.id).filter(u=>u.boat?.phase==='aboard');
   let captain=aboard.find(u=>u.id===b.captain&&u.team===b.team&&canRowRiverboat(g,u));
@@ -254,3 +255,12 @@ export function abandonBoatService(g:Game,id:number,team=0){const p=boatServiceP
 
 export function boatConstructionIssue(g:Game,kind:keyof typeof BOAT_CLASSES,dockId?:number,team=0){const t=g.tribe(team),s=BOAT_CLASSES[kind];if(!t)return'No living boat owner';const pending=g.state.haulageProjects?.find(p=>p.team===team&&p.work.vessel&&!p.work.sailRigOrder&&(p.work.hullOrder?.class??'riverboat')===kind&&p.work.hullOrder?.mode!=='service');if(pending)return pending.work.paused?null:'The paid hull already has an active builder';const issue=boatClassIssue(g,kind,team);if(issue)return issue;const docks=g.state.buildings.filter(b=>b.team===team&&b.type==='dock'&&g.finished(b)&&(dockId===undefined||b.id===dockId));if(!docks.length)return'Finish an actual dock for hull work';if(t.wood<s.wood||t.stone<s.stone||(t.items?.cordage??0)<s.cordage)return`Need ${s.wood} logs, ${s.stone} stone${s.cordage?` and ${s.cordage} delivered cordage`:''}`;if(!g.state.units.some(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!u.haulage&&!u.buildOrder&&!u.resting&&!u.shelterId&&!hasTaskCommitment(u)&&!u.jobLock&&u.carry===0&&['idle','hold','gather'].includes(u.order)&&docks.some(b=>g.interactionSpot(u,b))))return'Need an empty-handed available adult and a reachable dock bench';return null;}
 export function boatServiceQuote(b:Riverboat){if(!b.hullClass)return null;const s=boatClass(b),missing=Math.max(0,1-b.hp/s.maxHp);return{wood:Math.max(1,Math.ceil(s.wood*missing*BOAT_PRACTICE_RULES.serviceCostFraction)),stone:0,cordage:Math.max(1,Math.ceil(s.cordage*missing*BOAT_PRACTICE_RULES.serviceCostFraction)),seconds:BOAT_PRACTICE_RULES.serviceWorkSeconds};}
+
+/** Whoever has changed sides, or whose ship is gone, does not stay aboard it: they step onto the nearest shore, or are brought home. */
+export function leaveStrangeBoats(g:Game){
+ for(const u of g.state.units){if(!u.boat||u.hp<=0)continue;const b=g.state.boats?.find(b=>b.id===u.boat!.id);if(b&&b.team===u.team)continue;
+  let at:{x:number;z:number}|undefined;for(let r=2;r<=140&&!at;r+=3)for(let i=0;i<16;i++){const a=i*Math.PI/8,x=u.x+Math.cos(a)*r,z=u.z+Math.sin(a)*r;if(g.withinWorld(x,z,2)&&g.walkable(x,z)){at={x,z};break;}}
+  if(!at){const h=g.campOf(u.team),spot=h&&g.nearestWalk({...u,x:h.x,z:h.z} as Unit,h.x,h.z);if(!spot)continue;at=spot;}
+  u.boat=undefined;u.haulage=undefined;u.x=at.x;u.z=at.z;u.y=g.height(at.x,at.z);u.order='idle';u.node=null;u.target=null;u.workReason='';g.invalidateRoute(u);crewCache.delete(g);
+ }
+}

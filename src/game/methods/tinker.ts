@@ -17,7 +17,7 @@ import {methodAdjacent,methodRecord,methodWorking,grantMethodInsight,stageWorks,
 import {readCounter,evidenceNeed,evidenceOf,methodForRecipe,paysHere} from './insight';
 import {beginMethodTrial,methodTrialIssue,resumeMethodTrials,trialCost} from './trial';
 import {canLend} from '../lend';
-import {craftStuff} from '../autoLabour';
+import {craftAim,craftStuff} from '../autoLabour';
 import {sendToTry,TRY} from './tries';
 import {bestHand,circleFactor,contactsOf,craftMastery,craftPeople,spareHands,teachersOf} from './minds';
 import {pullContext,pullOf,isAsked,methodGoods,held,lodeHeld,type Pull} from './pull';
@@ -79,10 +79,15 @@ function copyFromOthers(g:Game,team:number,topics:Topic[]){
 
 /* ---------- the work a new thing grows from, done on purpose ---------- */
 const NO_SITE:ReadonlySet<string>=new Set(['bridge','dock','trench','moat','quarry','colliery','oilWell','uraniumMine','palisade','stonewall']);
+/** One workshop at a time is saved for; it stays the aim until it stands or nobody has asked for it in a while. */
+function aimAt(g:Game,team:number,type:BldType,c:{wood?:number;stone?:number}){
+ const all=craftStuff.get(g)??new Map();craftStuff.set(g,all);const own=all.get(team)??{wood:0,stone:0},now=craftAim(g,team);if(now&&now.type!==type)return;
+ own.aim={type,wood:(c.wood||0)+TINKER.woodSlack,stone:(c.stone||0)+TINKER.stoneSlack,until:g.state.time+simulationDaySeconds*4};own.wood=Math.max(own.wood,own.aim.wood);own.stone=Math.max(own.stone,own.aim.stone);all.set(team,own);
+}
 function place(g:Game,team:number,type:BldType):boolean{
  if(NO_SITE.has(type)||buildingEraIssue(g,type,team)||g.state.buildings.filter(b=>b.team===team&&b.hp>0&&!g.finished(b)&&(b.type===type||!['hut','house','farm','palisade','stonewall','gate'].includes(b.type))).length>=(g.state.buildings.some(b=>b.team===team&&b.hp>0&&!g.finished(b)&&b.type===type)?1:Math.max(1,Math.ceil(g.popNow(team)/40))))return false;
- const t=g.tribe(team),c=buildingCost(type,g,team);if(!g.canAfford(team,c)||t.wood-(c.wood||0)<TINKER.woodSlack)return false;
- const h=g.campOf(team),p=g.findOpenSpot(h.x,h.z,type,team);return !!p&&!!g.placeBuilding(type,p.x,p.z,team);
+ const t=g.tribe(team),c=buildingCost(type,g,team);if(!g.canAfford(team,c)||t.wood-(c.wood||0)<TINKER.woodSlack){aimAt(g,team,type,c);return false;}
+ const h=g.campOf(team),p=g.findOpenSpot(h.x,h.z,type,team);const done=!!p&&!!g.placeBuilding(type,p.x,p.z,team),own=craftStuff.get(g)?.get(team);if(done&&own?.aim?.type===type)delete own.aim;return done;
 }
 const hasSite=(g:Game,team:number,type:string)=>g.state.buildings.some(b=>b.team===team&&b.hp>0&&matchesWorkplace(b.type,type)&&g.finished(b));
 const near=(g:Game,team:number,p:{x:number;z:number})=>{const h=g.campOf(team);return Math.hypot(p.x-h.x,p.z-h.z);};
@@ -151,8 +156,8 @@ function mineOre(g:Game,team:number,kind:'copper'|'iron'):boolean{
 /** The great work of the age cannot be paid for yet: its timber and stone are gathered, its metal smelted. */
 function saveUp(g:Game,team:number,type:BldType):boolean{
  if(NO_SITE.has(type)||buildingEraIssue(g,type,team)||g.state.buildings.some(b=>b.team===team&&b.hp>0&&b.type===type))return false;
- const t=g.tribe(team),c=buildingCost(type,g,team),all=craftStuff.get(g)?.get(team);if(g.canAfford(team,c)&&t.wood-(c.wood||0)>=TINKER.woodSlack)return false;
- if(all){all.wood=Math.max(all.wood,(c.wood||0)+TINKER.woodSlack);all.stone=Math.max(all.stone,(c.stone||0)+TINKER.stoneSlack);}
+ const t=g.tribe(team),c=buildingCost(type,g,team);if(g.canAfford(team,c)&&t.wood-(c.wood||0)>=TINKER.woodSlack)return false;
+ aimAt(g,team,type,c);
  let moved=false;for(const[k,n]of[['ironMetal',c.iron||0],['copperMetal',c.copper||0]] as const)if(held(g,team,k)<n&&obtain(g,team,k,TINKER.deep))moved=true;return moved;
 }
 /** What the next age is named for, once known, is also done: iron is smelted, the market built, the mill raised. */
@@ -191,7 +196,7 @@ export function tinkerWork(g:Game,team:number){
   if(issue&&!(short&&/^Needs \d+ (wood|stone)$/.test(issue))){if(evidenceOf(g,team,d).some(e=>e.counter==='practice:dressStone'&&readCounter(g,team,e.counter)<evidenceNeed(g,team,d,e)))stuff.stone=Math.max(stuff.stone,20);continue;}
   if(short){stuff.wood=Math.max(stuff.wood,c.wood+TINKER.woodSlack);stuff.stone=Math.max(stuff.stone,c.stone+TINKER.stoneSlack);wait.push(d.id);continue;}
   if(under<room&&beginMethodTrial(g,team,d.id).accepted)under++;else wait.push(d.id);}
- const all=craftStuff.get(g)??new Map();craftStuff.set(g,all);all.set(team,stuff);
+ const all=craftStuff.get(g)??new Map();craftStuff.set(g,all);const aim=craftAim(g,team);if(aim){stuff.wood=Math.max(stuff.wood,aim.wood);stuff.stone=Math.max(stuff.stone,aim.stone);}all.set(team,aim?{...stuff,aim}:stuff);
  const w=waiting.get(g)??new Map<number,{ids:string[];room:number}>();waiting.set(g,w);if(wait.length&&room>under)w.set(team,{ids:wait,room:room-under});else w.delete(team);
  if((team!==0||g.state.autoWorkEnabled===true)&&liveTheAge(g,team)&&spare<4)return;
  // Where nobody knows the craft yet, this is how the first hands come to it.
