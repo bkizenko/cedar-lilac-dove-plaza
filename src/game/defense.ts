@@ -176,11 +176,16 @@ export function raiseAttackAlarm(g:Game,victim:Unit|Building,attackerTeam:number
     .sort((a,b)=>Math.hypot(a.x-victim.x,a.z-victim.z)-Math.hypot(b.x-victim.x,b.z-victim.z));
   for(const e of attackers)hanging.delete(e);
   if(!called)for(const center of villageCenters(g,victim.team))if(Math.hypot(victim.x-center.x,victim.z-center.z)<=DEFENSE_RULES.localMobilizationMetres&&attackers.length)automaticVillageCall(g,center,attackers,victim.team);
+  let custodyGuards:Set<number>|undefined;
   for(const u of called?[victim as Unit]:g.state.units){
     if(u.team!==victim.team||u.hp<=0||u.prisoner||Math.hypot(u.x-victim.x,u.z-victim.z)>45||(u.envoy?.kind==='peace'||g.state.rivalMissions?.some(m=>m.id===u.societyMissionId&&m.kind!=='raid'&&['outbound','contact','returning'].includes(m.phase))))continue;
     if(u.visit&&u!==victim&&attackers.every(e=>isNonAttackingHost(u,e)))continue;
     if(isLeaving(u))continue; // broken or falling back: an alarm does not turn them round
     if(!u.emergency&&explicitArmedOrder(g,u))continue;
+    // A distant blow can call ordinary residents, while a guard with a
+    // living prisoner answers only if actually struck or threatened nearby.
+    if(u!==victim&&!attackers.some(e=>Math.hypot(e.x-u.x,e.z-u.z)<35)&&
+       (custodyGuards??=livePrisonerGuardIds(g.state.units)).has(u.id))continue;
     if(u.type==='worker'||u.militia){
       if(u!==victim&&(canKeepWorking(g,u,attackers)||able(g,u)&&!calledToFight(g,u,attackers)))continue;
       if(u!==victim&&!u.emergency&&(calm.get(u)??0)>g.state.time&&(calm.get(u)??0)<=g.state.time+DEFENSE_RULES.calmSeconds&&!attackers.some(e=>Math.hypot(e.x-u.x,e.z-u.z)<25))continue;

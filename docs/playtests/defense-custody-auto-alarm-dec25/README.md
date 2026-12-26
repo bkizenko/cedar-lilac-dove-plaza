@@ -9,3 +9,9 @@ In the matched run the nearby defender repelled the distant raider while the tem
 Run with Node 22 and `NODE_OPTIONS=--experimental-strip-types node --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/post-defense-work.test.mjs scripts/post-defense-reload.test.mjs scripts/prisoner-guard-queries.test.mjs scripts/defense-horn.test.mjs`.
 
 Keep the original mature cooking checkpoint first when its disposable Mac copy is available. The read-only investigation identified two checks. Verify that a blow on the far side of the hall does not pull the same guard from custody through the separate damage alarm. Then repeat the far-side automatic call at a rival district and verify its actual post-release work. C00 remains open and acceptance is 37/98.
+
+## Damage alarm follow-up
+
+On `8ddf2f0d` the initial automatic call spared the assigned guard. A real combat damage event then injured the standing spearman 40 metres from that guard. With the raider still outside the nearby-threat radius, the separate damage alert nevertheless gave the guard an emergency and an attack order. The expanded replay uses the same assigned prisoner and checks physical custody immediately after the hit. The guard can still answer a nearby attacker or a blow that strikes the guard directly.
+
+Next, mirror the native rival district call with a standing spearman in sight of the attacker, one actual temporary loan, and a rival wood receipt. The read-only specialist identified `tickAutoDefence` as the rival entry point because the player hall horn does not cover it. Then add a direct-hit control on the guard alongside the existing nearby casualty replay.

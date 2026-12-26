@@ -421,7 +421,7 @@ scenario('after a casualty during a nearby second raid the guard resumes custody
  assert.equal(g.state.conflictJournal.recent.filter(row=>row.kind==='prisoner_death'&&row.actorId===casualty.id).length,1);
  console.log(JSON.stringify({recoveredAt,woodAt:receipt().timeSeconds,wood:receipt().amount,spears:g.tribe(0).spears}));
 });
-scenario('an automatic alarm across the village keeps the remaining prisoner guarded after partial release',()=>{
+scenario('a distant automatic alarm and subsequent blow keep the remaining prisoner guarded after partial release',()=>{
  const {g,u,hall}=returningWoodcutter();
  const troop=g.spawnUnit('spearman',u.x+1,u.z+2,0);
  const survivor=g.spawnUnit('worker',troop.x+1,troop.z+1,1);
@@ -442,6 +442,15 @@ scenario('an automatic alarm across the village keeps the remaining prisoner gua
  assert.ok(Math.hypot(troop.x-u.x,troop.z-u.z)>45);
  assert.ok(step(g,2,()=>troop.emergency?.rush&&troop.target===attacker),info(g,troop));
  assert.equal(u.emergency,undefined,info(g,u));
+ // Close the fight to the other edge of the strike alarm. Both fighters
+ // are still outside the custody guard's nearby-threat radius.
+ troop.x=u.x+40*dx;troop.z=u.z+40*dz;g.invalidateRoute(troop);
+ attacker.x=troop.x+1.5*dx;attacker.z=troop.z+1.5*dz;g.invalidateRoute(attacker);
+ const hp=troop.hp;
+ g.applyCombatDamage(attacker.team,troop,1,attacker.id);
+ assert.ok(troop.hp<hp);
+ assert.equal(u.emergency,undefined,info(g,u));
+ assert.equal(presentPrisonerGuard(g,survivor)?.id,u.id);
  assert.ok(step(g,30,()=>repelled(attacker)),info(g,troop));
  assert.equal(survivor.prisoner.phase,'custody');assert.equal(presentPrisonerGuard(g,survivor)?.id,u.id);
  assert.equal(g.tribe(0).spears,0);assert.equal(u.militia,true);
