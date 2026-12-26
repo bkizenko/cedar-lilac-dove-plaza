@@ -242,7 +242,7 @@ function endRout(g:Game,u:Unit){
  else if(u.hp<u.maxHp*.2&&!u.seaRaid&&!u.societyMissionId){u.workReason=withdrawFighters(g,[u],'judged')?'Badly hurt — going home':'Badly hurt — resting';return;}
  // Whoever takes heart again goes back to the company, if it is still in the fight he ran from.
  const ids=u.team===0?formationOf(g,u)?.memberIds:undefined,up=(o:Unit)=>o!==u&&o.team===u.team&&!!o.assault&&!o.rout&&!o.withdraw&&o.hp>0,mate=ids&&g.state.units.find(o=>ids.includes(o.id)&&up(o))||(g.fieldOnly&&u.team===0?g.state.units.filter(up).sort((a,b)=>dist(a,u)-dist(b,u))[0]:undefined);
- if(mate?.assault){u.assault={...mate.assault};u.order='attackmove';u.tx=mate.assault.x;u.tz=mate.assault.z;u.attackDestination={x:u.tx,z:u.tz};u.workReason='Back into the fight';}
+ if(mate?.assault&&u.withdraw?.by!=='order'){u.assault={...mate.assault};u.order='attackmove';u.tx=mate.assault.x;u.tz=mate.assault.z;u.attackDestination={x:u.tx,z:u.tz};u.workReason='Back into the fight';}
  else if(g.fieldOnly&&u.team!==0&&!u.withdraw){const on=nearestEnemy(g,[u]);if(on){u.assault={x:on.x,z:on.z};u.order='attackmove';u.tx=on.x;u.tz=on.z;u.attackDestination={x:on.x,z:on.z};u.workReason='Back into the fight';}} // nobody rallies only to stand about
  if(u.team===0)tell(g,'Your fighters have rallied.');
 }
@@ -289,7 +289,12 @@ function withdrawAI(g:Game,u:Unit,dt:number){
  const w=u.withdraw!;
  if(u.order!=='move'||g.state.time-w.since>240){delete u.withdraw;return false;}
  u.target=null;u.tx=w.x;u.tz=w.z;u.workReason='Falling back';
- if(g.steer(u,dt)||dist(u,w)<1.2||dist(u,w)<6&&u.stuckT>1){delete u.withdraw;u.order=u.team===0?'hold':'idle';u.workReason=u.team===0?'Back home — waiting for orders':'Back home';if(g.fieldOnly&&u.hp>u.maxHp*.25)rejoin(g,u);}
+ if(g.steer(u,dt)||dist(u,w)<1.2||dist(u,w)<6&&u.stuckT>1){
+  delete u.withdraw;
+  u.order=u.team===0?'hold':'idle';
+  u.workReason=u.team===0?'Back home — waiting for orders':'Back home';
+  if(w.by==='judged'&&g.fieldOnly&&u.hp>u.maxHp*.25)rejoin(g,u);
+ }
  return true;
 }
 
