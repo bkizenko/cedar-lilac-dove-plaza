@@ -36,3 +36,6 @@ test('butchering left by somebody who died holds nobody once the dead are laid t
  tickWildCraft(g,.1);assert.equal(g.state.wildCraft.projects.length,0);assert.ok(validWildCraftState(g.state));
 }));
 test('ground with every remark at once can be built on and saved',()=>{assert.ok(validSiteTags(['Slip risk','Natural shelf','Hollow: frost','Broken ground','Sun slope']));assert.ok(validSiteTags([...NUANCE_TAG_LIST]));assert.ok(!validSiteTags(['made up']));});
+test('a village saved while one of its own is out looking opens with the scout still out, the player\'s and another people\'s alike',()=>seeded(11,()=>{
+ const g=world(1);const out=[0,rivals(g)[0]].map(t=>g.state.units.find(u=>u.team===t&&u.hp>0&&u.type==='worker'));for(const u of out)u.scout={legs:1,returning:false};const back=decodeGame(saved(g));for(const u of out)assert.ok(back.state.units.find(b=>b.id===u.id).scout);
+}));
