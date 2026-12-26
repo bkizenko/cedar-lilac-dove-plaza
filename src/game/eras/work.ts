@@ -1,4 +1,5 @@
 /** When a people wants each building of the ages after steam, what it then makes there, and where it puts it. The same lists serve Auto and every rival; ages/runtime.ts reads them. */
+import {machinesWanted} from './farmMachines';
 import type {Look,Batch,Need} from '../ages/runtime';
 import type {Game} from '../sim';
 import {MORE_ROWS} from '../ages/rows';
@@ -59,8 +60,8 @@ export const FUTURE_WORK:Record<FutureBld,Batch[]>={...ELECTRIC_WORK,...ATOMIC_W
 /** Work these ages want in shops that are older than they are. */
 export const OLDER_SHOPS:Readonly<Record<string,Batch[]>>={
  workshop:[{recipe:'drawCopperWire',want:c=>n(c,'copperWire')<18&&(c.g.tribe(c.team).copper||0)>=12}],
- ironworks:[{recipe:'castDynamo',want:c=>n(c,'dynamo')<c.has('powerStation')+1&&n(c,'copperWire')>=18}],
- machineShop:[{recipe:'buildEngineSet',want:c=>n(c,'engineSet')<2+(foes(c)?2:0)},{recipe:'makeArcLamp',want:c=>n(c,'arcLamp')<4}],
+ ironworks:[{recipe:'buildReaper',want:c=>c.g.tribe(c.team).age>=6&&machinesWanted(c.g,c.team,'reaper')>0},{recipe:'castDynamo',want:c=>n(c,'dynamo')<c.has('powerStation')+1&&n(c,'copperWire')>=18}],
+ machineShop:[{recipe:'buildTractor',want:c=>machinesWanted(c.g,c.team,'tractor')>0&&n(c,'motorFuel')>=2},{recipe:'buildEngineSet',want:c=>n(c,'engineSet')<2+(foes(c)?2:0)+(machinesWanted(c.g,c.team,'tractor')>0?1:0)},{recipe:'makeArcLamp',want:c=>n(c,'arcLamp')<4}],
 };
 /** Where to look for a site: at the seam, out of the way of homes, or on the road the wire must go. */
 export function futureHome(g:Game,team:number,type:string,camp:{x:number;z:number}):{x:number;z:number}|null{

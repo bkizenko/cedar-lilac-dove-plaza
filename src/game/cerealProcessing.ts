@@ -1,3 +1,4 @@
+import {handsOn} from './eras/farmMachines';
 import {sharedAuto,autoOn} from './autoScope';
 import {mindReserved} from './mind/runtime';
 import {localAuto,workerAuto} from './settlements/localPolicy';
@@ -364,7 +365,7 @@ export function reviewSeasonalFields(g:Game,team=0){
  }
  for(const f of s.buildings){
   if(f.team!==team||f.hp<=0||f.type!=='farm'||!g.finished(f)||!farmAvailable(g,f))continue;
-  const left=fieldCrewSlots(f)-(occupied.get(f.id)??0);
+  const left=handsOn(g,f)-(occupied.get(f.id)??0);
   const q=groups.get(district(f));if(left<=0||!q)continue;
   vacancies.set(f.id,left);q.fields.push(f);
  }

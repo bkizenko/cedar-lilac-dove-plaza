@@ -1,3 +1,4 @@
+import {handsOn} from './eras/farmMachines';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {onGuardDuty} from './guardDuty';
@@ -30,7 +31,7 @@ export function fieldTransit(g:Game,sites:readonly Building[]){
   const remaining=cal.phase===2&&field.crop?.year===cal.year&&field.fallowYear!==cal.year?field.crop.remaining:0;
   rows.set(field.id,{field,ripe:remaining*(cereal?CEREAL_RULES.sheavesPerPotentialGrain:1),
    commodity:cereal?'sheaves':field.crop?.kind??field.cropType??'grain',
-   slots:fieldCrewSlots(field),assigned:0,releasable:0,loading:0,moving:0,blocked:0});
+   slots:handsOn(g,field),assigned:0,releasable:0,loading:0,moving:0,blocked:0});
  }
  if(!rows.size)return rows;
  for(const u of g.state.units){

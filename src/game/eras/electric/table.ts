@@ -17,8 +17,8 @@ export const ELECTRIC_ERA_BUILDINGS={
  observatory:D('Observatory',{wood:60,stone:120,copper:10},420,7,32,'watchtower','Village',1,'workshop','People who watch the sky foresee storms, and learn what flying beyond it would take.'),
  golfCourse:D('Golf course',{wood:60,stone:10},260,7,24,'stables','Village',1,'civic','The rich show off here and visitors are impressed. Drinks water that fields could use.'),
 } as const;
-export const ELECTRIC_ERA_ITEMS=['crudeOil','motorFuel','fertiliser','engineSet','shell','tank','aeroplane'] as const;
-export const ELECTRIC_ERA_ITEM_NAMES={crudeOil:'crude oil',motorFuel:'motor fuel',fertiliser:'fertiliser',engineSet:'engine sets',shell:'shells',tank:'tanks',aeroplane:'planes'} as const;
+export const ELECTRIC_ERA_ITEMS=['crudeOil','motorFuel','fertiliser','engineSet','shell','tank','aeroplane','reaper','tractor'] as const;
+export const ELECTRIC_ERA_ITEM_NAMES={crudeOil:'crude oil',motorFuel:'motor fuel',fertiliser:'fertiliser',engineSet:'engine sets',shell:'shells',tank:'tanks',aeroplane:'planes',reaper:'reapers',tractor:'tractors'} as const;
 export const ELECTRIC_ERA_RECIPE_SPECS={
  pumpOil:R({name:'Pump crude oil',workplace:'oilWell',inputs:{},wood:0,water:0,workSeconds:70,outputs:{crudeOil:12},food:0}),
  refineFuel:R({name:'Refine motor fuel',workplace:'refinery',inputs:{crudeOil:8},wood:0,water:6,workSeconds:80,outputs:{motorFuel:6},food:0}),
@@ -31,6 +31,8 @@ export const ELECTRIC_ERA_RECIPE_SPECS={
  cleanSewage:R({name:'Clean the sewage',workplace:'sewageWorks',inputs:{},wood:0,water:10,workSeconds:35,outputs:{},food:0}),
  broadcast:R({name:'Speak on the radio',workplace:'radioStation',inputs:{},wood:0,water:0,workSeconds:30,outputs:{},food:0}),
  fillShells:R({name:'Fill shells',workplace:'arsenal',inputs:{gunpowder:3,steel:1},wood:0,water:0,workSeconds:60,outputs:{shell:4},food:0}),
+ buildReaper:R({name:'Build a reaper',workplace:'ironworks',inputs:{pigIron:3,steel:1},wood:8,water:0,workSeconds:120,outputs:{reaper:1},food:0}),
+ buildTractor:R({name:'Build a tractor and thresher',workplace:'machineShop',inputs:{engineSet:1,steel:5,pigIron:2},wood:0,water:0,workSeconds:200,outputs:{tractor:1},food:0}),
  buildTank:R({name:'Build a tank',workplace:'armourWorks',inputs:{steel:10,engineSet:1,copperWire:2},wood:0,water:0,workSeconds:260,outputs:{tank:1},food:0}),
  buildPlane:R({name:'Build a plane',workplace:'airfield',inputs:{steel:3,cloth:4,engineSet:1,copperWire:1},wood:14,water:0,workSeconds:220,outputs:{aeroplane:1},food:0}),
  lendBooks:R({name:'Lend books',workplace:'library',inputs:{},wood:1,water:0,workSeconds:35,outputs:{},food:0}),

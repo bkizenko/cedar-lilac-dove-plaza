@@ -84,7 +84,7 @@ registerTickHook('electric:engines',g=>{
 /* ---------- the tap ---------- */
 /** How far short of motor fuel this people is, 0 to 1, and only where it has engines that need it. */
 export function thirst(g:Game,team:number):number{
- const want=team===0?6*g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='tank').length+4*stock(g,0,'aeroplane')+4*stock(g,0,'engineSet'):futureReserve(g,team,'motorFuel');
+ const want=team===0?6*g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='tank').length+4*stock(g,0,'aeroplane')+4*stock(g,0,'engineSet')+4*stock(g,0,'tractor'):futureReserve(g,team,'motorFuel');
  if(want<=0)return 0;return Math.max(0,Math.min(1,1-(stock(g,team,'motorFuel')+stock(g,team,'crudeOil')*.7)/want));
 }
 const ownOil=(g:Game,team:number)=>standing(g,team,'oilWell').some(b=>seamAt(g,b));

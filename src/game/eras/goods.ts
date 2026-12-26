@@ -19,7 +19,7 @@ export function futureReserve(g:Game,team:number,k:FutureGood):number{
  const it=(g.tribe(team).items??{}) as Record<string,number|undefined>,h=(t:string)=>has[t]??0;
  switch(k){
   case 'crudeOil':n=h('refinery')*16;break;
-  case 'motorFuel':n=6*(it.tank??0)+4*(it.aeroplane??0)+4*(it.engineSet??0)+h('airfield')*8+h('rocketBase')*10;for(const u of g.state.units)if(u.team===team&&u.hp>0&&u.type==='tank')n+=6;break;
+  case 'motorFuel':n=6*(it.tank??0)+4*(it.aeroplane??0)+4*(it.engineSet??0)+4*(it.tractor??0)+h('airfield')*8+h('rocketBase')*10;for(const u of g.state.units)if(u.team===team&&u.hp>0&&u.type==='tank')n+=6;break;
   case 'fertiliser':n=Math.min(48,h('farm')*3);break;
   case 'shell':n=h('airfield')*8+h('arsenal')*4;break;
   case 'uraniumOre':n=h('enrichmentWorks')*16;break;
@@ -31,4 +31,4 @@ export function futureReserve(g:Game,team:number,k:FutureGood):number{
  return n;
 }
 /** Room each thing takes in a store, in litres. */
-export const FUTURE_LITERS={crudeOil:4,motorFuel:3,fertiliser:2,engineSet:50,shell:2,tank:110,aeroplane:110,uraniumOre:4,fuelRod:4,spentFuel:4,bombCore:6,warhead:30,rocket:90,microchip:.2,robot:40,livingSoil:6,solarPanel:8,battery:8,starship:300,airTank:8} as const;
+export const FUTURE_LITERS={crudeOil:4,motorFuel:3,fertiliser:2,engineSet:50,shell:2,tank:110,reaper:60,tractor:110,aeroplane:110,uraniumOre:4,fuelRod:4,spentFuel:4,bombCore:6,warhead:30,rocket:90,microchip:.2,robot:40,livingSoil:6,solarPanel:8,battery:8,starship:300,airTank:8} as const;

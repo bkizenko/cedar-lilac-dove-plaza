@@ -1,3 +1,4 @@
+import {handsOn} from './eras/farmMachines';
 import type {Game} from './sim';
 import {onGuardDuty,occupiesGathererSlot} from './guardDuty';
 import {acceptWorkerCommand} from './commandGateway';
@@ -66,7 +67,7 @@ export function staffField(g:Game,b:Building){
   g.banner(b.fallowYear===cal.year?'Resting this year · resume sowing in spring':cal.phase===2?(b.crop?.ripened?'Harvest finished':'The crop is not ripe'):'No more field work this season',3);
   return 0;
  }
- const slots=fieldCrewSlots(b);
+ const slots=handsOn(g,b);
  const existing=g.state.units.filter(u=>occupiesGathererSlot(g,u,b)).length;
  if(existing>=slots){g.banner('All field rows are staffed',3);return 0;}
  const halls=g.state.buildings.filter(h=>h.type==='townhall'&&h.team===b.team&&h.hp>0&&g.finished(h));

@@ -1,3 +1,4 @@
+import {handsOn} from './eras/farmMachines';
 import {callAway,tickCalledUp,workOf} from './calledUp';
 import {reviewArmorRequests,armorRequestAI,releaseArmorCollection} from './armorRequests';
 import {queuePlayerRecruit,reviewPlayerRecruit,playerRecruitAI,recruitQueueStatus} from './playerRecruitment';
@@ -3664,7 +3665,7 @@ export class Game {
       this.onSfx("invalid");
       return;
     }
-    const capacity="species" in node&&node.hp>0?1:"type" in node&&node.type==="farm"?fieldCrewSlots(node):isRockFace(node)?Math.max(1,facePlaces(this,node,0)):2;
+    const capacity="species" in node&&node.hp>0?1:"type" in node&&node.type==="farm"?handsOn(this,node):isRockFace(node)?Math.max(1,facePlaces(this,node,0)):2;
     let slots = Math.max(0, capacity - this.state.units.filter(u => !workers.includes(u) && u.hp > 0 && u.node === node && u.order === "gather" && !onGuardDuty(this, u)).length);
     const priorOwners=new Map(workers.map(u=>[u.id,commandOwnerBefore(this,u)]));
     this.workBoard.reset();

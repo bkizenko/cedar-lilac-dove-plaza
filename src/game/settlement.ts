@@ -1,3 +1,4 @@
+import {handsOn,machineOn} from './eras/farmMachines';
 import {nodeShunned} from './strayPeople';
 import {roomForMore} from './mind/outlook';
 import {facePlaces} from './rockFace';
@@ -211,7 +212,7 @@ const sowingOrder=(g:Game,team:number,buildings:readonly Building[])=>{
  if(!towns.size)return order;const hands=new Map<number,number>();
  for(const u of g.state.units)if(u.team===team&&u.hp>0&&u.type==='worker'&&!u.prisoner&&!isDependent(g,u)){const k=halls.some(h=>h.id===u.homeHall)?u.homeHall!:near(u);hands.set(k,(hands.get(k)??0)+1);}
  for(const [k,l] of towns){l.sort((a,b)=>planted(b)-planted(a)||(b.fertility??1)-(a.fertility??1)||a.id-b.id);let places=Math.max(2,(hands.get(k)??0)*.6);
-  for(const b of l){order.set(b.id,places>0?planted(b)>0?0:1:2);places-=fieldCrewSlots(b);}}
+  for(const b of l){order.set(b.id,places>0?planted(b)>0?0:1:2);places-=handsOn(g,b);}}
  return order;
 };
 const sowingPriority=(order:Map<number,number>,b:Building,reserve:number)=>{const n=order.get(b.id)??2;return reserve<90?[140,110,20][n]:[470,430,140][n];};
@@ -243,7 +244,8 @@ export function farmWork(g: Game, u: Unit, b: Building, dt: number) {
   const sowing = p === 0 || (p === 1 && c.planted < 1);
   u.workReason =
     sowing ? "Sowing the crop" : p === 1 ? "Tending the crop" : "Harvesting before winter";
-  const open = GATHER_WORK_RATE * (b.team === 0 && ageHas(g.state,3,'econ') ? 1.4 : 1)*farmToolRate(u,p);
+  const machine=machineOn(g,b),cap=carryingCapacity(u,'food')*(machine?.load??1);
+  const open = GATHER_WORK_RATE * (b.team === 0 && ageHas(g.state,3,'econ') ? 1.4 : 1)*farmToolRate(u,p)*(machine?.rate??1);
   const toolSeconds=sowing?Math.min(dt,(1-c.planted)*FIELD_LABOUR.sow*plotArea(b)/open):p===1?Math.min(dt,(1-c.tended)*FIELD_LABOUR.tend*plotArea(b)/open):dt;
   recordDraftTractionWork(u,p,toolSeconds);
   const usesTool=u.farmTool!=='woodenArd'||sowing&&draftTractionReady(u)&&farmToolRate(u,p)>1;
@@ -254,14 +256,14 @@ export function farmWork(g: Game, u: Unit, b: Building, dt: number) {
   else if (p === 1) c.tended = Math.min(1, c.tended + (dt / (FIELD_LABOUR.tend*plotArea(b))) * open);
   else {
     u.gatherT += dt;
-    const pace = 0.8 / open;
+    const pace = 0.8 / open*(machine?Math.max(2,machine.load)/2:1);
     if (u.gatherT >= pace) {
       u.gatherT -= pace;
-      const proposed = Math.min(2, c.remaining);
-      if(rawCerealField(b)){
-        const n=collectCerealSheaves(g,u,proposed,carryingCapacity(u,'food'));c.remaining-=n;
+      const proposed = Math.min(machine?Math.max(2,machine.load):2, c.remaining); // a machine cuts a swath, not a sheaf
+      if(rawCerealField(b)&&!machine?.threshes){
+        const n=collectCerealSheaves(g,u,proposed,cap);c.remaining-=n;
         u.workReason='Harvesting unthreshed cereal — grain still needs threshing and winnowing';
-        if(n<proposed||Object.values(u.itemCargo||{}).reduce((a,v)=>a+(v||0),0)>=carryingCapacity(u,'food')||c.remaining===0)u.order='return';
+        if(n<proposed||Object.values(u.itemCargo||{}).reduce((a,v)=>a+(v||0),0)>=cap||c.remaining===0)u.order='return';
         return;
       }
       const n=proposed;
@@ -270,7 +272,7 @@ export function farmWork(g: Game, u: Unit, b: Building, dt: number) {
       u.carryType = "food";
       u.carryFood = c.kind||"grain";
       g.observeGatheredLoad?.(u,"food",n,b.id);
-      if (u.carry >= carryingCapacity(u,"food") || c.remaining === 0) u.order = "return";
+      if (u.carry >= cap || c.remaining === 0) u.order = "return";
     }
   }
 }
@@ -774,7 +776,7 @@ export class WorkBoard {
           continue;
         }
         if (b.type === "farm" && farmAvailable(g, b))
-          add(b, "food", fieldCrewSlots(b), phase === 2 ? 500 : (b.crop?.planted??0)<1 ? sowingPriority(sowing??=sowingOrder(g,t.id,buildings),b,reserve) : reserve<90 ? 100 : 300);
+          add(b, "food", handsOn(g,b), phase === 2 ? 500 : (b.crop?.planted??0)<1 ? sowingPriority(sowing??=sowingOrder(g,t.id,buildings),b,reserve) : reserve<90 ? 100 : 300);
         if (b.type === "dock" && hasFishingGrounds(g,b)) add(b, "food", 2, fishCookable?foodUrgency+65:RAW_FISH_PRIORITY);
         if(b.type==="quarry"&&quarryAvailable(g,b))add(b,"stone",rockSlots(b,"stone"),Math.max(25,100-t.stone*.35));
         if (preservationAvailable(g, b)) add(b, "food", 1, phase === 2 ? 105 : 85);
