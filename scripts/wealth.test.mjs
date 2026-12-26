@@ -129,3 +129,33 @@ test('in the running game every people sorts itself into houses, and a young wor
  const w=wealthOf(g.state),teams=g.state.tribes.filter(t=>t.id!==3&&t.alive);assert.ok(g.state.time>=65,`${g.state.time}`);
  for(const t of teams){const own=g.state.units.filter(u=>u.team===t.id&&u.hp>0&&!u.prisoner);if(!own.length)continue;const ids=new Set(w.houses.filter(h=>h.team===t.id).map(h=>h.id));assert.ok(own.filter(u=>ids.has(u.house)).length>=own.length*.8,`${t.name}`);assert.equal(wealthTeam(g.state,t.id)?.gini??0,0);}
 });
+
+// Owner, 26 Dec: "some cities should be grander than others ... different classes, levels of wealth, people collect luxury items ... visually wealthier, cleaner, better, just like real life".
+import {homeStanding,townStanding,hoardPieces,hoardWorth,TREASURES} from '../src/game/wealth/index.ts';import {holdingOf} from '../src/game/wealth/rules.ts';
+test('families with plenty buy fine things out of the store, never the pieces the town keeps for its works, and leave them to their children',()=>{
+ const c=town(1,120,24),{g,t}=c;t.items={...t.items,gold:TREASURES.gold.keep+3,silver:TREASURES.silver.keep+4,wine:20};families(c.units);
+ live(c,1,6,seasons(9000,3000));const hs=houses(g,1),inHomes=k=>hs.reduce((n,h)=>n+(h.fine?.[k]??0),0);
+ assert.ok(inHomes('gold')+inHomes('silver')>0,'somebody bought gold or silver');assert.ok(t.items.gold>=TREASURES.gold.keep&&t.items.silver>=TREASURES.silver.keep);
+ assert.equal(t.items.gold+inHomes('gold'),TREASURES.gold.keep+3,'no gold is made or lost');
+ const rich=[...hs].sort((a,b)=>hoardWorth(b)-hoardWorth(a))[0];assert.ok(hoardPieces(rich)>0);
+ const saved=JSON.parse(JSON.stringify(g.state.wealth));assert.deepEqual(saved.houses.find(h=>h.id===rich.id).fine,rich.fine);
+ const all=()=>houses(g,1).reduce((n,h)=>n+hoardPieces(h),0)+t.items.gold+t.items.silver+(t.items.wine??0),total=all();
+ for(const u of g.state.units)if(u.house===rich.id)u.hp=0;settleHouses(g,1,g.state.units.filter(u=>u.team===1&&u.hp>0));
+ assert.ok(!houses(g,1).includes(rich));assert.equal(all(),total,'its things go to its heirs or back to the store');
+});
+test('a council cannot share among hundreds of strangers for ever',()=>{
+ assert.equal(holdingOf('bandCouncil',100),.25);assert.ok(holdingOf('bandCouncil',280)>.4);assert.equal(holdingOf('bandCouncil',900),.75);assert.equal(holdingOf('aristocracy',900),1);
+});
+test('a town with full stores, public works and clean streets stands above one without; crowding without water or drains fouls it',()=>{
+ const good=town(1,60,12),poor=town(1,60,12),foul=town(1,170,12);
+ larder(good.t,20000);good.t.items={...good.t.items,gold:20,silver:30,marbleSlab:20};good.t.stone=500;for(const [i,k] of ['temple','market','university','theatre','well','well','well'].entries())good.put(k,-40+i*12,-40);
+ larder(poor.t,300);larder(foul.t,6000);
+ const G=townStanding(good.g,good.hall.id),P=townStanding(poor.g,poor.hall.id),F=townStanding(foul.g,foul.hall.id);
+ assert.ok(G.rank>.7&&P.rank<.35,`rich ${G.rank} poor ${P.rank}`);assert.ok(F.dirt>.6&&G.dirt<.1,`foul ${F.dirt} clean ${G.dirt}`);
+});
+test('in one town the rich family has the better house, and in a commune all houses stand alike',()=>{
+ const c=town(1,120,20),{g,t}=c;families(c.units);const huts=Array.from({length:20},(_,i)=>c.put('hut',-60+(i%10)*12,-40-Math.floor(i/10)*12));c.units.forEach((u,i)=>u.homeDwelling={building:huts[Math.floor(i/6)].id,unit:0});
+ live(c,1,7,seasons(9000,2500),'grain',()=>c.units.forEach((u,i)=>{if(u.house!==undefined&&i<24)noteFieldWork(g,u,c.farms[i%20],40);}));
+ g.state.time+=100;const at=huts.map(b=>homeStanding(g,b));assert.ok(Math.max(...at)-Math.min(...at)>.1,at.map(x=>x.toFixed(2)).join(' '));
+ setCustom(g,1,'common');live(c,1,4,9000);g.state.time+=100;const one=huts.map(b=>homeStanding(g,b));assert.ok(Math.max(...one)-Math.min(...one)<.02);
+});

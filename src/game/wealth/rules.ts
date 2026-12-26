@@ -25,6 +25,9 @@ const clamp01=(x:number)=>Math.max(0,Math.min(1,x));
 
 /** How far a form of rule lets families hold their own. A band council shares: that is what it is. */
 export const HOLDING:Record<GovId,number>={bandCouncil:.25,theocracy:.6,chiefdom:.7,monarchy:.85,aristocracy:1,feudalKingdom:1,oligarchy:1,republic:.9,merchantRepublic:1,constitutionalMonarchy:1,parliamentaryRepublic:.95};
+/** A council can share only among people who know each other. Past that many it goes on in name, and families begin to keep their own as they do under any other rule. */
+export const COUNCIL={from:160,full:400,most:.75} as const;
+export const holdingOf=(gov:GovId,people:number)=>gov==='bandCouncil'?HOLDING.bandCouncil+(COUNCIL.most-HOLDING.bandCouncil)*clamp01((people-COUNCIL.from)/(COUNCIL.full-COUNCIL.from)):HOLDING[gov];
 /** What the house that keeps the store takes for keeping it. */
 export const DUES:Record<GovId,number>={bandCouncil:0,chiefdom:.06,theocracy:.08,monarchy:.12,oligarchy:.06,republic:.02,aristocracy:.08,feudalKingdom:.12,merchantRepublic:.03,constitutionalMonarchy:.05,parliamentaryRepublic:.02};
 export type Custom='common'|'families';
@@ -34,7 +37,7 @@ export function keeping(f:{people:number;storable:number;herds:number;towns:numb
  if(f.custom==='common')return 0;
  const known=WEALTH.known*(1-.5*clamp01(f.herds/2)),unseen=clamp01((f.people-known)/(WEALTH.strangers-WEALTH.known)+.1*Math.max(0,f.towns-1)*Number(f.people>known));
  const lasts=clamp01(Math.max(f.storable,.5*clamp01(f.herds)));
- return f.custom==='families'?lasts*Math.max(.8,unseen):unseen*lasts*HOLDING[f.gov];
+ return f.custom==='families'?lasts*Math.max(.8,unseen):unseen*lasts*holdingOf(f.gov,f.people);
 }
 /** What land earns without work rises as fields run out and hands do not, and again where oxen pull the plough. */
 export const rentOf=(f:{landless:number;houses:number;freeLand:boolean;ox:number})=>f.houses?clamp01(WEALTH.rentLow+WEALTH.rentHigh*clamp01(f.landless/f.houses)*(f.freeLand?.3:1)+.1*clamp01(f.ox)):0;

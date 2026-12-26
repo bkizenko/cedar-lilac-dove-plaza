@@ -96,6 +96,8 @@ A house with more than it needs for a quarter of a year buys one bolt of dyed cl
 | Prestige, raids, war choices, unrest | Built |
 | Towns known for their work, up to a tenth faster over about eight years | Built for every people |
 | Bigger homes: the best-off house pays for a wing or a floor on its own home. For the player only where Auto may start buildings | Built |
+| Fine things in the house: gold, silver, glass, carved stone, wine, painted pots; bought, inherited, sold before land | Built |
+| The look of rich and poor homes, clean and foul towns (`standing.ts`) | Built |
 | Holding a mine or a workshop; a master's own shop | Next |
 | Buying and selling land outside debt | Next |
 | Madder as a plant on the map; insect reds | Next |

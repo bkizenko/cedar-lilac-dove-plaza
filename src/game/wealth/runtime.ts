@@ -20,6 +20,7 @@ import {WEALTH,DUES,deal,gini,keeping,portionOf,rentOf,shareOut,type Custom,type
 import {FINE_CLOTHS,ensureWealth,freshTeam,wealthOf,type FineCloth,type House,type WealthState,type WealthTeam} from './state';
 import {reviewTowns} from './lean';
 import {biggerHome} from './homes';
+import {HOARD,TREASURES,TREASURE_KINDS,hoardPieces,hoardWorth,passHoard,type Treasure} from './treasures';
 
 /** Worth of one bolt, in food, before anybody bids for it (the trade table's own figures). */
 export const FINE_WORTH:Record<FineCloth,number>={purpleCloth:16,broadcloth:7,blueCloth:4.5};
@@ -68,6 +69,7 @@ export function settleHouses(g:Game,team:number,people:readonly Unit[]):{houses:
   const kin=[...own.values()].filter(x=>x!==h&&members.has(x.id)&&x.from===h.id),heirs=kin.length?kin:[...own.values()].filter(x=>x.id===h.from&&members.has(x.id));
   heirs.sort((a,b)=>a.since-b.since||a.id-b.id);heirs.forEach((x,i)=>endow(h,x,oneHeir?(i?0:1):1/(heirs.length-i)));
   for(const x of w.houses)if(x.owes?.to===h.id){if(heirs[0]&&heirs[0]!==x)x.owes.to=heirs[0].id;else delete x.owes;}
+  if(h.fine){const it=(g.tribe(team).items??={}) as Partial<Record<Treasure,number>>;for(const k of TREASURE_KINDS)if(h.fine[k])it[k]=(it[k]??0)+h.fine[k]!;delete h.fine;} // no heirs: its things go back to the store
   own.delete(h.id);
  }
  w.houses=w.houses.filter(h=>h.team!==team||own.has(h.id));
@@ -75,7 +77,7 @@ export function settleHouses(g:Game,team:number,people:readonly Unit[]):{houses:
 }
 function endow(a:House,b:House,part:number){
  const g=a.grain*part,c=a.coin*part,n=Math.floor(a.herd*part+1e-9);
- a.grain-=g;b.grain+=g;a.coin-=c;b.coin+=c;a.herd-=n;b.herd+=n;passLand(a,b,part);
+ a.grain-=g;b.grain+=g;a.coin-=c;b.coin+=c;a.herd-=n;b.herd+=n;passLand(a,b,part);passHoard(a,b,part);
 }
 /** Every field is split, so land divided among many heirs soon feeds none of them. */
 function passLand(a:House,b:House,part:number){
@@ -104,7 +106,7 @@ export function reviewWealth(g:Game,team:number,dt:number=WEALTH.every){
  const aim=keeping({people:people.length,storable:Math.max(total>0?lasting/total*Math.min(1,total/(yearNeed*.3)):0,.9*Math.min(1,crop/yearNeed)),herds:head/people.length,towns:halls,gov,custom:t.custom});
  t.keep+=(aim-t.keep)*Math.min(1,dt/year*(t.custom?4:1));if(Math.abs(aim-t.keep)<.002)t.keep=aim;
  if(t.keep<WEALTH.least){ // a commune: the fields, the herd and the store are everybody's
-  for(const h of houses){h.grain=h.coin=h.herd=0;h.land=[];delete h.owes;}t.gini=0;t.debt=0;t.want={};delete t.hungry;t.show=showOf(people,0);return;
+  for(const h of houses){h.grain=h.coin=h.herd=0;h.land=[];delete h.owes;giveBack(g,team,h);}t.gini=0;t.debt=0;t.want={};delete t.hungry;t.show=showOf(people,0);return;
  }
  const by=new Map(houses.map(h=>[h.id,h])),ruler=people.find(u=>u.type==='leader')?.house;
  // ---- fields: ground that nobody holds slowly becomes the family's that works it; grain to feed helpers counts for something
@@ -138,8 +140,8 @@ export function reviewWealth(g:Game,team:number,dt:number=WEALTH.every){
  const landWorth=(h:House)=>h.land.reduce((n,x)=>n+x[1]*(yields.get(x[0])??0),0)*rent*WEALTH.years,headWorth=WEALTH.headYield*scale*WEALTH.years/2;
  // what is still held in common belongs to every house alike, and is counted so
  const shared=((crop*rent*WEALTH.years+head*headWorth)*(1-t.keep)+Math.max(0,lasting)*(1-t.keep))/houses.length;
- t.gini=gini(houses.map(h=>shared+purse(h)+(landWorth(h)+h.herd*headWorth)*t.keep+(members.get(h.id)??[]).reduce((n,u)=>n+(u.fine?FINE_WORTH[u.fine.cloth]*4:0),0)));
- t.debt=houses.filter(h=>h.owes&&h.owes.n>1).length/Math.max(1,houses.length);t.show=showOf(people,head);
+ t.gini=gini(houses.map(h=>shared+purse(h)+hoardWorth(h)+(landWorth(h)+h.herd*headWorth)*t.keep+(members.get(h.id)??[]).reduce((n,u)=>n+(u.fine?FINE_WORTH[u.fine.cloth]*4:0),0)));
+ t.debt=houses.filter(h=>h.owes&&h.owes.n>1).length/Math.max(1,houses.length);t.show=showOf(people,head)+Math.min(8,houses.reduce((n,h)=>n+hoardWorth(h),0)/60);
 }
 /** What a pair of hands is worth: its tools and its skill. */
 function hand(u:Unit){const r=unitRecord(u);let m=0;if(r)for(const s of SKILL_IDS)if(r.x[s])m=Math.max(m,entryMastery(r,s));return (.85+.4*m)*(u.farmTool==='ironTools'?1.25:u.farmTool==='copperTools'?1.12:1);}
@@ -172,6 +174,8 @@ function earn(by:Map<number,House>,houses:House[],got:number[]){
 function debts(g:Game,team:number,t:WealthTeam,by:Map<number,House>,houses:House[],members:Map<number,Unit[]>,yields:Map<number,number>,rent:number,years:number){
  const eats=FOOD_PER_PERSON_SECOND*yearSecondsOf(g.state);
  for(const h of houses){const o=h.owes;if(!o)continue;const to=by.get(o.to);if(!to||to===h){delete h.owes;continue;}
+  while(h.fine&&o.n>1){const k=TREASURE_KINDS.find(q=>h.fine![q]);if(!k)break;o.n-=TREASURES[k].worth;h.fine[k]!--;if(!h.fine[k])delete h.fine[k];(to.fine??={})[k]=(to.fine[k]??0)+1;if(!hoardPieces(h))delete h.fine;} // fine things go before land
+  if(o.n<=.01){delete h.owes;continue;}
   const mouths=eats*(members.get(h.id)?.length??1);o.n=Math.min(mouths*WEALTH.deepest,o.n*(1+WEALTH.interest*years));if(o.n<mouths*WEALTH.patience||!h.land.length)continue;
   const worth=h.land.reduce((n,x)=>n+x[1]*(yields.get(x[0])??0),0)*rent*WEALTH.years;if(worth<=0)continue;
   const part=Math.min(1,o.n/worth);passLand(h,to,part);o.n-=worth*part;if(o.n<=.01)delete h.owes;tell(g,team,t,`The house of ${h.name} paid the house of ${to.name} in land.`);}
@@ -200,6 +204,14 @@ function spend(g:Game,team:number,t:WealthTeam,houses:House[],members:Map<number
   for(const x of bids.slice(0,stock)){pay(x.h,price);items![k]=items![k]!-1;x.who!.fine={cloth:k,at:g.state.time};done.add(x.i);}
   const want=bids.length-Math.min(stock,bids.length);if(want)t.want[k]=want;
  }
+ // then things for the house, dearest first: gold and silver, glass, carved stone, wine
+ for(const k of TREASURE_KINDS){
+  const r=TREASURES[k],bids=houses.map((h,i)=>({h,i,bid:free[i]*HOARD.spend})).filter(x=>!done.has(x.i)&&x.bid>=r.worth&&(x.h.fine?.[k]??0)<r.most).sort((a,b)=>(a.h.fine?.[k]??0)-(b.h.fine?.[k]??0)||b.bid-a.bid||a.h.id-b.h.id);
+  const stock=Math.max(0,Math.floor(((items as Partial<Record<Treasure,number>>)?.[k]??0)-r.keep)),price=Math.max(r.worth,bids[stock]?.bid??0);
+  for(const x of bids.slice(0,stock)){pay(x.h,price);(items as Partial<Record<Treasure,number>>)[k]!-=1;(x.h.fine??={})[k]=(x.h.fine[k]??0)+1;done.add(x.i);}
+  const want=bids.length-Math.min(stock,bids.length);if(want)t.want[k]=want;
+ }
+ if(years>0)for(const h of houses)if(h.fine?.wine&&Math.floor((g.state.time+h.id*37)/(HOARD.wineYears*yearSecondsOf(g.state)))!==Math.floor((g.state.time+h.id*37-years*yearSecondsOf(g.state))/(HOARD.wineYears*yearSecondsOf(g.state)))){if(!--h.fine.wine)delete h.fine.wine;if(!hoardPieces(h))delete h.fine;} // drunk
  // the best-off house that bought nothing to wear builds instead
  const builder=houses.map((h,i)=>({h,i})).filter(x=>!done.has(x.i)&&free[x.i]>60).sort((a,b)=>free[b.i]-free[a.i]||a.h.id-b.h.id)[0];
  if(builder){const cost=biggerHome(g,team,builder.h,members.get(builder.h.id)??[],free[builder.i]);if(cost){pay(builder.h,cost);done.add(builder.i);tell(g,team,t,`The house of ${builder.h.name} is making its home bigger.`);}}
@@ -210,6 +222,8 @@ function spend(g:Game,team:number,t:WealthTeam,houses:House[],members:Map<number
  const gift=Math.min(rich.h.grain,rich.f*WEALTH.feast),poor=houses.filter(h=>h!==rich.h).sort((a,b)=>purse(a)-purse(b)||a.id-b.id).slice(0,Math.ceil(houses.length/2));
  rich.h.grain-=gift;rich.h.given+=gift;for(const h of poor)h.grain+=gift/poor.length;tell(g,team,t,`The house of ${rich.h.name} feasted the town.`);
 }
+/** Where all is shared again, fine things hang in the common store. */
+function giveBack(g:Game,team:number,h:House){if(!h.fine)return;const it=(g.tribe(team).items??={}) as Partial<Record<Treasure,number>>;for(const k of TREASURE_KINDS)if(h.fine[k])it[k]=(it[k]??0)+h.fine[k]!;delete h.fine;}
 const wearer=(g:Game,m:Unit[]|undefined)=>m?.filter(u=>!u.fine&&grown(g,u)).sort((a,b)=>Number(b.type==='leader')-Number(a.type==='leader')||b.ageT-a.ageT||a.id-b.id)[0];
 function pay(h:House,n:number){const a=Math.min(h.grain,n);h.grain-=a;if(n>a)h.coin=Math.max(0,h.coin-(n-a)/COIN);}
 

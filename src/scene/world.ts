@@ -127,6 +127,8 @@ import {FieldDrape,stripsOf,type DrapePiece} from './fieldDrape';
 import {fieldWater} from '../game/irrigation';
 import {IrrigationLayer} from './irrigationLayer';
 import {RoadLayer} from './roadLayer';
+import {StreetLayer} from './streetLayer';
+import {homeStanding} from '../game/wealth/standing';
 import {WaysLayer} from './build3d/late/waysLayer';
 import {BiomeSceneLayer,biomeSurfaceAttributes,biomeSurfaceAttributesSteps} from './biomeSceneLayer';
 import type {EcologicalProvinceGrid} from '../game/ecologicalProvinces';
@@ -2379,6 +2381,7 @@ export class WorldView {
     this.irrigationLayer?.sync(game);
     if(this.growHintUntil&&performance.now()>this.growHintUntil){this.growHintUntil=0;this.setGrowHint([],null);}
     if(game.state.forces&&(this.roadLayer||routeCorridors(game).some(c=>c.surface)))(this.roadLayer??=new RoadLayer(this.scene)).sync(game);
+    if(this.renderStyle==='carved'&&game.state.wealth)(this.streets??=new StreetLayer(this.scene)).sync(game,this.look,this.quality==='low',b=>this.dwellingYaw(game,b),b=>b.team===0||game.exploredAt(b.x,b.z));
     (this.ways??=new WaysLayer(this.scene)).sync(game);
     this.contourFields?.sync(game,this.camera.position,b=>{const st=this.villageStyle(game,b.team,b);return{era:st.era,variant:st.variant};},{quality:this.quality,admit:b=>!this.residency||this.residency.structure({...b,y:game.height(b.x,b.z)})});
     const fields=this.bldMeshes.get('farm')?.timber;
@@ -2442,9 +2445,16 @@ export class WorldView {
     const fab=fabricContext(b),mill=type==='watermill'||type==='windmill';
     const skin=this.skinsOn&&this.styleId==='village'?skinOfTeam(game.state,b.team):null,mourn=!!skin&&(this.mourning.get(b.team)?.until??0)>game.state.time;
     const campShelter=type==='hut'&&(b.fabric?b.fabric.built.camp===true&&!b.fabric.upgrades.length:isStoneCamp(game.state,b.team));
-    return {worldSeed:game.state.seed,type,id:b.id,...(game.state.away?{airless:true}:{}),campShelter,communal:b.type==='hut'&&!!b.tier,storeys:b.type==='house'?homeStoreys(b):b.type==='watchtower'||b.type==='keep'?1:b.storeys??1,...(b.faced?{faced:true}:{}),era:fab?.built.era??(game.tribe(b.team)?.age||0),footprint:{w:b.w,d:b.d},earned:this.earnedOf(game,b.team),
+    return {worldSeed:game.state.seed,type,id:b.id,...(game.state.away?{airless:true}:{}),campShelter,communal:b.type==='hut'&&!!b.tier,storeys:b.type==='house'?homeStoreys(b):b.type==='watchtower'||b.type==='keep'?1:b.storeys??1,...(b.faced?{faced:true}:{}),era:fab?.built.era??(game.tribe(b.team)?.age||0),footprint:{w:b.w,d:b.d},earned:this.earnedOf(game,b.team),...this.standOf(game,b),
       settlementSeed:b.team,...(()=>{const h=game.world.ecology?habitatForProvince(provinceAt(game.world.ecology,b.x,b.z).kind):habitatForBaseKind(habitatKindAt(game,b.x,b.z));return h?{habitat:h}:{};})(),lit:type==='hearth'?hearthHeating(game,b.id):undefined,x:b.x,y:b.y,z:b.z,
       ...(skin?{skin,heraldry:villageHeraldry(game.state.seed,b.team),...(mourn?{mourning:true}:{}),...(b.build>=1&&b.maxHp>0?{condition:b.hp/b.maxHp}:{})}:{}),yaw:type==='watermill'?this.millFacing(game,b):this.dwellingYaw(game,b),progress:ys,...(mill&&b.build>=1?{spin:this.millSpin(game,b)}:type==='windFarm'&&b.build>=1?{spin:1.6*windShare(game)}:{})};
+  }
+
+  /** How its people stand (game/wealth/standing.ts); the picture follows only when that has really moved. */
+  private stood=new Map<number,number>();private streets:StreetLayer|null=null;
+  private standOf(game:Game,b:import("@/game/types").Building):{prosperity?:number}{
+    if(b.build<1)return {};const v=homeStanding(game,b);if(v===undefined)return {};const old=this.stood.get(b.id);if(old!==undefined&&Math.abs(old-v)<.07)return {prosperity:old};
+    if(this.stood.size>4000)this.stood.clear();this.stood.set(b.id,v);return {prosperity:v};
   }
 
   private planCache=new WeakMap<import("@/game/types").Building,{t:number;plan:DrawnGroundPlan|null}>();
@@ -3731,7 +3741,7 @@ export class WorldView {
     this.waterVessels?.dispose();this.waterVessels=null;
     this.baskets?.dispose();this.baskets=null;
     this.fibreWork?.dispose();this.fibreWork=null;
-    this.wildPlantLayer?.dispose();this.wildPlantLayer=null;this.plotLayer?.dispose();this.plotLayer=null;this.fireLayer?.dispose();this.fireLayer=null;
+    this.wildPlantLayer?.dispose();this.wildPlantLayer=null;this.plotLayer?.dispose();this.plotLayer=null;this.streets?.dispose();this.streets=null;this.fireLayer?.dispose();this.fireLayer=null;
     this.landContinuation?.dispose();this.landContinuation=null;this.horizon?.dispose();this.horizon=null;this.horizonGame=null;
     this.knownGround=null;this.groundJob=null;this.bankLayer?.dispose();this.bankLayer=null;this.exploredTerrain?.dispose();this.exploredTerrain=null;
     this.excavationLayer?.dispose();this.excavationLayer=null;

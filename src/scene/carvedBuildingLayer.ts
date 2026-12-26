@@ -18,6 +18,7 @@ import {carvedSnowUniform,patchSnowShader} from './roofSnow';
 import {partsAtLod,renderTierForDistance,type BuildingSpec,type LodTier,type PartAnim,type RenderTier} from './buildingParts';
 import {getBuildingGrammar} from './buildingFamilies';
 import {getBuildingMute} from './buildingDetail';
+import {patchWealthShader} from './wealthLook';
 import {carvedVariantFor,prosperityTier,skinKeyPart,variantSpec,type CarvedBuildingInput} from './buildingStyleMap';
 import {buildCarvedMesh,impostorCard,IMPOSTOR_TRIANGLES,type CarvedMeshData} from './carvedMesh';
 import {BUILDINGS} from '../game/constants';
@@ -110,9 +111,9 @@ export function createCarvedMaterial():THREE.MeshStandardMaterial{
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float grain;\nvarying float vGrain;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGrain=grain;');
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vGrain;');  // the map_fragment replacement (legacy grain, or the per-material set) lives in patchBuildingShader
   patchBuildingShader(shader as never,BUILDING_TEX as never);
-  patchSnowShader(shader);
+  patchWealthShader(shader);patchSnowShader(shader);
  };
- m.customProgramCacheKey=()=>'carved-h-grain-snow-v3-'+BUILDING_SHADER_KEY+(m.bumpMap?'-bump':'');
+ m.customProgramCacheKey=()=>'carved-h-grain-snow-v4-'+BUILDING_SHADER_KEY+(m.bumpMap?'-bump':'');
  return m;
 }
 
@@ -244,7 +245,7 @@ export class CarvedBuildingLayer{
      const base=inst.type==='watchtower'||inst.type==='keep'?3:1;
      const height=grow*(1+.45*Math.max(0,(inst.type==='watchtower'||inst.type==='keep'?owner?.storeys??base:base)-base));
      this.s.set(inst.stretch??1,height,1);this.m.compose(this.p,this.q,this.s);
-     b.mesh.setMatrixAt(b.count,this.m);b.batch.put(b.geo,this.m);
+     b.mesh.setMatrixAt(b.count,this.m);b.batch.put(b.geo,this.m,inst.prosperity);
      for(const ro of b.rotors){if(b.count>=ro.mesh.instanceMatrix.count)ro.mesh=ensureInstanceCapacity(this.scene,ro.mesh,b.count+1);if((b.count+1)*16>ro.bases.length){const g=new Float32Array(Math.max(ro.bases.length*2,(b.count+1)*16));g.set(ro.bases);ro.bases=g;}this.m.toArray(ro.bases,b.count*16);}
      b.count++;b.owners.push(inst);continue;}}
    const spec=this.specs.get(key);if(!spec)continue;
