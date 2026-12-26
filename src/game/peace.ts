@@ -1,3 +1,4 @@
+import {waysOf} from './eras/shared/state';
 import{annexSociety}from'./communityHandover';
 import {queueDiplomaticMessage,recordDiplomaticLegal,diplomaticSpeakerPresent} from './diplomaticKnowledge';
 import type {Game} from './sim';
@@ -37,6 +38,7 @@ export function peaceIssue(g:Game,team:number,term:PeaceTerm):string|null{
  const required={whitePeace:0,tribute:1.25,forcedLabor:1.75,puppet:2.5,annexation:4}[term];
  if(peacePressure(g,team)<required)return 'They refuse these terms: insufficient witnessed military pressure near their community.';
  if(term==='forcedLabor'){
+  if(waysOf(g,0)?.bondage?.rule==='forbidden')return 'Bondage is forbidden here';
   if(candidates(g,team).length<2)return 'Two available adults are required; children and travelling people cannot be surrendered.';
   if(g.popCap(0)-g.popNow(0)<2)return 'Your village needs housing for two more people.';
   const home=g.state.buildings.find(b=>b.team===0&&b.type==='townhall'&&g.finished(b));

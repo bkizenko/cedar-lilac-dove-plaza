@@ -39,8 +39,10 @@ const held=(g:Game,id:number)=>g.state.units.find(u=>u.id===id&&u.hp>0&&!!(u as 
 const OPEN_RANSOM:RansomPhase[]=['proposed','pickup','carrying'];
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 function guardFor(g:Game,u:PrisonerUnit){const id=u.prisoner?.guardId;return id===undefined?undefined:g.state.units.find(p=>p.id===id&&p.hp>0&&p.team===u.prisoner!.captorTeam&&dist(p,u)<=18);}
-function endCustodyGuard(g:Game,u:PrisonerUnit){const guard=g.state.units.find(p=>p.id===u.prisoner?.guardId);if(guard?.escortId===u.id){guard.escortId=undefined;}
+export function endCustodyGuard(g:Game,u:PrisonerUnit){const guard=g.state.units.find(p=>p.id===u.prisoner?.guardId);if(guard?.escortId===u.id){guard.escortId=undefined;}
  if(guard&&!g.state.units.some(p=>p!==u&&p.hp>0&&(p as PrisonerUnit).prisoner?.guardId===guard.id&&(p as PrisonerUnit).prisoner?.phase!=='released'))guard.workReason='Prisoner escort finished';}
+/** No longer a prisoner: nothing more is counted about them. */
+export function forgetCustody(g:Game,id:number){const s=st(g).captiveDealings;if(!s)return;s.custodySince=s.custodySince.filter(c=>c.prisonerId!==id);s.interrogations=s.interrogations.filter(i=>i.prisonerId!==id);if(s.revolt)s.revolt=s.revolt.filter(r=>r.prisonerId!==id);s.ransoms=s.ransoms.filter(r=>r.prisonerId!==id);}
 export function custodySeconds(g:Game,id:number){const r=st(g).captiveDealings?.custodySince.find(c=>c.prisonerId===id);return r?Math.max(0,g.state.time-r.since):0;}
 
 /** Start (or continue) questioning a guarded person in custody. Takes real time; a guard must stay present. */

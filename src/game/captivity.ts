@@ -26,11 +26,11 @@ import {protectedStandingService} from './demobilization';
 function interruptForTeamTransfer(g:Game,u:Unit){g.interruptMission(u);delete u.constructionQueue;}
 
 /** Stationed guards have finite capacity; the same guard cannot cover every camp. */
-export function captiveGuardCoverage(g:Game){
+export function captiveGuardCoverage(g:Game,team=0){
  const coverage=new Set<number>();
- const captives=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.enslavedFrom!==undefined)
+ const captives=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.enslavedFrom!==undefined)
   .sort((a,b)=>(b.captivityUnrest||0)-(a.captivityUnrest||0)||a.id-b.id);
- const guards=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.enslavedFrom===undefined&&!isDependent(g,u)&&
+ const guards=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.enslavedFrom===undefined&&!isDependent(g,u)&&
   (u.militia||!['worker','leader'].includes(u.type))&&(['idle','hold'].includes(u.order)||u.order==='move'&&u.escortId!==undefined)&&u.carry===0&&
   !u.resting&&!u.shelterId&&!u.emergency&&!u.envoy&&!u.visit&&!u.scout&&!u.expedition&&!u.trade&&!u.tributeJourney);
  const assigned=new Map<number,number>();
@@ -46,10 +46,10 @@ export function captivityDescription(u:Unit,guarded:boolean){
 }
 /** Resistance develops from actual conditions. Escapes move existing people and cargo. */
 export function tickCaptivity(g:Game,dt:number){
- if(!Number.isFinite(dt)||dt<=0||!g.state.units.some(u=>u.team===0&&u.hp>0&&u.enslavedFrom!==undefined))return;
- const covered=captiveGuardCoverage(g);
+ if(!Number.isFinite(dt)||dt<=0||!g.state.units.some(u=>u.hp>0&&u.enslavedFrom!==undefined))return;
+ const covered=new Set<number>();for(const team of new Set(g.state.units.filter(u=>u.hp>0&&u.enslavedFrom!==undefined).map(u=>u.team)))for(const id of captiveGuardCoverage(g,team))covered.add(id);
  for(const u of g.state.units){
-  if(u.team!==0||u.hp<=0||u.enslavedFrom===undefined)continue;
+  if(u.hp<=0||u.enslavedFrom===undefined)continue;const master=u.team;
   const working=['gather','build'].includes(u.order);
   const hardship=(u.hunger||0)>30?.12:0;
   const rate=covered.has(u.id)?-.06+hardship:.05+(working?.1:0)+hardship+((u.fatigue||0)>.6?.05:0);
@@ -57,13 +57,13 @@ export function tickCaptivity(g:Game,dt:number){
   if(u.captivityUnrest<100||u.boat)continue;
   const origin=u.enslavedFrom,home=g.state.buildings.find(b=>b.team===origin&&b.type==='townhall'&&g.finished(b));
   if(!g.tribe(origin)?.alive||!home){
-   u.enslavedFrom=undefined;u.captivityUnrest=undefined;notifySocietyEvent(g,{kind:'joined',team:0,from:origin,unitId:u.id,via:'captive'});
-   g.banner('An enslaved resident refuses further forced service and joins as a free villager.',6);continue;
+   u.enslavedFrom=undefined;u.captivityUnrest=undefined;notifySocietyEvent(g,{kind:'joined',team:master,from:origin,unitId:u.id,via:'captive'});
+   if(master===0)g.banner('An enslaved resident refuses further forced service and joins as a free villager.',6);continue;
   }
   interruptForTeamTransfer(g,u);u.team=origin;reconcilePenWater(g);reconcileWaterCargoEvidence(g);reconcileArmorHolders(g);u.enslavedFrom=undefined;u.captivityUnrest=undefined;u.selected=false;
   u.target=null;u.node=null;u.pillage=-1;u.attackDestination=null;u.job=null;u.jobLock=false;
   u.recalled=true;u.stationOnArrival=false;u.order='return';u.workReason='Escaping captivity — returning to the home settlement';
-  g.workBoard.reset();g.banner(`An enslaved resident has escaped toward ${g.tribe(origin).name}, carrying what was in their hands.`,7);
+  g.workBoard.reset();if(master===0||origin===0)g.banner(origin===0?`${u.name||'One of ours'} has escaped from ${g.tribe(master).name} and is coming home`:`An enslaved resident has escaped toward ${g.tribe(origin).name}, carrying what was in their hands.`,7);
  }
 }
 
