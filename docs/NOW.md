@@ -14,6 +14,16 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 6. **Sea battles and air war.**
 7. Later: home screen, contest maps, Earth maps, several players.
 
+### Asked 25 Dec, 20:01 to 20:03
+
+1. `main` Run the realm in first person: I Village, K Council, J Ages, on the same pages as from above. `next`: build and trade from first person.
+2. `main` City-states: a settled people on good land under a quiet ruler wants one town; restless ones, herders and seafarers want many. `next`: watch it in long games, and show it (name, look, what they want from you).
+3. `main` A specialised town gains more with every age (5% an age, up to 35%). `next`: towns that depend on each other for goods.
+4. `next` Quests: 4 main kinds and about 15 places to find; none belongs to a late age. Quests for every age, and a chain that leads to space.
+5. `next` Ages: play every age through. Iron to Solar have content; nobody has reached Classical or later in a natural game.
+6. `next` Space as the end of the game: rockets, spaceport, Moon and Mars colonies are in the rules. Not yet: seen in play, a launch to watch, a place to visit there, more worlds.
+7. `main` From the battle page into the game: ranks that hold together, panic man by man, trampling, faster horses, shouting, small standards. Still only on the battle page: braver soldiers, one-key orders in first person.
+
 ## What the night showed
 
 | Measured in 32 worlds, player village on Auto | Start of night | Study finished 07:04 |

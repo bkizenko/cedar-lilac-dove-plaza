@@ -2613,7 +2613,7 @@ export class Game {
     const owner=(at as Partial<Unit|Building>).team;if(owner!==undefined&&owner!==0&&owner!==3)this.makeHostile(owner);
     for(const u of units)releaseGuardDuty(this,u.id);
     // Against a band they come on in their ranks; at one man or a wall they go straight.
-    if('kind' in at&&(!target||this.fieldOnly&&at.kind==='unit'&&units.length>5)&&inBand(this,at as Unit|Building))at={x:at.x,z:at.z};
+    if('kind' in at&&(!target||at.kind==='unit'&&units.length>5)&&inBand(this,at as Unit|Building))at={x:at.x,z:at.z};
     const n=orderAssault(this,units,at);if(n)this.onSfx("move");return n;
   }
   /** Break off and go home together: the player's own order, by the same rule every people uses. */

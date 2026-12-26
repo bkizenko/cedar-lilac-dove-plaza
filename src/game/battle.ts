@@ -176,10 +176,10 @@ function reviewNerve(g:Game,dt:number){
   if(g.fieldOnly)fear*=.5*(1-.72*clamp(u.discipline??0,0,1)); // what drill and old wars are for
   const next=clamp(old+heart-fear,0,1);setNerve(u,next);if(next>=1)causes.delete(u);else causes.set(u,cause);
   // People differ: the shaky go first, and their running shakes the rest.
-  if(!u.rout&&!byHand(g,u)&&foes>0&&next<=(u.id*2654435761>>>0)%100/900&&!holdsTheField(g,u)){if(g.fieldOnly)going.push({u,why:whyBroken(cause),next});else breakAndRun(g,u,whyBroken(cause));}
+  if(!u.rout&&!byHand(g,u)&&foes>0&&next<=(u.id*2654435761>>>0)%100/900&&!holdsTheField(g,u)){going.push({u,why:whyBroken(cause),next});}
  }
- // On the battle page both sides are judged before anybody turns, and an army comes apart man by man, not all in one breath.
- if(going.length){const left=new Map<number,number>();for(const {u,why} of going.sort((a,b)=>a.next-b.next)){let n=left.get(u.team);if(n===undefined)n=Math.max(1,Math.ceil(g.state.units.filter(o=>o.team===u.team&&o.hp>0&&!o.rout&&fighter(o)).length*.03));if(n>0)breakAndRun(g,u,why);left.set(u.team,n-1);}}
+ // Both sides are judged before anybody turns, and an army comes apart man by man, not all in one breath.
+ if(going.length){const left=new Map<number,number>();for(const {u,why} of going.sort((a,b)=>a.next-b.next)){let n=left.get(u.team);if(n===undefined)n=Math.max(1,Math.ceil(g.state.units.filter(o=>o.team===u.team&&o.hp>0&&!o.rout&&fighter(o)).length*(g.fieldOnly?.03:.12)));if(n>0)breakAndRun(g,u,why);left.set(u.team,n-1);}}
 }
 /** Group morale is simply how its people feel. */
 function groupMorale(g:Game){
@@ -315,7 +315,7 @@ export function orderAssault(g:Game,units:readonly Unit[],target:Unit|Building|P
  const list=units.filter(u=>fighter(u)&&!isRouted(u)&&!isDependent(g,u)),thing='kind' in target?target as Unit|Building:null;tellTwice(g,list,target.x,target.z);
  // Horse and foot are bodies of their own; against people each body goes for whoever stands opposite, not all for one spot.
  const horse=list.filter(u=>unitCombatRole(u)==='mounted'),bodies=horse.length>=4&&horse.length<list.length?[...bodiesOf(g,list.filter(u=>unitCombatRole(u)!=='mounted')),...bodiesOf(g,horse)]:bodiesOf(g,list),
-  aims=thing?.kind==='building'?bodies.map(()=>target as Point):g.fieldOnly&&list[0]?.team===0?abreast(bodies,target):opposite(g,bodies,target),aim=new Map<Unit,Point>(),place=new Map<Unit,Point>();
+  aims=thing?.kind==='building'?bodies.map(()=>target as Point):list[0]?.team===0?abreast(bodies,target):opposite(g,bodies,target),aim=new Map<Unit,Point>(),place=new Map<Unit,Point>();
  bodies.forEach((b,k)=>{const at=aims[k];g.slotOffsets([...b],at.x,at.z).forEach((o,i)=>{aim.set(b[i],at);place.set(b[i],{x:at.x+o.ox,z:at.z+o.oz});});});
  list.forEach(u=>{
   g.interruptMission(u);delete u.standingGuard;
@@ -348,7 +348,7 @@ function assaultAI(g:Game,u:Unit){
  const a=u.assault!;if(u.order==='move'){delete u.assault;return;}
  if(u.order==='attack'&&u.target&&u.target.hp>0)return;
  const m=moment(u);if(g.state.time<m.retargetAt)return;m.retargetAt=g.state.time+.4;
- const keep=u.order;u.order='attack';const foe=g.acquireTarget(u,dist(u,a)>14&&keep==='attackmove'?noticeMeters(g,u,45):45);u.order=keep;const own=g.fieldOnly&&u.team===0&&a.town===undefined&&u.range<8&&unitCombatRole(u)!=='mounted';if(own&&(!foe||foe.kind!=='unit'||dist(u,foe)>R.ownGround)&&onTogether(g,u,a))return; // in ranks they come on together, and look about only once there
+ const keep=u.order;u.order='attack';const foe=g.acquireTarget(u,dist(u,a)>14&&keep==='attackmove'?noticeMeters(g,u,45):45);u.order=keep;const own=u.team===0&&a.town===undefined&&u.range<8&&unitCombatRole(u)!=='mounted';if(own&&(!foe||foe.kind!=='unit'||dist(u,foe)>R.ownGround)&&onTogether(g,u,a))return; // in ranks they come on together, and look about only once there
  const next=foe?.kind==='unit'?foe:a.town!==undefined?g.state.buildings.filter(b=>b.team===a.town&&b.hp>0&&!b.plannedCost&&dist(b,u)<70&&g.isFoe(u.team,b.team)&&(u.team!==0||g.exploredAt(b.x,b.z))).sort((p,q)=>dist(p,u)-dist(q,u))[0]??null:foe;
  if(next){a.x=next.x;a.z=next.z;u.target=next;u.tx=next.x;u.tz=next.z;u.attackDestination={x:next.x,z:next.z};u.order='attack';g.invalidateRoute(u);return;}
  if(dist(u,a)>14){if(u.order!=='attackmove'){u.order='attackmove';u.tx=a.x;u.tz=a.z;u.attackDestination={x:a.x,z:a.z};}return;}

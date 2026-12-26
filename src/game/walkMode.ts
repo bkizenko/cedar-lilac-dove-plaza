@@ -19,6 +19,9 @@ import {doDeed,lookedAt,type Seen} from './walkTarget';
 /** The player in the body of one of the people: keys, mouse, eye and what the picture over the view shows. The rules are elsewhere: blows in fighterHands, walking in walkMove, deeds in walkTarget.
  * The same in a village and on a battle field, for fighters and for everybody else. Nothing here is saved. */
 export const WALK_KEYS={jump:'Space',crouch:'KeyC',shoulder:'KeyF',deed:'KeyE',sheathe:'KeyR',orders:'KeyQ',leave:['KeyY','Escape'],/** still for the game itself */free:['KeyP','KeyM','KeyO','KeyU','Backquote','Tab','Equal','Minus','NumpadAdd','NumpadSubtract'] as readonly string[]} as const;
+/** Run the realm on foot: the same pages as from above. */
+export const WALK_PANELS:readonly [string,'village'|'council'|'ages'|'wonders',string][]=[['KeyI','village','Village'],['KeyK','council','Council'],['KeyJ','ages','Ages']];
+export const WALK_PANEL_EVENT='hearthwild:walk-panel';
 const WALKS=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'];
 export type Place={x:number;z:number;name:string;kind:'home'|'town'|'foe'|'quest'};
 export type WalkView={name:string;type:Unit['type'];health:number;breath:number;run:boolean;guard:boolean;shield:boolean;far:boolean;ready:boolean;/** how far the bow is drawn or the heavy blow is wound up */drawn:number;swing:number;heavy:boolean;hit:string;order:CompanyOrder;company:number;leads:boolean;mark:boolean;
@@ -76,6 +79,7 @@ export class WalkMode{
   if(!down||ev.repeat)return true;
   if(this.host.world().fieldOnly&&this.leads(u)){const o=COMPANY_ORDERS.find(([k])=>'Key'+FIELD_KEYS[k]===c);if(o){this.order(o[0]);return true;}}
   const n=/^Digit([1-9])$/.exec(c);if(n){const i=+n[1]-1;if(this.wheel){if(COMPANY_ORDERS[i]){this.wheel=null;this.order(COMPANY_ORDERS[i][0]);}}else{takeThing(this.host.whole(),u,i);this.host.crossed();}return true;}
+  const page=this.host.world().fieldOnly?undefined:WALK_PANELS.find(([k])=>k===c);if(page){if(!this.e.firstPersonCursorFree)this.e.toggleFirstPersonCursor();window.dispatchEvent(new CustomEvent(WALK_PANEL_EVENT,{detail:page[1]}));return true;}
   if(c===K.shoulder){this.shoulder=!this.shoulder;try{localStorage.setItem(SHOULDER_KEY,this.shoulder?'1':'0');}catch{/* a preference only */}return true;}
   const g=this.host.whole(),h=handOf(u);if(!h)return true;
   if(c===K.jump){if(h.work)this.takeBack(g,u);leap(g,u);}

@@ -78,7 +78,9 @@ export function spreadOf(g:Game,team:number):number{
 }
 const spreads=new WeakMap<Game['state'],Map<number,{until:number;v:number}>>();
 /** Towns a people means to have, and how big it lets one grow before the next is founded. */
-export const townsWanted=(g:Game,team:number)=>2+Math.round((6+4*g.tribe(team).age)*spreadOf(g,team));
+/** A settled people on broad good land under a quiet ruler stays one city and grows upward; its mind can change with the ruler. */
+export const CITY_STATE=.25;
+export const townsWanted=(g:Game,team:number)=>{const s=spreadOf(g,team);return s<CITY_STATE?1:2+Math.round((6+4*g.tribe(team).age)*s);};
 export const splitSize=(g:Game,team:number)=>Math.round(20-16*spreadOf(g,team));
 
 /** The town whose families are ready to go: any finished hall, not only the first, that has outgrown the size this people likes and can spare them.

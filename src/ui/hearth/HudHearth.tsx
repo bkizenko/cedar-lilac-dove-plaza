@@ -1,3 +1,4 @@
+import {WALK_PANEL_EVENT} from '@/game/walkMode';
 import {skinOfTeam} from '@/game/skinState';
 import {WallShapeControls} from '../WallShapeControls';
 import {RoadCard} from '../RoadControls';
@@ -12,7 +13,7 @@ import {SizeTierButtons} from './SizeTierButtons';
 import {FirstPersonOverlay} from './FirstPersonOverlay';
 import {expeditionPicker} from '../expeditionPicker';
 import {Still,beat} from '../still';
-import {useCallback,useEffect,useMemo,useState} from 'react';
+import {useCallback,useRef,useEffect,useMemo,useState} from 'react';
 import {Landmark,TriangleAlert,Handshake} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import type {HudSnapshot} from '@/game/types';
@@ -92,7 +93,9 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
  const clickedHall=world?selectedTownHall(world,globalHud.selection):null;
  useEffect(()=>{if(engine&&clickedHall!==null&&(engine.activeSettlementHall===clickedHall||focusSelectedTown(engine,clickedHall)))setScope(clickedHall);},[engine,epoch,clickedHall]);
  const lifecycle=useLifecycleAction(engine);
+ const engineNow=useRef(engine);engineNow.current=engine;
  const [screen,setScreen]=useState<null|{k:'village'|'council'|'ages'|'wonders'|'menu'|'trade'|'help'|'troubles';tab?:string}>(null);
+ useEffect(()=>{const on=(e:Event)=>{if(engineNow.current?.firstPerson.active)setScreen({k:(e as CustomEvent<'village'|'council'|'ages'|'wonders'>).detail});};window.addEventListener(WALK_PANEL_EVENT,on);return()=>window.removeEventListener(WALK_PANEL_EVENT,on);},[]);
  const [trayRequest,setTray]=useState<boolean|FirstBuild>(false),tray=!!trayRequest;
  const [criticalVisible,setCriticalVisible]=useState(false),[warVisible,setWarVisible]=useState(false);
  const [tab,setTab]=useState('Village'),[map,setMap]=useState(false),[test,setTest]=useState(false),[hidden,setHidden]=useState(false),[trade,setTrade]=useState<number|null>(null);
@@ -117,7 +120,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
  },hud.started&&!hud.awaitingStart);
  if(!hud.started||hud.awaitingStart)return null;
  if(hidden)return <div className="hw"><button type="button" className="hw-restore" onClick={()=>setHidden(false)}>Show interface (U)</button></div>;
- const close=()=>setScreen(null);
+ const close=()=>{setScreen(null);if(engine?.firstPerson.active&&engine.firstPersonCursorFree)engine.toggleFirstPersonCursor();};
  const open=(k:DockKey)=>{
   setRealmMenu(false);
   if(k==='build'){setTray(v=>!v);setMap(false);return;}

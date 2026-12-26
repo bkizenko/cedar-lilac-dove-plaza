@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import type {Engine} from '@/game/engine';
+import {WALK_PANELS} from '@/game/walkMode';
 import {COMPANY_ORDERS,FIELD_KEYS} from '@/game/fighterHands';
 import type {WalkView} from '@/game/walkMode';
 import './fighter.css';
@@ -62,6 +63,7 @@ export function WalkOverlay({engine}:{engine:Engine}){
    <b>{v.company}</b>
    {COMPANY_ORDERS.map(([k,n],i)=>{const a=i/COMPANY_ORDERS.length*TURN;return <span key={k} className={v.wheel!.pick===i?'is-on':''} style={{left:50+Math.sin(a)*42+'%',top:50-Math.cos(a)*42+'%'}}><kbd>{i+1}</kbd>{n}</span>;})}
   </div>}
+  {!engine.game.fieldOnly&&<p style={{position:'absolute',right:18,bottom:62,margin:0,display:'flex',gap:12,color:'#fff',fontWeight:600,fontSize:13,textShadow:'0 1px 3px #000'}}>{WALK_PANELS.map(([k,,n])=><span key={k}><kbd>{k.slice(3)}</kbd> {n}</span>)}</p>}
   <button type="button" className="hw-fighter-out" onClick={()=>engine.toggleFirstPerson()}><kbd>Esc</kbd>Back above</button>
  </div>;
 }
