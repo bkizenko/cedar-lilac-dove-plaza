@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {useEffect,useRef,useState} from 'react';
 import type {Engine} from '../game/engine';
 import {rivalCourtChange} from './council/courtLine';
@@ -49,7 +50,7 @@ export function RulerEventToast({engine}:{engine:Engine}){
     if(d){try{engine.audio?.play('invalid');engine.audio?.proc.rulerEvent(d.tone);}catch{/* cue is optional */}setEv({id:++n.current,...d});}
    }catch{/* council optional on old saves */}finally{busy=false;}
   };
-  void poll();const t=globalThis.setInterval(()=>void poll(),2000);return()=>{alive=false;globalThis.clearInterval(t);};
+  void poll();const t=every(()=>void poll(),2000);return()=>{alive=false;stopEvery(t);};
  },[engine]);
  useEffect(()=>{if(!ev)return;const t=setTimeout(()=>setEv(null),14000);return()=>clearTimeout(t);},[ev]);
  if(!ev)return null;

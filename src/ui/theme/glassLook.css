@@ -120,6 +120,18 @@
 
  .hw-battle:is(.hw)::before,.hw-battle:is(.hw)::after{display:none}
 
+ /* new ways: a picture, a name, one line of cause; the choice of hands is quiet, the one thing to do is not */
+ .dc-lead{position:relative;background:rgba(var(--hw-tint),.045);border-radius:4px;padding:16px 16px 14px;box-shadow:inset 0 0 0 1px var(--hw-line)}
+ .dc-lead.is-ready{box-shadow:inset 0 0 0 1.5px var(--metal)}
+ .dc-lead .dc-art{width:64px;height:64px}
+ .dc-lead h3{font-family:var(--serif);font-size:23px;line-height:1.1}
+ .dc-cause{font-family:var(--serif);font-size:18px;line-height:1.2}
+ .dc-lead .dc-row{padding-top:10px;border-top:1px solid var(--hw-line)}
+ .dc-hand button{min-width:30px;min-height:36px;background:none!important;border:0!important;box-shadow:none;color:var(--hw-dim)}.dc-hand button:hover{color:var(--hw-text)}
+ .dc-do button{min-height:44px;padding-inline:18px}
+ .dc-snag{width:26px;height:26px}.dc-snag:not(.is-left){background:none;box-shadow:inset 0 0 0 1.5px var(--hw-good);color:var(--hw-good)}
+ .dc-plantchip,.dc-known span{border-radius:4px}
+
  /* titles */
  :is(h1,h2){font-family:var(--serif);font-weight:600;color:var(--hw-gold-2);font-size:1.28em;letter-spacing:.02em}
  :is(.hw-card h3,.hw-legacy h3,.hw-legacy h4,.hw-goals h3,.hw-prev h3,.hw-camp-guide strong,.hw-moment h3,.hw-war-declaration h3,.hw-critical h3,.hw-journeys h3){font-family:var(--serif);font-weight:600;font-size:23px;line-height:1.15;color:var(--hw-gold-2);letter-spacing:.01em}
@@ -207,10 +219,11 @@
 }
 /* the big notices, the leader's words, trade and meetings: some of these stand outside .hw */
 :root:not([data-hw-ui])[data-hw-glass]{
- .hw-critical-back,.hw-townwar-back,.ls-overlay{background:rgba(8,7,5,.62);backdrop-filter:none}
+ .hw-townwar-back,.ls-overlay{background:rgba(8,7,5,.62);backdrop-filter:none}
  :is(.hw-critical-sheet,.hw-townwar,.ls-panel,.hw-siege-sign,.hw-resource-funnel,.encounter-dialog.encounter-docked){background:none;border:1px solid transparent;border-image:var(--glass-sheet) 24 fill/24px/0 stretch;border-radius:0;box-shadow:none;color:var(--panel-text)}
- .hw-critical-emblem{width:112px;height:112px;background:var(--medal);border:3px solid var(--metal);color:var(--hw-bad);box-shadow:inset 0 2px 8px rgba(0,0,0,.45);& svg{width:66px;height:66px}}
+ .hw-critical-emblem{background:var(--medal);border:2px solid var(--metal);color:var(--hw-bad);box-shadow:inset 0 2px 6px rgba(0,0,0,.45)}
  :is(.hw-critical-sheet,.hw-townwar) h1{font:600 clamp(28px,3.4vw,40px)/1.1 'Cormorant Garamond',Georgia,serif;letter-spacing:.1em;text-transform:uppercase;color:var(--panel-title)}
+ .hw-critical-sheet h1{font-size:25px;letter-spacing:.05em}
  .hw-critical-count{color:var(--panel-text);font-family:'Cormorant Garamond',Georgia,serif;font-variant-numeric:lining-nums}
  .hw-townwar-icon{color:var(--panel-title)}
  .hw-townwar-choices button{background:none;border:0;border-radius:8px;&:hover,&:focus-visible{background:rgba(var(--hw-tint),.14);box-shadow:inset 0 0 0 1.5px var(--metal)} & small{color:var(--hw-dim)} & svg{color:var(--panel-title)}}

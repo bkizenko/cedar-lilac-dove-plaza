@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {useEffect,useState} from 'react';
 import {DockSlot,useDockClose} from '../hearth/HandleDock';
 import {Crown} from 'lucide-react';
@@ -15,7 +16,7 @@ export function VictoryCloseButton({pending,onDismiss}:{pending:boolean;onDismis
 function read(engine:Engine|null):VictoryView|null{try{return engine?.game?victoryView(engine.game):null;}catch{return null;}}
 export function VictoryCard({engine}:{engine:Engine|null}){
  const [view,setView]=useState<VictoryView|null>(()=>read(engine));
- useEffect(()=>{const id=globalThis.setInterval(()=>setView(read(engine)),1500);setView(read(engine));return()=>globalThis.clearInterval(id);},[engine]);
+ useEffect(()=>{const id=every(()=>setView(read(engine)),1500);setView(read(engine));return()=>stopEvery(id);},[engine]);
  if(!view||!engine)return null;
  const close=()=>{dismissVictory(engine.game);setView(read(engine));engine.pushHud();};
  return <DockSlot id="legacy" order={5} label="Legacy" icon={<Crown size={24}/>} badge={view.score} ariaLabel="Show victory paths" title="Victory paths" modal forceOpen={view.pending} onClose={close}><div className="hw-scrim"><section className="hw-screen hw-choice hw-victory" role="dialog" aria-modal="true" aria-label="Legacy">

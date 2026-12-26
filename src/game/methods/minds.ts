@@ -33,8 +33,9 @@ export function craftMastery(g:Game,u:Unit,d:MethodDef):number{
 export function bestHand(g:Game,team:number,d:MethodDef,except?:ReadonlySet<number>):{u:Unit;m:number}|undefined{
  let best:{u:Unit;m:number}|undefined;for(const u of craftPeople(g,team,d.skill)){if(except?.has(u.id))continue;const m=craftMastery(g,u,d);if(!best||m>best.m+1e-9||Math.abs(m-best.m)<=1e-9&&u.id<best.u.id)best={u,m};}return best;
 }
+/** The player may keep everybody at ordinary work (0) or free twice as many (2); those hands are then missing elsewhere. */
 export function spareHands(g:Game,team:number,adults=methodPeople(g,team).length){
- const fed=Math.max(0,Math.min(1,(reserveSeconds(g,team)-MINDS.lean)/(MINDS.full-MINDS.lean)));return adults*MINDS.share*fed;
+ const fed=Math.max(0,Math.min(1,(reserveSeconds(g,team)-MINDS.lean)/(MINDS.full-MINDS.lean)));return adults*MINDS.share*fed*(team===0?g.state.methods?.spare??1:1);
 }
 export type Contact={team:number;/** 0..1 */weight:number};
 type Known={at:number;by:Map<number,Contact[]>};const memo=new WeakMap<object,Known>();

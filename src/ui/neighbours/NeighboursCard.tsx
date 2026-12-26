@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {useEffect,useState} from 'react';
 import {Trees} from 'lucide-react';
 import {DockSlot} from '../hearth/HandleDock';
@@ -12,7 +13,7 @@ const where=(w:{meters:number;compass:string})=>`${w.meters} m ${w.compass}`;
 export function NeighboursCard({engine}:{engine:Engine|null}){
  const [view,setView]=useState<NeighboursView|null>(()=>read(engine));
  const [said,setSaid]=useState('');
- useEffect(()=>{const id=globalThis.setInterval(()=>setView(read(engine)),1000);setView(read(engine));return()=>globalThis.clearInterval(id);},[engine]);
+ useEffect(()=>{const id=every(()=>setView(read(engine)),1000);setView(read(engine));return()=>stopEvery(id);},[engine]);
  if(!view||!engine)return null;
  const refresh=(msg:string)=>{setSaid(msg);setView(read(engine));engine.pushHud();};
  const fp=!!engine.firstPerson?.active;

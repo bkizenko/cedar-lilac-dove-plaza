@@ -72,7 +72,7 @@ import {ExcavationLayer} from './excavationLayer';
 import {FireLayer} from './fireLayer';
 import {flameClock,flameMaterial,hearthFlameGeometry} from './flame';
 import {excavationTerrain} from '../game/excavation';
-import {WildPlantLayer} from './wildPlants';
+import {WildPlantLayer} from './wildPlants';import {PlotLayer} from './plotLayer';
 import {isStoneCamp} from '../game/stoneStages';
 import {wildPlantsEnabled,habitatKindAt} from '../game/ecology';
 import {LandContinuation} from './landContinuation';
@@ -428,7 +428,7 @@ export class WorldView {
   setRenderStyle(style:'current'|'carved'){this.setStyle(style==='carved'?'optionH':'current');}
   getRenderStyle(){return this.renderStyle;}
   private contourFields: ContourFields | null = null;
-  private wildPlantLayer:WildPlantLayer|null=null;
+  private wildPlantLayer:WildPlantLayer|null=null;private plotLayer:PlotLayer|null=null;
   private landContinuation:LandContinuation|null=null;
   /** land, sea and forest masses beyond the playable square (horizonRing.ts) */
   horizon:HorizonRing|null=null;
@@ -1723,7 +1723,14 @@ export class WorldView {
     return _ray.ray.intersectPlane(_ground,_hit)?_hit.clone():null;
   }
 
-  pickResource(cx:number,cy:number,game:Game) {
+  private sowSpot:THREE.Mesh<THREE.RingGeometry,THREE.MeshBasicMaterial>|null=null;
+  /** The ring under the pointer while a place for seed is being chosen. */
+  setSowSpot(p:{x:number;z:number;tone:'good'|'poor'|'no'}|null){
+    if(!p){if(this.sowSpot)this.sowSpot.visible=false;return;}
+    if(!this.sowSpot){this.sowSpot=new THREE.Mesh(new THREE.RingGeometry(1.55,1.85,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({transparent:true,opacity:.9,depthTest:false}));this.sowSpot.name='sow-spot';this.sowSpot.renderOrder=20;}
+    if(this.sowSpot.parent!==this.scene)this.scene.add(this.sowSpot);const g=this.ghostGame,y=g?g.height(p.x,p.z):0;this.sowSpot.visible=true;this.sowSpot.position.set(p.x,y+.25,p.z);this.sowSpot.material.color.set(p.tone==='good'?'#a8d86a':p.tone==='poor'?'#f0c050':'#d8583a');
+  }
+  pickResource(cx:number,cy:number,game:Game,look=false) {
     const el=this.renderer.domElement;
     _ndc.set(cx/(el.clientWidth||1)*2-1,-cy/(el.clientHeight||1)*2+1);
     _ray.setFromCamera(_ndc,this.camera);
@@ -1742,7 +1749,7 @@ export class WorldView {
     for(const hit of _ray.intersectObjects([...sources.keys()],false)) {
       if(hit.instanceId===undefined)continue;
       const node=sources.get(hit.object)?.(hit.instanceId);
-      if(node&&node.amount>0&&game.exploredAt(node.x,node.z))return node;
+      if(node&&(node.amount>0||look&&!!node.cropCandidate)&&game.exploredAt(node.x,node.z))return node;
     }
     return null;
   }
@@ -1791,7 +1798,7 @@ export class WorldView {
     if(game.state.excavations?.length){this.ensureExcavationLayer(game);this.excavationLayer?.sync(game);}
     this.updateDay(game, dt);
     this.biomeScene?.sync(game,this.vegetationFocus(),this.quality,dt,this.treeView(false));this.biomeScene?.setTime(game.state.time);this.biomeScene?.setWind?.(game.state.weather==='storm'?.8:game.state.weather==='rain'||game.state.weather==='flood'?.25:.04);
-    this.wildPlantLayer?.sync(game);
+    this.wildPlantLayer?.sync(game);if(!this.plotLayer&&game.state.foragers?.plots?.length)this.plotLayer=new PlotLayer(this.scene);this.plotLayer?.sync(game);
     if(this.standards||game.state.commanders?.roster.length)(this.standards??=new StandardLayer(this.scene)).sync(game,performance.now()/1000,this.camera,team=>battleColours.get(game)?.[team]??(TEAM_STYLE[team]||TEAM_STYLE[0]).unit,this.shadowsEnabled&&this.quality!=='low');
     if(game.state.fires){this.fireLayer??=new FireLayer(this.scene);this.fireLayer.sync(game,performance.now()/1000,this.camera,this.quality,(id,n)=>this.carvedLayer?.surfaceOf(id,n)??null);}else if(this.fireLayer){this.fireLayer.dispose();this.fireLayer=null;}
     this.syncNature(game);
@@ -3716,7 +3723,7 @@ export class WorldView {
     this.waterVessels?.dispose();this.waterVessels=null;
     this.baskets?.dispose();this.baskets=null;
     this.fibreWork?.dispose();this.fibreWork=null;
-    this.wildPlantLayer?.dispose();this.wildPlantLayer=null;this.fireLayer?.dispose();this.fireLayer=null;
+    this.wildPlantLayer?.dispose();this.wildPlantLayer=null;this.plotLayer?.dispose();this.plotLayer=null;this.fireLayer?.dispose();this.fireLayer=null;
     this.landContinuation?.dispose();this.landContinuation=null;this.horizon?.dispose();this.horizon=null;this.horizonGame=null;
     this.knownGround=null;this.groundJob=null;this.bankLayer?.dispose();this.bankLayer=null;this.exploredTerrain?.dispose();this.exploredTerrain=null;
     this.excavationLayer?.dispose();this.excavationLayer=null;

@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {useEffect,useState} from 'react';
 import {Handshake,Flag,Coins,Castle,ScrollText,Package,Check,X} from 'lucide-react';
 import type {Engine} from '../../game/engine';
@@ -9,7 +10,7 @@ const MOOD:Record<PeaceOption['mood'],string>={yes:'They would agree',perhaps:'T
 /** One screen for ending a war: who is winning and why, and what peace could cost whom. The same sheet answers an envoy who waits in the hall. */
 export function PeaceSheet({engine,blocked}:{engine:Engine;blocked:boolean}){
  const [,tick]=useState(0),[later,setLater]=useState(0),[note,setNote]=useState('');
- useEffect(()=>{const id=globalThis.setInterval(()=>tick(n=>n+1),1000);return()=>globalThis.clearInterval(id);},[]);
+ useEffect(()=>{const id=every(()=>tick(n=>n+1),1000);return()=>stopEvery(id);},[]);
  const g=engine.game,asked=engine.peaceWith,guest=blocked?undefined:envoyHere(g),team=asked??(guest&&guest.id!==later?guest.team:null);if(team===null)return null;
  const t=peaceTalk(g,team),name=g.tribe(team)?.name??'They',close=()=>{setNote('');if(guest)setLater(guest.id);engine.closePeace();};if(!t){if(asked!==null)queueMicrotask(close);return null;}
  const send=(c:Parameters<Engine['dispatch']>[0])=>{void engine.dispatch(c).then(r=>{if(r.accepted){g.banner(r.reason,5);close();}else setNote(r.reason);engine.pushHud();}).catch(e=>setNote(String(e)));};

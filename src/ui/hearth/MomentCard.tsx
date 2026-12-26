@@ -1,5 +1,6 @@
+import {every,stopEvery} from '@/game/restClock';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {BookOpen,Compass,MapPin,ShieldAlert,X,Sunrise} from 'lucide-react';
+import {BookOpen,Compass,MapPin,ShieldAlert,X,Sunrise,Sprout,Wheat} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import {previewFind} from '@/game/explorationFinds';
 import {readMoments,startFeed,updateFeed,type Moment} from './momentFeed';
@@ -70,13 +71,13 @@ export function MomentCard({engine,blocked,openPanel,craft}:{engine:Engine;block
  const hold=useRef(false),spoken=useRef(new Set<string>());
  useEffect(()=>{
   let last=performance.now();
-  const timer=window.setInterval(()=>{
+  const timer=every(()=>{
    const now=performance.now(),dt=(now-last)/1000;last=now;
    if(document.hidden)return;
    const rows=readMoments(engine.game,false),t=engine.game.state.time;
    setFeed(old=>updateFeed(old,rows,t,Math.min(1,dt),hold.current,visible));
   },500);
-  return ()=>window.clearInterval(timer);
+  return ()=>stopEvery(timer);
  },[engine,epoch,seed,visible]);
  const top=feed.queue[0],m=top?.expires!==undefined&&top.expires<=engine.game.state.time?undefined:top;
  useEffect(()=>{
@@ -96,6 +97,8 @@ export function MomentCard({engine,blocked,openPanel,craft}:{engine:Engine;block
     <h3>{m.title}</h3><p>{noteBody(m)}</p>{m.food&&<p className="hw-moment-now"><Carved name="food" size={26}/><b>{larder(engine)}</b> in store now</p>}</div>
    <div className="hw-moment-actions">
     <FieldNoteActions engine={engine} m={m} onDone={dismiss}/>
+    {m.seed&&<button type="button" className="hw-ctl-s hw-follow" onClick={()=>{void engine.dispatch({kind:'sow-plot',crop:m.seed!}).then(r=>{if(r.accepted){engine.presentationNotice(r.reason,4);dismiss();}engine.pushHud();}).catch(()=>{});}}><Sprout size={17}/>Try some in the ground</button>}
+    {m.field&&<button type="button" className="hw-ctl-s hw-follow" onClick={()=>{if(m.point)engine.focusMinimap(m.point.x,m.point.z);dismiss();engine.setPlacing('farm');}}><Wheat size={17}/>Lay out a field</button>}
     {m.craft&&<button type="button" className="hw-ctl-s" onClick={()=>{dismiss();craft();}}>Craft goods</button>}
     {m.panel&&<button type="button" className="hw-ctl-s hw-follow" onClick={()=>{dismiss();openPanel(m.panel!);}}>Open {m.panel==='halls'?'Halls':m.panel==='food'?'Food':'Realm'}{m.expires!==undefined?' · '+Math.ceil(Math.max(0,m.expires-feed.time))+'s':''}</button>}
    </div>

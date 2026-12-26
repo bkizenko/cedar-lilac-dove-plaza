@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {useEffect} from 'react';
 import type {Engine} from '../game/engine';
 import {apiNameOf,isShame,takeNewUnlocks,titleOf} from './achievementStore';
@@ -32,9 +33,9 @@ export function AchievementObserver({engine,chronicle=false}:{engine:Engine;chro
    }catch{/* engine not ready yet or session replaced: try again next tick */}
    finally{busy=false;}
   };
-  const timer=setInterval(()=>{void poll();},1000);
+  const timer=every(()=>{void poll();},1000);
   window.addEventListener('hearthwild:autosaved',poll);
-  return()=>{alive=false;clearInterval(timer);window.removeEventListener('hearthwild:autosaved',poll);};
+  return()=>{alive=false;stopEvery(timer);window.removeEventListener('hearthwild:autosaved',poll);};
  },[engine,chronicle]);
  return null;
 }

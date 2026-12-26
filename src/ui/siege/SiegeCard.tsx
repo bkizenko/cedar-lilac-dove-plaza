@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {useEffect,useState} from 'react';
 import {Castle} from 'lucide-react';
 import {DockSlot} from '../hearth/HandleDock';
@@ -13,7 +14,7 @@ const pct=(n:number)=>`${Math.round(n*100)}%`;
 export function SiegeCard({engine}:{engine:Engine|null}){
  const [m,setM]=useState<SiegeCardModel|null>(()=>read(engine));
  const [target,setTarget]=useState<number|undefined>(undefined),[note,setNote]=useState('');
- useEffect(()=>{const id=globalThis.setInterval(()=>setM(read(engine)),1000);setM(read(engine));return()=>globalThis.clearInterval(id);},[engine]);
+ useEffect(()=>{const id=every(()=>setM(read(engine)),1000);setM(read(engine));return()=>stopEvery(id);},[engine]);
  if(!m||!engine?.game)return null;
  const g=engine.game,v=m.view,fp=!!engine.firstPerson?.active;
  const refresh=()=>{setM(read(engine));engine.pushHud();};

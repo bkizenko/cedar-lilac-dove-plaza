@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {useEffect,useState} from 'react';
 import {Wind} from 'lucide-react';
 import {DockSlot} from '../hearth/HandleDock';
@@ -19,7 +20,7 @@ export function ForcesCard({engine}:{engine:Engine|null}){
  const [m,setM]=useState<ForcesCardModel|null>(()=>read(engine));
  const [note,setNote]=useState('');
  const [ov,setOv]=useState(()=>engine?.forcesOverlays()??{stress:false,routes:false});
- useEffect(()=>{const id=globalThis.setInterval(()=>setM(read(engine)),1000);setM(read(engine));return()=>globalThis.clearInterval(id);},[engine]);
+ useEffect(()=>{const id=every(()=>setM(read(engine)),1000);setM(read(engine));return()=>stopEvery(id);},[engine]);
  if(!m||!engine?.game)return null;
  const g=engine.game,fp=!!engine.firstPerson?.active,refresh=()=>{setM(read(engine));engine.pushHud();};
  const look=(x:number,z:number)=>{engine.focusMinimap(x,z);engine.pushHud();};

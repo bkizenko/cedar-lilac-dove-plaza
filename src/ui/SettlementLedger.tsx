@@ -29,7 +29,8 @@ import { DISCOVERIES } from "@/game/discovery";
 import { AGES, AGE_CHOICES, BUILDINGS } from "@/game/constants";
 import { ageChoiceFor } from "@/game/ageBenefits";
 import {orderField} from './FieldOrders';
-import {CROPS,CROP_NAMES,CROP_TRIAL_RULES,trialSamples,cropTrialWorkplace} from "@/game/cultivation";
+import {plotsOn} from "@/game/foragers/plots";
+import {cultivationStep,CROPS,CROP_NAMES,CROP_TRIAL_RULES,trialSamples,cropTrialWorkplace} from "@/game/cultivation";
 import { foodSpoilage, winterOutlook, storehouses, foodInventory, FOOD_KINDS } from "@/game/pantry";
 import { habitatAt, soilQuality, climateAt } from "@/game/ecology";
 import { CaravanOrders, TradeProposal } from "./TradeProposal";
@@ -292,7 +293,7 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
       <button onClick={()=>{g.soundRecall();engine.pushHud();}}>Sound recall horn · return everyone home</button>
       <h3>Fields and harvest</h3>
       <p>Known cultivation: {t.cultivated?.join(", ")||"None yet — forage for wild crop samples and bring them home."}</p>
-      <details>
+      {plotsOn(g)?<p>{cultivationStep(g,0)}</p>:<details>
       <summary>Crop experiments and varieties</summary>
       <ul>{CROPS.filter(k=>!t.cultivated?.includes(k)).map(kind=><li key={kind}>
         {CROP_NAMES[kind]} · {(t.cropSamples?.[kind]||0).toFixed(1)} samples at home
@@ -301,7 +302,7 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
       </li>)}</ul>
       {cropIssue&&<p role="alert">{cropIssue}</p>}
       <p>Trials use an adult’s working time at the hearth. They pause for sleep, storms and urgent food needs. Wild grain, pulses and tubers occur in different habitats; pulses exhaust soil more slowly.</p>
-      </details>
+      </details>}
       {farms.length === 0 ? (
         <p>No finished fields. Forage and hunt while you establish your first farm.</p>
       ) : (

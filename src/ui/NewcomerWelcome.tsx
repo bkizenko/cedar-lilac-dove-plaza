@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {useEffect,useRef,useState} from 'react';
 import type {Engine} from '../game/engine';
 import {nextWelcome,type Arrival} from './newcomerWelcome';
@@ -9,8 +10,8 @@ export function NewcomerWelcome({engine}:{engine:Engine|null}){
  current.current=shown;
  useEffect(()=>{
   if(!engine)return;
-  const id=setInterval(()=>{if(engine.disposed||current.current)return;const next=nextWelcome(engine.game);if(!next)return;current.current=next;engine.game.onSfx?.('trade');setShown(next);},1000);
-  return()=>clearInterval(id);
+  const id=every(()=>{if(engine.disposed||current.current)return;const next=nextWelcome(engine.game);if(!next)return;current.current=next;engine.game.onSfx?.('trade');setShown(next);},1000);
+  return()=>stopEvery(id);
  },[engine]);
  useEffect(()=>{if(!shown)return;const t=setTimeout(()=>setShown(null),WELCOME_MS);return()=>clearTimeout(t);},[shown]);
  return <WelcomeLine arrival={shown}/>;

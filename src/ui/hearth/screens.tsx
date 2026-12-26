@@ -59,6 +59,7 @@ import {NomadicCampControl} from '../NomadicCampControl';
 import {SeasonCamps} from '../SeasonCamps';
 import {SocietyIdentityEditor} from '../SocietyIdentityEditor';
 import {KnowledgePanel} from '../KnowledgePanel';
+import {DiscoveryPanel} from '../discovery/DiscoveryPanel';
 import {AgeReadiness} from '../AgeReadiness';
 import {PerformanceReadout} from '../PerformanceReadout';
 import {VillageSaveButton} from '../VillageSaveButton';
@@ -231,7 +232,7 @@ export function AgesScreen({hud,engine,onClose}:{hud:HudSnapshot;engine:Engine|n
    {stone&&<><div className="hw-age-steps" aria-label="Prehistoric milestones">{stonePeriods.map((name,i)=><span key={name} className={cx('hw-age-step',i<stone.index&&'done',i===stone.index&&'now')}>{name}</span>)}</div><p className="hw-sub">{stone.next}</p></>}
    {hud.ageIssue&&<p className="hw-sub t-warn"><TriangleAlert size={18}/> {hud.ageIssue}</p>}
   </section>
-  <div className="hw-legacy"><AgeReadiness hud={hud} engine={engine} onAdvance={onClose}/>{engine&&<KnowledgePanel engine={engine} expanded onChooseSite={onClose} advanceTo={next?{index:hud.age+1,name:next}:undefined}/>}
+  <div className="hw-legacy"><AgeReadiness hud={hud} engine={engine} onAdvance={onClose}/>{engine&&(engine.game.state.methods?<><DiscoveryPanel engine={engine}/><GameDisclosure label="Tools, carts, clothes and records"><KnowledgePanel engine={engine} expanded onChooseSite={onClose} without={/^(method|crop):/}/></GameDisclosure></>:<KnowledgePanel engine={engine} expanded onChooseSite={onClose} advanceTo={next?{index:hud.age+1,name:next}:undefined}/>)}
    <GameDisclosure label="Buildings by age"><div className="hw-grid-3">{hud.ages.map((name,age)=><div key={name} className={cx('hw-card',age===hud.age&&'is-now',age>hud.age&&'is-later')}><h4>{name}</h4><ul>{BUILD_ORDER.filter(t=>BUILDINGS[t].age===age&&(!camp||age!==0||hud.buildOptions.some(b=>b.type===t))&&(!isLadderEBuilding(t)||hud.ages.length>6)&&(!isLadderFBuilding(t)||hud.ages.length>7)).map(t=><li key={t}><button type="button" disabled={age>hud.age||!!hud.ended} onClick={()=>{engine?.setPlacing(t);onClose();}}>{BUILDINGS[t].name}</button></li>)}</ul></div>)}</div></GameDisclosure></div>
  </Screen>;
 }

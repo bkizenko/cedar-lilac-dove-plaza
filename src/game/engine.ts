@@ -58,6 +58,9 @@ import {AutosaveController} from './autosave';
 import {fibreWorkshopPlacementLevel} from '../scene/fibreWorkshop';
 import {clickCompany} from './company/pick';
 import {advanceFrameSimulation,FramePacer} from './frameSimulation';
+import {restBeat} from './restClock';
+import {clearYaw} from './clearView';
+import {isDependent} from './settlement';
 import {Glide} from '../scene/glide';
 import {WorldAway,type FromWorld} from './worldAway';
 import {towerBuildConfiguration} from './towerPlatforms';
@@ -83,6 +86,7 @@ import {bridgeQuote,planTeamBridge,settleDrawnBridge} from './bridgeSpans';
 import {footingSkip,setFootingSkip} from './forces/foundations';
 import { calendar } from "./settlement";
 import { cultivationIssue } from "./cultivation";
+import {groundReport,plotNear} from "./foragers/plots";
 import { encodeGame, openGame,checkOpenable,gameSnapshot,validateGameSave,validateGameSnapshotForWriteRepairing } from "./persistence";
 import { KeyboardCommands } from "./keyboard";
 import { saveStorage } from "./saveStore";
@@ -175,7 +179,7 @@ export class Engine {
     const previous={game:this.game,host:this.workerHost??null},quality=this.game.quality,muted=this.game.muted;
     if(next.host)next.host.projection.setDisplaySettings(quality,this.fps);else{next.game.quality=quality;next.game.muted=muted;this.bindNativeCallbacks(next.game);}
     // Renderer preparation may fail. Keep the real paused owner alive until it succeeds.
-    try{loadProgress.reach('scene');this.gfx?.hold();this.view.rebuild(next.game);const c=next.game.campOf(0);this.view.look.set(c.x,next.game.height(c.x,c.z)+.55,c.z);identifyScore(this.audio,next.game);this.audio.unlock();this.canvas.focus();if(!next.host)this.profile?.personMethods.attach(next.game);}catch(error){if(next.host&&next.host!==previous.host)next.host.dispose();try{this.gfx?.hold();this.view.rebuild(previous.game);}catch{/* Existing owner and durable checkpoint remain; never construct a fallback village. */}throw error;}
+    try{loadProgress.reach('scene');this.gfx?.hold();this.view.rebuild(next.game);const c=next.game.campOf(0);this.view.look.set(c.x,next.game.height(c.x,c.z)+.55,c.z);if(next.game.state.time<5)this.faceClear(next.game,c);identifyScore(this.audio,next.game);this.audio.unlock();this.canvas.focus();if(!next.host)this.profile?.personMethods.attach(next.game);}catch(error){if(next.host&&next.host!==previous.host)next.host.dispose();try{this.gfx?.hold();this.view.rebuild(previous.game);}catch{/* Existing owner and durable checkpoint remain; never construct a fallback village. */}throw error;}
     this.workerHost=next.host;this.game=next.game;this.workerBridgeTransition=false;this.dispatchGeneration=(this.dispatchGeneration??1)+1;
     this.dispatchObservedState=next.host?undefined:next.game.state;this.dispatchRevision=0;this.dispatchSequence=0;this.readModelCache?.clear();this.presentationFeedback=null;
     this.autosave.invalidate();this.simAccumulator=0;this.keyboard.groups.clear();
@@ -188,7 +192,7 @@ export class Engine {
     if(next.host)next.host.projection.setDisplaySettings(quality,this.fps);else{next.game.quality=quality;next.game.muted=muted;this.bindNativeCallbacks(next.game);}
     // Renderer preparation may fail. Keep the real paused owner alive until it succeeds.
     this.sceneBuilding=true;
-    try{loadProgress.reach('scene');this.gfx?.hold();if(typeof this.view.rebuildSliced==='function')await this.view.rebuildSliced(next.game,{onProgress:f=>loadProgress.advance(f),cancelled:()=>this.disposed,onSlice:sliceDiagnostics('scene')});else this.view.rebuild(next.game);/* a view without sliced support (headless test doubles) rebuilds in one piece */if(this.disposed||!stillCurrent())throw new Error('Village changed during transition');const c=next.game.campOf(0);this.view.look.set(c.x,next.game.height(c.x,c.z)+.55,c.z);identifyScore(this.audio,next.game);this.audio.unlock();this.canvas.focus();if(!next.host)this.profile?.personMethods.attach(next.game);}catch(error){if(next.host&&next.host!==previous.host)next.host.dispose();try{this.gfx?.hold();this.view.rebuild(previous.game);}catch{/* Existing owner and durable checkpoint remain; never construct a fallback village. */}this.sceneBuilding=false;throw error;}
+    try{loadProgress.reach('scene');this.gfx?.hold();if(typeof this.view.rebuildSliced==='function')await this.view.rebuildSliced(next.game,{onProgress:f=>loadProgress.advance(f),cancelled:()=>this.disposed,onSlice:sliceDiagnostics('scene')});else this.view.rebuild(next.game);/* a view without sliced support (headless test doubles) rebuilds in one piece */if(this.disposed||!stillCurrent())throw new Error('Village changed during transition');const c=next.game.campOf(0);this.view.look.set(c.x,next.game.height(c.x,c.z)+.55,c.z);if(next.game.state.time<5)this.faceClear(next.game,c);identifyScore(this.audio,next.game);this.audio.unlock();this.canvas.focus();if(!next.host)this.profile?.personMethods.attach(next.game);}catch(error){if(next.host&&next.host!==previous.host)next.host.dispose();try{this.gfx?.hold();this.view.rebuild(previous.game);}catch{/* Existing owner and durable checkpoint remain; never construct a fallback village. */}this.sceneBuilding=false;throw error;}
     this.sceneBuilding=false;this.last=0;
     this.workerHost=next.host;this.game=next.game;this.workerBridgeTransition=false;this.dispatchGeneration=(this.dispatchGeneration??1)+1;
     this.dispatchObservedState=next.host?undefined:next.game.state;this.dispatchRevision=0;this.dispatchSequence=0;this.readModelCache?.clear();this.presentationFeedback=null;
@@ -209,10 +213,11 @@ export class Engine {
   private dispatchGeneration=1;
   private dispatchObservedState:Game['state']|undefined;
   /** Main resets can replace state without replacing the Game identity. */
+  /** Which village this is: known without waiting for its step to end. */
   get dispatchEpoch(){
     this.dispatchGeneration??=1;
     if(this.workerHost||this.workerBridgeTransition)return this.dispatchGeneration;
-    if(this.dispatchObservedState!==this.game.state){this.dispatchObservedState=this.game.state;this.dispatchGeneration++;}
+    if(this.dispatchObservedState!==this.world.state){this.dispatchObservedState=this.world.state;this.dispatchGeneration++;}
     return this.dispatchGeneration;
   }
   get sessionEpoch(){return this.dispatchEpoch;}
@@ -1169,7 +1174,10 @@ export class Engine {
   private homeLook() {
     const c = this.game.campOf(0);
     this.view.look.set(c.x, this.game.height(c.x, c.z) + 0.55, c.z);
+    this.faceClear(this.game,c);
   }
+  /** Stand where no crown is between the eye and the people. */
+  private faceClear(g:Game,c:{x:number;z:number}){this.view.yaw=clearYaw(c,(g.state.trees??[]).filter(t=>t.amount>0&&Math.hypot(t.x-c.x,t.z-c.z)<70),this.view.yaw,this.view.pitch,this.view.dist);}
 
   private bind() {
     const c = this.canvas;
@@ -1234,6 +1242,7 @@ export class Engine {
     if(this.titleOpen)return;
     if(!(e.target as HTMLElement|null)?.closest?.('input,textarea,select,dialog[open]')&&this.walk.key(e,true)){e.preventDefault();return;}
     if(e.code==='Escape'&&this.waterDraft)this.cancelWaterEngineering();
+    if(e.code==='Escape'&&this.sowing){this.setSowing(null);this.pushHud();return;}
     if(e.code==='Escape'&&this.roadMode){this.setRoadMode(false);return;}
     const target=e.target as HTMLElement|null;
     if(e.code==='KeyZ'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&!target?.closest?.('input,textarea,select,[contenteditable=true]')){e.preventDefault();if(!e.repeat)this.undoViaKeyboard();return;}
@@ -1582,7 +1591,9 @@ export class Engine {
         this.updateGhost();this.pushHud();return;
       }
       if(this.game.state.placing==='gate'){const spot=wallGateSpot(this.game,g.x,g.z),made=spot?placeGateInWall(this.game,spot):placeFacingGate(this.game,this.ghostPos,this.gateFacing);if(spot&&made)this.game.banner('Gate laid out in the wall',3);}
-      else{const before=new Set(this.game.state.buildings.map(b=>b.id)),stock=stockSnapshot(this.game);if(this.game.placeBuilding(this.game.state.placing, this.ghostPos.x, this.ghostPos.z, 0,this.plotSize,this.bridgeSpan,this.placementTurn(),this.placementTurns(),this.placementTier())){const site=this.game.state.buildings.find(b=>!before.has(b.id)&&b.team===0);if(site){this.lastPlacement={buildingId:site.id,spent:stockSpent(stock,stockSnapshot(this.game)),placedAt:performance.now()};this.placementHistory.push(this.lastPlacement);if(this.placementHistory.length>40)this.placementHistory.shift();if(site.settlerOrigin===undefined)queueConstruction(this.game,site,[]);}}} // New town halls already have a founding crew.
+      else{const before=new Set(this.game.state.buildings.map(b=>b.id)),stock=stockSnapshot(this.game);if(this.game.placeBuilding(this.game.state.placing, this.ghostPos.x, this.ghostPos.z, 0,this.plotSize,this.bridgeSpan,this.placementTurn(),this.placementTurns(),this.placementTier())){const site=this.game.state.buildings.find(b=>!before.has(b.id)&&b.team===0);if(site){this.lastPlacement={buildingId:site.id,spent:stockSpent(stock,stockSnapshot(this.game)),placedAt:performance.now()};this.placementHistory.push(this.lastPlacement);if(this.placementHistory.length>40)this.placementHistory.shift();if(site.settlerOrigin===undefined)queueConstruction(this.game,site,[]);}
+        // With nothing left to pay for another, the hand is empty again.
+        const next=this.game.state.placing;if(next){const price=buildingCost(next,this.game,0,this.plotSize,this.bridgeSpan);if(price&&!this.game.canAfford(0,price)){this.game.state.placing=null;this.view.setGhost(null,0,0,0,false);}}}} // New town halls already have a founding crew.
       this.updateGhost();
       this.pushHud();
       return;
@@ -1596,6 +1607,7 @@ export class Engine {
       this.pushHud();
       return;
     }
+    if(this.sowing){const crop=this.sowing;void this.dispatch({kind:'sow-plot',crop,x:g.x,z:g.z,unitIds:this.game.selectedUnits().filter(u=>u.team===0).map(u=>u.id)}).then(r=>{if(r.accepted){this.setSowing(null);this.presentationNotice(r.reason,3);const p=plotNear(this.game,g.x,g.z);if(p){this.game.clearSelect();this.game.selectedPlotId=p.id;}}this.pushHud();}).catch(console.error);return;}
     if (this.moveMode) {
       const target = boatOrder ? g : this.residentMovePoint(cx,cy,g);
       this.game.issueMove(target.x,target.z);
@@ -1615,8 +1627,10 @@ export class Engine {
     else if (entity) {const crew=entity.kind==="building"&&entity.team===0&&!additive?this.game.selectedUnits().filter(u=>u.type==="worker").map(u=>u.id):[];this.game.selectEntity(entity, additive, true);if(entity.kind==='unit'&&entity.team===0)this.pickCompanies();if(entity.kind==="building"&&entity.team===0&&!additive)this.fightFire(entity.id,crew);}
     else {
       const animal=this.view.pickWildlife(cx,cy,this.game);
-      const resource=animal?null:this.view.pickResource(cx,cy,this.game);
+      const plot=animal||additive?undefined:plotNear(this.game,g.x,g.z);
+      const resource=animal||plot?null:this.view.pickResource(cx,cy,this.game,true);
       if(animal)clickAnimal(this.game,animal,additive);
+      else if(plot){this.game.clearSelect();this.game.selectedPlotId=plot.id;}
       else if(resource){if(!additive)this.game.clearSelect();this.game.selectedResource=resource;}
       else if(!additive&&(this.game.selectedUnits().length||this.game.selectedBoat!==null)){
         const target = boatOrder ? g : this.residentMovePoint(cx,cy,g);
@@ -1646,6 +1660,7 @@ export class Engine {
   private orderAt(cx: number, cy: number,queue=false) {
     if(!this.roadMode&&this.ontoWall(cx,cy))return;
     if(this.roadMode){if(this.roadStops.length)this.dropRoadStop();else this.setRoadMode(false);return;}
+    if(this.sowing){this.setSowing(null);this.pushHud();return;}
     this.attackMoveArmed=false;this.lastPlayerClick=null;
     if(this.workerHost){
       const selected=this.game.selectedUnits(),target=this.view.pickEntity(cx,cy,this.game);
@@ -1704,9 +1719,18 @@ export class Engine {
     }
   }
 
+  /** Choosing where to put seed in the ground. Presentation only until the click. */
+  sowing:import('./types').CropKind|null=null;sowLook:ReturnType<typeof groundReport>|null=null;
+  setSowing(crop:import('./types').CropKind|null){this.sowing=crop;this.sowLook=null;if(!crop)this.view.setSowSpot?.(null);else{this.game.state.placing=null;this.moveMode=false;}this.pushHud();}
+  private nextSowAt=0;
+  private lookAtSoil(){
+    const crop=this.sowing,now=performance.now();if(!crop||now<this.nextSowAt)return;this.nextSowAt=now+110;const p=this.view.groundAt(this.pointer.x,this.pointer.y);if(!p)return;
+    const r=this.sowLook=groundReport(this.game,crop,p);this.view.setSowSpot?.({x:p.x,z:p.z,tone:r.issue?'no':r.dry||r.thin||r.late?'poor':'good'});this.pushHud();
+  }
   private nextGhostAt=0;
   private updateGhost(force=false) {
     if(this.lineDrag)return; // the drawn line stays while it is drawn
+    if(this.sowing){this.lookAtSoil();return;}
     if(this.roadMode){if(!this.game.state.placing){this.previewRoad(force);return;}this.setRoadMode(false);}
     if(this.game.state.placing&&this.game.state.placing!=='farm'&&!force){const now=performance.now();if(now<this.nextGhostAt)return;this.nextGhostAt=now+65;}
     if(this.paintMode&&this.game.state.placing==='farm'){const now=performance.now();if(!force&&now<this.nextFieldPreviewAt)return;this.nextFieldPreviewAt=now+120;this.updatePaintPreview(force);return;}
@@ -2011,6 +2035,16 @@ export class Engine {
     return this.dispatch(command);
   }
 
+  /** The first step of a new village: whoever stands about goes for food, two in five for wood. */
+  async gatherFirst(){
+    const g=this.game,free=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.prisoner&&!isDependent(g,u)&&(u.order==='idle'||u.order==='hold')).map(u=>u.id);
+    if(!free.length){this.presentationNotice('Everybody is at work already.',4);return;}
+    const wood=Math.floor(free.length*.4),cut=free.slice(0,wood),pick=free.slice(wood);
+    if(cut.length)await this.dispatch({kind:'assign-job',job:'wood'},{selectedUnitIds:cut},{notice:false});
+    await this.dispatch({kind:'assign-job',job:'food'},{selectedUnitIds:pick},{notice:false});
+    this.game.clearSelect();if(this.workerHost)this.workerHost.select({selectedUnitIds:[]});
+    this.presentationNotice(`${pick.length} gather food${cut.length?`, ${cut.length} cut${cut.length===1?'s':''} wood`:''}. Click a person to change their work.`,7);this.pushHud();
+  }
   assignJob(job: Parameters<Game["assignJob"]>[0]) {
     void this.dispatch({kind:'assign-job',job}).then(()=>this.pushHud());
   }
@@ -2539,13 +2573,13 @@ export class Engine {
 
       this.pacer.noteRest(performance.now()-afterStep);
       this.hudAcc += dt;
-      // The panels read a finished step. They wait for its end instead of forcing the rest of it into this picture.
-      const between=!this.world.stepOpen;
-      if (this.hudAcc > this.hudPeriod() && (between || this.hudAcc > this.hudPeriod() + 1)) {
-        this.hudAcc = 0;
+      // The panels read a finished step, all of them together. They wait for its end instead of forcing the rest of it into this picture.
+      const between=!this.world.stepOpen,period=this.hudPeriod();
+      if(between||this.hudAcc>period+1){
+        const stroke=Math.floor(performance.now()/(period*1000)),due=this.lively?this.hudAcc>period:stroke!==this.hudStroke;if(due){this.hudAcc=0;this.hudStroke=stroke;}
         this.looking=false;const from=performance.now();
-        this.profile.measure('interface',()=>this.pushHud());
-        if(between)this.pacer.noteExtra(performance.now()-from);
+        let drew=false;this.profile.measure('interface',()=>{drew=restBeat(due?()=>this.pushHud():undefined);});
+        if(between&&drew)this.pacer.noteExtra(performance.now()-from);
         this.looking=!this.workerHost&&(!this.firstPerson.active||!!this.walk.band);
       }
       {const sname=this.game.seasonMix().name;if(this.lastSeasonName&&sname!==this.lastSeasonName&&this.saveAcc>3)this.saveAcc=19;this.lastSeasonName=sname;}
@@ -2589,7 +2623,8 @@ export class Engine {
    *  every order and every click shows its result at once anyway (pushHud). Numbers on their own are read twice a second at any speed, once a second when time stands still. */
   /** Somebody pressed something within the last moment. */
   get lively(){return performance.now()-this.touchedAt<1200;}
-  private hudPeriod(g:Game=this.game){
+  private hudStroke=0;
+  private hudPeriod(g:Game=this.world){
     const s=g.state;
     if(this.lively)return s.units.length+s.buildings.length>=400?.35:.18;
     return s.placing?.25:s.paused?1:.5;

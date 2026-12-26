@@ -40,7 +40,7 @@ export function KnowledgeTopicRow({topic,onAction}:{topic:KnowledgeTopic;onActio
  </article>;
 }
 /** Knowledge is visible evidence and actual work, never a passive science queue. */
-export function KnowledgePanel({engine,expanded=false,onChooseSite,advanceTo}:{engine:Engine;expanded?:boolean;onChooseSite?:()=>void;advanceTo?:{index:number;name:string}}){
+export function KnowledgePanel({engine,expanded=false,onChooseSite,advanceTo,without}:{engine:Engine;/** topics that have a page of their own */without?:RegExp;expanded?:boolean;onChooseSite?:()=>void;advanceTo?:{index:number;name:string}}){
  const [open,setOpen]=useState(false),[feedback,setFeedback]=useState(''),[revision,setRevision]=useState(0),[search,setSearch]=useState(''),[filter,setFilter]=useState<'all'|'active'|'age'>('all');
  const g=engine.game,show=expanded||open,lifecycle=useLifecycleAction(engine);
  const report=useMemo(()=>show?knowledgeReport(g):null,[g,g.state,Math.floor(g.state.time),show,revision]);
@@ -48,14 +48,14 @@ export function KnowledgePanel({engine,expanded=false,onChooseSite,advanceTo}:{e
  const countsForAge=(topic:KnowledgeTopic)=>!!advanceTo&&topic.id.startsWith('method:')&&topic.metrics.eraHint===advanceTo.index;
  const canFilter=advanceTo&&report?.topics.some(countsForAge);
  const current=filter==='age'&&!canFilter?'all':filter;
- const topics=report?.topics.filter(topic=>(current==='all'||(current==='active'?topic.stage==='experiment':countsForAge(topic)))&&`${topic.title} ${topic.id}`.toLowerCase().includes(search.trim().toLowerCase()))||[];
+ const topics=report?.topics.filter(topic=>!without?.test(topic.id)&&(current==='all'||(current==='active'?topic.stage==='experiment':countsForAge(topic)))&&`${topic.title} ${topic.id}`.toLowerCase().includes(search.trim().toLowerCase()))||[];
  const showClothing=current==='all'&&(!search.trim()||/cloth|outfit|warm|coat|tunic|fibre|fiber|wool|hide|leather|garment/i.test(search));
  const content=report&&<fieldset disabled={lifecycle.busy} className="space-y-2 border-0 py-2 text-parchment">
   <label className="block"><span className="sr-only">Find a skill</span><input type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Find a skill…" className="w-full rounded-md border border-parchment/20 bg-ink-soft px-3 py-2 text-sm"/></label>
   <div className="flex flex-wrap items-center gap-2 text-xs">
    <button type="button" className="rounded px-2 py-1 aria-pressed:bg-parchment/10" aria-pressed={current==='all'} onClick={()=>setFilter('all')}>All skills</button>
    {canFilter&&<button type="button" className="rounded px-2 py-1 aria-pressed:bg-parchment/10" aria-pressed={current==='age'} onClick={()=>setFilter('age')}>Counts for {advanceTo.name}</button>}
-   <button type="button" className="rounded px-2 py-1 aria-pressed:bg-parchment/10" aria-pressed={current==='active'} onClick={()=>setFilter('active')}>In progress · {report.topics.filter(topic=>topic.stage==='experiment').length}</button>
+   <button type="button" className="rounded px-2 py-1 aria-pressed:bg-parchment/10" aria-pressed={current==='active'} onClick={()=>setFilter('active')}>In progress · {report.topics.filter(topic=>!without?.test(topic.id)&&topic.stage==='experiment').length}</button>
   </div>
   {current==='all'&&<HerdGuide game={g} search={search}/>}
   {showClothing&&<ClothingCard engine={engine} withWardrobeAction/>}

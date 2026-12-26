@@ -10,6 +10,7 @@ import {calendar,crop,isDependent,reserveSeconds} from "./settlement";
 import {beginExpedition} from "./journeys";
 import {reasonToSow,trialEase,trialReserve} from './foragers/tending';
 import {lifeEvent} from "./communities";
+import {cropName,plotOfUnit,plotsOf,plotsOn,plotWorkAI,sowPlot,spillSeed} from "./foragers/plots";
 
 export const CROP_TRIAL_RULES={maximumPeople:3,workFractions:[1,.45,.25]}as const;
 export const CROPS:CropKind[]=["grain","pulses","tubers"];
@@ -98,8 +99,9 @@ export function secondCropHint(g:Game,team=0):string{
   const alt=sp.others[0];return `All ${sp.fields} fields grow ${sp.single} and ripen together: set some to ${alt} (field panel, Next spring) so a bad year or a rotting store does not take everything.`;
  }
  const need=trialSamples(g,team),ready=sp.samplesHome[0];
- if(ready)return `A second crop spreads the harvest: ${Math.floor(t?.cropSamples?.[ready]||need)} ${sampleNoun(ready)} samples are home (a trial uses ${need}), open Ages and press Test ${ready} cultivation.`;
- if(g.tribe(team).cropTrial)return '';
+ if(ready)return `A second crop spreads the harvest: ${Math.floor(t?.cropSamples?.[ready]||need)} ${sampleNoun(ready)} samples are home (a trial uses ${need}), ${plotsOn(g)?'try them in the ground':`open Ages and press Test ${ready} cultivation`}.`;
+ if(g.tribe(team).cropTrial||plotsOf(g,team).some(p=>!p.spill&&!p.dead))return '';
+ if(plotsOn(g))return 'A second crop spreads the harvest: bring home another wild food plant and try it in the ground.';
  return `A second crop spreads the harvest: press Find and gather crop seeds (Ages, Knowledge) for ${need*2} wild crop food, then Test it (${need} samples).`;
 }
 export function collectSamples(u:Unit,n:ResourceNode,food:number){
@@ -112,11 +114,11 @@ export const STORED_SEED_LIMIT=1e12;
 export function deliverSamples(g:Game,u:Unit){
  const t=g.tribe(u.team),receipts:Partial<Record<CropKind,number>>={};let total=0;
  if(!u.seedSamples){if(u.carryType==='food'&&['grain','pulses','tubers'].includes(u.carryFood||''))total=u.carry*.08;}
- else{let remaining=u.carryType==='food'?u.carry*.5:0;for(const kind of CROPS){const amount=Math.min(remaining,u.seedSamples[kind]||0);remaining-=amount;if(amount>0){receipts[kind]=amount;total+=amount;}}}
+ else{let remaining=u.carryType==='food'?u.carry*.5:0;for(const kind of CROPS){const amount=Math.min(remaining,u.seedSamples[kind]||0);remaining-=amount;if(amount>0){receipts[kind]=amount;total+=amount;spillSeed(g,u.team,kind,amount*2);}}}
  if((t.seeds||0)+total>STORED_SEED_LIMIT||CROPS.some(k=>(t.cropSamples?.[k]||0)+(receipts[k]||0)>STORED_SEED_LIMIT)){u.workReason='Seed storage is at its limit; carrying the same harvest until space is available';return false;}
  t.seeds=(t.seeds||0)+total;
  for(const kind of CROPS){const amount=receipts[kind]||0;if(!amount)continue;t.cropSamples??={};const first=!(t.cropSamples[kind]||0);t.cropSamples[kind]=(t.cropSamples[kind]||0)+amount;
-  if(first&&u.team===0&&!t.cultivated?.includes(kind))lifeEvent(g,u.team,`${CROP_NAMES[kind]} samples brought home. Choose Test seeds in Knowledge, or enable Auto work for a free adult to try them.`);
+  if(first&&u.team===0&&!plotsOn(g)&&!t.cultivated?.includes(kind))lifeEvent(g,u.team,`${CROP_NAMES[kind]} samples brought home. Choose Test seeds in Knowledge, or enable Auto work for a free adult to try them.`);
  }
  u.seedSamples=undefined;return true;
 }
@@ -125,6 +127,11 @@ export function deliverSamples(g:Game,u:Unit){
 export function cultivationStep(g:Game,team=0):string{
   const t=g.tribe(team);
   if(t.cultivated?.length)return 'A crop is known: place a field (Build, Food tab).';
+  if(plotsOn(g)&&!t.cropTrial){
+   const p=plotsOf(g,team).filter(p=>!p.spill&&!p.dead).sort((a,b)=>b.grow-a.grow)[0];if(p)return p.grow>=1?`The ${cropName(g,team,p.kind)} is ripe: somebody goes to reap it.`:`${cropName(g,team,p.kind)[0].toUpperCase()+cropName(g,team,p.kind).slice(1)} is in the ground. Reap it, and you know how to make a field.`;
+   const have=CROPS.find(k=>(t.cropSamples?.[k]||0)>=2);if(have)return `You have ${cropName(g,team,have)} at home: click a wild plant and try some in the ground.`;
+   return 'Gather a wild food plant and bring some home, then try it in the ground.';
+  }
   const place=cropTrialWorkplace(g,team)?.kind==='camp'?'camp seed patch':'hearth';
   if(t.cropTrial)return `A seed trial is running (${Math.floor(100*t.cropTrial.progress/Math.max(1,t.cropTrial.duration))}%): an adult must keep working at the ${place}. Fields open when it finishes.`;
   const ready=CROPS.find(k=>(t.cropSamples?.[k]||0)>=4);
@@ -140,7 +147,7 @@ export function warnFieldSpread(g:Game){
 }
 export function cultivationIssue(g:Game,team=0){
   if(g.tribe(team).cultivated?.length)return null;
-  return `No field yet: you must test a crop first. ${cultivationStep(g,team)}`;
+  return plotsOn(g)?`Nobody here has grown a plant yet. ${cultivationStep(g,team)}`:`No field yet: you must test a crop first. ${cultivationStep(g,team)}`;
 }
 /** A settlement uses its primary completed hearth; a nomadic household uses
  * its real finite communal cache. Neither choice creates architecture or stock. */
@@ -184,6 +191,8 @@ export function beginInheritedCropTrial(g:Game,handoverId:number,unitId?:number,
 }
 export function beginCropTrial(g:Game,kind:CropKind,team=0,automatic=false,unitId?:number){
   const t=g.tribe(team);
+  // Seed is tried in the ground (foragers/plots.ts). A trial already paid for at the hearth is still finished there.
+  if(plotsOn(g)&&!t.cropTrial&&CROPS.includes(kind)&&!t.cultivated?.includes(kind))return sowPlot(g,team,kind,undefined,unitId).accepted;
   if(!CROPS.includes(kind)||t.cultivated?.includes(kind)||t.cropTrial&&t.cropTrial.kind!==kind)return false;
   const workplace=cropTrialWorkplace(g,team);if(!workplace)return false;
   const inherited=inheritedActors(g,team),participants=g.state.units.filter(u=>u.hp>0&&u.team===team&&u.studyCrop===kind&&!inherited.has(u.id));
@@ -199,6 +208,7 @@ export function beginCropTrial(g:Game,kind:CropKind,team=0,automatic=false,unitI
 }
 export function cropStudyAI(g:Game,u:Unit,dt:number){
   if(!u.copperStudy&&!u.studyCrop)return false;
+  if(u.studyCrop&&plotOfUnit(g,u))return plotWorkAI(g,u,dt);
   const t=g.tribe(u.team),inherited=t.inheritedCropTrials?.find(q=>q.actorIds.includes(u.id)),trial=inherited?.trial||t.cropTrial;
   if(u.order!=="hold"||!trial||trial.kind!==u.studyCrop||isDependent(g,u)) {u.studyCrop=undefined;return false;}
   const workplace=inherited?inheritedTrialWorkplace(g,u.team,inherited):cropTrialWorkplace(g,u.team);
@@ -291,7 +301,7 @@ function reseatManualTrial(g:Game){
 export function tickAutomaticCultivation(g:Game){
  if(g.state.autoWorkEnabled===false){reseatManualTrial(g);return;}
  const t=g.tribe(0);
- if(!t||reserveSeconds(g,0)<trialReserve(g,0)||g.state.weather==='storm'||!t.cropTrial&&!reasonToSow(g,0))return;
+ if(!t||plotsOn(g)&&!t.cropTrial&&!t.inheritedCropTrials?.length||reserveSeconds(g,0)<trialReserve(g,0)||g.state.weather==='storm'||!t.cropTrial&&!reasonToSow(g,0))return;
  const inherited=t.inheritedCropTrials?.find(q=>!q.actorIds.some(id=>g.state.units.some(u=>u.id===id&&u.hp>0&&u.team===0&&u.studyCrop===q.trial.kind)));
  if(inherited&&beginInheritedCropTrial(g,inherited.handoverId))return;
  const kind=t.cropTrial?.kind||CROPS.find(k=>!t.cultivated?.includes(k)&&(t.cropSamples?.[k]||0)>=trialSamples(g,0));

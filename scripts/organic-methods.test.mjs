@@ -33,6 +33,8 @@ function live(g,teams,days,{fed=()=>true,work=true}={}){
     const pp=g.tribe(t).productionPractice??={},h=pp[r]??={batches:0,failedBatches:0,usefulOutputs:0,firstAt:0,lastAt:0,makers:[]};h.batches++;const maker=M.bestHand(g,t,def).u;recordPractice(g,maker,def.skill,PRODUCTION_RECIPES[r].workSeconds);
     M.onProductionPractice(g,{team:t,recipe:r,makerId:maker.id,outputs:{},useful:1,success:true,project:{}});
    }}
+  // the tries too: whoever was sent has done the work by the end of the day (scripts/discovery.test.mjs walks it step by step)
+  for(const t of teams){for(const m of Object.values(g.state.methods.teams[String(t)]))if(m.pending?.need)m.pending.work=m.pending.need;for(const u of g.state.units)if(u.team===t&&u.tryWork?.left!==undefined)M.dropTry(g,u);}
   M.methodsTick(g,DAY);
  }
 }
@@ -56,7 +58,7 @@ test('the player learns by the same path at the same pace as anyone else',()=>{
 test('a neighbour who knows and trades speeds learning; an enemy does not',()=>{
  const run=how=>{const g=world();const[a,b]=M.rivalTeams(g);cut(g);settle(g,a,12);settle(g,b,12);const id='metal.oreSmelting';M.proveMethod(g,a,M.methodDef(id),people(g,a)[0],{quiet:true});
   if(how!=='none')meet(g,a,b,how==='friend'?4:0);if(how==='enemy')for(const r of g.state.societyRelations)r.hostile=true;
-  for(const u of people(g,b))u.x+=400;for(let d=0;d<8;d++){g.state.time+=DAY;stock(g,b,true);M.tinkerDay(g,b);}return M.methodRecord(g,b,id)?.insight??0;};
+  for(const u of people(g,b))u.x+=400;/* five days: after eight both may know all there is to know beforehand */for(let d=0;d<5;d++){g.state.time+=DAY;stock(g,b,true);M.tinkerDay(g,b);}return M.methodRecord(g,b,id)?.insight??0;};
  const none=run('none'),friend=run('friend'),enemy=run('enemy');assert.ok(friend>none*1.2,`${friend} against ${none}`);assert.ok(enemy<=none+.01,`${enemy} against ${none}`);
 });
 test('no hands to spare, no trying; and nobody practised, no trying',()=>{

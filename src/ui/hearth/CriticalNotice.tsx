@@ -20,16 +20,16 @@ export function CriticalNotice({engine,alerts,blocked,onVillage,onVisible}:{engi
  const a=alerts.find(a=>a.kind===presented&&a.severity==='critical'),view=a&&config[a.kind as keyof typeof config],open=!!a&&!!view&&!blocked;
  const close=()=>{if(!presented)return;setState(s=>dismissCriticalNotice(s,presented,performance.now()));setPresented(null);};
  useEscapeClose(close,open);
- useEffect(()=>{onVisible(open);if(open)primary.current?.focus();return()=>onVisible(false);},[open,onVisible]);
+ useEffect(()=>{onVisible(open);return()=>onVisible(false);},[open,onVisible]); // the game goes on under it: the keys stay with the village
  if(!open||!a||!view)return null;
  const Icon=view.icon;
  const halls=a.kind==='raiders'&&a.at?scopeHalls(engine.game):[];
  const line=a.kind==='raiders'?raidSighting(a.count,a.at,halls,placeNames(engine.game,halls)):a.count;
- return <div className="hw-critical-back" data-critical-kind={a.kind} role="presentation"><section className="hw-critical-sheet" data-critical-kind={a.kind} role="alertdialog" aria-modal={a.kind!=='raiders'} aria-label={a.title??view.title}>
-  <button className="hw-critical-dismiss" type="button" onClick={close} aria-label="Dismiss"><X size={28}/></button>
-  <span className="hw-critical-emblem"><Icon size={104} strokeWidth={1.25}/></span>
-  <h1>{a.title??view.title}</h1><div className="hw-critical-count">{line}</div>
-  <div className="hw-critical-actions"><button ref={primary} className="hw-primary" type="button" onClick={()=>{close();if(a.kind==='raiders')alertAction(a,engine);else onVillage(view.tab);}}>{a.kind==='raiders'?<Bell size={24}/>:<Icon size={24}/>} {view.label}</button>
-   {a.at&&<button className="hw-btn-wide" type="button" onClick={()=>{close();locateAlert(a,engine);}}><MapPin size={23}/>Look there</button>}</div>
+ return <div className="hw-critical-back" role="presentation"><section className="hw-critical-sheet" data-critical-kind={a.kind} role="alertdialog" aria-label={a.title??view.title}>
+  <button className="hw-critical-dismiss" type="button" onClick={close} aria-label="Dismiss"><X size={22}/></button>
+  <span className="hw-critical-emblem"><Icon size={34} strokeWidth={1.5}/></span>
+  <div className="hw-critical-say"><h1>{a.title??view.title}</h1><div className="hw-critical-count">{line}</div></div>
+  <div className="hw-critical-actions"><button ref={primary} className="hw-primary" type="button" onClick={()=>{close();if(a.kind==='raiders')alertAction(a,engine);else onVillage(view.tab);}}>{a.kind==='raiders'?<Bell size={20}/>:<Icon size={20}/>} {view.label}</button>
+   {a.at&&<button className="hw-btn-wide" type="button" onClick={()=>{close();locateAlert(a,engine);}}><MapPin size={20}/>Look there</button>}</div>
  </section></div>;
 }

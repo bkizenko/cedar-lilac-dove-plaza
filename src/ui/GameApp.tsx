@@ -1,4 +1,6 @@
 import {fieldStoreSafe} from '@/game/fieldStore'; // first: on the battle field page the browser's real stores are swapped out before anything can read them
+import {flushSync} from 'react-dom';
+import {drawTogether} from '@/game/restClock';
 import {DragBox} from './DragBox';
 import {Still,beat} from './still';
 import {exportGame} from '@/game/save';
@@ -132,6 +134,7 @@ function Campaign({field=false}:{/** a prepared field with two armies: never a s
   const startOpenRef = useRef(startOpen);
   startOpenRef.current = startOpen;
   useEffect(watchButtons,[]);
+  useEffect(()=>{drawTogether(flushSync);return()=>drawTogether(null);},[]);
   useEffect(() => {
     // A request may ask for the New game options page directly (after a defeat, or New game in the menu); see openStart.ts.
     const open = (ev: Event) => { setStartError(""); setRestoreFailed(false); setStartMode(startRequestMode((ev as CustomEvent).detail)); setStartVisit(n => n + 1); setStartOpen(true); const e = engineRef.current; if (e) { e.setTitleVisible(true); e.audio.setTitleOpen(true); e.setPaused(true); setHadSave(e.hasSavedGame()); } };

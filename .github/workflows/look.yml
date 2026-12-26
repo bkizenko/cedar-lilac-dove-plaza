@@ -23,10 +23,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Pictures
         run: |
-          mkdir -p out
-          # look.txt starting with "built " looks at the page as it is shipped, not at the working copy
-          if grep -q '^built ' look.txt 2>/dev/null; then sed -i 's/^built //' look.txt; node scripts/with-app-env.mjs vite build > out/build.log 2>&1 && node scripts/complete-static-styles.mjs >> out/build.log 2>&1; tail -3 out/build.log; (npx vite preview --host 0.0.0.0 --port 8080 > out/dev.log 2>&1 &)
-          else (npx vite --port 8080 > out/dev.log 2>&1 &); fi
+          mkdir -p out; (npx vite --port 8080 > out/dev.log 2>&1 &)
           cat > look-run.mjs <<'S'
           import {chromium} from 'playwright';import {readFileSync,existsSync,writeFileSync} from 'node:fs';
           const q=existsSync('look.txt')?readFileSync('look.txt','utf8').trim():'?quick=1',log=[];

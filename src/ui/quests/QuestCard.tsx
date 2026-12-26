@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {useEffect,useState} from 'react';
 import {ScrollText} from 'lucide-react';
 import {DockSlot} from '../hearth/HandleDock';
@@ -11,7 +12,7 @@ function read(engine:Engine|null):QuestsView|null{try{return engine?.game?quests
 const where=(q:QuestRow)=>q.where?`${q.where.meters} m ${q.where.compass}`:'Your choice of ground';
 export function QuestCard({engine}:{engine:Engine|null}){
  const [view,setView]=useState<QuestsView|null>(()=>read(engine));
- useEffect(()=>{const id=globalThis.setInterval(()=>setView(read(engine)),1000);setView(read(engine));return()=>globalThis.clearInterval(id);},[engine]);
+ useEffect(()=>{const id=every(()=>setView(read(engine)),1000);setView(read(engine));return()=>stopEvery(id);},[engine]);
  if(!view||!engine)return null;
  const refresh=()=>{setView(read(engine));engine.pushHud();};
  const fp=!!engine.firstPerson?.active;

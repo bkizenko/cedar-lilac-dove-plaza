@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {useEffect,useRef,useState} from 'react';
 import type {Engine} from '../game/engine';
 import {foodDays} from './hearth/glanceReads';
@@ -12,14 +13,14 @@ export function FirstHarvestMoment({engine,classic=false}:{engine:Engine|null;cl
  const [shown,setShown]=useState<FirstHarvest|null>(null),watch=useRef(newHarvestWatch());
  useEffect(()=>{
   if(!engine)return;watch.current=newHarvestWatch();
-  const id=setInterval(()=>{
+  const id=every(()=>{
    const g=engine.game;if(engine.disposed||watch.current.fired||already(g.state.seed))return;
    const t=g.tribe(0),food=readyFoodStock({food:t.food,foodLots:t.foodLots} as never);
    const hit=watchFirstHarvest(g,watch.current,daysPerFoodUnit(food,foodDays(g)));if(!hit)return;
    try{localStorage.setItem(key(g.state.seed),'1');}catch{/* private mode: once per session */}
    rememberHarvest(g,hit);if(classic)setShown(hit);
   },1000);
-  return()=>clearInterval(id);
+  return()=>stopEvery(id);
  },[engine,engine?.sessionEpoch,classic]);
  useEffect(()=>{if(!shown)return;const t=setTimeout(()=>setShown(null),8000);return()=>clearTimeout(t);},[shown]);
  if(!classic)return null;

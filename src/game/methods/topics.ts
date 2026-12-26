@@ -9,7 +9,7 @@ import type {MethodDef,MethodStage} from './schema';
 import {METHOD_RULES} from './schema';
 import {LEARNED_METHODS,methodDef} from './defs';
 import {methodsOn,methodRecord,methodAdjacent,methodInWorld,methodWorking,stageWorks} from './state';
-import {methodTrialIssue,methodTrialChance,beginMethodTrial,trialCost} from './trial';
+import {methodTrialIssue,beginMethodTrial,trialCost} from './trial';
 import {incentiveMultiplier} from './incentives';
 import {evidenceNeed,evidenceOf,readCounter} from './insight';
 import {topicsOf} from './tinker';
@@ -17,6 +17,7 @@ import {goodWords,isAsked} from './pull';
 import {bestHand,spareHands} from './minds';
 import {methodBenefit} from './benefits';
 import {methodHow} from './news';
+import {snagsLeft} from './tries';
 import {PRODUCTION_RECIPES,type ProductionRecipe} from '../production';
 import {BUILDINGS} from '../constants';
 import {personName} from '../people';
@@ -38,12 +39,12 @@ export function methodKnowledgeTopics(g:Game):KnowledgeTopic[]{
   if(out.length>=METHOD_TOPIC_LIMIT)break;
   const m=methodRecord(g,0,d.id),stage=m?.stage??'unknown',works=stageWorks(stage),known=Math.round((m?.insight??0)*100),asked=isAsked(g,0,d.id);
   const c=trialCost(d),missing=works?[]:practiceWords(g,0,d),hand=works?undefined:bestHand(g,0,d),maker=m?.pending&&g.state.units.find(u=>u.id===m.pending!.makerId);
-  const cost=c?[c.wood&&`${c.wood} wood`,c.stone&&`${c.stone} stone`,c.copper&&`${c.copper} copper`,...Object.entries(c.items).map(([k,n])=>`${n} ${goodWords(k)}`)].filter(Boolean).join(', ')||'time only':'';
+  const left=works?0:snagsLeft(g,0,d,hand?.m??0),cost=c?[c.wood&&`${c.wood} wood`,c.stone&&`${c.stone} stone`,c.copper&&`${c.copper} copper`,...Object.entries(c.items).map(([k,n])=>`${n} ${goodWords(k)}`)].filter(Boolean).join(', ')||'time only':'';
   out.push({id:`method:${d.id}`,title:d.name,
    need:`Lets us ${methodBenefit(d)}.${stage==='lapsed'?' We knew it once; it comes back quicker.':works?'':` Now, ${why.get(d.id)??'nothing presses'}.`}`,
    stage:STAGE[stage],
    observation:works?`${m!.holders.length} ${m!.holders.length===1?'person knows':'people know'} how`:`Known so far: ${known}%${spare<=0?'. Nobody can be spared until there is more ready food':''}`,
-   experiment:works?`Learnt ${methodHow(d,m!)}`:maker?`${personName(maker)} is trying it now`:c?`To try it: ${cost}. Chance about ${Math.round(methodTrialChance(g,0,d.id)*100)}%`:'Tried at a shipyard',
+   experiment:works?`Learnt ${methodHow(d,m!)}`:maker?`${personName(maker)} is trying it now`:c?`To try it: ${cost}. ${left?`${left} thing${left===1?'':'s'} still to find out`:'We know what to do'}`:'Tried at a shipyard',
    result:works?(stage==='refined'?'Practised hands now waste less.':'In use while someone here knows how.'):missing.length?`First: ${missing.join(', ')}`:hand?`${personName(hand.u)} is the best hand for it`:'Nobody here has the skill yet',
    adoption:works?`Used ${m?.uses??0} times`:asked?'The village is working on this.':'Work on it, or let the village choose.',
    progress:{completed:works?100:known,required:100,unit:'% known'},
