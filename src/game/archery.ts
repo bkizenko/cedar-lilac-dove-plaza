@@ -78,12 +78,25 @@ export function freeFlight(g:Game,from:Unit|Building,a:{tx:number;ty:number;tz:n
  for(const b of g.state.buildings){if(b.hp<=0||b===from||!g.solidBuilding(b)||b.team===from.team&&WALLS.has(b.type)||inFoot(b,from.x,from.z,.4))continue;const s=(b.x-from.x)*ux+(b.z-from.z)*uz,half=Math.max(b.w,b.d)*.65;if(s<-half||s>far+half||Math.abs((b.x-from.x)*uz-(b.z-from.z)*ux)>half+3)continue;blocks.push(b);}
  return{tx:a.tx,ty:a.ty,tz:a.tz,vx:a.vx,vy:a.vy,vz:a.vz,life:a.life,blocks,ox:from.x,oz:from.z,risk:true,after:.9}; // whoever aims by eye answers for it: friends in the line are hit
 }
-export const setWay=(p:Projectile,w:Way)=>{ways.set(p,{blocks:w.blocks,ox:w.ox,oz:w.oz,risk:w.risk,after:w.after});};
+export function setWay(p:Projectile,w:Way){
+ ways.set(p,w);
+ const friendly=w.risk&&w.ox!==undefined&&w.oz!==undefined?{x:w.ox,z:w.oz,after:w.after}:undefined;
+ if(w.blocks.length||friendly)p.arrowWay={blockerIds:w.blocks.map(b=>b.id),friendly};
+}
+function wayOf(g:Game,p:Projectile):Way|undefined{
+ const existing=ways.get(p);
+ if(existing||!p.arrowWay)return existing;
+ const {blockerIds,friendly}=p.arrowWay,ids=new Set(blockerIds);
+ const restored:Way={blocks:g.state.buildings.filter(b=>ids.has(b.id)),ox:friendly?.x,oz:friendly?.z,
+  risk:!!friendly,after:friendly?.after};
+ ways.set(p,restored);
+ return restored;
+}
 const WALLS:ReadonlySet<string>=new Set(['palisade','stonewall','gate']);
 const mayStrike=(g:Game,p:Projectile,u:Unit)=>u.team!==p.team&&!u.prisoner&&!u.shelterId&&u.hp>0&&g.isFoe(p.team,u.team)&&(u===p.target||u.militia||u.type!=='worker'||u.order==='attack');
 /** Moves it on. Returns what it met, or that it lies in the ground. Straight in its plane, bent only downward. */
 export function flyOn(g:Game,p:Projectile,dt:number):{done:boolean;hit?:Unit|Building}{
- const F=FLIGHT,way=ways.get(p);p.life-=dt;
+ const F=FLIGHT,way=wayOf(g,p);p.life-=dt;
  const strikes=(u:Unit)=>mayStrike(g,p,u)||!!way?.risk&&u.team===p.team&&u.id!==p.attackerId&&u.hp>0&&!u.shelterId&&(u.x-way.ox!)**2+(u.z-way.oz!)**2>(way.after??R.friendAfter)**2;
  if(p.vx===undefined||p.vy===undefined||p.vz===undefined){const T=Math.max(.1,Math.hypot(p.tx-p.x,p.tz-p.z)/F.far);p.vx=(p.tx-p.x)/T;p.vz=(p.tz-p.z)/T;p.vy=(p.ty-p.y)/T+.5*F.gravity*T;} // loosed before arrows flew like this
  for(let left=dt;left>1e-6;){
@@ -92,7 +105,7 @@ export function flyOn(g:Game,p:Projectile,dt:number):{done:boolean;hit?:Unit|Bui
    eachNear(g,(x0+x1)/2,(z0+z1)/2,len/2+1.6,u=>{
     if(!strikes(u))return;const s=Math.max(0,Math.min(1,((u.x-x0)*(x1-x0)+(u.z-z0)*(z1-z0))/(len*len)));if(s>=at)return;
     const reach=u.r*.8+F.body;if(Math.hypot(x0+(x1-x0)*s-u.x,z0+(z1-z0)*s-u.z)>reach)return;const y=y0+(y1-y0)*s,rider=unitCombatRole(u)==='mounted';if(y<u.y-.1||y>u.y+(rider?F.rider:F.tall))return;at=s;hit=u;});
-   const mark=p.target?.kind==='building'&&p.target.hp>0?p.target:undefined,near=ways.get(p)?.blocks??[];
+   const mark=p.target?.kind==='building'&&p.target.hp>0?p.target:undefined,near=way?.blocks??[];
    for(const b of mark?[mark,...near]:near){if(b.hp<=0||b.team===p.team&&b.type==='gate')continue;for(let s=0;s<=1;s+=.25){if(s>=at)break;const x=x0+(x1-x0)*s,z=z0+(z1-z0)*s,y=y0+(y1-y0)*s;if(inFoot(b,x,z,b===mark?.35:0)&&y<b.y+(WALLS.has(b.type)?F.wallTall:F.houseTall)){at=s;hit=b;break;}}}
   }
   const s=Math.min(1,at);p.x=x0+(x1-x0)*s;p.y=y0+(y1-y0)*s;p.z=z0+(z1-z0)*s;p.vy-=F.gravity*h;

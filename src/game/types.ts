@@ -610,6 +610,8 @@ export type Projectile = {
   tz: number;
   target: Unit | Building | null;
   /** only for practice, or loosed under older rules */stray?:true;/** metres a second, turned down by the earth's pull and by nothing else */vx?:number;vy?:number;vz?:number;/** how well this arrow suited the one it was meant for */meant?:number;
+  /** Collision context determined when an arrow is loosed. Older saves omit it. */
+  arrowWay?: {blockerIds: number[]; friendly?: {x: number; z: number; after?: number}};
   speed: number;
   life: number;
   dmg: number;
