@@ -45,6 +45,8 @@ export {registerPracticeBuilderPicker,practiceBuilder} from './practiceBuilderRe
 export const SITE_LABOUR_RULES={/** food reserve (seconds) below which even a waiting site does not draw hands */minReserve:120,woodShare:.45,stoneShare:.4,/** at least this many hands on a material a site is waiting for */minCrew:3,/** stock held above the plans' sum so the next plan is not starved the moment one pays */slack:6} as const;
 // A blocked plan counts its full bill towards both stock targets. Only
 // materials it cannot currently pay for should widen their gathering crew.
+/** Timber and stone that people working on something new are waiting for (methods/tinker.ts tells). A need like any other plan's. */
+export const craftStuff=new WeakMap<Game,Map<number,{wood:number;stone:number}>>();
 function plannedMaterials(g:Game,team:number){
  const needs={wood:0,stone:0},waits={wood:false,stone:false},t=g.tribe(team),aim=sharedAuto(g,team)?savingFor(g,team):null;
  if(aim&&t){needs.wood=aim.wood;needs.stone=aim.stone;waits.wood=aim.wood>(t.wood||0);waits.stone=aim.stone>(t.stone||0);}
@@ -56,6 +58,7 @@ function plannedMaterials(g:Game,team:number){
   needs.wood+=wood;needs.stone+=stone;
   waits.wood||=logs;waits.stone||=rock;
  }
+ const c=craftStuff.get(g)?.get(team);if(c&&t){if(c.wood>(t.wood||0)-needs.wood){needs.wood+=c.wood;waits.wood=true;}if(c.stone>(t.stone||0)-needs.stone){needs.stone+=c.stone;waits.stone=true;}}
  return {needs,waits};
 }
 export function siteNeeds(g:Game,team=0){return plannedMaterials(g,team).needs;}

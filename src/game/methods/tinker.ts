@@ -17,6 +17,7 @@ import {methodAdjacent,methodRecord,methodWorking,grantMethodInsight,stageWorks,
 import {readCounter,evidenceNeed,evidenceOf,methodForRecipe,paysHere} from './insight';
 import {beginMethodTrial,methodTrialIssue,resumeMethodTrials,trialCost} from './trial';
 import {canLend} from '../lend';
+import {craftStuff} from '../autoLabour';
 import {sendToTry,TRY} from './tries';
 import {bestHand,circleFactor,contactsOf,craftMastery,craftPeople,spareHands,teachersOf} from './minds';
 import {pullContext,pullOf,isAsked,methodGoods,held,lodeHeld,type Pull} from './pull';
@@ -56,7 +57,8 @@ export function tinkerDay(g:Game,team:number){
  const pace=TINKER.daily*Math.sqrt(spare)*circleFactor(g,team,adults)*(1+TINKER.teacher*teachersOf(g,team))*learningUnder(g,team)*loreFactor(LEARNED_METHODS.reduce((n,d)=>n+Number(methodWorking(g,team,d.id)),0));
  // One person, one puzzle: different people follow different things.
  const taken=new Set<number>(),day=Math.floor(g.state.time/simulationDaySeconds);let n=0;for(const{d,pull}of topics){
-  if(n>=TINKER.shares.length)break;const hand=puzzler(g,team,d,taken);if(!hand||hand.m<TINKER.minMastery)continue;taken.add(hand.u.id);
+  if(n>=TINKER.shares.length)break;if((methodRecord(g,team,d.id)?.insight??0)>=1)continue; // worked out already: what it needs now is doing, not puzzling
+  const hand=puzzler(g,team,d,taken);if(!hand||hand.m<TINKER.minMastery)continue;taken.add(hand.u.id);
   // the time is really spent: they go to the place and work at it, where anybody can see them, every few days for a longer while. No more go than there are hands to spare. Otherwise, or at a bench already, it is part of the day's work.
   if(n<Math.ceil(spare)&&(day+n)%TRY.every===0&&canLend(g,hand.u,team,false,d.skill==='fighting'||d.skill==='riding'))sendToTry(g,hand.u,d,TRY.puzzle);const share=TINKER.shares[n++];
   grantMethodInsight(g,team,d.id,pace*share*Math.min(3,.5+pull.value)*(.5+hand.m)/(1+TINKER.eraDrag*d.eraHint),'practice',{summary:`Spare time was given to it: ${pull.why}`,contributorIds:[hand.u.id],method:d.id});
@@ -109,6 +111,9 @@ function workToward(g:Game,team:number,r:ProductionRecipe,deep:number=TINKER.dee
  const d=methodForRecipe(r),hand=d&&bestHand(g,team,d)?.u.id;
  if(hand!==undefined)for(const b of g.state.buildings)if(b.team===team&&b.hp>0&&matchesWorkplace(b.type,q.workplace)&&g.finished(b)&&!productionIssue(g,r,b.id,hand)&&beginProduction(g,r,b.id,hand))return true;
  for(const b of g.state.buildings)if(b.team===team&&b.hp>0&&matchesWorkplace(b.type,q.workplace)&&g.finished(b)&&!productionIssue(g,r,b.id)&&beginProduction(g,r,b.id))return true;
+ // every bench taken all day long: a town of this size keeps another
+ const shops=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&matchesWorkplace(b.type,q.workplace));
+ if(busy===0&&shops.length<(q.workplace==='hearth'?Math.floor(g.popNow(team)/7):Math.min(4,1+Math.floor(g.popNow(team)/45)))&&shops.every(b=>g.finished(b)&&/slots/.test(productionIssue(g,r,b.id)??'')))return place(g,team,q.workplace);
  return busy>0;
 }
 function obtain(g:Game,team:number,k:string,deep:number,seen:readonly string[]=[]):boolean{
@@ -143,11 +148,18 @@ function mineOre(g:Game,team:number,kind:'copper'|'iron'):boolean{
   g.interruptMission(u);u.node=n;u.job=kind;u.jobLock=true;errands.set(u,{kind,until:g.state.time+TINKER.errand,node:n});u.order='gather';u.tx=n.x;u.tz=n.z;u.workReason=`Digging ${kind} ore`;g.workBoard.reset();return true;}
  return false;
 }
+/** The great work of the age cannot be paid for yet: its timber and stone are gathered, its metal smelted. */
+function saveUp(g:Game,team:number,type:BldType):boolean{
+ if(NO_SITE.has(type)||buildingEraIssue(g,type,team)||g.state.buildings.some(b=>b.team===team&&b.hp>0&&b.type===type))return false;
+ const t=g.tribe(team),c=buildingCost(type,g,team),all=craftStuff.get(g)?.get(team);if(g.canAfford(team,c)&&t.wood-(c.wood||0)>=TINKER.woodSlack)return false;
+ if(all){all.wood=Math.max(all.wood,(c.wood||0)+TINKER.woodSlack);all.stone=Math.max(all.stone,(c.stone||0)+TINKER.stoneSlack);}
+ let moved=false;for(const[k,n]of[['ironMetal',c.iron||0],['copperMetal',c.copper||0]] as const)if(held(g,team,k)<n&&obtain(g,team,k,TINKER.deep))moved=true;return moved;
+}
 /** What the next age is named for, once known, is also done: iron is smelted, the market built, the mill raised. */
 function liveTheAge(g:Game,team:number):boolean{
  const row=AGE_MARKS[(g.tribe(team)?.age??0)+1];if(!row)return false;
  for(const m of row.marks)if(m.use&&methodWorking(g,team,m.id)&&readCounter(g,team,m.use[0])<m.use[1]){const i=m.use[0].indexOf(':'),kind=m.use[0].slice(0,i),key=m.use[0].slice(i+1);
-  if(kind==='practice'?workToward(g,team,key as ProductionRecipe):kind==='built'&&place(g,team,key as BldType))return true;}
+  if(kind==='practice'?workToward(g,team,key as ProductionRecipe):kind==='built'&&(place(g,team,key as BldType)||saveUp(g,team,key as BldType)))return true;}
  return false;
 }
 /** One step on the way to a method: its workplace, the practice it grows from, the stuff to try it with. */
@@ -161,17 +173,31 @@ export function stepToward(g:Game,team:number,d:MethodDef):boolean{
  for(const[k,n]of Object.entries(c?.items??{}))if(held(g,team,k)<(n||0))return obtain(g,team,k,TINKER.deep);
  return false;
 }
+/** Ready to be tried, but the few who are handy enough were in the middle of something: the first of them to put a load down is asked. */
+const waiting=new WeakMap<Game,Map<number,{ids:string[];room:number}>>();
+export function askWaiting(g:Game){
+ for(const[team,w]of waiting.get(g)??[]){for(const id of [...w.ids]){if(w.room<=0)break;const c=trialCost(methodDef(id)!),t=g.tribe(team);if(!c||!t?.alive||t.wood-c.wood<TINKER.woodSlack||t.stone-c.stone<TINKER.stoneSlack)continue;
+   if(beginMethodTrial(g,team,id).accepted){w.ids.splice(w.ids.indexOf(id),1);w.room--;}}
+  if(!w.ids.length||w.room<=0)waiting.get(g)!.delete(team);}
+}
 /** Several times a day: start a trial that is ready, else push the foremost topic one step on. */
 export function tinkerWork(g:Game,team:number){
  resumeMethodTrials(g,team);if(isStoneCamp(g.state,team))return;
- const spare=spareHands(g,team);if(spare<=0||reserveSeconds(g,team)<240)return;
- const topics=topicsOf(g,team).slice(0,TINKER.look).filter(t=>mayAct(g,team,t.d.id)),t=g.tribe(team),map=g.state.methods!.teams[String(team)];
+ const spare=spareHands(g,team);if(spare<=0)return;
+ const topics=topicsOf(g,team).slice(0,TINKER.look*2).filter(t=>mayAct(g,team,t.d.id)),t=g.tribe(team),map=g.state.methods!.teams[String(team)];
  let under=Object.values(map).filter(m=>m.pending).length;const room=Math.max(1,Math.min(TINKER.maxTrials,Math.floor(spare)));
- for(const{d}of topics){if(under>=room)break;if((methodRecord(g,team,d.id)?.insight??0)<1||methodTrialIssue(g,team,d.id))continue;const c=trialCost(d);
-  if(!c||t.wood-c.wood<TINKER.woodSlack||t.stone-c.stone<TINKER.stoneSlack)continue;if(beginMethodTrial(g,team,d.id).accepted)under++;}
+ const wait:string[]=[],stuff={wood:0,stone:0};for(const{d}of topics){if(under+wait.length>=room+2)break;if((methodRecord(g,team,d.id)?.insight??0)<1)continue;const c=trialCost(d);if(!c)continue;
+  const issue=methodTrialIssue(g,team,d.id),short=t.wood<c.wood+TINKER.woodSlack||t.stone<c.stone+TINKER.stoneSlack;
+  if(issue&&!(short&&/^Needs \d+ (wood|stone)$/.test(issue))){if(evidenceOf(g,team,d).some(e=>e.counter==='practice:dressStone'&&readCounter(g,team,e.counter)<evidenceNeed(g,team,d,e)))stuff.stone=Math.max(stuff.stone,20);continue;}
+  if(short){stuff.wood=Math.max(stuff.wood,c.wood+TINKER.woodSlack);stuff.stone=Math.max(stuff.stone,c.stone+TINKER.stoneSlack);wait.push(d.id);continue;}
+  if(under<room&&beginMethodTrial(g,team,d.id).accepted)under++;else wait.push(d.id);}
+ const all=craftStuff.get(g)??new Map();craftStuff.set(g,all);all.set(team,stuff);
+ const w=waiting.get(g)??new Map<number,{ids:string[];room:number}>();waiting.set(g,w);if(wait.length&&room>under)w.set(team,{ids:wait,room:room-under});else w.delete(team);
  if((team!==0||g.state.autoWorkEnabled===true)&&liveTheAge(g,team)&&spare<4)return;
  // Where nobody knows the craft yet, this is how the first hands come to it.
- let n=0;for(const{d}of topics)if(stepToward(g,team,d)||++n>=3)return;
+ // What this land cannot give does not hold up the rest, and a bigger town works at more than one thing.
+ let moves=Math.max(1,Math.min(3,Math.floor(spare/3)));const turn=topics.length>1?1+Math.floor(g.state.time/(simulationDaySeconds/3))%(topics.length-1):0; // the foremost always, then each of the others in its turn
+ for(const{d}of [...topics.slice(0,1),...topics.slice(turn),...topics.slice(1,turn)])if(stepToward(g,team,d)&&--moves<=0)return;
 }
 
 /* ---------- newcomers ---------- */

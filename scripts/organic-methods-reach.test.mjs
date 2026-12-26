@@ -24,6 +24,7 @@ export function reach({without=[]}={}){
   if(known.has('metal.oreSmelting')&&!without.includes('copperOre')){goods.add('copperOre');goods.add('copperMetal');}if(known.has('metal.ironSmelting')&&!without.includes('ironOre')){goods.add('ironOre');}
   if(known.has('record.coinStriking'))goods.add('coins');for(const x of ['oliveOil','wine'])if(known.has('food.pressing'))goods.add(x);
   for(const[k,id]of METHOD_GATES)if(k.startsWith('building:')&&known.has(id))blds.add(k.slice(9));
+  for(const[k,b]of Object.entries(BUILDINGS))if(b.age<=age&&!METHOD_GATES.has('building:'+k)&&!blds.has(k)){blds.add(k);again=true;} // what an age opens by itself
   for(const[r,q]of Object.entries(PRODUCTION_RECIPES)){if(made.has(r))continue;const m=methodForRecipe(r);if(m&&m.parents.length&&!known.has(m.id))continue;if(![...blds].some(b=>matchesWorkplace(b,q.workplace))||Object.keys(q.inputs).some(k=>!goods.has(k)))continue;made.add(r);again=true;for(const k of Object.keys(q.outputs))goods.add(k);}
   for(const d of METHOD_DEFS)if(!known.has(d.id)&&!missing(d).length){known.add(d.id);order.push(d.id);again=true;}
   while(AGE_MARKS[age+1]){const n=age+1,all=METHOD_DEFS.filter(d=>d.eraHint===n&&d.parents.length),have=all.filter(d=>known.has(d.id)).length;if(!(AGE_MARKS[n].marks.some(m=>known.has(m.id))&&have>=Math.min(AGE_BY_DOING.crafts,all.length)||have>=Math.max(4,Math.ceil(all.length*AGE_BY_DOING.wide))))break;age=n;}
@@ -32,7 +33,7 @@ export function reach({without=[]}={}){
 }
 test('every method of every age can be reached from what all peoples start with',()=>{
  const r=reach();if(process.env.SHOW)console.log(r.order.join('\n'),'\nMADE',[...r.made].join(' '),'\nUNMADE',Object.keys(PRODUCTION_RECIPES).filter(k=>!r.made.has(k)).join(' '));
- assert.deepEqual(r.blocked,[]);assert.equal(r.age,7);
+ assert.deepEqual(r.blocked,[]);assert.equal(r.age,Math.max(...Object.keys(AGE_MARKS).map(Number)),'the last age is reached');
 });
 test('a land with iron and no copper still comes to metal',()=>{
  const r=reach({without:['copperOre']});assert.ok(r.known.has('metal.ironSmelting'));assert.ok(r.age>=2,`age ${r.age}`);if(process.env.SHOW)console.log('no copper',r.age,r.blocked.join('\n'));
