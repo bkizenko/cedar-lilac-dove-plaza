@@ -122,7 +122,7 @@ export function tickLadders(g:Game,dt:number){
 /** A man on a wall and one on the ground cannot touch each other hand to hand. */
 export const outOfHand=(a:Unit,b:Unit)=>a.range<8&&onTop(a)!==onTop(b);
 /** What of a shot from below gets through to somebody up there. */
-export const wallCover=(source:Unit|undefined,t:Unit)=>onTop(t)&&source&&!onTop(source)&&source.range>=8?R.cover:1;
+export const wallCover=(source:Unit|undefined,t:Unit,bow?:{onWall:boolean})=>onTop(t)&&(bow?!bow.onWall:source&&!onTop(source)&&source.range>=8)?R.cover:1;
 export const hacking=(g:Game,source:Unit|undefined,t:Unit|Building)=>g.state.ladders&&t.kind==='building'&&TOPS.has(t.type)&&source&&source.range<8?R.hack:1;
 registerStateSanitizer('walls:top',s=>{for(const u of s.units??[])delete u.storm;for(const u of s.units??[]){const w=u.wallStand as unknown;if(w===undefined)continue;const q=w as WallStand,b=s.buildings?.find(b=>b.id===q?.b&&TOPS.has(b.type)&&b.hp>0);if(!b||q.side!==1&&q.side!==-1||q.foe||q.climb!==undefined||q.down!==undefined){delete u.wallStand;if(b){u.x=b.x;u.z=b.z;}}else u.wallStand={b:q.b,side:q.side,...(q.top?{top:true as const}:{})};}
  const L=s.ladders as unknown;if(L!==undefined)delete s.ladders;});

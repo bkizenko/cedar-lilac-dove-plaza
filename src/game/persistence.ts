@@ -1,3 +1,4 @@
+import {validFormationKind} from './formations';
 import {mendPenWater} from './penWater';
 import {validCalledUp} from './calledUp';
 import {ARRIVAL_RULES} from './civs/arrivals';
@@ -1242,6 +1243,14 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     if(p.attackerId!==undefined&&(!Number.isSafeInteger(p.attackerId)||p.attackerId<1||p.attackerId>=s.nextId))fail("p.attackerId!==undefined&&(!Number.isSafeInteger(p.attackerId)||p.attackerId<1||…");
     if(p.conflictIntent!==undefined&&!['loot','capture','occupy','dominate'].includes(p.conflictIntent))fail("p.conflictIntent!==undefined&&!['loot','capture','occupy','dominate'].includes(p…");
     for(const k of ['vx','vy','vz','meant'] as const)if(p[k]!==undefined&&!(typeof p[k]==='number'&&Number.isFinite(p[k])&&Math.abs(p[k]!)<1e3))fail('arrow flight');
+    if(p.bowLaunch!==undefined){
+      const bow=p.bowLaunch;
+      if(!obj(bow)||!['archer','skirmisher'].includes(bow.role)||
+        ![bow.x,bow.y,bow.z,bow.range,bow.speed,bow.cohesion,bow.morale,bow.commanderAttack,bow.weaponWorth].every(num)||
+        bow.range<8||bow.speed<0||bow.cohesion<0||bow.cohesion>1||bow.morale<0||bow.morale>1||
+        bow.commanderAttack<0||bow.weaponWorth<=0||typeof bow.advancing!=='boolean'||typeof bow.onWall!=='boolean'||
+        bow.formation!==undefined&&!validFormationKind(bow.formation))fail('bow launch');
+    }
     if(p.arrowWay!==undefined){
       const way=p.arrowWay;
       if(!obj(way)||!Array.isArray(way.blockerIds)||

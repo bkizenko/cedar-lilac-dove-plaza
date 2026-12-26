@@ -1,10 +1,10 @@
 import type {Game} from './sim';
-import type {Unit} from './types';
+import type {BowLaunch,Unit} from './types';
 import {hasShield} from './arms/shields';
 import {UNITS} from './constants';
 import {wornArmor} from './armor';
 import {isRouted} from './battleState';
-import {moments,strikeFacts} from './strike';
+import {bowStrikeFacts,moments,strikeFacts} from './strike';
 import {BATTLE_RULES} from './battleRules';
 import {combatLevel} from './warfare';
 import {toolBite} from './toolWeapons';
@@ -268,6 +268,16 @@ export function combatMatchup(g:Game,attacker:Unit|{kind:string},target:Unit|{ki
  if(!d?.counters&&!d?.formations||attacker.kind!=='unit'||target.kind!=='unit')return {multiplier:1,reasons:[]};
  const a=attacker as Unit,t=target as Unit,ranged=a.range>=8;
  return commanderMatchup(g,a,t,combinedMatchup(factsFor(g,a,ranged),factsFor(g,t,false),{counters:d.counters,formations:d.formations},{...strikeFacts(g,a,t),flank:flanks(g,a,t)}),(moments.get(a)?.run??0)>=BATTLE_RULES.chargeRun*.6);
+}
+/** Reclassify an intercepted bow shot from its original attack and current defender. */
+export function interceptedBowMatchup(g:Game,launch:BowLaunch,team:number,target:Unit,shooterId?:number):Matchup{
+ const d=st(g).combatDoctrine;
+ if(!d?.counters&&!d?.formations)return {multiplier:1,reasons:[]};
+ const a:CombatFacts={role:launch.role,speed:launch.speed,ranged:true,armoured:false,formation:launch.formation,
+  cohesion:launch.cohesion,morale:launch.morale,advancing:launch.advancing};
+ const base=combinedMatchup(a,factsFor(g,target,false),{counters:d.counters,formations:d.formations},
+  bowStrikeFacts(g,{...launch,team,id:shooterId},target));
+ return commanderMatchup(g,undefined,target,base,false,launch.commanderAttack);
 }
 /** The striker stands level with the company's front, or behind it. */
 function flanks(g:Game,a:Unit,t:Unit){
