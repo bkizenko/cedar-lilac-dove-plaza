@@ -9,6 +9,7 @@ import type {Game} from '../sim';
 import type {GameState} from '../types';
 import {routeCorridors,corridorWear,roadSurfaced,touchRoutes,routesEnabled,type Corridor} from '../routeWear';
 import {FORCES} from './rules';
+import {slopeOfLine} from '../walkSlope';
 import {reviewRoads} from './roadPlan';
 import {tickRailWork,sanitizeRail} from '../ladder/rail';
 
@@ -38,7 +39,7 @@ export function queueRoadSurfacing(g:Game,team:number,corridorId:number):{accept
  const issue=roadIssue(g,team,corridorId);if(issue)return{accepted:false,reason:issue};
  const c=find(g,corridorId)!,q=roadQuote(c.len);
  g.spend(team,{stone:q.stone,wood:q.wood});
- c.surface={v:1,team,progress:0,need:Math.max(1,q.work)};
+ c.surface={v:1,team,progress:0,need:Math.max(1,Math.round(q.work*slopeOfLine(g,c.pts).digging))};
  return{accepted:true,reason:`Surfacing ${q.metres} m of road (${q.stone} stone, ${q.wood} wood, ${q.work}s of work)`};
 }
 /** Progress 0..1 of a corridor's surfacing, or null when none is ordered. */

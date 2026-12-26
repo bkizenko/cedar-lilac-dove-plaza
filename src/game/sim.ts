@@ -1971,15 +1971,16 @@ export class Game {
     // Adults who are not at the stores yet walk there and arm themselves on arrival (no second press needed).
     const left = Math.min(weaponStockTotal(this,team), limit - n);
     if (left > 0) {
-      const far = pool.filter(u => armEligible(this,u,team,false) && !nearStores(this,u)).slice(0,left);
+      const stores=this.state.buildings.filter(b=>b.team===team&&b.hp>0&&this.finished(b)&&['townhall','warehouse','barracks'].includes(b.type)),doors=new Map<Unit,{x:number;z:number}>();
+      // Only stores they can walk to: those overseas, or cut off, are not called.
+      const far:Unit[]=[];for(const u of pool){if(far.length>=left)break;if(!armEligible(this,u,team,false)||nearStores(this,u))continue;if(stores.length){let door:{x:number;z:number}|null=null;for(const b of [...stores].sort((a,b)=>Math.hypot(u.x-a.x,u.z-a.z)-Math.hypot(u.x-b.x,u.z-b.z)).slice(0,4))if(door=this.interactionSpot(u,b))break;if(!door)continue;doors.set(u,door);}far.push(u);}
       if (far.length) {
-        const stores=this.state.buildings.filter(b=>b.team===team&&this.finished(b)&&['townhall','warehouse','barracks'].includes(b.type));
         const camp=this.campOf(team);
         far.forEach((u,i)=>{
           const work=workOf(u);this.interruptMission(u);if(!candidates)callAway(this,u,work);
-          const spot=stores.length?stores.reduce((a,b)=>Math.hypot(u.x-b.x,u.z-b.z)<Math.hypot(u.x-a.x,u.z-a.z)?b:a):camp;
-          const a=i*2.4,r=4+1.4*Math.floor(i/6);
-          u.tx=spot.x+Math.cos(a)*r;u.tz=spot.z+Math.sin(a)*r;u.pillage=-1;u.stationOnArrival=true;
+          const spot=stores.length?stores.reduce((a,b)=>{const at=doors.get(u)??u;return Math.hypot(at.x-b.x,at.z-b.z)<Math.hypot(at.x-a.x,at.z-a.z)?b:a;}):camp;
+          const a=i*2.4,r=4+1.4*Math.floor(i/6),door=doors.get(u),x=spot.x+Math.cos(a)*r,z=spot.z+Math.sin(a)*r,free=!door||this.walkable(x,z)&&this.workBoard.connected(this,u.x,u.z,x,z);
+          u.tx=free?x:door!.x;u.tz=free?z:door!.z;u.pillage=-1;u.stationOnArrival=true;
           u.workReason="Walking to the stores to take up arms";u.order="move";u.attackDestination=null;u.target=null;u.node=null;
         });
         rememberArmingCall(this,team,far.map(u=>u.id));
@@ -5464,6 +5465,11 @@ export class Game {
                 pushA=Math.min(push,towardA*dt*.4);
                 pushB=Math.min(push,towardB*dt*.4);
               }
+            }
+            // Someone quicker comes up behind someone slow: they go round, and the slow one is not shoved along.
+            else if(ya&&yb&&a.vx*b.vx+a.vz*b.vz>0){
+              const va=Math.hypot(a.vx,a.vz),vb=Math.hypot(b.vx,b.vz),rear=va>vb?a:b,lead=rear===a?b:a,v=Math.max(va,vb),lx=lead.x-rear.x,lz=lead.z-rear.z;
+              if(!rear.haulage&&!rear.boat&&v>Math.min(va,vb)*1.08&&(rear.vx*lx+rear.vz*lz)>.5*v*Math.hypot(lx,lz)){const side=rear.vx*lz-rear.vz*lx>=0?-1:1,slip=Math.min(.12,v*dt*.6);sidestep(rear,-rear.vz/v*side,rear.vx/v*side,slip);if(rear===a)pushB=0;else pushA=0;}
             }
             if (ya && this.canStep(a, a.x + nx * pushA, a.z + nz * pushA)) {
               a.x += nx * pushA;

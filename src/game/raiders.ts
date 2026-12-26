@@ -1,3 +1,4 @@
+import {downTheBank} from './boats';
 import {waysTo,WALL_TYPES} from './approach';
 import {gathering} from './raiderMob';
 import {raiderOccupationAI,raiderGarrison} from './raiderOccupation';
@@ -453,7 +454,7 @@ export function seaRaidAI(g:Game,u:Unit,dt:number){
    const wall=escapeWall(g,u,raid);
    if(wall){u.target=wall;u.order='attack';g.combatAI(u,dt);return true;}
   }
-  g.steer(u,dt);return true;
+  if(!downTheBank(g,u,raid,dt))g.steer(u,dt);return true;
  }
  if(gathering(g,u)){u.order='hold';u.target=null;u.workReason='Waiting for the rest of the band';return true;}
  if(raidChaosAI(g,u,dt))return true;

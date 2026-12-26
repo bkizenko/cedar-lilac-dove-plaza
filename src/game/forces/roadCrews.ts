@@ -2,6 +2,7 @@
  * Which road a people lays of its own accord is in roadPlan.ts. */
 import type {Game} from '../sim';
 import type {Unit} from '../types';
+import {slopeOfLine} from '../walkSlope';
 import {routeCorridors,corridorOwner,corridorLine,corridorWear,roadSurfaced,touchRoutes,addDrawnCorridor,removeCorridor,ROUTE_RULES,type Corridor} from '../routeWear';
 import {roadIssue,roadQuote,queueRoadSurfacing} from './roads';
 import {availableToPlanner} from '../workCommitments';
@@ -22,7 +23,7 @@ export function orderRoad(g:Game,team:number,corridorId:number):{accepted:boolea
 /** Pay for a road where one was drawn, worn way or not, and send hands to it. Any people may use it. */
 export function orderDrawnRoad(g:Game,team:number,line:readonly number[]):Corridor{
  const c=addDrawnCorridor(g,line,team),q=roadQuote(c.len);
- g.spend(team,{stone:q.stone,wood:q.wood});c.surface={v:1,team,progress:0,need:Math.max(1,q.work),hands:true,drawn:true};
+ g.spend(team,{stone:q.stone,wood:q.wood});c.surface={v:1,team,progress:0,need:Math.max(1,Math.round(q.work*slopeOfLine(g,line).digging)),hands:true,drawn:true};
  staffRoad(g,c);return c;
 }
 /** Take up a road that is not finished: the goods for the part not yet laid come back. */

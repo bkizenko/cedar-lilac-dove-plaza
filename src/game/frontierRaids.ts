@@ -1,3 +1,4 @@
+import {downTheBank} from './boats';
 import type {Game} from './sim';
 import type {Unit} from './types';
 import {bandHooks} from './bands/hooks';
@@ -184,12 +185,12 @@ export function frontierArrivalAI(g:Game,u:Unit,dt:number){
  if(a.phase==='raid'){
   if(!peacefulFrontierVisitor(u))return false;
   if(a.errand&&r.phase==='raid'&&bandHooks.errand?.(g,u,dt))return true;
-  if(a.errand){r.phase='retreat';u.target=null;u.order='move';u.tx=a.landing.x;u.tz=a.landing.z;u.workReason='Going home';g.steer(u,dt);return true;}
+  if(a.errand){r.phase='retreat';u.target=null;u.order='move';u.tx=a.landing.x;u.tz=a.landing.z;u.workReason='Going home';if(!downTheBank(g,u,a.landing,dt))g.steer(u,dt);return true;}
   // Traders are not attackers. They physically reach the hall with imported
   // timber, exchange only against a comfortable food reserve, then depart.
   const hall=g.state.buildings.filter(b=>b.team===0&&b.type==='townhall'&&g.finished(b)&&dist(b,{x:r.goalX,z:r.goalZ})<70).sort((x,y)=>dist(x,{x:r.goalX,z:r.goalZ})-dist(y,{x:r.goalX,z:r.goalZ}))[0];
   if(!hall||u.hp<u.maxHp*.9||g.state.time>r.departAt||u.stuckT>10||r.phase==='retreat'){
-   r.phase='retreat';u.target=null;u.order='move';u.tx=a.landing.x;u.tz=a.landing.z;u.workReason='Returning to the frontier';g.steer(u,dt);return true;
+   r.phase='retreat';u.target=null;u.order='move';u.tx=a.landing.x;u.tz=a.landing.z;u.workReason='Returning to the frontier';if(!downTheBank(g,u,a.landing,dt))g.steer(u,dt);return true;
   }
   const spot=g.interactionSpot(u,hall);
   if(!spot){r.phase='retreat';return true;}

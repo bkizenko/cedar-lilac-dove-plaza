@@ -65,13 +65,15 @@ export function walkSlopeClass(slopeDeg:number):1|2|3|4{const p=CLASS_PROFILES.d
  *  GPS tracks in arXiv:2303.16065): speed = 6 km/h * exp(-3.5 * |rise/run + 0.05|). Taken against its own level speed, so level ground is exactly 1, a gentle descent is the
  *  fastest walking there is, and steep ground is slow both ways. The energy a walker spends agrees: least at one in ten downhill, five times the level cost at two in ten up
  *  (Minetti et al., J Appl Physiol 93:1039, 2002). Nobody stops dead on a slope that can be climbed: below `minimumPace` it is hands and feet. */
-export const CLIMB_RULES={steepness:3.5,best:-.05,minimumPace:.2,/** uphill, a full load costs this share more for each one in one of slope, beyond what it costs on the level: the load carriage equation of Pandolf et al. (1977) solved for pace at 250-350 W with a quarter of body weight gives .8-1 at one in ten */loadUphill:1,/** a path trodden bare has firm footing, kicked steps and easy turns: this share of what a slope takes is given back (our own judgement) */trodden:.4,/** wheels, sleds and beasts of burden have to be held back downhill, so little of the gain is theirs */heldBack:.25,fatigueFrom:.15,fatiguePerSecond:.006} as const;
+export const CLIMB_RULES={steepness:3.5,best:-.05,minimumPace:.2,/** uphill, a full load costs this share more for each one in one of slope, beyond what it costs on the level: the load carriage equation of Pandolf et al. (1977) solved for pace at 250-350 W with a quarter of body weight gives .8-1 at one in ten */loadUphill:1,/** a path trodden bare has firm footing, kicked steps and easy turns: this share of what a slope takes is given back (our own judgement) */trodden:.4,/** a road is cut into the slope: a level tread, turns where it is steep, a kerb below. Most of what the slope takes is given back (our own judgement) */cut:.7,/** wheels, sleds and beasts of burden have to be held back downhill, so little of the gain is theirs */heldBack:.25,fatigueFrom:.15,fatiguePerSecond:.006} as const;
 const LEVEL=Math.exp(CLIMB_RULES.steepness*CLIMB_RULES.best);
 export function climbPace(grade:number){const R=CLIMB_RULES;return grade===0?1:Math.max(R.minimumPace,Math.exp(-R.steepness*Math.abs(grade-R.best))/LEVEL);}
 /** What a load on the back does to that on the way up. */
 export function loadedClimb(grade:number,load:number){return grade>0&&load>0?1/(1+CLIMB_RULES.loadUphill*Math.min(.5,grade)*Math.min(1.5,load)):1;}
 /** The same step on a worn path (wear 0..1). */
 export const onPath=(pace:number,wear:number)=>pace<1&&wear>0?pace+(1-pace)*CLIMB_RULES.trodden*Math.min(1,wear):pace;
+/** The same step on a road cut into the slope. */
+export const onCut=(pace:number)=>pace<1?pace+(1-pace)*CLIMB_RULES.cut:pace;
 export function climbFatigueRate(grade:number){const R=CLIMB_RULES;return grade>R.fatigueFrom?(grade-R.fatigueFrom)*R.fatiguePerSecond/.35:0;}
 
 export type SiteSurvey={meanSlopeDeg:number;maxStepDeg:number;fall:number;min:number;max:number;samples:number;area:number;extent:number;downhill:{x:number;z:number}};

@@ -29,8 +29,11 @@ export function groundJudge(g:Game,team:number){
 }
 export function bendRound(g:Game,team:number,cells:LoopCell[],start:number,len:number,held:readonly P[]=[],/** what a free cell could carry; the default asks the ground for a palisade */judge?:(x:number,z:number)=>'w'|'n'|null){
  judge??=groundJudge(g,team);
- const n=cells.length;let best:{next:LoopCell[];len:number}|null=null;
- for(let slack=0;slack<=5&&len+2*slack<=n-6;slack++){const next=bend(g,team,cells,(start-slack+n)%n,len+2*slack,held,judge);if(next&&(!best||next.length<best.next.length))best={next,len:len+2*slack};if(best&&best.next.length<=n+2)break;}
+ const n=cells.length;let best:{next:LoopCell[];len:number}|null=null,cost=Infinity;
+ for(let slack=0;slack<=5&&len+2*slack<=n-6;slack++){const next=bend(g,team,cells,(start-slack+n)%n,len+2*slack,held,judge);
+  // a gate let go is a gate walled up: only when no bend keeps it
+  if(next){const lost=Array.from({length:2*slack},(_,i)=>cells[(start-slack+1+(i<slack?i:i+len)+n)%n]).filter(c=>c.k==='g').length,shut=next.filter((c,k)=>c.k==='g'&&!throughway(g,next,k,'line')).length/* on a corner it opens on to the wall itself: worse than none */,c=next.length+lost*1000+shut*2000;if(c<cost){cost=c;best={next,len:len+2*slack};}}
+  if(cost<=n+2)break;}
  return best;
 }
 /** Bend one blocked stretch of the line round what stands in its way: the shortest edge-joined run of free cells from the last good cell before it to the first good

@@ -3,7 +3,7 @@
  * Who comes, why and where they land is decided elsewhere (frontierRaids.ts, approach.ts); this is only the voyage. */
 import type {Game} from '../sim';
 import type {Unit} from '../types';
-import {boardRiverboat,boatCrew,boatWaterLabel,commandRiverboat,landRiverboat,riverboatAI,riverboatDestination,type Riverboat} from '../boats';
+import {boardRiverboat,boatCrew,boatWaterLabel,commandRiverboat,landRiverboat,riverboatAI,riverboatDestination,type Riverboat,downTheBank} from '../boats';
 import {boatClass} from '../boatClasses';
 import {planTemplate} from '../ships/sections';
 import {waterNavigation} from '../waterNavigation';
@@ -85,7 +85,7 @@ export function passageAI(g:Game,u:Unit,dt:number,o:{tell:(ships:number,people:n
  if(!u.boat){
   if(u.haulage==='canoe')delete u.haulage;
   if(dist(u,b)<=R.boardReach&&boardRiverboat(g,b.id,[u],3,true,R.boardReach))return true;
-  u.order='move';u.tx=a.landing.x;u.tz=a.landing.z;u.workReason='Making for the ship';if(dist(u,a.landing)>3)g.steer(u,dt);return true;
+  u.order='move';u.tx=a.landing.x;u.tz=a.landing.z;u.workReason='Making for the ship';if(dist(u,a.landing)>3&&!downTheBank(g,u,a.landing,dt))g.steer(u,dt);return true;
  }
  if(u.boat.phase==='aboard'&&b.captain===u.id){
   const mates=fleetPeople(g,a.fleet!).filter(p=>p.frontierArrival.ship===b.id),out=mates.some(p=>p.boat?.id!==b.id||p.boat.phase!=='aboard'),until=a.boardBy??=g.state.time+R.boardSeconds;

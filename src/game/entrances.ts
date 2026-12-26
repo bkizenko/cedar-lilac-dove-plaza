@@ -72,7 +72,7 @@ export function placementKeepsEntrances(g:Game,type:BldType,x:number,z:number):b
  if(!entranceOpen(g,me))return false;
  for(const o of g.state.buildings){
   if(Math.abs(o.x-x)>(o.w+d.w)*.4+8||Math.abs(o.z-z)>(o.d+d.d)*.4+8)continue;
-  if(o.hp<=0||OPEN_TYPES.includes(o.type)&&o.type!=='townhall'||isFort(o.type)||homeType(o.type)&&g.finished(o)||pendingSitePreparation(o))continue;
+  if(o.hp<=0||OPEN_TYPES.includes(o.type)&&o.type!=='townhall'||isFort(o.type)||pendingSitePreparation(o))continue; // homes too: people sleep there
   if(!entranceOpen(g,o))continue; // already sealed by something else; not this site's doing
   if(!entranceOpen(g,o,me))return false;
  }

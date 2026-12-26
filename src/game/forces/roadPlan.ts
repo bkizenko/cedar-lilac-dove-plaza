@@ -12,6 +12,7 @@ import {reserveSeconds} from '../settlement';
 import {rivalTradeReserve} from '../rivalTrade';
 import {yearSecondsOf} from '../calendarPacing';
 import {UNITS} from '../constants';
+import {slopeOfLine} from '../walkSlope';
 
 export const ROAD_PLAN_RULES={/** a walk ends in the yard of a hall, or beside a quarry or landing */hallYard:45,workYard:22,/** nearer than this is one place */leastMetres:28,mostMetres:700,
  /** more than one journey within living memory */townTrips:1.2,/** seconds before a way that could not be planned is looked at again */tryAgain:240,plansPerReview:2,cacheSeconds:30} as const;
@@ -35,14 +36,19 @@ export function tripsBetween(g:Game,a:Place,b:Place){
  for(const p of g.state.production?.projects??[]){const d=p.autoTownDelivery;if(d&&(d.from===a.id&&d.to===b.id||d.from===b.id&&d.to===a.id))n+=1;}
  return n;
 }
+/** The way most walked between two places now, or the straight line. */
+function waysBetween(g:Game,a:Place,b:Place):readonly number[]{
+ let best:readonly number[]=[a.x,a.z,b.x,b.z],most=0;const A=yard(a),B=yard(b);for(const c of routeCorridors(g)){const p={x:c.ax,z:c.az},q={x:c.bx,z:c.bz};if(c.trips>most&&(gap(p,a)<A&&gap(q,b)<B||gap(q,a)<A&&gap(p,b)<B)){most=c.trips;best=c.pts;}}
+ return best;
+}
 /** Seconds saved on a metre of road by the way this people really travels: little on foot, much behind a cart. */
 export function savedPerMetre(g:Game,team:number){
  let sum=0,n=0;const one=(k:Carrier)=>{const s=FORCES.load[k].surface;return(1/s.trail-1/s.surfaced)/UNITS.worker.speed;};
  for(const u of g.state.units){if(u.team!==team||u.hp<=0||u.type!=='worker')continue;const k=carrierOf(u);if(!k)continue;sum+=one(k);n++;}
  return n?sum/n:one('person');
 }
-export function roadWorth(g:Game,team:number,metres:number,trips:number){
- const q=roadQuote(metres);return{savedPerYear:trips*Math.LN2/ROUTE_RULES.halfLifeSeconds*metres*savedPerMetre(g,team)*yearSecondsOf(g.state),cost:q.work+(q.stone+q.wood)*ROAD_CREW_RULES.materialSeconds};
+export function roadWorth(g:Game,team:number,metres:number,trips:number,slope:{digging:number;saved:number}={digging:1,saved:0}){
+ const q=roadQuote(metres);return{savedPerYear:trips*Math.LN2/ROUTE_RULES.halfLifeSeconds*metres*(savedPerMetre(g,team)+slope.saved/UNITS.worker.speed)*yearSecondsOf(g.state),cost:q.work*slope.digging+(q.stone+q.wood)*ROAD_CREW_RULES.materialSeconds};
 }
 const joined=(g:Game,a:Place,b:Place)=>roadJoins(g,a,b,Math.min(yard(a),yard(b)));
 /** Pairs people travel between, each with what a road there is worth (1 and over is worth it). Halls first, then work. */
@@ -54,7 +60,7 @@ function pairs(g:Game,team:number){
   // a quarry or landing is served from the hall it lies nearest
   if(to.kind!=='hall'&&mine.some(h=>gap(h,to)<d))continue;
   const trips=tripsBetween(g,from,to);if(trips<R.townTrips)continue;
-  const w=roadWorth(g,team,d,trips),paid=w.savedPerYear*ROAD_CREW_RULES.paybackYears/w.cost;
+  const w=roadWorth(g,team,d,trips,slopeOfLine(g,waysBetween(g,from,to))),paid=w.savedPerYear*ROAD_CREW_RULES.paybackYears/w.cost;
   out.push({from,to,score:to.kind==='hall'?1+trips*.05+paid:paid});}
  return out.sort((a,b)=>b.score-a.score||a.from.id-b.from.id||a.to.id-b.to.id);
 }

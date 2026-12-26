@@ -1,3 +1,5 @@
+import {entranceOpen} from './entrances';
+import {seekWayHome} from './strayPeople';
 import {buildingHousingPlaces} from './buildingFabric';
 import {shelterType,stepBuildingFamily} from './buildingQueries';
 import {currentDwelling} from './settlements/householdHomes';
@@ -195,6 +197,11 @@ export function routineRest(g: Game, u: Unit, dt: number) {
         (occupancy.get(b.id)||0)-Number(home===b.id)>=Math.max(b.type==="keep"?12:0,buildingHousingPlaces(b)))continue;
       const squared=(b.x-u.x)**2+(b.z-u.z)**2,distance=b.id===home&&squared<=90**2?-1:squared;
       if(distance<nearest){nearest=distance;shelter=b;}
+    }
+    if(!shelter&&rejected.size){
+      // The house has a free front, others walk in and out: it is this person who stands where no way leads home.
+      const open=shelters.filter(b=>rejected.has(b.id)&&entranceOpen(g,b)).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];
+      if(open){if(seekWayHome(g,u,dt,open))return true;u.workReason='Cut off here. No way home for now';return false;}
     }
     if(!shelter){u.workReason=rejected.size?"Shelter unreachable: its door is boxed in. Clear space at its entrance":"No shelter room — build more huts";return false;}
     entrance=g.interactionSpot(u,shelter);
