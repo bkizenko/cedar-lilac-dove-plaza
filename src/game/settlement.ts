@@ -741,6 +741,8 @@ export class WorkBoard {
       const needed=new Set((["wood","stone","copper","iron"] as ResKind[]).filter(k=>constructionDemand(g,t.id,k)));
       // Two a rock while it is only one job among many; as many as the face has room for when the rock is really wanted, or when people were told to mine it.
       const told=new Set(g.state.units.filter(u=>u.team===t.id&&u.hp>0&&u.jobLock&&u.job).map(u=>u.job)),stoneWanted=t.id===0&&(g.state.laborPolicy==="stone"||stoneShort(g));
+      // A town keeps a few quarrymen through the harvest too, once its yard is empty and nobody goes hungry for it.
+      let standingCrew=sharedAuto(g,t.id)&&(t.stone||0)<STANDING_QUARRY.yard&&reserve>=STANDING_QUARRY.reserve&&g.popNow(t.id)>=STANDING_QUARRY.people&&stoneShort(g,t.id)?Math.ceil(g.popNow(t.id)*STANDING_QUARRY.share):0;
       const rockSlots=(n:ResourceNode|Building,kind:ResKind)=>needed.has(kind)||told.has(kind)||kind==="stone"&&stoneWanted?Math.max(1,facePlaces(g,n,t.id)):2;
       // Gathering inside a non-allied neighbour's claim raises its grievance (tickInfluence) until it goes to war; the tour's
       // Auto-work village did that in year 0 against a camp 100 m away. Auto work prefers ground outside such claims (BF1).
@@ -778,7 +780,10 @@ export class WorkBoard {
         if (b.type === "farm" && farmAvailable(g, b))
           add(b, "food", handsOn(g,b), phase === 2 ? 500 : (b.crop?.planted??0)<1 ? sowingPriority(sowing??=sowingOrder(g,t.id,buildings),b,reserve) : reserve<90 ? 100 : 300);
         if (b.type === "dock" && hasFishingGrounds(g,b)) add(b, "food", 2, fishCookable?foodUrgency+65:RAW_FISH_PRIORITY);
-        if(b.type==="quarry"&&quarryAvailable(g,b))add(b,"stone",rockSlots(b,"stone"),Math.max(25,100-t.stone*.35));
+        if(b.type==="quarry"&&quarryAvailable(g,b)){
+          if(standingCrew>0){const n=Math.min(standingCrew,rockSlots(b,"stone"));standingCrew-=n;add(b,"stone",n,STANDING_QUARRY.priority);}
+          add(b,"stone",rockSlots(b,"stone"),Math.max(25,100-t.stone*.35));
+        }
         if (preservationAvailable(g, b)) add(b, "food", 1, phase === 2 ? 105 : 85);
       }
       const foodStart=list.length;
@@ -1338,6 +1343,8 @@ export function stoneSupplyHint(g:Game,team=0):string|null{
   return far?`No outcrop is worked: build a quarry by the stone ${Math.round(far.distance)} m from camp (Build, Industry), or send miners there.`:'No stone is known nearby: explore for outcrops, then build a quarry.';
 }
 /** AUTO7: stone is wanted right now: a site waits for it or the stock is under the Auto floor. */
+/** `share` of the town at the quarry whatever the season, while fewer than `yard` stones lie ready. */
+export const STANDING_QUARRY={people:30,share:.05,yard:60,reserve:100,priority:620} as const;
 export const stoneShortage=(g:Game,team=0)=>constructionDemand(g,team,'stone')||stoneShort(g,team);
 const quarryReviews=perPeople();
 /** A paid-up village begins one work at a time, but a plan that waits for stone must never hold up the quarry that would bring it. */

@@ -1,3 +1,4 @@
+import {onceAStep} from './practiceBuilderRegistry';
 import {matchesWorkplace} from './workplaceTypes';
 import {tierSlots} from './buildingTraits';
 import {saltHides} from './ladder/saltUses';
@@ -533,11 +534,13 @@ export function startFloorCereal(g:Game,floor:Building,u:Unit,winnow:boolean,del
  }
  return false;
 }
+/** For a first look round only, counted once a step: whoever begins there is checked again at the bench. */
+const slotsTaken=(g:Game)=>onceAStep(g,'slots',-1,()=>{const m=new Map<number,number>();visitOccupiedSlots(g,id=>{m.set(id,(m.get(id)??0)+1);});return m;});
 export function availableThreshingFloor(g:Game,u:Unit){
  if(u.team!==0||(u.itemCargo?.grainSheaves||0)<CEREAL_RULES.rawBatch||u.carry>0||
     Object.entries(u.itemCargo||{}).some(([kind,n])=>kind!=='grainSheaves'&&n))return;
  if(storedItemUnits(g,u.team)+packedItemStorageUnits(u.itemCargo||{})+cachedProductionUnits(g,u.team)+cerealReservedMaterials(g,u.team)>itemCapacity(g,u.team)+INVENTORY_VOLUME_RULES.comparisonEpsilonUnits&&!canLeaveHarvestOutside(g,u))return;
- for(const floor of g.state.buildings.filter(b=>b.team===u.team&&b.type==='threshingFloor'&&g.finished(b)&&occupiedProductionSlots(g,b)<productionSlots(b))
+ for(const floor of g.state.buildings.filter(b=>b.team===u.team&&b.type==='threshingFloor'&&g.finished(b)&&(slotsTaken(g).get(b.id)??0)<productionSlots(b))
    .sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))){
   const spot=g.interactionSpot(u,floor);
   if(spot)return {floor,spot};

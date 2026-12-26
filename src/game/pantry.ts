@@ -23,7 +23,7 @@ import type { Building, Unit, FoodKind, Tribe } from "./types";
 import {yearScaleOf,yearSecondsOf,seasonSecondsOf} from './calendarPacing';
 import { calendar, foodDemand, reserveSeconds, isDependent, FOOD_PER_PERSON_SECOND } from "./settlement";
 import { predisposition } from "./people";
-import {FAM5_SAFEGUARDS,FAM6_RULES,FAM6_RAW_RATION,FAM6_BIRTH_FLOOR,FAM6_BIRTH_RESERVE} from './foodSafeguards';
+import {FAM5_SAFEGUARDS,FAM6_RULES,FAM6_RAW_RATION,FAM6_BIRTH_FLOOR,birthLarder} from './foodSafeguards';
 import { habitatAt } from "./ecology";
 
 /** Growth must cover children becoming adults before the next harvest, not
@@ -41,7 +41,7 @@ export function birthReserveOpen(g:Game,team:number,reserve:number,food:number,n
   if(!roomForMore(g,team))return false;
   if(reserve>=BIRTH_RESERVE_SECONDS)return true;
   if(g.state.worldOptions?.flowFieldVersion!==1)return false;
-  if(FAM6_RULES.births&&sharedAuto(g,team)&&reserve>=FAM6_BIRTH_RESERVE)return true;
+  if(FAM6_RULES.births&&sharedAuto(g,team)&&reserve>=birthLarder(g.popNow(team)))return true;
   if(reserve<BIRTH_RESERVE_RICH_SECONDS)return false;
   return food>=BIRTH_RICH_FOOD_FACTOR*need();
 }
@@ -53,7 +53,7 @@ export function birthFoodCoverage(g:Game,team:number):number{
   const {phase,remaining}=calendar(g),S=seasonSecondsOf(g.state),untilHarvest=phase===0?remaining+S:phase===1?remaining:phase===2?remaining+3*S:remaining+2*S;
   const projected=foodDemand(g,team)*untilHarvest*BIRTH_COVERAGE_MARGIN; // winter appetite, spoilage and the new child's own growing-up: the same cushion the field planner asks for
   const cover=projected>0?Math.max(0,Math.min(1,g.tribe(team).food/projected)):1;
-  return FAM6_RULES.births&&sharedAuto(g,team)&&reserveSeconds(g,team)>=FAM6_BIRTH_RESERVE?Math.max(cover,FAM6_BIRTH_FLOOR):cover;
+  return FAM6_RULES.births&&sharedAuto(g,team)&&reserveSeconds(g,team)>=birthLarder(g.popNow(team))?Math.max(cover,FAM6_BIRTH_FLOOR):cover;
 }
 export function growthFoodNeed(g:Game,team:number) {
   const {phase,remaining}=calendar(g);
@@ -119,6 +119,12 @@ export function receiveFood(g:Game,team:number,amount:number,kind:FoodKind="prov
   }
   const t=g.tribe(team),lots=foodInventory(t);lots[kind]+=amount;t.food+=amount;t.foodLots=lots;
 }
+/** What ways of keeping food do to its loss changes with crafts, services and rulers, not from one step to the next: asked once a second. */
+const keeping=new WeakMap<object,Map<number,{at:number;f:Record<string,number>}>>();
+function keepingFactors(g:Game,team:number){
+ let m=keeping.get(g.state);if(!m)keeping.set(g.state,m=new Map());const at=Math.floor(g.state.time),had=m.get(team);if(had&&had.at===at)return had.f;
+ const f:Record<string,number>={};for(const k of FOOD_KINDS)f[k]=storageLossFactor(g,team,k);m.set(team,{at,f});return f;
+}
 function lossRates(g:Game,team:number,food:number,phase:number,includeOverflow:boolean) {
   const stores=storehouses(g,team),scale=yearScaleOf(g.state);
   // Food volume is proportional to the actual floor area, matching stockCap.
@@ -135,7 +141,8 @@ function lossRates(g:Game,team:number,food:number,phase:number,includeOverflow:b
   const knowledge=(team===0&&ageHas(g.state,0,'econ')?.35:1)*(team===0&&hasTradition(g,"winter-stores")?.75:1)*(1-wonderEffect(g.state,team,'storage'));
   const base:Record<FoodKind,number>={provisions:.00012,berries:.00024,fish:.00055,meat:.0004,grain:.00006,pulses:.00007,tubers:.00013,milk:.00065,bread:.00018,driedMeat:.000045,driedFish:.000045,smokedMeat:.000065,smokedFish:.000065,cookedFish:.0004,porridge:.0005,fermentedMilk:DAIRY_RULES.spoilPerSecond,freshCurd:CURD_RULES.curdSpoilPerSecond,whey:CURD_RULES.wheySpoilPerSecond,smallBeer:BREWING_RULES.spoilRates.smallBeer,beer:BREWING_RULES.spoilRates.beer,driedBerries:.00005,jam:.00008,tallow:.00007,eggs:.0005,cheese:.00005};
   const outside=includeOverflow?Math.max(0,food-g.stockCap(team))/Math.max(1,food):0;
-  return Object.fromEntries(FOOD_KINDS.map(k=>[k,(base[k]*protectedRate+outside*.0005)*climate*knowledge*(team===0?difficulty(g).spoil:1)*storageLossFactor(g,team,k)])) as Record<FoodKind,number>;
+  const kept=keepingFactors(g,team),all=climate*knowledge*(team===0?difficulty(g).spoil:1);
+  return Object.fromEntries(FOOD_KINDS.map(k=>[k,(base[k]*protectedRate+outside*.0005)*all*kept[k]])) as Record<FoodKind,number>;
 }
 export function foodSpoilage(g:Game, team = 0, food = g.tribe(team).food, phase = calendar(g).phase, includeOverflow = true) {
   const t=g.tribe(team),lots=foodInventory(t),rates=lossRates(g,team,food,phase,includeOverflow);

@@ -1,3 +1,4 @@
+import {mendPenWater} from './penWater';
 import {validCalledUp} from './calledUp';
 import {ARRIVAL_RULES} from './civs/arrivals';
 import {releaseShortLoad,validQuotedJourney,validTreatyJourney} from './deals/validation';
@@ -204,7 +205,7 @@ export function reconcileStaleBuildOrders(g:Game){
   }
 }
 function reconcileForSave(g: Game) {
-  leaveStrangeBoats(g);
+  leaveStrangeBoats(g);mendPenWater(g);
   // Called away to a fire on the way to load for a trade: nothing was paid yet, so the errand is simply dropped.
   for(const u of g.state.units)if(u.tradeLoading&&!validTradeLoadingUnit(u)){delete u.tradeLoading;u.trade=null;u.tradeTeam=0;u.caravanRoute=undefined;u.procurement=undefined;u.customOffer=undefined;}
   trimOrigins(g.state.tribes);dropStaleJourneys(g.state.units,g.state);

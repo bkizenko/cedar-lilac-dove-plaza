@@ -1,3 +1,4 @@
+import {onceAStep} from './practiceBuilderRegistry';
 import {entranceOpen} from './entrances';
 import {seekWayHome} from './strayPeople';
 import {buildingHousingPlaces} from './buildingFabric';
@@ -138,6 +139,17 @@ export function expeditionAI(g: Game, u: Unit, dt: number) {
   if(alert)u.workReason=`Exploring · Recall advised: ${alert}`;
   return false;
 }
+/** Who lies where, counted once a step for a people and kept true as each of them lies down or gets up. */
+function bedsOf(g:Game,ordinary:boolean,team:number){
+  const taken=new Map<number,number>(),where=new Map<number,[number|undefined,number|undefined]>();
+  const add=(id:number|undefined,n:number)=>{if(id!==undefined)taken.set(id,(taken.get(id)||0)+n);};
+  const move=(p:Unit)=>{
+    const was=where.get(p.id);if(was){add(was[0],-1);add(was[1],-1);where.delete(p.id);}if(p.hp<=0)return;
+    const d=ordinary&&p.team===team&&!p.prisoner?currentDwelling(p):undefined,now:[number|undefined,number|undefined]=[p.shelterId,d===p.shelterId?undefined:d];
+    if(now[0]!==undefined||now[1]!==undefined){add(now[0],1);add(now[1],1);where.set(p.id,now);}
+  };
+  for(const p of g.state.units)move(p);return{taken,move};
+}
 export function routineRest(g: Game, u: Unit, dt: number) {
   u.shelterId=undefined;
   if (
@@ -179,13 +191,8 @@ export function routineRest(g: Game, u: Unit, dt: number) {
   if(distantWork){u.fatigue=Math.max(0,(u.fatigue||0)-dt/30);u.workReason="Night camp — resting by the gathering grounds";return true;}
   // Residents already inside their own dwelling occupy their reserved place once.
   // Recount live assignments for each decision because earlier actors may have arrived or died.
-  const occupancy=new Map<number,number>();
   const ordinary=g.state.weather!=='storm'&&!!g.state.settlements,home=ordinary?currentDwelling(u):undefined;
-  for(const p of g.state.units)if(p.hp>0){
-    if(p.shelterId!==undefined)occupancy.set(p.shelterId,(occupancy.get(p.shelterId)||0)+1);
-    const d=ordinary&&p.team===u.team&&!p.prisoner?currentDwelling(p):undefined;
-    if(d!==undefined&&p.shelterId!==d)occupancy.set(d,(occupancy.get(d)||0)+1);
-  }
+  const beds=onceAStep(g,'beds'+Number(ordinary)+':',u.team,()=>bedsOf(g,ordinary,u.team));beds.move(u);const occupancy=beds.taken;
   const rejected=new Set<number>();
   let shelter:typeof g.state.buildings[number]|undefined;
   let entrance:ReturnType<Game['interactionSpot']>=null;
@@ -216,7 +223,7 @@ export function routineRest(g: Game, u: Unit, dt: number) {
     return true;
   }
   u.fatigue = Math.max(0, (u.fatigue || 0) - dt / 20);
-  u.shelterId=shelter.id;
+  u.shelterId=shelter.id;beds.move(u);
   u.workReason =
     g.state.weather === "storm" ? "Sheltering inside from the storm" : "Sleeping inside by the hearth";
   if (!u.sickUntil && (u.hunger || 0) < 10) u.hp = Math.min(u.maxHp, u.hp + (dt * u.maxHp) / 900);

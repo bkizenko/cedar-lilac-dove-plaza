@@ -10,18 +10,19 @@
  */
 import type {Game} from '../sim';
 import type {BldType,ResourceNode,Unit} from '../types';
-import {hasTaskCommitment} from '../workCommitments';
+import {hasTaskCommitment,keptHome} from '../workCommitments';
 import type {MethodDef} from './schema';
 import {LEARNED_METHODS,methodDef} from './defs';
 import {methodAdjacent,methodRecord,methodWorking,grantMethodInsight,stageWorks,methodPeople} from './state';
 import {readCounter,evidenceNeed,evidenceOf,methodForRecipe,paysHere} from './insight';
-import {beginMethodTrial,methodTrialIssue,resumeMethodTrials,trialCost} from './trial';
+import {beginMethodTrial,methodTrialIssue,resumeMethodTrials,trialCost,trialMaker} from './trial';
 import {canLend} from '../lend';
+import {releaseHusbandryKeeper} from '../penWater';
 import {craftAim,craftStuff} from '../autoLabour';
 import {sendToTry,TRY} from './tries';
 import {bestHand,circleFactor,contactsOf,craftMastery,craftPeople,spareHands,teachersOf} from './minds';
 import {pullContext,pullOf,isAsked,methodGoods,held,lodeHeld,type Pull} from './pull';
-import {PRODUCTION_RECIPES,productionIssue,beginProduction,type ProductionRecipe} from '../production';
+import {PRODUCTION_RECIPES,productionIssue,beginProduction,unloadProductionProject,type ProductionRecipe} from '../production';
 import {buildingEraIssue} from '../methodGates';
 import {buildingCost} from '../construction';
 import {matchesWorkplace} from '../workplaceTypes';
@@ -36,7 +37,7 @@ import {isStoneCamp} from '../stoneStages';
 import {AGE_MARKS} from './ages';
 import {learningUnder,loreFactor} from '../civs/reign';
 
-export const TINKER={/** insight a day from one spare pair of hands at the plain pace */daily:.12,/** the first thing gets most of the time */shares:[.6,.25,.15],/** later crafts take longer to puzzle out */eraDrag:.3,/** somebody must know the craft a little */minMastery:.01,/** work-seconds of practice a day the trying gives */practice:120,teacher:.12,see:.06,sample:.02,/** ties this strong show the work itself, not only its goods */close:.5,/** topics looked at for copying and for trials */look:8,deep:5,woodSlack:20,stoneSlack:4,maxTrials:3,/** who is not yet good enough gives the craft their whole day */apprentice:3,/** benches one thing may be practised on at once */lanes:4,reach:170,/** ore kept ahead of the smelting, and the longest one errand lasts */oreStock:24,errand:600,/** people walk far for ore */ore:420,rawLot:6,rawCap:12,rawFood:6} as const;
+export const TINKER={/** insight a day from one spare pair of hands at the plain pace */daily:.12,/** the first thing gets most of the time */shares:[.6,.25,.15],/** later crafts take longer to puzzle out */eraDrag:.3,/** somebody must know the craft a little */minMastery:.01,/** work-seconds of practice a day the trying gives */practice:120,teacher:.12,see:.06,sample:.02,/** ties this strong show the work itself, not only its goods */close:.5,/** topics looked at for copying and for trials */look:8,deep:5,woodSlack:20,stoneSlack:4,maxTrials:3,/** who is not yet good enough gives the craft their whole day */apprentice:3,/** benches one thing may be practised on at once */lanes:4,reach:170,/** ore kept ahead of the smelting, and the longest one errand lasts */oreStock:24,errand:600,/** people walk far for ore */ore:420,rawLot:6,/** work-seconds a day beside a master */pupil:300,/** seconds a new craft waits for its master before he is called off ordinary work */call:40,rawCap:12,rawFood:6} as const;
 export type Topic={d:MethodDef;pull:Pull};
 /** What this people would work at next, strongest reason first. Read only. */
 export function topicsOf(g:Game,team:number):Topic[]{
@@ -55,6 +56,10 @@ export function tinkerDay(g:Game,team:number){
  copyFromOthers(g,team,topics);
  if(spare<=0)return;
  const pace=TINKER.daily*Math.sqrt(spare)*circleFactor(g,team,adults)*(1+TINKER.teacher*teachersOf(g,team))*learningUnder(g,team)*loreFactor(LEARNED_METHODS.reduce((n,d)=>n+Number(methodWorking(g,team,d.id)),0));
+ // A craft that waits for its first master has the next best hand practising beside him, so that it does not hang on one life.
+ if(skillsEnabled(g)){let left=Math.max(1,Math.floor(spare/3));for(const{d}of topics){if(left<=0)break;if((methodRecord(g,team,d.id)?.insight??0)<1||d.skill==='fighting'||d.skill==='riding')continue;
+  let next:Unit|undefined,most=-1;for(const u of craftPeople(g,team,d.skill)){const k=craftMastery(g,u,d);if(k+1e-9<d.minMastery&&k>most){next=u;most=k;}}
+  if(next){recordPractice(g,next,d.skill,TINKER.pupil);left--;}}}
  // One person, one puzzle: different people follow different things.
  const taken=new Set<number>(),day=Math.floor(g.state.time/simulationDaySeconds);let n=0;for(const{d,pull}of topics){
   if(n>=TINKER.shares.length)break;if((methodRecord(g,team,d.id)?.insight??0)>=1)continue; // worked out already: what it needs now is doing, not puzzling
@@ -112,6 +117,9 @@ function workToward(g:Game,team:number,r:ProductionRecipe,deep:number=TINKER.dee
  if(busy>=lanes)return true;
  if(!hasSite(g,team,q.workplace))return place(g,team,q.workplace);
  for(const[k,n]of Object.entries(q.inputs))if(held(g,team,k)<(n||0))return obtain(g,team,k,deep-1,[...seen,r])||busy>0;
+ // metal is smelted for it too; timber and stone are asked of the woodcutters and quarrymen
+ if(held(g,team,'copperMetal')<(q.copper||0))return obtain(g,team,'copperMetal',deep-1,[...seen,r])||busy>0;
+ {const t=g.tribe(team),own=craftStuff.get(g)?.get(team);if(own){if((t.stone||0)<(q.stone||0))own.stone=Math.max(own.stone,(q.stone||0)+TINKER.stoneSlack);if((t.wood||0)<(q.wood||0))own.wood=Math.max(own.wood,(q.wood||0)+TINKER.woodSlack);}}
  // the best hand takes the work when free, so that skill gathers in one person instead of being spread thin
  const d=methodForRecipe(r),hand=d&&bestHand(g,team,d)?.u.id;
  if(hand!==undefined)for(const b of g.state.buildings)if(b.team===team&&b.hp>0&&matchesWorkplace(b.type,q.workplace)&&g.finished(b)&&!productionIssue(g,r,b.id,hand)&&beginProduction(g,r,b.id,hand))return true;
@@ -167,11 +175,16 @@ function liveTheAge(g:Game,team:number):boolean{
   if(kind==='practice'?workToward(g,team,key as ProductionRecipe):kind==='built'&&(place(g,team,key as BldType)||saveUp(g,team,key as BldType)))return true;}
  return false;
 }
+/** Current is made where a station has an engine, a dynamo, wire and coal: whichever is lacking is seen to first. */
+function raisePower(g:Game,team:number):boolean{
+ if(!hasSite(g,team,'powerStation')&&place(g,team,'powerStation'))return true;let moved=false;
+ for(const[k,n]of[['dynamo',1],['steamEngine',1],['copperWire',6],['coal',12]] as const)if(held(g,team,k)<n&&obtain(g,team,k,TINKER.deep))moved=true;return moved;
+}
 /** One step on the way to a method: its workplace, the practice it grows from, the stuff to try it with. */
 export function stepToward(g:Game,team:number,d:MethodDef):boolean{
  // different hands practise different things at the same time
  let lacking=false,moved=false;for(const e of evidenceOf(g,team,d)){const need=evidenceNeed(g,team,d,e);if(readCounter(g,team,e.counter)>=need)continue;lacking=true;const i=e.counter.indexOf(':'),kind=e.counter.slice(0,i),key=e.counter.slice(i+1);
-  if(kind==='practice'?workToward(g,team,key as ProductionRecipe):kind==='built'?place(g,team,key as BldType):kind==='stock'&&obtain(g,team,key,TINKER.deep))moved=true;}
+  if(kind==='practice'?workToward(g,team,key as ProductionRecipe):kind==='built'?place(g,team,key as BldType):kind==='stock'?obtain(g,team,key,TINKER.deep):kind==='power'&&raisePower(g,team))moved=true;}
  if(lacking)return moved;
  const c=trialCost(d),site=d.needs.site??c?.site;if(site&&!hasSite(g,team,site))return place(g,team,site as BldType);
  for(const k of d.needs.items??[])if(held(g,team,k)<=0)return obtain(g,team,k,TINKER.deep);
@@ -180,10 +193,29 @@ export function stepToward(g:Game,team:number,d:MethodDef):boolean{
 }
 /** Ready to be tried, but the few who are handy enough were in the middle of something: the first of them to put a load down is asked. */
 const waiting=new WeakMap<Game,Map<number,{ids:string[];room:number}>>();
+const asked=new WeakMap<Game,Map<string,number>>();
+/** A master who goes from one ordinary batch to the next would never be free: after a while the town calls him off it. The batch lies ready and another hand finishes it. */
+function callMaker(g:Game,team:number,id:string):boolean{
+ const m=asked.get(g)??new Map<string,number>();asked.set(g,m);const key=team+':'+id,d=methodDef(id)!;if(methodTrialIssue(g,team,id))return false;if(trialMaker(g,team,d,true))return true;
+ const since=m.get(key);if(since===undefined||g.state.time-since>TINKER.call*10){m.set(key,g.state.time);return false;}if(g.state.time-since<TINKER.call)return false;
+ const u=trialMaker(g,team,d)?.u,p=u?.productionProjectId;
+ // with the herd, and carrying nothing: another keeper is found for it
+ const herd=u?.husbandryWork;if(u&&herd?.action==='care'&&!u.emergency&&!u.carry&&!herd.waterLiters&&!herd.beddingUnits&&!herd.harvest){releaseHusbandryKeeper(g,u);delete u.husbandryWork;u.order='idle';return !!trialMaker(g,team,d,true);}
+if(!u||p===undefined||u.emergency||u.stationOnArrival)return false;
+ const q=g.state.production?.projects.find(x=>x.id===p);if(!q||q.phase!=='working'||methodForRecipe(q.recipe)?.eraHint===d.eraHint)return false;
+ return unloadProductionProject(g,p)&&!!trialMaker(g,team,d,true);
+}
 export function askWaiting(g:Game){
  for(const[team,w]of waiting.get(g)??[]){for(const id of [...w.ids]){if(w.room<=0)break;const c=trialCost(methodDef(id)!),t=g.tribe(team);if(!c||!t?.alive||t.wood-c.wood<TINKER.woodSlack||t.stone-c.stone<TINKER.stoneSlack)continue;
-   if(beginMethodTrial(g,team,id).accepted){w.ids.splice(w.ids.indexOf(id),1);w.room--;}}
+   if(!callMaker(g,team,id))continue;if(beginMethodTrial(g,team,id).accepted){asked.get(g)?.delete(team+':'+id);w.ids.splice(w.ids.indexOf(id),1);w.room--;}}
   if(!w.ids.length||w.room<=0)waiting.get(g)!.delete(team);}
+}
+const kept=new WeakMap<Game,Map<number,Unit[]>>();
+/** Who alone could make what is thought out already stays in reach of the workshop. */
+function keepMasters(g:Game,team:number,topics:readonly Topic[]){
+ const all=kept.get(g)??new Map<number,Unit[]>();kept.set(g,all);for(const u of all.get(team)??[])keptHome.delete(u);const now:Unit[]=[];
+ for(const{d}of topics)if((methodRecord(g,team,d.id)?.insight??0)>=1&&d.skill!=='fighting'&&d.skill!=='riding'){const able=craftPeople(g,team,d.skill).filter(u=>craftMastery(g,u,d)+1e-9>=d.minMastery);if(able.length&&able.length<=2)now.push(...able);}
+ for(const u of now)keptHome.add(u);all.set(team,now);
 }
 /** Several times a day: start a trial that is ready, else push the foremost topic one step on. */
 export function tinkerWork(g:Game,team:number){
@@ -191,6 +223,7 @@ export function tinkerWork(g:Game,team:number){
  const spare=spareHands(g,team);if(spare<=0)return;
  const topics=topicsOf(g,team).slice(0,TINKER.look*2).filter(t=>mayAct(g,team,t.d.id)),t=g.tribe(team),map=g.state.methods!.teams[String(team)];
  let under=Object.values(map).filter(m=>m.pending).length;const room=Math.max(1,Math.min(TINKER.maxTrials,Math.floor(spare)));
+ keepMasters(g,team,topics);
  const wait:string[]=[],stuff={wood:0,stone:0};for(const{d}of topics){if(under+wait.length>=room+2)break;if((methodRecord(g,team,d.id)?.insight??0)<1)continue;const c=trialCost(d);if(!c)continue;
   const issue=methodTrialIssue(g,team,d.id),short=t.wood<c.wood+TINKER.woodSlack||t.stone<c.stone+TINKER.stoneSlack;
   if(issue&&!(short&&/^Needs \d+ (wood|stone)$/.test(issue))){if(evidenceOf(g,team,d).some(e=>e.counter==='practice:dressStone'&&readCounter(g,team,e.counter)<evidenceNeed(g,team,d,e)))stuff.stone=Math.max(stuff.stone,20);continue;}

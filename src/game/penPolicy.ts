@@ -1,3 +1,4 @@
+import {entryMastery,type SkillId} from './skills';
 /** A standing order belongs to one physical pen. Existing saves without an
  * order keep their original milk and Auto Wool duties until the player chooses. */
 import type {Game} from './sim';
@@ -62,6 +63,9 @@ export function cullPlan(g:Game,b:Building,keeper?:Unit){
  if(animal)return {animal,count:1,replacement:true};
 }
 
+/** Somebody with a hard-won craft is the last to be sent out with the sheep. */
+const CRAFTS:readonly SkillId[]=['smithing','toolmaking','building','shipwright','pottery','weaving'];
+const craftMaster=(u:Unit)=>!!u.skills&&CRAFTS.some(k=>entryMastery(u.skills!,k)>=.4);
 /** Replace only missing hands. Do not undo an explicit release, pull someone
  * from a reserved job or treat another society's workers as our own. */
 export function staffPen(g:Game,b:Building){
@@ -79,7 +83,7 @@ export function staffPen(g:Game,b:Building){
  const candidates=g.state.units.filter(u=>u.team===b.team&&u.type==='worker'&&u.hp>0&&!u.militia&&!u.selected&&
   !u.standingGuard&&!u.refugee&&u.haulage!=='canoe'&&!u.target&&u.enslavedFrom===undefined&&!officials.has(u.id)&&!onGuardDuty(g,u)&&
   !isDependent(g,u)&&availableToPlanner(u)&&!g.state.settlements?.journeys?.some(j=>j.unitId===u.id));
- candidates.sort((a,b)=>Number(!!a.foodRole)-Number(!!b.foodRole)||Number(a.order==='gather')-Number(b.order==='gather')||distance(a)-distance(b)||a.id-b.id);
+ candidates.sort((a,b)=>Number(craftMaster(a))-Number(craftMaster(b))||Number(!!a.foodRole)-Number(!!b.foodRole)||Number(a.order==='gather')-Number(b.order==='gather')||distance(a)-distance(b)||a.id-b.id);
  const u=candidates.find(u=>g.workBoard.connected(g,u.x,u.z,b.x,b.z)&&g.interactionSpot(u,b));
  if(!u)return;
  g.interruptMission(u);u.husbandryWork={pen:b.id,action:'care',phase:'pen',progress:0};

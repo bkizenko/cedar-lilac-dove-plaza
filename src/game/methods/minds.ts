@@ -16,7 +16,7 @@ import {reserveSeconds} from '../settlement';
 import {societyRelation,societiesAreFoes} from '../societyRelations';
 import {yearSecondsOf} from '../calendarPacing';
 
-export const MINDS={/** part of the grown people a full larder can spare */share:.12,/** every age has more people off the land than the one before it */shareAge:.022,/** ready food in seconds: nobody is spared below, all that can be above */lean:90,full:480,/** a circle of this many learns at the plain pace */circle:30,circlePower:.4,circleMin:.4,circleMax:2.5,/** what a skill is worth in the craft that grew from it */kin:.8,/** a good hand who may teach */teacher:.5,/** adults before a town keeps teachers */town:25,maxTeachers:5} as const;
+export const MINDS={/** part of the grown people a full larder can spare */share:.12,/** every age has more people off the land than the one before it */shareAge:.022,/** ready food in seconds: nobody is spared below, all that can be above */lean:90,full:480,/** a town's masters stay at their benches in a thin year too, unless people go hungry */core:.03,coreTown:40,hungry:45,/** a circle of this many learns at the plain pace */circle:30,circlePower:.4,circleMin:.4,circleMax:2.5,/** what a skill is worth in the craft that grew from it */kin:.8,/** a good hand who may teach */teacher:.5,/** adults before a town keeps teachers */town:25,maxTeachers:5} as const;
 const SOLDIERS:ReadonlySet<string>=new Set(['spearman','archer','swordsman','hoplite','pikeman','cavalry','arquebusier','rifleman']);
 const soldier=(u:Unit)=>SOLDIERS.has(u.type);
 /** People who could know a craft of this skill. Drill and riding live among the soldiers as well as the workers. */
@@ -35,7 +35,7 @@ export function bestHand(g:Game,team:number,d:MethodDef,except?:ReadonlySet<numb
 }
 /** The player may keep everybody at ordinary work (0) or free twice as many (2); those hands are then missing elsewhere. */
 export function spareHands(g:Game,team:number,adults=methodPeople(g,team).length){
- const fed=Math.max(0,Math.min(1,(reserveSeconds(g,team)-MINDS.lean)/(MINDS.full-MINDS.lean)));return adults*(MINDS.share+MINDS.shareAge*(g.tribe(team)?.age??0))*fed*(team===0?g.state.methods?.spare??1:1);
+ const store=reserveSeconds(g,team),fed=Math.max(0,Math.min(1,(store-MINDS.lean)/(MINDS.full-MINDS.lean))),core=adults>=MINDS.coreTown&&store>=MINDS.hungry?adults*MINDS.core:0;return Math.max(core,adults*(MINDS.share+MINDS.shareAge*(g.tribe(team)?.age??0))*fed)*(team===0?g.state.methods?.spare??1:1);
 }
 export type Contact={team:number;/** 0..1 */weight:number};
 type Known={at:number;by:Map<number,Contact[]>};const memo=new WeakMap<object,Known>();

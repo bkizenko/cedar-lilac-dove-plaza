@@ -30,3 +30,5 @@ export const FAM6_BIRTH_RESERVE=300,FAM6_BIRTH_FLOOR=.6;
 
 /** FAM13 releasePockets: Auto-laid hearths, smokehouses and palisades seal small pockets of walkable ground around the hall with people inside (seed 178642132 t7350: 12 of 63 residents, 8 of them idle with "No known reachable work" while 19 fields wanted hands; the fields were in another walk region). In Auto shared-routes worlds, an idle resident who has stood POCKET_SECONDS in a region of at most POCKET_CELLS cells that does not reach the hall is moved to the nearest open ground that does. */
 export const FAM13_RULES={releasePockets:true};export const POCKET_CELLS=400,POCKET_SECONDS=20,POCKET_REVIEW=5;
+/** A hamlet takes its chance on 300 s. A town has less wild food to fall back on for each mouth, so its families wait for a fuller larder, up to the old 480 s line. */
+export const birthLarder=(people:number)=>FAM6_BIRTH_RESERVE+Math.min(180,Math.max(0,people-40)*3);

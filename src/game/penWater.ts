@@ -74,3 +74,11 @@ export function validPenWaterState(s:GameState){const finite=(n:unknown)=>typeof
  for(const t of s.tribes){const p=t.survival;if(!p){if(totals.get(t.id))return false;continue;}if(keys.some(k=>p[k]!==undefined&&!finite(p[k])))return false;const held=(p.waterHerdWithdrawnLiters??0)+(p.waterHerdTransferredInLiters??0)-(p.waterHerdTransferredOutLiters??0)-(p.waterHerdReturnedLiters??0)-(p.waterHerdConsumedLiters??0)-(p.waterHerdLostLiters??0);if(Math.abs(held-(totals.get(t.id)??0))>1e-7*Math.max(1,p.waterHerdWithdrawnLiters??0))return false;}
  return true;
 }
+/** The water books are for reports: where they and the troughs disagree (a pen that changed hands with water in it), the troughs are right and the books are put straight. */
+export function mendPenWater(g:Game){
+ const totals=new Map<number,number>();
+ for(const b of g.state.buildings){const p=b.penWater;if(!p)continue;p.ownerTeam=b.team;const off=p.deliveredLiters-p.consumedLiters-p.lostLiters-p.liters;if(off>1e-9)p.lostLiters+=off;else if(off<-1e-9)p.deliveredLiters-=off;totals.set(b.team,(totals.get(b.team)??0)+p.liters);}
+ for(const u of g.state.units){const n=u.husbandryWork?.waterLiters??0;if(n>0)totals.set(u.team,(totals.get(u.team)??0)+n);}
+ for(const t of g.state.tribes){const p=t.survival;if(!p)continue;const off=(p.waterHerdWithdrawnLiters??0)+(p.waterHerdTransferredInLiters??0)-(p.waterHerdTransferredOutLiters??0)-(p.waterHerdReturnedLiters??0)-(p.waterHerdConsumedLiters??0)-(p.waterHerdLostLiters??0)-(totals.get(t.id)??0);
+  if(off>1e-8)p.waterHerdLostLiters=(p.waterHerdLostLiters??0)+off;else if(off<-1e-8)p.waterHerdTransferredInLiters=(p.waterHerdTransferredInLiters??0)-off;}
+}

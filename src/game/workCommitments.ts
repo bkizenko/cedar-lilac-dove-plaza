@@ -12,8 +12,10 @@ export function hasTaskCommitment(u:Unit,except?:CommittedTask){
 /** Secondary planners can redirect ordinary work. A manual move keeps its
  * station flag on arrival until the player gives the person another order.
  * An unmarked hold is also the ordinary starting state of a manual camp. */
+/** The one or two people of a town who could make what it is about to try are not sent off with herds, gifts or goods (methods/tinker.ts keeps the list). */
+export const keptHome=new WeakSet<Unit>();
 export function availableToPlanner(u:Unit, except?:CommittedTask){
- return !u.jobLock && !u.stationOnArrival && u.buildOrder===undefined && !u.constructionQueue &&
+ return !keptHome.has(u) && !u.jobLock && !u.stationOnArrival && u.buildOrder===undefined && !u.constructionQueue &&
    !u.resting && !u.shelterId && !u.recalled && !u.emergency && !u.expedition && !u.scout &&
    !u.envoy && !u.visit && !u.trade && !u.foundingJourney && !u.tributeJourney &&
    u.escortId===undefined && u.drill==null && !u.carry && !u.huntOnly &&
