@@ -140,3 +140,17 @@ export function pavilion(c:C,kind:'observatory'|'hotline'|'telegraph'|'cable'|'s
  if(kind==='cable'){k.box(M.concrete,W*.5,.7,.9,-W*.16,0,zf+.5,1);k.row(3,-W*.34,0,x=>k.cyl(M.metal,.2,1.1,x,.4,zf+1.1,1,7,.2,[-1.1,0,0]));k.lathe(M.pale,[[.1,0],[.5,.1],[.8,.4]],W*.1,t.y+.7,z,10,2);k.post(M.metal,W*.1,z,t.y,.8,.1);}
  if(kind==='hotline'){k.cyl(M.metal,.14,3.6,0,t.y,z,2,5,.05);k.lathe(M.pale,[[.08,0],[.4,.1],[.62,.34]],W*.22,t.y+.6,z,10,1);k.lamp(-W*.42,zf+.5,2.2);k.box(M.accent,.6,.6,.1,-W*.1,2.7,zf+.05,1);}
  return E(W*.24,zf+.4);}
+
+/** A quay of dressed stone toward the water (+z, turned by the caller), with a house for the harbour master and the crane of its age. */
+export function quay(c:C):Made{const {k,w,d}=c,W=w*.94,H=.62,hx=k.pick([-1,1]),age=c.look;
+ k.box(M.base,W,H,d*.94,0,0,0,2);k.box(M.trim,W+.06,.16,.5,0,H-.02,d*.47-.25,2);k.box(M.wall,W-.3,.04,d*.94-.8,0,H-.01,-.2,1);for(const x of [-W*.42,0,W*.42]){k.cyl(M.metal,.26,.5,x,H+.1,d*.47-.3,1,6,.34);k.box(M.timber,.22,H,.16,x+.5,0,d*.47-.02,1);}
+ for(let i=0;i<3;i++)k.box(M.trim,.9,.18*(3-i),.26,-hx*W*.3,0,-d*.47+.14-.0-i*.0+(i-1)*.0,i?0:1);
+ block(c,w*.46,d*.36,hx*w*.22,-d*.24,{y:H,base:false,floors:age==='medieval'?1:2,gh:2.5,fh:2.2,ground:{k:'bigDoors',n:1,ww:.8,frame:c.s.frame}});
+ const x=-hx*w*.24,z=d*.10;
+ if(age==='medieval'||age==='renaissance'){// a treadwheel in a turning house
+  k.box(M.board,1.7,1.9,1.5,x,H,z,2);k.cyl(M.timber,1.7,.34,x+hx*.0-.17,H+1.0,z+.86,1,10,1.7,[0,0,-Math.PI/2]);k.gable(M.roof,M.board,1.7,1.5,x,H+1.9,z,'x',.7,.12,2,.1);k.beam(M.timber,[x,H+1.8,z],[x,H+4.6,z+1.9],.2,2);k.beam(M.timber,[x,H+2.5,z-.4],[x,H+4.5,z+1.8],.1,1);k.box(M.metal,.05,2.6,.05,x,H+1.98,z+1.86,1);k.box(M.board,.7,.6,.6,x,H+1.4,z+1.86,1);}
+ else{const big=age!=='industrial',leg=big?1.05:.5,h=big?3.6:1.5;if(big)for(const a of [-1,1])for(const b of [-1,1])k.box(M.metal,.2,h,.2,x+a*leg,H,z+b*leg,2);else k.cyl(M.metal,1.3,h,x,H,z,2,8,1);k.box(M.metal,big?2.4:1.5,.24,big?2.4:1.5,x,H+h,z,1);k.box(M.accent,1.5,1.4,1.5,x,H+h+.22,z-.1,2);k.pane({k:'glassWall',n:2},'f',1.2,.7,x,H+h+.7,z+.65,M.accent,1);
+  k.beam(M.metal,[x,H+h+1.2,z],[x,H+h+3.4,z+1.95],.2,2);k.beam(M.metal,[x,H+h+1.6,z-.6],[x,H+h+3.3,z+1.9],.07,1);k.box(M.metal,.05,h+1.4,.05,x,H+1.96,z+1.9,1);k.box(age==='daylight'?M.solar:M.board,1.1,.7,.8,x,H+1.3,z+1.9,1);}
+ if(age==='electric'||age==='daylight')for(let i=0;i<3;i++)k.box([M.accent,M.solar,M.copper][i],1.9,.8,.8,hx*w*.22,H+(i===2?.8:0),d*.10+(i===1?.86:0),1);
+ else for(let i=0;i<4;i++)i%2?k.cyl(M.board,.5,.7,hx*w*(.1+.08*i),H,d*.12+.2*(i%3),1,7,.5):k.box(M.board,.7,.6,.7,hx*w*(.1+.08*i),H,d*.14,1);
+ k.lamp(W*.44*hx,d*.36,3);return E(0,d*.2,1.2);}

@@ -226,7 +226,7 @@ export class CarvedBuildingLayer{
  sync(instances:readonly CarvedInstance[],camera:THREE.Vector3,tierFor:(m:number)=>RenderTier=renderTierForDistance,budget?:BuildingDetailBudget){
   if(this.lastPalette!==getCarvedPalette()||this.lastGrammar!==getBuildingGrammar()){this.lastPalette=getCarvedPalette();this.lastGrammar=getBuildingGrammar();this.reset();}
   refreshBuildingTextures(this.bump);
-  this.frame++;for(const b of this.buckets.values()){b.count=0;b.owners.length=0;}this.card.count=0;this.card.owners.length=0;this.liveRotors.length=0;this.close.begin();this.distant.begin();
+  this.frame++;for(const b of this.buckets.values()){b.count=0;b.owners.length=0;}this.card.count=0;this.card.owners.length=0;this.liveRotors.length=0;this.close.begin();this.distant.begin();this.mouths.clear();
   const focus=budget?.focus??camera;
   const order=budget?instances.map((inst,index)=>({inst,index,d:(inst.x-focus.x)**2+(inst.z-focus.z)**2})).sort((a,b)=>a.d-b.d||a.index-b.index).map(q=>q.inst):instances;
   const seen=new Set<string>();let occupied=0;
@@ -236,7 +236,8 @@ export class CarvedBuildingLayer{
    const key=this.keyFor(inst);if(!key)continue;seen.add(key);
    const distance=Math.hypot(inst.x-camera.x,inst.z-camera.z);
    const tier=budgetBuildingTier(tierFor(distance),rank,budget);
-   const grow=this.specs.get(key)?.tier?1:Math.max(.15,Math.min(1,inst.progress??1)); // rebuilt buildings rise part by part instead of being squashed
+   const drawn=this.specs.get(key);if(tier<3&&drawn?.vents?.length)this.mouths.set(inst.id,{inst,key});
+   const grow=drawn?.tier||drawn?.staged?1:Math.max(.15,Math.min(1,inst.progress??1)); // rebuilt buildings rise part by part instead of being squashed
    if(tier<3&&!(tier===2&&this.specs.get(key)?.card?.soon)){const b=this.bucket(key,tier as LodTier);if(b){
      if(b.count>=b.mesh.instanceMatrix.count){b.mesh=ensureInstanceCapacity(this.scene,b.mesh,b.count+1);b.mesh.parent?.remove(b.mesh);}
      this.orient(inst);this.p.set(inst.x,inst.y,inst.z);const owner=(inst as CarvedInstance&{b?:{storeys?:number}}).b;
@@ -303,6 +304,12 @@ export class CarvedBuildingLayer{
  }
  /** Drop every cached mesh (palette or grammar switched). */
  reset(){for(const b of this.buckets.values())this.disposeBucket(b);this.buckets.clear();this.specs.clear();this.cardSpecs.clear();this.keys.clear();this.liveRotors.length=0;}
+ /** Where the chimneys of a drawn building open, in the world: null when it is far, unfinished or has none. */
+ private mouths=new Map<number,{inst:CarvedInstance;key:string}>();
+ ventsOf(id:number):{x:number;y:number;z:number;k:number;steam?:boolean}[]|null{
+  const m=this.mouths.get(id),v=m&&this.specs.get(m.key)?.vents;if(!m||!v?.length)return null;const c=Math.cos(m.inst.yaw),s=Math.sin(m.inst.yaw);
+  return v.map(q=>({...q,x:m.inst.x+q.x*c+q.z*s,y:m.inst.y+q.y,z:m.inst.z-q.x*s+q.z*c}));
+ }
  /** For picking: mesh -> owning instances in draw order. */
  sources(){const out=new Map<THREE.InstancedMesh,CarvedInstance[]>();for(const b of this.buckets.values())out.set(b.mesh,b.owners);out.set(this.card.mesh,this.card.owners);return out;}
  /** Picking: every drawn mesh including the turning rotors (a click on the wheel selects its building). */

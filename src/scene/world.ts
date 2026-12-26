@@ -3,6 +3,7 @@ import {BattleDust} from './battleDust';
 import {arrowsInShield} from '../game/arms/shields';
 import {HealthBars,inFight} from './healthBars';
 import {chosenShips} from '../game/sea/orders';
+import {windShare} from '@/game/eras/grid';
 import {boatClass} from '../game/boatClasses';
 import {AGE_TYPES} from "../game/ages/table";
 import {isEquine,isBovine} from '@/game/animalSpecies';
@@ -123,6 +124,7 @@ import {FieldDrape,stripsOf,type DrapePiece} from './fieldDrape';
 import {fieldWater} from '../game/irrigation';
 import {IrrigationLayer} from './irrigationLayer';
 import {RoadLayer} from './roadLayer';
+import {WaysLayer} from './build3d/late/waysLayer';
 import {BiomeSceneLayer,biomeSurfaceAttributes,biomeSurfaceAttributesSteps} from './biomeSceneLayer';
 import type {EcologicalProvinceGrid} from '../game/ecologicalProvinces';
 import {TerrainSurface,duneSandWeight} from './terrainSurface';
@@ -2358,6 +2360,7 @@ export class WorldView {
     this.irrigationLayer?.sync(game);
     if(this.growHintUntil&&performance.now()>this.growHintUntil){this.growHintUntil=0;this.setGrowHint([],null);}
     if(game.state.forces&&(this.roadLayer||routeCorridors(game).some(c=>c.surface)))(this.roadLayer??=new RoadLayer(this.scene)).sync(game);
+    (this.ways??=new WaysLayer(this.scene)).sync(game);
     this.contourFields?.sync(game,this.camera.position,b=>{const st=this.villageStyle(game,b.team,b);return{era:st.era,variant:st.variant};},{quality:this.quality,admit:b=>!this.residency||this.residency.structure({...b,y:game.height(b.x,b.z)})});
     const fields=this.bldMeshes.get('farm')?.timber;
     if(fields?.count)for(const name of ['fieldRows','fieldEdges','fieldLook','fieldSoil','fieldMask']){
@@ -2422,7 +2425,7 @@ export class WorldView {
     const campShelter=type==='hut'&&(b.fabric?b.fabric.built.camp===true&&!b.fabric.upgrades.length:isStoneCamp(game.state,b.team));
     return {worldSeed:game.state.seed,type,id:b.id,campShelter,communal:b.type==='hut'&&!!b.tier,storeys:b.type==='house'?homeStoreys(b):b.type==='watchtower'||b.type==='keep'?1:b.storeys??1,...(b.faced?{faced:true}:{}),era:fab?.built.era??(game.tribe(b.team)?.age||0),footprint:{w:b.w,d:b.d},earned:this.earnedOf(game,b.team),
       settlementSeed:b.team,...(()=>{const h=game.world.ecology?habitatForProvince(provinceAt(game.world.ecology,b.x,b.z).kind):habitatForBaseKind(habitatKindAt(game,b.x,b.z));return h?{habitat:h}:{};})(),lit:type==='hearth'?hearthHeating(game,b.id):undefined,x:b.x,y:b.y,z:b.z,
-      ...(skin?{skin,heraldry:villageHeraldry(game.state.seed,b.team),...(mourn?{mourning:true}:{}),...(b.build>=1&&b.maxHp>0?{condition:b.hp/b.maxHp}:{})}:{}),yaw:type==='watermill'?this.millFacing(game,b):this.dwellingYaw(game,b),progress:ys,...(mill&&b.build>=1?{spin:this.millSpin(game,b)}:{})};
+      ...(skin?{skin,heraldry:villageHeraldry(game.state.seed,b.team),...(mourn?{mourning:true}:{}),...(b.build>=1&&b.maxHp>0?{condition:b.hp/b.maxHp}:{})}:{}),yaw:type==='watermill'?this.millFacing(game,b):this.dwellingYaw(game,b),progress:ys,...(mill&&b.build>=1?{spin:this.millSpin(game,b)}:type==='windFarm'&&b.build>=1?{spin:1.6*windShare(game)}:{})};
   }
 
   private planCache=new WeakMap<import("@/game/types").Building,{t:number;plan:DrawnGroundPlan|null}>();
@@ -2845,7 +2848,7 @@ export class WorldView {
   /** Stand the gate being placed across a slanted wall. */
   turnGhost(yaw:number|undefined){if(this.ghost&&yaw!==undefined)this.ghost.rotation.y=yaw;}
   private readonly linePreviewUp=new THREE.Vector3(0,1,0);
-  private roadLayer:RoadLayer|null=null;
+  private roadLayer:RoadLayer|null=null;private ways:WaysLayer|null=null;
   /** The road being drawn, laid on the land. Null clears. */
   setRoadPreview(line:readonly number[]|null,ok:boolean){const g=this.ghostGame;if(!g||!line&&!this.roadLayer)return;(this.roadLayer??=new RoadLayer(this.scene)).setPreview(line,ok,(x,z)=>g.height(x,z));}
   /** Planned ditch line (amber when affordable, red when not). Null clears. */
@@ -3053,7 +3056,7 @@ export class WorldView {
   }
 
   private syncSmoke(game: Game, dt: number) {
-    try{(this.workCues??=new WorkCueLayer(this.scene)).sync(game,dt,this.camera.position,this.quality);}catch(e){console.error('work cues disabled:',e);this.workCues?.dispose();this.workCues=null;}
+    try{(this.workCues??=new WorkCueLayer(this.scene)).sync(game,dt,this.camera.position,this.quality,id=>this.carvedLayer?.ventsOf(id)??null);}catch(e){console.error('work cues disabled:',e);this.workCues?.dispose();this.workCues=null;}
     const night=game.isNight(),{halls,hearths,sources,torches,budget}=villageFireSources(game,b=>this.residentBuilding(b)&&(b.team===0||game.visibleAt(b.x,b.z)),this.camera.position,this.quality,night);
     const upload=(mesh:THREE.InstancedMesh,count:number)=>{
       mesh.count=count;if(!count)return;mesh.instanceMatrix.clearUpdateRanges();mesh.instanceMatrix.addUpdateRange(0,count*16);mesh.instanceMatrix.needsUpdate=true;
@@ -3717,7 +3720,7 @@ export class WorldView {
     this.sailRigs?.dispose();this.sailRigs=null;
     this.boatOars?.dispose();this.boatOars=null;
     this.towerPlatforms?.dispose();this.towerPlatforms=null;
-    this.contourFields?.dispose();this.contourFields=null;this.fieldSnapMarks?.dispose();this.fieldSnapMarks=null;this.fieldDrape?.dispose();this.fieldDrape=null;this.growHint?.way.dispose();this.growHint?.to.dispose();this.growHint=null;this.irrigationLayer?.dispose();this.irrigationLayer=null;this.roadLayer?.dispose();this.roadLayer=null;
+    this.contourFields?.dispose();this.contourFields=null;this.fieldSnapMarks?.dispose();this.fieldSnapMarks=null;this.fieldDrape?.dispose();this.fieldDrape=null;this.growHint?.way.dispose();this.growHint?.to.dispose();this.growHint=null;this.irrigationLayer?.dispose();this.irrigationLayer=null;this.roadLayer?.dispose();this.roadLayer=null;this.ways?.dispose();this.ways=null;
     this.biomeScene?.dispose();this.biomeScene=null;
     this.dockPosts=this.megaliths=null;
     this.drawnBoats.length=this.riverboatOwners.length=0;

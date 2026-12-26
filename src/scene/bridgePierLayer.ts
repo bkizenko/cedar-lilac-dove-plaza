@@ -53,7 +53,7 @@ export class BridgePierLayer{
     const hh=Math.max(.3,under-lo+.1)*build;
     if(ns<BRIDGE_PIER_ART.capacity)put(this.stone,ns++,a.x,lo-.1+hh/2,a.z,BRIDGE_WIDTH-.4,hh,1.8,yaw,0,.92+((ns*29)%10)/100);
    }
-   if(build<1)continue;
+   if(build<1||kind!=='arch')continue; // a truss needs its piers, not a ring of stone (its frame: build3d/late/ways.ts)
    for(let i=0;i<stations.length-1;i++){
     const t0=stations[i]+(i>0?.9:0),t1=stations[i+1]-(i<stations.length-2?.9:0),w=t1-t0;if(w<3)continue;
     const rise=Math.min(BRIDGE_PIER_ART.maxRise,w*.3),mid=(t0+t1)/2,crown=under;

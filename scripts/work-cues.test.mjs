@@ -21,3 +21,10 @@ test('tier caps: low very few, high more; nearest kept',()=>{
  assert.deepEqual(capCueSources(l,'low',0,0).map(x=>x.id),[0,1]);assert.equal(capCueSources(l,'high',0,0).length,WORK_CUE_CAPS.high.sources);
 });
 test('anim to clip fallback',()=>{assert.equal(clipForWorkAnim('weave'),'weave');assert.equal(clipForWorkAnim('hammer'),undefined);assert.equal(clipForWorkAnim(undefined),undefined)});
+test('drawn chimneys: a home with people in smokes only on a cold or dark hour, a fed station smokes by day, a cold one never; works come before homes',()=>{
+ const b=(id,type,extra={})=>({id,type,team:0,x:id,y:0,z:0,w:5,d:5,hp:10,maxHp:10,build:1,...extra}),g={state:{time:100,units:[{id:1,hp:5,team:0,shelterId:1},{id:2,hp:5,team:0}],buildings:[b(1,'house'),b(2,'house'),b(3,'reactor',{service:{until:200}}),b(4,'reactor',{service:{until:50}})],production:{projects:[]}},finished:()=>true};
+ const ids=(homes,ch=()=>true)=>workCueSources(g,()=>true,ch,homes).map(s=>s.id).sort();
+ assert.deepEqual(ids(false),[3]);assert.deepEqual(ids(true),[1,3]);assert.deepEqual(ids(true,()=>false),[],'no chimney, no plume');
+ assert.equal(capCueSources([...workCueSources(g,()=>true,()=>true,true)].reverse(),'low',1,0)[0].id>0,true);
+ const many=[...Array(30)].map((_,i)=>({id:i,type:'house',x:0,y:0,z:0,w:1,d:1,cue:'smoke',home:true}));assert.equal(capCueSources([...many,{id:99,type:'forge',x:90,y:0,z:0,w:1,d:1,cue:'smoke'}],'low',0,0)[0].id,99);
+});
