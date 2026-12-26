@@ -13,7 +13,7 @@ for(const team of [0,1])test(`${team?'a rival':'the player'} builds a ship by wo
  const f=town(team,10,44),{g,t}=f;f.power(4);f.add('spaceport');f.add('panelWorks');f.add('rocketBase');for(let i=0;i<4;i++)f.add('warehouse');Object.assign(t.items,RAW);receiveFood(g,t.id,2000,'provisions');
  const coal=()=>{t.items.coal=60;}; // as a colliery would bring
  for(let i=0;i<4;i++){coal();work(f,'buildRocket');}assert.ok(t.items.rocket>=4,`rockets ${t.items.rocket}`);for(let i=0;i<6;i++){coal();work(f,'makePanels');}for(let i=0;i<4;i++){coal();work(f,'fillAirTanks');}t.items.microchip=Math.max(t.items.microchip,20);
- coal();if(!(t.items.starship>=1))work(f,'buildShip'); // a rival may have finished one by itself
+ for(let i=0;i<5&&!(t.items.starship>=1)&&t.items.rocket<4;i++){coal();work(f,'buildRocket');}coal();if(!(t.items.starship>=1))work(f,'buildShip'); // a rival may have finished one by itself
  assert.ok(t.items.starship>=1,'a ship was built by hand');const before=g.popNow(team);assert.equal(settleIssue(g,team,'mars'),null);const v=settle(g,team,'mars');assert.ok(v);assert.ok(g.popNow(team)<before);
  v.arrives=g.state.time+2;run(g,12,()=>coloniesOf(g,team).length===1);const c=coloniesOf(g,team)[0];assert.equal(c.world,'mars');
  for(let y=0;y<14&&!closed(c);y++)for(let i=0;i<90;i++){g.state.time+=COLONY.look;live(g,c);if(i===0){c.food+=80;c.parts+=14;c.nitrogen+=24;}}
