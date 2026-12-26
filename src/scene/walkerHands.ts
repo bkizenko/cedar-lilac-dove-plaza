@@ -5,6 +5,7 @@ import {hasShield} from '../game/arms/shields';
 import {itemGeometry,itemMaterial} from './itemGeometry';
 import {itemEraForAge,modelIdFor,SHIELD_KIND_ERA} from './itemRegistry';
 import {itemDef} from './itemModels';
+import {sightAt,walkerGun} from './walkerGuns';
 import {individualFor,skinColour,type PeopleLook} from './peopleLook';
 
 /** What the player's own body does while they walk in it. hands: null when seen from outside. */
@@ -33,8 +34,8 @@ export function alongCut(cut:readonly [number,V6][],t:number,rest:V6,back:number
 }
 const NEAR=.35;
 export class WalkerHands{
- private root=new THREE.Group();private right=new THREE.Group();private left=new THREE.Group();private held=new THREE.Group();private skin=new THREE.MeshStandardMaterial({roughness:.85});private cloth=new THREE.MeshStandardMaterial({roughness:.95});private cord=new THREE.MeshStandardMaterial({color:'#e9dfc6',roughness:.9});private iron=new THREE.MeshStandardMaterial({color:'#5a5d60',roughness:.5,metalness:.4});private wood=new THREE.MeshStandardMaterial({color:'#6d4a2c',roughness:.9});
- private brass=new THREE.MeshStandardMaterial({color:'#b48e3e',roughness:.4,metalness:.5});private ember=new THREE.MeshBasicMaterial({color:'#ff7a2a'});private box=new THREE.BoxGeometry(1,1,1);private arms:[THREE.Group,THREE.Group];private strings:[THREE.Mesh,THREE.Mesh];private arrow:THREE.Mesh|null=null;private key='';private shieldKey='';private shield:THREE.Mesh|null=null;private at:V6=[...HAND_POSES.fist.away];private atL:V6=[...LEFT.away];private drawn=0;private scene:THREE.Scene;
+ private root=new THREE.Group();private right=new THREE.Group();private left=new THREE.Group();private held=new THREE.Group();private skin=new THREE.MeshStandardMaterial({roughness:.85});private cloth=new THREE.MeshStandardMaterial({roughness:.95});private cord=new THREE.MeshStandardMaterial({color:'#e9dfc6',roughness:.9});
+ private box=new THREE.BoxGeometry(1,1,1);private arms:[THREE.Group,THREE.Group];private strings:[THREE.Mesh,THREE.Mesh];private arrow:THREE.Mesh|null=null;private key='';private shieldKey='';private shield:THREE.Mesh|null=null;private at:V6=[...HAND_POSES.fist.away];private atL:V6=[...LEFT.away];private drawn=0;private scene:THREE.Scene;
  constructor(scene:THREE.Scene){
   this.scene=scene;this.root.name='walker-hands';this.root.scale.setScalar(NEAR);this.arms=[this.arm(),this.arm()];this.strings=[this.block(this.cord,.004,1,.004),this.block(this.cord,.004,1,.004)];
   for(const g of [this.right,this.left])g.add(this.block(this.skin,.085,.1,.12));
@@ -42,19 +43,7 @@ export class WalkerHands{
  }
  private block(m:THREE.Material,x:number,y:number,z:number){const b=new THREE.Mesh(this.box,m);b.scale.set(x,y,z);b.frustumCulled=false;b.castShadow=false;b.receiveShadow=false;return b;}
  private arm(){const g=new THREE.Group(),fore=this.block(this.skin,.075,.075,.24),sleeve=this.block(this.cloth,.115,.115,.42);fore.position.z=.13;sleeve.position.z=.42;g.add(fore,sleeve);return g;}
- /** A gun of its time in plain blocks: butt to the shoulder, barrel ahead, the side with the lock and the sights up. The right hand is at the grip, the left under the fore-end. */
- private gun(kind:string){
-  const add=(m:THREE.Material,x:number,y:number,z:number,sx:number,sy:number,sz:number,rx=0)=>{const b=this.block(m,sx,sy,sz);b.position.set(x,y,z);b.rotation.x=rx;this.held.add(b);return b;};
-  if(kind==='handCannon'){add(this.wood,0,-.02,0,.05,1,.05);add(this.iron,0,.66,.02,.085,.46,.085);add(this.iron,0,.44,.02,.1,.05,.1);add(this.iron,0,.88,.02,.1,.04,.1);add(this.ember,.045,.5,.07,.02,.03,.03);return;}
-  const modern=kind==='boltRifle'||kind==='assaultRifle'||kind==='machineGun'||kind==='repeater',long=kind==='machineGun'?.8:modern?.86:1.02;
-  add(this.wood,0,-.3,-.035,.062,.34,.13,-.16);add(this.wood,0,-.08,.005,.055,.2,.075);add(this.wood,0,.3,.015,.06,modern?.5:.74,.062);
-  add(this.iron,0,.1+long/2,.056,.034,long,.034);if(kind==='machineGun')add(this.iron,0,.62,.056,.062,.42,.062);
-  add(this.iron,0,.06+long,.08,.008,.02,.022);add(this.iron,0,.14,.078,.03,.02,.014);for(const y of modern?[.52]:[.38,.62])add(this.brass,0,y,.03,.068,.03,.072);
-  add(this.iron,.034,.06,.03,.012,.17,.055);add(this.iron,0,.02,-.05,.012,.12,.012);
-  if(kind==='matchlock'){add(this.iron,.046,.1,.075,.012,.03,.09,.5);add(this.ember,.046,.125,.115,.018,.02,.02);add(this.cord,.05,.05,.02,.012,.2,.012,.5);add(this.wood,0,.55,-.026,.014,.8,.014);}
-  else if(kind==='flintlock'||kind==='rifledMusket'){add(this.iron,.046,.05,.085,.016,.06,.05,-.5);add(this.wood,0,.55,-.026,.014,.8,.014);add(this.iron,.022,1.3,.05,.012,.42,.026);}
-  else{if(kind==='boltRifle'){add(this.iron,.07,.03,.05,.07,.018,.018);add(this.iron,0,.1,-.06,.035,.1,.06);}else if(kind==='repeater')add(this.brass,0,0,-.05,.02,.16,.05);else add(this.iron,0,.14,-.11,.035,.08,.17);}
- }
+ private gun(kind:string){for(const m of walkerGun(kind))this.held.add(m);}
  private item(id:string|null,era:number,skin:string|null,variant?:string):THREE.Mesh|null{
   const model=id&&modelIdFor(id);if(!model||!itemDef(model))return null;const geo=itemGeometry({id:model,era,skin,condition:.88,seed:7,lod:0,variant});if(!geo)return null;
   const m=new THREE.Mesh(geo,itemMaterial());m.frustumCulled=false;m.rotation.y=Math.PI;return m;
@@ -84,7 +73,7 @@ export class WalkerHands{
   else if(p.hold&&grip!=='bow'){const k=soft(Math.min(1,p.drawn));want=p.drawn>.35?mixV(H.wind,H.heavyWind,k):H.wind;fast=24;}
   if(grip==='bow'&&!away){const up=p.hold||p.aim?1:0;wantL=up?LEFT.bowUp:LEFT.bow;this.drawn+=((p.hold?p.drawn:0)-this.drawn)*(1-Math.exp(-dt*(p.hold?30:60)));want=up?[wantL[0]+.05+.15*this.drawn,wantL[1]+.02-.12*this.drawn,wantL[2]+.12+.36*this.drawn,0,0,0]:H.rest;fast=p.hold?26:14;}
   // the other hand holds the shaft farther up, wherever the spear goes
-  if(p.aim&&grip==='gun'&&!cutting){want=[0,-.1,-.56,-Math.PI/2,0,0];fast=18;}
+  if(p.aim&&grip==='gun'&&!cutting){want=[0,-sightAt(p.item?.split(':')[1]??''),-.5,-Math.PI/2,0,0];fast=18;}
   if(grip==='gun'&&!away){const a=this.at,r=.44;wantL=[a[0]-.02+Math.sin(a[4])*Math.sin(a[3])*r,a[1]+Math.cos(a[3])*r-.055,a[2]+Math.sin(a[3])*Math.cos(a[4])*r,a[3]+1.4,0,.15];}
   if(grip==='spear'&&!shield&&!away){const c=Math.cos(this.at[4]);wantL=[this.at[0]-.05+Math.sin(this.at[4])*Math.sin(this.at[3])*.4,this.at[1]+Math.cos(this.at[3])*.4-.02,this.at[2]+Math.sin(this.at[3])*c*.4,this.at[3]+1.3,0,.25];}
   const k=1-Math.exp(-dt*fast),kl=1-Math.exp(-dt*(grip==='bow'?26:grip==='spear'||grip==='gun'?80:18));this.at=mixV(this.at,want,k);this.atL=mixV(this.atL,wantL,kl);
@@ -105,5 +94,5 @@ export class WalkerHands{
  /** The forearm runs from the hand to an elbow below the picture. */
  private reach(arm:THREE.Group,hand:THREE.Group,x:number){arm.position.copy(hand.position);arm.lookAt(0,0,0);const to=new THREE.Vector3(x,-1,.05).sub(hand.position).normalize();arm.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),to);}
  private line(m:THREE.Mesh,a:THREE.Vector3,b:THREE.Vector3){const d=b.clone().sub(a),l=d.length()||.001;m.position.copy(a).addScaledVector(d,.5);m.scale.set(.004,l,.004);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.multiplyScalar(1/l));}
- dispose(){this.scene.remove(this.root);this.box.dispose();for(const m of [this.skin,this.cloth,this.cord,this.iron,this.wood,this.brass,this.ember])m.dispose();}
+ dispose(){this.scene.remove(this.root);this.box.dispose();for(const m of [this.skin,this.cloth,this.cord])m.dispose();}
 }

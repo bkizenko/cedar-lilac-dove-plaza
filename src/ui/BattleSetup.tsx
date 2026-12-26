@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {PersonStanding,Play,RotateCcw,SlidersHorizontal} from 'lucide-react';
+import {Pause,PersonStanding,Play,RotateCcw,SlidersHorizontal} from 'lucide-react';
 import type {Engine} from '../game/engine';
 import {COMBAT_RANKS} from '../game/warfare';
 import {GUNS,isGunKind} from '../game/guns';
@@ -8,6 +8,7 @@ import {armySize,beginFight,enemyTeam,FIELD,kindName,kindStep,mostCraft,mostGuns
 import {ageOfArmies,armyOf,readyOf,TIMES} from '../game/battleTimes';
 import {fieldSettings,openField,reopen,watchField} from '../game/battleOpen';
 import {armyNow,Count,FightBar,useNow} from './soldiers/FightBar';
+import {BATTLE_SPEEDS} from '../game/simulationSpeed';
 import {GoalLine} from './soldiers/GoalLine';
 import './BattleSetup.css';
 
@@ -34,7 +35,7 @@ function behind(engine:Engine,side:0|1){
 /** Everything about the battle is changed on the battle itself: more or fewer of any troop on either side, how good they are, the time and the ground. Before the fight the ranks are drawn up anew; during it, fresh people come up from behind. */
 export default function BattleSetup({engine}:{engine:Engine}){
  const [pick,setPick]=useState(last),[edit,setEdit]=useState(true),now=useRef(pick),done=useRef(false),first=useRef(true),later=useRef<ReturnType<typeof setTimeout>>(undefined);
- const view=useNow(()=>({begun:!!engine.game.fieldOnly&&rosterOf(engine.game)?.startedAt!==null,fp:!!engine.firstPerson?.active,picked:engine.game.selectedUnits().length>0,ordered:done.current||(done.current=!!engine.game.fieldOnly&&rosterOf(engine.game)?.startedAt!==null&&engine.game.selectedUnits().some(u=>u.order==='move'||u.order==='attack'||u.order==='attackmove'||!!u.assault)),own:armyNow(engine,0,[]).men,foe:armyNow(engine,1,[]).men,tiles:edit?([0,1] as const).map(i=>armyNow(engine,i,kindsOf(now.current.sides[i])).tiles):[]}));
+ const view=useNow(()=>({paused:engine.game.state.paused,speed:engine.game.state.speed,begun:!!engine.game.fieldOnly&&rosterOf(engine.game)?.startedAt!==null,fp:!!engine.firstPerson?.active,picked:engine.game.selectedUnits().length>0,ordered:done.current||(done.current=!!engine.game.fieldOnly&&rosterOf(engine.game)?.startedAt!==null&&engine.game.selectedUnits().some(u=>u.order==='move'||u.order==='attack'||u.order==='attackmove'||!!u.assault)),own:armyNow(engine,0,[]).men,foe:armyNow(engine,1,[]).men,tiles:edit?([0,1] as const).map(i=>armyNow(engine,i,kindsOf(now.current.sides[i])).tiles):[]}));
  const begun=!!view?.begun;
  useEffect(()=>{const t=setInterval(()=>watchField(engine,true),300);return()=>clearInterval(t);},[engine]);
  useEffect(()=>()=>clearTimeout(later.current),[]);
@@ -76,6 +77,8 @@ export default function BattleSetup({engine}:{engine:Engine}){
    {begun&&<FightBar engine={engine}/>}
    <div className="bs-bar">
     {!begun&&<button type="button" className="is-main" onClick={fight}><Play size={17} fill="currentColor"/>Start</button>}
+    {begun&&<><button type="button" aria-label={view?.paused?'Go on':'Pause'} title="Pause (P)" aria-pressed={!!view?.paused} onClick={()=>engine.setPaused(!engine.game.state.paused)}>{view?.paused?<Play size={17}/>:<Pause size={17}/>}</button>
+     <span className="bs-speed" role="group" aria-label="Speed">{BATTLE_SPEEDS.map(s=><button key={s} type="button" aria-label={`Speed ${s}`} aria-pressed={!view?.paused&&view?.speed===s} onClick={()=>engine.setSpeed(s)}>{s===.5?'½':s}×</button>)}</span></>}
     <button type="button" className={begun?'is-main':undefined} onClick={()=>{setEdit(true);lay(now.current,true);}}><RotateCcw size={17}/>Again</button>
     <button type="button" aria-pressed={edit} onClick={()=>setEdit(!edit)}><SlidersHorizontal size={17}/>{edit?'Hide armies':'Armies'}</button>
     <select aria-label="Map" value={pick.place} onChange={e=>anew({...now.current,place:e.target.value as Place})}>{GROUNDS.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select>

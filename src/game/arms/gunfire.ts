@@ -12,12 +12,13 @@ import {nerveOf,setNerve} from '../battle';
 import {combatLevel} from '../warfare';
 import {byHand} from '../fighterHands';
 import {aimNow,noteShot,watchAim} from './aim';
-import {spendArrow} from './quiver';
+import {arrowsOf,drawKnife,pistolRounds,spendArrow,spendPistol} from './quiver';
 import {strikeFriend} from './friendly';
 import {gunOf,type Firearm} from './firearms';
+import {pistolOf,sideArmOf} from './sideArms';
 
 /** One pull of the trigger, for every people: does it go off, is a friend in the way, whom does the ball meet, and what stays in the air afterwards. */
-export const GUN_RULES={/** a friend this close to the muzzle kneels or leans aside, farther ones are in the way */kneel:2.4,/** and in one's own company so far, for they are drilled to it */kneelRanks:6,/** half the width of the way that must be free */clear:.25,/** waits so long for a free way, then steps aside */patient:1.2,step:1.7,
+export const GUN_RULES={/** share of the reach at which a ball is as good as at the muzzle, what is left at the end of it, and what is left behind one body */fresh:.25,least:.3,passed:.6,/** a friend this close to the muzzle kneels or leans aside, farther ones are in the way */kneel:2.4,/** and in one's own company so far, for they are drilled to it */kneelRanks:6,/** half the width of the way that must be free */clear:.25,/** waits so long for a free way, then steps aside */patient:1.2,step:1.7,
  /** ranks that take turns: so deep */ranks:3,/** with the enemy nearer than this nobody waits for turn or word */noWaiting:15,/** a volley goes when so much of the company is ready, and waits no longer than this */ready:.7,holdFire:2.2,
  /** smoke: how long a cloud stands in still air, how near it blinds, how much one cloud costs the aim, and the worst it gets */lasts:9,blinds:7,haze:.07,thickest:.5,mostClouds:260,
  /** a ball flies on so much farther than aimed */beyond:1.35,/** how wide a miss goes for each metre */wide:.055,/** a horse is a big mark */horse:1.25,/** the bang and the smoke: so near the mark it is felt, by horses, by raw people, by seasoned ones */frightMeters:5,frightHorse:.05,frightRaw:.03,frightOld:.006} as const;
@@ -43,9 +44,38 @@ let pulls=0;
 const roll=(g:Game,u:Unit,n:number)=>hash32(g.state.seed|0,u.id*37+n,Math.round(g.state.time*50)+(pulls=(pulls+1)%991))/4294967296;
 /** 0..1 that a ball goes home on someone who stands still in clear air. */
 export const gunHit=(f:Firearm,skill:number,distance:number,aim=1)=>Math.min(1,(ARCHERY_RULES.close+ARCHERY_RULES.closeSkill*skill)*(.5+.5*Math.min(1,aim))/(1+(Math.max(0,distance)/((f.half+f.skill*skill)*aim))**2));
-type Gun={held:number;blocked:number;shotAt:number;readyAt:number};
-const guns=new WeakMap<Unit,Gun>();
-const gunState=(g:Game,u:Unit,f:Firearm)=>{let s=guns.get(u);if(!s||s.shotAt>g.state.time){s={held:f.held??1,blocked:0,shotAt:-1e9,readyAt:-1};guns.set(u,s);}return s;};
+type Gun={held:number;blocked:number;shotAt:number;readyAt:number;/** share of the load now begun that is shot away */part:number;/** the magazine is being changed: from when to when */from:number;till:number};
+const guns=new WeakMap<Unit,Map<string,Gun>>();
+/** Every gun a person carries keeps its own count: the pistol is still full when the rifle is empty. */
+const gunState=(g:Game,u:Unit,f:Firearm)=>{let all=guns.get(u);if(!all)guns.set(u,all=new Map());let s=all.get(f.name);if(!s||s.shotAt>g.state.time){s={held:Math.min(f.held??1,Math.max(1,roundsOf(u,f,0))),blocked:0,shotAt:-1e9,readyAt:-1,part:0,from:-1,till:-1};all.set(f.name,s);}return s;};
+/** Pulls of the trigger this person still has for this gun, the magazine counted in. */
+const roundsOf=(u:Unit,f:Firearm,part:number)=>f.own&&u.bowAside?.gun?pistolRounds(u,u.bowAside.gun):Math.max(0,arrowsOf(u)*(f.perLoad??1)-part);
+/** One pull, or a part of one, is gone from the magazine and from the belt. False when nothing was left. */
+function spendRound(g:Game,u:Unit,f:Firearm,s:Gun,pull=1):boolean{
+ if(f.own&&u.bowAside?.gun)return spendPistol(u,u.bowAside.gun);
+ if(arrowsOf(u)<=0){spendArrow(u);return false;}
+ s.part+=pull;const n=f.perLoad??1;if(s.part>=n-1e-6){s.part-=n;if(Math.abs(s.part)<1e-6)s.part=0;spendArrow(u);}return true;
+}
+/** After a pull: time to the next one, or a fresh magazine. */
+function chamber(g:Game,u:Unit,f:Firearm,s:Gun,pull=1){
+ const now=g.state.time,odd=(u.rof/f.load)*(.92+roll(g,u,9)*.16);s.held-=pull;
+ if(s.held<=1e-6)changeMagazine(g,u,f,s,(f.held?f.fill!:f.load)*odd);else u.cd=(pull<1||f.auto&&!f.balls?f.auto!:f.load)*odd;
+ if(s.from>now)s.from=s.till=-1;
+}
+function changeMagazine(g:Game,u:Unit,f:Firearm,s:Gun,takes:number){s.held=Math.min(f.held??1,Math.max(1,roundsOf(u,f,s.part)));s.from=g.state.time;s.till=s.from+takes;u.cd=takes;}
+/** The player calls for a fresh magazine before the old one is empty. */
+export function reloadGun(g:Game,u:Unit):boolean{
+ const f=gunOf(g,u);if(!f||!f.held||u.range<8)return false;const s=gunState(g,u,f),now=g.state.time;if(s.till>now||s.held>=f.held-1e-6||roundsOf(u,f,s.part)<=s.held+1e-6)return false;
+ changeMagazine(g,u,f,s,f.fill!*(u.rof/f.load));return true;
+}
+export type GunCount={name:string;/** in the gun, what it holds, and what else is at the belt */mag:number;size:number;spare:number;/** 0..1 while it is being loaded */loading:number|null;auto:boolean};
+/** For the player's eye. */
+export function gunCount(g:Game,u:Unit):GunCount|null{
+ const f=gunOf(g,u);if(!f||u.range<8)return null;const s=gunState(g,u,f),now=g.state.time,k=f.auto?f.balls??1:1,all=roundsOf(u,f,s.part),busy=s.till>now&&s.from<=now,mag=Math.min(s.held,all);
+ return{name:f.name,mag:busy?0:Math.round(mag*k),size:(f.held??1)*k,spare:Math.round((busy?all:all-mag)*k),loading:busy?(now-s.from)/Math.max(.01,s.till-s.from):null,auto:!!f.auto};
+}
+/** The long gun is empty or being loaded, and somebody is near: the pistol, if there is one. */
+export function drawPistol(g:Game,u:Unit):boolean{const p=u.bowAside?.gun?undefined:pistolOf(g,u);if(!p||pistolRounds(u,p.gun!)<=0)return false;drawKnife(u,p);return !!u.bowAside?.gun;}
 /** Who stands in the way of the ball, first of all. */
 function inTheWay(g:Game,u:Unit,fx:number,fz:number,to:number,width:number,only:(o:Unit)=>boolean):{o:Unit;s:number}|undefined{
  let best:{o:Unit;s:number}|undefined;
@@ -62,7 +92,7 @@ function waitsForTheWord(g:Game,u:Unit,f:Firearm,s:Gun,fx:number,fz:number,near:
  }
  if(s.readyAt<0)s.readyAt=now;if(now-s.readyAt>=R.holdFire){s.readyAt=-1;return false;}
  const word=volleys.get(line);if(word!==undefined&&now>=word&&now-word<.45){s.readyAt=-1;return false;}
- let all=0,ready=0;const ids=new Set(line.memberIds);eachNear(g,u.x,u.z,16,o=>{if(o.team!==u.team||o.firearm!==u.firearm||!ids.has(o.id)||o.rout||o.bowAside)return;all++;if(o===u||(guns.get(o)?.readyAt??-1)>=0)ready++;});
+ let all=0,ready=0;const ids=new Set(line.memberIds);eachNear(g,u.x,u.z,16,o=>{if(o.team!==u.team||o.firearm!==u.firearm||!ids.has(o.id)||o.rout||o.bowAside)return;all++;if(o===u||[...guns.get(o)?.values()??[]].some(k=>k.readyAt>=0))ready++;});
  if(ready>=all*R.ready){volleys.set(line,now);s.readyAt=-1;return false;}
  return true;
 }
@@ -74,19 +104,24 @@ function frighten(g:Game,u:Unit,t:Unit|Building,f:Firearm){
 }
 /** The player's own person fires along the eye. `meet` says who stands first in a line so far beside the look; what goes wide is the gun, the skill, the breath and the smoke, the same as for everybody.
  *  steady: 1 from the hip, less when the eye is along the barrel. False when nothing left the gun. */
-export function shootAlong(g:Game,u:Unit,yaw:number,steady:number,meet:(side:number,up:number,far:number)=>Unit|undefined):boolean{
+export function shootAlong(g:Game,u:Unit,yaw:number,steady:number,meet:(side:number,up:number,far:number,past?:ReadonlySet<Unit>)=>Unit|undefined):boolean{
  const f=gunOf(g,u);if(!f)return false;const now=g.state.time,s=gunState(g,u,f);if(u.cd>0)return false;u.facing=yaw;s.blocked=0;s.shotAt=now;
- s.held--;if(s.held<=0){s.held=f.held??1;u.cd=f.held?f.fill!:f.load;}else u.cd=f.load;u.cd*=(u.rof/f.load)*(.92+roll(g,u,9)*.16);
- const wet=weatherFactors(g.state.weather).wet;if(roll(g,u,1)<f.fails+(f.wet-f.fails)*wet){u.cd*=.7;puff(g,u,{...f,smoke:Math.min(.3,f.smoke)},yaw,false);cue(g,'fight:misfire',u);return false;}
- if(((f.perLoad??1)<=1||roll(g,u,2)<1/f.perLoad!)&&!spendArrow(u))return false;
+ const pull=f.auto&&f.balls?1/f.balls:1,balls=f.auto?1:f.balls??1;if(roundsOf(u,f,s.part)<=0){spendRound(g,u,f,s,pull);return false;}chamber(g,u,f,s,pull);
+ const wet=weatherFactors(g.state.weather).wet;if(roll(g,u,1)<f.fails+(f.wet-f.fails)*wet){puff(g,u,{...f,smoke:Math.min(.3,f.smoke)},yaw,false);cue(g,'fight:misfire',u);return false;}
+ spendRound(g,u,f,s,pull);
  const skill=armsLevel(u,'gunnery'),aim=Math.max(.25,aimNow(g,u,true)*throughSmoke(g,u,{x:u.x+Math.sin(yaw)*20,z:u.z+Math.cos(yaw)*20}));noteShot(g,u);learnArms(g,u,'gunnery',ARMS_RULES.arrow/(f.held??1)/(f.balls??1)*2);
- puff(g,u,f,yaw);cue(g,'fight:gun',u,{weapon:'gun',team:u.team,heavy:u.firearm==='handCannon'});
- for(let k=0;k<(f.balls??1);k++){
-  const off=.4/(f.half+f.skill*skill)/aim*steady*Math.sqrt(roll(g,u,20+k)),a=roll(g,u,40+k)*Math.PI*2,hit=meet(Math.cos(a)*off,Math.sin(a)*off,f.reach*R.beyond);if(!hit)continue;
-  if(hit.team===u.team)strikeFriend(g,hit,u.dmg*.42);else{frighten(g,u,hit,f);g.dealDamage(u,hit,true);}
+ puff(g,u,f,yaw);cue(g,'fight:gun',u,{weapon:'gun',team:u.team,heavy:u.firearm==='handCannon'||u.firearm==='shotgun'});
+ for(let k=0;k<balls;k++){
+  const off=.4/(f.half+f.skill*skill)/aim*steady*Math.sqrt(roll(g,u,20+k)),a=roll(g,u,40+k)*Math.PI*2,sx=Math.cos(a)*off,sy=Math.sin(a)*off,past=new Set<Unit>(),full=u.dmg;
+  // near by a ball strikes with all its force; far out it is spent. The strong cartridges go through one body into the next.
+  for(let n=0,force=1;n<(f.through??1);n++,force*=R.passed){const hit=meet(sx,sy,f.reach*R.beyond,past);if(!hit)break;past.add(hit);
+   const d=Math.hypot(hit.x-u.x,hit.z-u.z);if(hit.team===u.team){strikeFriend(g,hit,full*.42*force);continue;}
+   if(n===0)frighten(g,u,hit,f);u.dmg=full*force*spent(f,d);try{g.dealDamage(u,hit,true);}finally{u.dmg=full;}}
  }
  return true;
 }
+/** Share of its force a ball still has after so many metres. */
+export const spent=(f:Pick<Firearm,'reach'>,d:number)=>Math.max(R.least,1-(1-R.least)*(Math.max(0,d-f.reach*R.fresh)/(f.reach*(1-R.fresh)))**1.2);
 const volleys=new WeakMap<object,number>();
 /** The shooter has the mark in reach and a loaded gun. Sets the time to the next pull itself. */
 export function shoot(g:Game,u:Unit,t:Unit|Building):void{
@@ -96,10 +131,10 @@ export function shoot(g:Game,u:Unit,t:Unit|Building):void{
  const line=formationOf(g,u),friend=inTheWay(g,u,fx,fz,Math.min(d-1.2,14),R.clear,o=>o.team===u.team&&!(Math.hypot(o.x-u.x,o.z-u.z)<(line&&line===formationOf(g,o)?R.kneelRanks:R.kneel)));
  if(friend){u.cd=.25;s.blocked+=.25;if(s.blocked>=R.patient&&u.order==='attack'){s.blocked=0;const side=u.id%2?1:-1;for(const k of [side,-side]){const x=u.x+fz*k*R.step,z=u.z-fx*k*R.step;if(g.canStep(u,x,z)){let taken=false;eachNear(g,x,z,.8,o=>{taken||=o!==u;});if(taken)continue;u.x=x;u.z=z;u.y=g.travelHeight(x,z);g.invalidateRoute(u);break;}}}return;}
  s.blocked=0;if(waitsForTheWord(g,u,f,s,fx,fz,d)){u.cd=.12;return;}
- const again=()=>{s.held--;if(s.held<=0){s.held=f.held??1;u.cd=f.held?f.fill!:f.load;}else u.cd=f.load;u.cd*=(u.rof/f.load)*(.92+roll(g,u,9)*.16);};s.shotAt=now;
- const wet=weatherFactors(g.state.weather).wet;if(roll(g,u,1)<f.fails+(f.wet-f.fails)*wet){again();u.cd*=.7;puff(g,u,{...f,smoke:Math.min(.3,f.smoke)},yaw,false);cue(g,'fight:misfire',u);return;}
- if((f.perLoad??1)<=1||roll(g,u,2)<1/f.perLoad!){if(!spendArrow(u))return;}
- again();const skill=armsLevel(u,'gunnery'),aim=aimNow(g,u,true)*throughSmoke(g,u,t);noteShot(g,u);learnArms(g,u,'gunnery',ARMS_RULES.arrow/(f.held??1)/(f.balls??1)*2);
+ s.shotAt=now;if(roundsOf(u,f,s.part)<=0){spendRound(g,u,f,s);if(u.bowAside?.gun)drawKnife(u,sideArmOf(g,u));else if(d<15)drawPistol(g,u);return;}chamber(g,u,f,s);
+ const wet=weatherFactors(g.state.weather).wet;if(roll(g,u,1)<f.fails+(f.wet-f.fails)*wet){u.cd*=.7;puff(g,u,{...f,smoke:Math.min(.3,f.smoke)},yaw,false);cue(g,'fight:misfire',u);return;}
+ spendRound(g,u,f,s);
+ const skill=armsLevel(u,'gunnery'),aim=aimNow(g,u,true)*throughSmoke(g,u,t);noteShot(g,u);learnArms(g,u,'gunnery',ARMS_RULES.arrow/(f.held??1)/(f.balls??1)*2);
  puff(g,u,f,yaw);cue(g,'fight:gun',u,{weapon:'gun',team:u.team,heavy:u.firearm==='handCannon'});
  frighten(g,u,t,f);
  for(let k=0;k<(f.balls??1);k++){

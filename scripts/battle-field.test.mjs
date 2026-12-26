@@ -61,9 +61,9 @@ test('a dial bends the numbers from the same start every time and back to the ga
  applyTune(g,plainTune());assert.deepEqual([...r.mine,...r.theirs].map(u=>[u.speed,u.range,u.dmg,u.rof,u.maxHp]),was);
  assert.match(fieldText({...set,tune:t}),/walk=1.5.*bowRange=1.5.*damage=2.*health=0.5|walk=1.5/);assert.match(fieldText(set),/numbers as in the game/);
 });
-test('200 a side stand in companies side by side with their bows behind them',()=>{
+test('200 a side stand in two lines of companies on dry land with their bows behind them',()=>{
  const set=plainField();for(const a of set.armies)a.groups=[{type:'spearman',count:140},{type:'archer',count:60}];
- const g=buildField(set),r=rosterOf(g),groups=g.state.formations.filter(f=>f.team===0);assert.equal(r.mine.length,200);assert.equal(groups.length,5);
+ const g=buildField(set),r=rosterOf(g),groups=g.state.formations.filter(f=>f.team===0);assert.equal(r.mine.length,200);assert.equal(groups.length,6);assert.ok(r.mine.every(u=>Math.max(Math.abs(u.x),Math.abs(u.z))<130),'none stands at the shore');
  for(const f of groups){assert.ok(f.memberIds.length<=48);const of=t=>r.mine.filter(u=>u.type===t&&f.memberIds.includes(u.id)),mid=l=>l.reduce((n,u)=>n+u.z,0)/l.length;assert.ok(mid(of('archer'))>mid(of('spearman'))+3,'bows behind (north is -z)');}
  const spots=r.mine.map(u=>[u.x,u.z]);let close=0;for(let i=0;i<spots.length;i++)for(let j=i+1;j<spots.length;j++)if(Math.hypot(spots[i][0]-spots[j][0],spots[i][1]-spots[j][1])<1)close++;assert.ok(close<4,'nobody stands in another: '+close);
  deployArmies(g,set);assert.equal(rosterOf(g).mine.length,200);

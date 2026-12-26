@@ -2761,7 +2761,7 @@ export class WorldView {
           mesh.setColorAt(i, _c);
         }
         // Nobody stands in a circle: a chosen person, and anyone in a fight, has a bar overhead.
-        if(!(u.boat?.phase==='aboard'&&u.id!==this.hoveredUnitId)){const chosen=unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id));if(!this.walker&&(chosen||inFight(u))&&!u.floored?.hurt)this.healthBars.put(u,chosen,u.id===this.hoveredUnitId);}
+        if(!(u.boat?.phase==='aboard'&&u.id!==this.hoveredUnitId)){const chosen=unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id));if((this.walker?u!==this.walker.unit&&inFight(u)&&Math.hypot(u.x-this.camera.position.x,u.z-this.camera.position.z)<60:chosen||inFight(u))&&!u.floored?.hurt)this.healthBars.put(u,chosen,u.id===this.hoveredUnitId);}
       }
       // Rigged bodies still use the legacy CPU matrices for picking, but never draw these proxies.
       publishInstances(mesh,n,!rigPeople?.active);
@@ -3070,7 +3070,7 @@ export class WorldView {
     });
     // Those that fell stand in the ground until somebody gathers them up.
     for(const f of game.state.fallenArrows??[]){
-      if(arrows>=636||Math.hypot(f.x-this.look.x,f.z-this.look.z)>110||!game.visibleAt(f.x,f.z))continue;
+      if(f.gun||arrows>=636||Math.hypot(f.x-this.look.x,f.z-this.look.z)>110||!game.visibleAt(f.x,f.z))continue;
       for(let k=0,n=Math.min(4,Math.ceil(f.n/3));k<n&&arrows<640;k++){const a=(f.x*7.3+f.z*3.1+k*2.4)%6.283,x=f.x+Math.sin(a*3+k)*.55*Math.min(1,k),z=f.z+Math.cos(a*5+k)*.55*Math.min(1,k);
         _p.set(x,game.height(x,z)+.3,z);_e.set(.75+(a%.5),a,0,'YXZ');_q.setFromEuler(_e);_e.order='XYZ';_s.set(1,1,1);_m.compose(_p,_q,_s);this.arrows.setMatrixAt(arrows++,_m);}
     }

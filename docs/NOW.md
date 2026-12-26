@@ -168,3 +168,13 @@ Older requests: `claude/MASTER-LEDGER-2026-12-05.md` and the dated request files
 - Low graphics: no detailed trees. DONE.
 - Unasked roads only between settlements. DONE, waiting for release.
 - Usage is limited: only combat lanes run; ui, speed, first person, commanders, discovery are paused.
+
+## 26 Dec, afternoon: what Boris asked while playing, and where it stands
+- Own hand (first person, village and battle page the same): every blow, bullet and arrow counts on whoever stands there; no more victims stuck at 12% health; a stab in the back kills; a horse knocks down; the butt works. Range decides. `scripts/own-hand.test.mjs`.
+- Ammunition: magazine and belt on screen, R reloads, pistols (key 2), rounds of the fallen are taken up by walking over them, no bow drawn without arrows. New guns: sniper, submachine gun, shotgun, marksman, assault rifle. A short right click keeps the eye on the sights.
+- Drill: hardened troops (rank 4+, drill .7+) never run; rank and drill add to every blow. Bullets kill more and wound less.
+- Orders: a click on the ground means go there; riders stay with the leader; orders are heard; speed buttons on the battle page; 500 a side in several lines.
+- The enemy that attacks does not stand under fire and finishes a beaten few (`fieldPress.ts`).
+- Bar and rail grow with the window.
+- Next, asked 26 Dec: weapon switching and pick-up (weapons, flag) in the village; live as raiders; 60 frames in the main game; an annexed town keeps its buildings and only flies the new flag; commanders with real plans (Cannae, Gaugamela, Leuctra, Austerlitz); tanks, rocket launchers and more troops for every era; much more detailed late houses; new-world peoples far ahead or behind.
+- Known: scripts/battle-field-retreat.test.mjs 1-3 rest on the exact course of an old fight and need a new fixture; battle.test 8 (posted guard goes back) fails in the full file, passes alone.

@@ -34,6 +34,13 @@
 .hw-walk-things li{display:flex;align-items:center;opacity:.6;white-space:nowrap}
 .hw-walk-things li.is-on{opacity:1;color:var(--metal-hi,#f0d79a);font-weight:650}
 .hw-walk-things small{margin-left:6px;font-size:14px}
+.hw-walk-gun{position:absolute;right:24px;bottom:96px;display:grid;grid-template-columns:auto auto;align-items:baseline;justify-content:end;column-gap:8px;font-variant-numeric:tabular-nums}
+.hw-walk-gun b{font:700 44px/1 system-ui}
+.hw-walk-gun span{font-size:20px;opacity:.85}
+.hw-walk-gun.is-low b{color:#ff8a6c}
+.hw-walk-gun small{grid-column:1/-1;justify-self:end;font-size:15px;font-weight:600}
+.hw-walk-gun small i{display:block;height:4px;margin-top:5px;border-radius:2px;background:var(--metal-hi,#f0d79a);transform-origin:left;transform:scaleX(var(--load,0))}
+.hw-walk-scope{position:absolute;inset:0;background:linear-gradient(#000c,#000c) 50% 50%/1.5px 66vmin no-repeat,linear-gradient(#000c,#000c) 50% 50%/66vmin 1.5px no-repeat,radial-gradient(circle at 50% 50%,transparent 33vmin,#050505 33.6vmin)}
 .hw-walk .hw-walk-company{left:auto;right:22px;bottom:66px;transform:none}
 .hw-walk-wheel{position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px;border-radius:50%;background:radial-gradient(circle,rgba(9,8,6,.15) 30%,rgba(9,8,6,.62) 58%,rgba(9,8,6,.35) 72%,transparent 73%)}
 .hw-walk-wheel b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:30px}

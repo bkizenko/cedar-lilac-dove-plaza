@@ -74,6 +74,7 @@ import './glance.css';
 import './palette.css';
 import './wildPanel.css';
 import './docks.css';
+import {followWindow} from './hudSize';
 
 /** The Hearth interface: calm parchment-and-wood chrome, big icons and numbers, a contextual command card and a small number of full screens. */
 export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|null}){
@@ -85,6 +86,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
  const localIdle=world&&hallId!==null?scopeIdle(world,hallId).length:null;
  const hud=selectedHall?{...globalHud,pop:people.length,popCap:selectedHall.capacity,idleWorkers:localIdle??0}:globalHud;
  const chooseScope=useCallback((id:number|null)=>{setScope(id);if(engine)focusSettlement(engine,id);},[engine]);
+ useEffect(followWindow,[]);
  useEffect(()=>{setScope(null);if(engine)engine.activeSettlementHall=null;},[engine,epoch,world?.state.seed]);
  useEffect(()=>{if(scope!==null&&!selectedHall){setScope(null);if(engine)engine.activeSettlementHall=null;}},[engine,scope,selectedHall]);
  useEffect(()=>{const onScope=(event:Event)=>chooseScope((event as CustomEvent<number|null>).detail);window.addEventListener(SETTLEMENT_SCOPE_EVENT,onScope);return()=>window.removeEventListener(SETTLEMENT_SCOPE_EVENT,onScope);},[chooseScope]);

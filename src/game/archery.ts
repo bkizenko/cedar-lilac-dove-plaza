@@ -97,7 +97,8 @@ const mayStrike=(g:Game,p:Projectile,u:Unit)=>u.team!==p.team&&!u.prisoner&&!u.s
 /** Moves it on. Returns what it met, or that it lies in the ground. Straight in its plane, bent only downward. */
 export function flyOn(g:Game,p:Projectile,dt:number):{done:boolean;hit?:Unit|Building}{
  const F=FLIGHT,way=wayOf(g,p);p.life-=dt;
- const strikes=(u:Unit)=>mayStrike(g,p,u)||!!way?.risk&&u.team===p.team&&u.id!==p.attackerId&&u.hp>0&&!u.shelterId&&(u.x-way.ox!)**2+(u.z-way.oz!)**2>(way.after??R.friendAfter)**2;
+ // aimed by eye it meets whoever stands there: friend, neighbour, unarmed or taken
+ const strikes=(u:Unit)=>mayStrike(g,p,u)||!!way?.risk&&u.id!==p.attackerId&&u.hp>0&&!u.shelterId&&(u.x-way.ox!)**2+(u.z-way.oz!)**2>(way.after??R.friendAfter)**2;
  if(p.vx===undefined||p.vy===undefined||p.vz===undefined){const T=Math.max(.1,Math.hypot(p.tx-p.x,p.tz-p.z)/F.far);p.vx=(p.tx-p.x)/T;p.vz=(p.tz-p.z)/T;p.vy=(p.ty-p.y)/T+.5*F.gravity*T;} // loosed before arrows flew like this
  for(let left=dt;left>1e-6;){
   const h=Math.min(.08,left);left-=h;const x0=p.x,y0=p.y,z0=p.z,x1=x0+p.vx*h,z1=z0+p.vz*h,y1=y0+p.vy*h-.5*F.gravity*h*h,len=Math.hypot(x1-x0,z1-z0)||1e-6;let at=2,hit:Unit|Building|undefined;

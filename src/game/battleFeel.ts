@@ -8,8 +8,8 @@ import {unitCombatRole} from './combatDoctrine';
 /** What a battle does to somebody who stands in it: the press of bodies, blows, shots that go by, guns and hooves. It only reads what really happens in the fight
  *  and turns it into a push, a shake of the eye and something to hear. No dice of the world are thrown here and nothing is saved. */
 export const FEEL={/** share of an overlap of two bodies that presses back each second, friend and foe, and the most it can do in metres a second */friend:3.2,foe:6,mostPress:1.7,/** metres a second a blow throws you, and how fast that dies away */blow:2.1,blocked:.9,settle:5,
- /** a shot that comes this near is heard and felt */miss:2.7,/** a ball this near its line cracks by */ball:1.6,ballMeters:70,/** a rider at this pace this near shakes the ground */rider:4.2,riderMeters:8,/** the bang of a hand gun, a cannon, a shell: how hard it shakes at arm's length, and at how many metres half is left */gun:.32,gunHalf:5,cannon:1,cannonHalf:16,
- /** how fast the shaking stops */calm:1.9,/** radians at the worst */tilt:.055,sway:.05,/** a company on the move beats its drum this often, and is heard this far */drumSeconds:.62,drumMeters:90,drumCompany:10} as const;
+ /** a shot that comes this near is heard and felt */miss:2.7,/** a ball this near its line cracks by */ball:1.6,ballMeters:70,/** a rider at this pace this near shakes the ground */rider:4.2,riderMeters:8,/** the bang of a hand gun, a cannon, a shell: how hard it shakes at arm's length, and at how many metres half is left */gun:.1,gunHalf:2.2,cannon:1,cannonHalf:16,
+ /** how fast the shaking stops */calm:1.9,/** radians at the worst */tilt:.03,sway:.026,/** the most that people, hooves and far guns can shake the eye: a hundred feet do not move the ground */crowd:.12,/** a company on the move beats its drum this often, and is heard this far */drumSeconds:.62,drumMeters:90,drumCompany:10} as const;
 const F=FEEL;
 type P={x:number;z:number};
 export type FeelSound=(name:'fight:whiz'|'fight:drum',at:P,heavy:boolean)=>void;
@@ -28,8 +28,10 @@ export class BattleFeel{
  private hurtAt=-1e9;private hitAt=-1e9;private cloudAt=-1e9;private seen=new WeakSet<Projectile>();private beats=new Map<object,number>();private t=0;private jostle=0;
  reset(g:Game,u:Unit){this.shake=this.px=this.pz=this.roll=this.side=0;this.hurtAt=moment(u).hurtAt;this.cloudAt=g.state.time;this.jostle=0;this.beats.clear();}
  private jolt(by:number){this.shake=Math.min(1,this.shake+by*(1-this.shake*.5));}
+ /** Small things never add up to an earthquake. */
+ private stir(by:number){this.shake=Math.max(this.shake,Math.min(F.crowd,this.shake+by));}
  /** A bang somewhere: guns, bursting shells, falling stones. */
- bang(name:string,d:number){const big=name!=='fight:gun';if(name!=='fight:gun'&&name!=='cannon'&&name!=='shellburst'&&name!=='stonefall')return;this.jolt((big?F.cannon*(name==='cannon'?.8:1):F.gun)/(1+(d/(big?F.cannonHalf:F.gunHalf))**2));}
+ bang(name:string,d:number){const big=name!=='fight:gun';if(name!=='fight:gun'&&name!=='cannon'&&name!=='shellburst'&&name!=='stonefall')return;const k=(big?F.cannon*(name==='cannon'?.8:1):F.gun)/(1+(d/(big?F.cannonHalf:F.gunHalf))**2);if(big&&k>F.crowd)this.jolt(k);else this.stir(k);}
  /** One picture. Moves the person where the press and the blows throw them; returns what the eye does on top. */
  frame(g:Game,u:Unit,eye:{x:number;y:number;z:number},yaw:number,guardHitAt:number,dt:number,sound:FeelSound):{pitch:number;yaw:number;roll:number}{
   const now=g.state.time,ease=(r:number)=>1-Math.exp(-r*dt);this.t+=dt;
@@ -42,12 +44,12 @@ export class BattleFeel{
   if((p.by>.04||Math.abs(this.px)+Math.abs(this.pz)>.05)&&g.canStep(u,x,z)&&Math.abs(g.travelHeight(x,z)-g.travelHeight(u.x,u.z))<.5){u.x=x;u.z=z;u.y=g.travelHeight(x,z);}
   this.jostle+=(Math.min(1,p.by*1.6)-this.jostle)*ease(6);const k=ease(F.settle);this.px-=this.px*k;this.pz-=this.pz*k;
   // shots that go by
-  for(const s of g.state.projectiles){if(s.attackerId===u.id||this.seen.has(s))continue;const n=passing(s,eye);if(!n)continue;this.seen.add(s);sound('fight:whiz',n,false);this.jolt(.2*(1-n.d/F.miss));}
-  const clouds=cloudsOf(g);for(let i=clouds.length-1;i>=0;i--){const c=clouds[i];if(c.at<=this.cloudAt)break;if(!c.flash)continue;const dx=u.x-c.x,dz=u.z-c.z,s=dx*c.dx+dz*c.dz,off=dx*c.dz-dz*c.dx;if(s>3&&s<F.ballMeters&&Math.abs(off)<F.ball+s*.015){sound('fight:whiz',{x:u.x-c.dz*off,z:u.z+c.dx*off},true);this.jolt(.16);}}
+  for(const s of g.state.projectiles){if(s.attackerId===u.id||this.seen.has(s))continue;const n=passing(s,eye);if(!n)continue;this.seen.add(s);sound('fight:whiz',n,false);this.stir(.08*(1-n.d/F.miss));}
+  const clouds=cloudsOf(g);for(let i=clouds.length-1;i>=0;i--){const c=clouds[i];if(c.at<=this.cloudAt)break;if(!c.flash)continue;const dx=u.x-c.x,dz=u.z-c.z,s=dx*c.dx+dz*c.dz,off=dx*c.dz-dz*c.dx;if(s>3&&s<F.ballMeters&&Math.abs(off)<F.ball+s*.015){sound('fight:whiz',{x:u.x-c.dz*off,z:u.z+c.dx*off},true);this.stir(.05);}}
   if(clouds.length)this.cloudAt=Math.max(this.cloudAt,clouds[clouds.length-1].at);
   // hooves
-  let ground=0;eachNear(g,u.x,u.z,F.riderMeters,(o,d)=>{if(o===u||unitCombatRole(o)!=='mounted')return;const v=Math.hypot(o.vx,o.vz);if(v>F.rider)ground=Math.max(ground,.42*(1-d/F.riderMeters)*Math.min(1.3,v/8));});
-  this.shake=Math.max(this.shake-dt*F.calm*(.25+this.shake),Math.min(.5,ground+this.jostle*.13),0);
+  let ground=0;eachNear(g,u.x,u.z,F.riderMeters,(o,d)=>{if(o===u||unitCombatRole(o)!=='mounted')return;const v=Math.hypot(o.vx,o.vz);if(v>F.rider)ground=Math.max(ground,.12*(1-d/F.riderMeters)*Math.min(1.3,v/8));});
+  this.shake=Math.max(this.shake-dt*F.calm*(.25+this.shake),Math.min(F.crowd,ground+this.jostle*.05),0);
   this.drums(g,u,now,sound);
   this.roll-=this.roll*ease(7);const a=this.shake*this.shake*(this.shake>.3?1:.8)+this.shake*.12,w=(f:number,q:number)=>Math.sin(this.t*f+q)*.6+Math.sin(this.t*f*1.73+q*2.1)*.4;
   return{pitch:w(31,0)*F.sway*a,yaw:w(27,1.7)*F.sway*a,roll:this.roll+w(23,4.1)*F.tilt*a};

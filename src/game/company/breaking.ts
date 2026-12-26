@@ -6,7 +6,7 @@ import {isRouted} from '../battleState';
 import {eachNear} from '../strike';
 import {keeps} from '../heldRanks';
 import {byHand} from '../fighterHands';
-import {breakAndRun,fighter,holdsTheField,nerveOf} from '../battle';
+import {dauntless,breakAndRun,fighter,holdsTheField,nerveOf} from '../battle';
 
 /** A company gives way in steps, and as one body: steady, wavering (it will not charge), giving ground with its face to the enemy, running.
  * It is lost long before it is half dead. The same for every people. Read afresh after a load: nothing here is saved.
@@ -55,6 +55,6 @@ function judge(g:Game,c:Cohort,now:number){
  const why=lost/limit>.6?'Too many fell':!led&&now-c.headlessAt<30?'Their leader fell':ran>.3?'Others ran':'The company broke';
  const mid={x:firm.reduce((s,u)=>s+u.x,0)/n,z:firm.reduce((s,u)=>s+u.z,0)/n},seen=new Set<Cohort>();
  eachNear(g,mid.x,mid.z,BREAK.besideMeters,o=>{const k=o.team===firm[0].team?cohorts.get(o):undefined;if(k&&k!==c&&!seen.has(k)){seen.add(k);k.shaken=now;}});
- for(const u of firm)if(!byHand(g,u)&&(!g.fieldOnly||nerveOf(u)<.7||u.id%3===0))breakAndRun(g,u,why); // on the battle page the shaken go and the firm stand on
+ for(const u of firm)if(!byHand(g,u)&&!dauntless(u)&&(!g.fieldOnly||nerveOf(u)<.7||u.id%3===0))breakAndRun(g,u,why); // on the battle page the shaken go and the firm stand on
  c.broken++;c.units=up;c.start=up.length;
 }

@@ -6,6 +6,7 @@ import {isLeaving} from '../battleState';
 import {byHand} from '../fighterHands';
 import {arrowsOf,drawKnife,takeUpBow} from './quiver';
 import {sideArmOf} from './sideArms';
+import {drawPistol} from './gunfire';
 
 /** Nobody goes on shooting calmly with an enemy upon them: they slip back behind their own spears while there is time, else drop the bow and draw
  *  whatever hangs at the belt, and take the bow up again when the ground before them is clear. The same for every people. */
@@ -23,11 +24,13 @@ export function pressedAI(g:Game,u:Unit,dt:number):boolean{
  eachNear(g,u.x,u.z,R.comes,(o,far)=>{if(far<d&&o.team!==u.team&&o.range<8&&!o.bowAside&&(o.militia||o.type!=='worker'||o.order==='attack')&&!o.prisoner&&!isLeaving(o)&&g.isFoe(u.team,o.team)){foe=o;d=far;}});
  if(u.bowAside){
   if(foe&&d<R.clear)lastNear.set(u,now);
+  // the pistol serves until the last step, then the butt
+  if(u.bowAside.gun&&foe&&d<=foe.range+u.r+.4)drawKnife(u,sideArmOf(g,u));
   else if(!sideArmOut(g,u)&&arrowsOf(u)>0){takeUpBow(u);u.cd=Math.max(u.cd,R.change);}
   return false;
  }
  const was=back.get(u);if(!foe){back.delete(u);return false;}
- if(d<=foe.range+u.r+R.upon){back.delete(u);lastNear.set(u,now);drawKnife(u,sideArmOf(g,u));if(u.bowAside){u.cd=Math.max(u.cd,R.change);u.workReason='Hand to hand';}return false;}
+ if(d<=foe.range+u.r+R.upon){back.delete(u);lastNear.set(u,now);if(d<=foe.range+u.r+.5||!drawPistol(g,u))drawKnife(u,sideArmOf(g,u));if(u.bowAside){u.cd=Math.max(u.cd,R.change);u.workReason='Hand to hand';}return false;}
  let to=was&&was.until>now&&was.until-now<=R.walk?was:undefined;
  if(!to){
   let n=0,x=0,z=0;eachNear(g,u.x,u.z,R.mates,(o)=>{if(o!==u&&o.team===u.team&&o.range<8&&!o.bowAside&&(o.militia||o.type!=='worker')&&!isLeaving(o)&&!o.prisoner){n++;x+=o.x;z+=o.z;}});

@@ -327,3 +327,13 @@
  .hw .hw-bottom:has(.hw-update-corner)>.hw-sel{margin-bottom:calc(var(--hw-hit) + 6px)}
 }
 .hw .hw-end-stats{display:grid;grid-template-columns:1fr auto;gap:8px 24px;margin:18px auto;text-align:left}
+
+/* The main bar and the rail grow with the window (--hw-k, hudSize.ts); what stands beside them keeps clear of the bigger ones. */
+@media (min-width:761px){
+ :root:not([data-hw-ui]){--hw-rail-w:calc(64px * var(--hw-k,1));--hw-bottom-reserve:calc(96px * var(--hw-k,1))}
+ .hw .hw-dock,.hw .hw-rail{zoom:var(--hw-k,1)}
+ .hw .hw-rail{top:calc(92px / var(--hw-k,1));left:calc(var(--hw-s3) / var(--hw-k,1))}
+ /* with nobody picked the bar has the whole row beside the map; beside a selection card it stays modest */
+ .hw .hw-bottom:not(:has(>.hw-sel))>.hw-dock{grid-column:1/3;justify-self:end;flex-wrap:nowrap}
+ .hw .hw-bottom:has(>.hw-sel)>.hw-dock{zoom:min(var(--hw-k,1),1.15)}
+}

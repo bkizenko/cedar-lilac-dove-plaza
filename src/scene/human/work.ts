@@ -27,7 +27,7 @@ const M=(id:string,o:Partial<WorkChoice>={}):WorkChoice=>({motion:id,right:MOTIO
 const SPEARS=new Set(['spearman','hoplite','pikeman','cavalry']),BOWS=new Set(['archer','ranger']);
 /** What a person has in the hands when not at work: their real weapon by type. */
 /** The gun in the hands, and how it is fired. */
-const GUN_LOOK:Record<string,{prop:string;motion:string}>={handCannon:{prop:'handgonne',motion:'fireLong'},matchlock:{prop:'musket',motion:'fireLong'},flintlock:{prop:'bayonetMusket',motion:'fireLong'},rifledMusket:{prop:'bayonetMusket',motion:'fireLong'},repeater:{prop:'rifle',motion:'fireQuick'},machineGun:{prop:'heavyGun',motion:'fireLow'},boltRifle:{prop:'rifle',motion:'fireQuick'},assaultRifle:{prop:'rifle',motion:'fireQuick'}};
+const GUN_LOOK:Record<string,{prop:string;motion:string}>={handCannon:{prop:'handgonne',motion:'fireLong'},matchlock:{prop:'musket',motion:'fireLong'},flintlock:{prop:'bayonetMusket',motion:'fireLong'},rifledMusket:{prop:'bayonetMusket',motion:'fireLong'},repeater:{prop:'rifle',motion:'fireQuick'},machineGun:{prop:'heavyGun',motion:'fireLow'},boltRifle:{prop:'rifle',motion:'fireQuick'},sniperRifle:{prop:'scopedRifle',motion:'fireQuick'},submachineGun:{prop:'shortGun',motion:'fireQuick'},shotgun:{prop:'shortGun',motion:'fireQuick'},assaultRifle:{prop:'assaultGun',motion:'fireQuick'},marksmanRifle:{prop:'scopedRifle',motion:'fireQuick'}};
 const gunLook=(u:UnitLike)=>GUN_LOOK[u.firearm??'']??(u.type==='rifleman'?GUN_LOOK.boltRifle:u.type==='arquebusier'?GUN_LOOK.matchlock:undefined);
 const sword=(u:UnitLike)=>u.firearm==='matchlock';
 function standing(i:WorkInput):WorkChoice{const t=i.u.type,gun=gunLook(i.u);if(gun)return i.u.bowAside&&sword(i.u)?{motion:null,right:'blade',hold:'blade'}:{motion:null,right:gun.prop,hold:'gun'};if(i.u.bowAside)return {motion:null,right:'knife',hold:'blade'};if(t==='leader')return {motion:null,right:'standard',hold:'spear'};if(SPEARS.has(t))return {motion:null,right:'spear',hold:'spear'};if(t==='swordsman')return {motion:null,right:'blade',hold:'blade'};if(t==='warden')return {motion:null,right:'axe',hold:'blade'};if(BOWS.has(t))return {motion:null,left:'bow',hold:'bow'};return {motion:null};}
@@ -54,6 +54,7 @@ export function workFor(clip:ClipId,i:WorkInput):WorkChoice{
   case 'craft':return /knap|flint|stone|antler|bone/i.test(rec)?M('knap'):/forge|cast|shoe|carbur|strike|coin|copper|bronze|iron|steel|nail/i.test(rec)?M('smith'):/mix|dye|ink|pulp|grind|crush/i.test(rec)?M('pound'):/sew|hide|leather|cloth/i.test(rec)?M('sew'):M(i.r<.5?'build':'knap');
   case 'thrust':return M(i.shield?'thrustShield':'thrust',{fight:true,right:i.swing??'spear'});
   case 'shoot':{const gun=gunLook(i.u);
+   if(i.u.bowAside&&(i.u.bowAside as {gun?:string}).gun)return M('fireQuick',{fight:true,right:'pistol',left:null});
    // the enemy is upon them: bayonet, butt, sword or knife
    if(i.u.bowAside)return !gun?M('slash',{fight:true,right:'knife'}):sword(i.u)?M('slash',{fight:true,right:'blade'}):gun.prop==='bayonetMusket'||i.u.firearm==='boltRifle'?M('thrust',{fight:true,right:gun.prop}):M('club',{fight:true,right:gun.prop});
    return gun?M(gun.motion,{fight:true,right:gun.prop}):M('shoot',{fight:true,left:null});}

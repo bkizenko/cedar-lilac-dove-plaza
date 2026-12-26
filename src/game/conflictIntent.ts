@@ -1,3 +1,4 @@
+import {OWN_HAND} from './ownHand';
 import {wallTowards} from './breakIn';
 import {goalMayStrike} from './townGoal';
 import {tickTownNews} from './townWar';
@@ -51,6 +52,7 @@ export function letGo(g:Game,actor:Unit,target:Unit){
  return target.hp<=target.maxHp*.2&&(isRouted(target)||target.seaRaid?.phase==='retreat')&&!!g.state.combatDoctrine?.counters&&actor.townGoal!=='burn'&&actor.seaRaid?.plan?.intent!=='annihilation';
 }
 export function missionMayTargetCivilian(_g:Game,actor:Unit,target:Unit){
+ if(OWN_HAND.is(_g,actor))return true;
  if(target.envoy?.terms&&actor.team!==3)return false; // whoever carries an offer of peace is not touched; raiders know no such law
  if(!raidMayTargetCivilian(actor,target))return false;
  const prisoner=(target as PrisonerUnit).prisoner;

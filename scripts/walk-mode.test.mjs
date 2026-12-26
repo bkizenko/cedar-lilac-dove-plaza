@@ -23,7 +23,7 @@ test('a click strikes at once and once; a held button strikes harder, throws the
  const light=blow(false),heavy=blow(true);assert.ok(light.got>0);assert.ok(heavy.got>light.got*1.4,`${heavy.got} against ${light.got}`);assert.ok(heavy.back>.5&&light.back<.3);assert.ok(heavy.cost>light.cost*2);
 });
 test('a bow is drawn and loosed: a real arrow leaves the quiver, flies to where the eye looks, and a mere tap sends none',()=>{
- const {g,me,foe,h}=duel('archer'),n=arrowsOf(me);pressStrike(g,me);assert.equal(releaseStrike(g,me),false,'a tap');assert.equal(arrowsOf(me),n);
+ const {g,me,foe,h}=duel('archer'),n=arrowsOf(me);foe.maxHp=foe.hp=1e5;/* one arrow of his own hand is enough for an ordinary man: this one shall stand for all eight */pressStrike(g,me);assert.equal(releaseStrike(g,me),false,'a tap');assert.equal(arrowsOf(me),n);
  let hits=0;const eye=()=>{const e=eyeOf(me,h),d=Math.hypot(foe.x-me.x,foe.z-me.z);h.at=g.state.time;h.yaw=face(me,foe);h.pitch=Math.atan2(foe.y+1-e.y,d);};
  for(let k=0;k<8;k++){run(g,1.6,eye);foe.hp=foe.maxHp;at(g,foe,-60,46);eye();pressStrike(g,me);run(g,1.2,eye);assert.equal(drawnOf(g,me),1);const p=g.state.projectiles.length;assert.ok(releaseStrike(g,me));assert.equal(g.state.projectiles.length,p+1);run(g,1.2,eye);if(foe.hp<foe.maxHp)hits++;}
  assert.equal(arrowsOf(me),n-8);assert.ok(hits>=4,`${hits} of 8 at 14 m went home`);

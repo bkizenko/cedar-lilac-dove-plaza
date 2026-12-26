@@ -151,7 +151,10 @@ export class Engine {
   /** Native authoritative owner only while the experimental Worker remains parked. */
   subscribeProductionDeliveries(listener:(delivery:ProductionDelivery)=>void){return this.productionDeliveries.subscribe(listener);}
   get productionDeliveryAvailable(){return this.ownerReady&&!this.workerHost;}
-  private bindNativeCallbacks(game:Game){game.onSfx=(n:string,at?:{x:number;z:number},detail?:FightDetail)=>{seeFight(n,at,detail);this.audio.play(n,at,detail);this.walk.heard(n,at);};game.onProductionDelivery=delivery=>{if(this.game===game&&!this.disposed&&!this.closing&&delivery.team===0)this.productionDeliveries.emit(delivery);};}
+  private calledAt=0;
+  /** An order to fighting people is called out: a shout to go, the horn and a roar to attack. */
+  private orderHeard(g:Game){const now=performance.now();if(now-this.calledAt<350)return;const us=g.selectedUnits().filter(u=>u.team===0&&(u.militia||u.type!=='worker'));if(!us.length)return;this.calledAt=now;const at={x:this.view.look.x,z:this.view.look.z},on=us.some(u=>u.order==='attack'||u.order==='attackmove'||!!u.assault);this.audio.play(on?'fight:horn':'fight:cry',at,{heavy:true});if(on||us.length>5)setTimeout(()=>this.audio.play('fight:roar',at,{heavy:us.length>20}),on?420:260);}
+  private bindNativeCallbacks(game:Game){game.onSfx=(n:string,at?:{x:number;z:number},detail?:FightDetail)=>{if(n==='move'&&!at)this.orderHeard(game);seeFight(n,at,detail);this.audio.play(n,at,detail);this.walk.heard(n,at);};game.onProductionDelivery=delivery=>{if(this.game===game&&!this.disposed&&!this.closing&&delivery.team===0)this.productionDeliveries.emit(delivery);};}
   private checkpointSaver?:SimulationCheckpointSaver;
   private get checkpointService(){return this.checkpointSaver??=new SimulationCheckpointSaver({checkpoint:()=>this.authoritativeCheckpoint(),currentEpoch:()=>this.dispatchEpoch,allowed:()=>this.ownerReady&&!this.sandbox});}
   private lifecycleSequence=0;

@@ -12,7 +12,7 @@ const still=u=>{u.order='hold';u.dmg=0;u.cd=1e6;};
 
 test('a blow by hand goes to whoever stands before you, at the weapon\'s own reach and pace, and to nobody behind',()=>{
  const {g,r}=field(),me=r.mine.find(u=>u.type==='spearman'),foe=r.theirs[0];for(const u of g.state.units)if(u!==me&&u!==foe)at(g,u,u.x-60,u.z);
- at(g,me,-60,60);at(g,foe,-60,58);still(foe);const h=takeHand(g,me);
+ at(g,me,-60,60);at(g,foe,-60,58);still(foe);foe.maxHp=foe.hp=1e5;const h=takeHand(g,me);
  h.yaw=face(me,foe);assert.equal(markOf(g,me,h.yaw),foe);assert.equal(markOf(g,me,h.yaw+Math.PI),null);
  let hits=0,last=foe.hp;h.yaw+=Math.PI;h.strike=true;run(g,2,()=>{h.at=g.state.time;});assert.equal(foe.hp,last,'nothing behind is struck');
  h.yaw=face(me,foe);run(g,6,()=>{h.at=g.state.time;h.yaw=face(me,foe);if(foe.hp<last){hits++;last=foe.hp;}});

@@ -13,6 +13,7 @@ import {clearFled,fledFrom,leavingField} from './fieldStep';
 import {createRaidPlan} from './raidIntent';
 import {QUIVER_RULES,bowman,gunner} from './arms/quiver';
 import {putPile} from './arms/piles';
+import {pressOn} from './fieldPress';
 import {tuneCombat,type CombatTuning} from './combatTuning';
 import {FORMATION_RULES} from './formations';
 import {HORSES,HORSE_KINDS,isHorseKind,type HorseFieldKind} from './horseKinds';
@@ -27,7 +28,7 @@ import type {BldType,ResourceNode,Unit,UnitType} from './types';
 
 /** The ground and the two armies behind /?sandbox=battle. Everything after that is the game itself: its engine, orders, rules and rival commanders.
  * North is -z. The player is team 0; the other side is a rival people, or raiders. */
-export const FIELD={size:1040,segs:512,land:150,water:.42,/** most on one side */most:200,rival:1,raiders:3} as const;
+export const FIELD={size:1040,segs:512,land:150,water:.42,/** most on one side */most:500,rival:1,raiders:3} as const;
 export const PLACES=[['field','Open field'],['ford','River ford'],['hill','Take the hill'],['attack','Attack the walls'],['defend','Hold the walls'],['land','Raiders by land'],['boat','Raiders by boat'],['forest','Forest ambush'],['pass','Mountain pass'],['bridge','The bridges'],['beach','Beach landing'],['desert','Escort in the desert'],['street','Village streets'],['night','Night rescue']] as const;
 export type Place=typeof PLACES[number][0];
 export const FIELD_KINDS=['spearman','archer','swordsman',...HORSE_KINDS,'cavalry','hoplite','pikeman','arquebusier','rifleman',...FIREARM_KINDS] as const satisfies readonly (UnitType|FirearmKind|HorseFieldKind)[];
@@ -134,7 +135,7 @@ export function buildField(set:FieldSettings):Game{
  s.walkDirty=true;g.rebuildWalk();
  if(foe!==3){declareSocietyHostility(g,0,foe);g.makeHostile(foe);g.tribe(foe).aggro=[.15,.5,.95][set.bold];}
  s.banner='';s.bannerT=0;
- g.fieldRule=land?(g,dt)=>tickGoal(g,set,land.goal,dt):undefined;deployArmies(g,set);g.updateVision(0);s.paused=false;
+ g.fieldRule=(g,dt)=>{if(land)tickGoal(g,set,land.goal,dt);if(foe!==3&&rosters.get(g)?.startedAt!=null&&!g.fieldQuiet)pressOn(g,foe,told.get(g)==='attack');};deployArmies(g,set);g.updateVision(0);s.paused=false;
  return g;
 }
 /** `open`: a village without a wall, with a store: what raiders come for. */
@@ -184,9 +185,9 @@ export function deployArmies(g:Game,set:FieldSettings){
  roster.mine=muster(g,set.armies[0],0,at.mine,at.theirs,set);
  roster.theirs=foe===3?band(g,set,at.theirs,at.mine):muster(g,set.armies[1],foe,at.theirs,at.mine,set);
  const land=groundOf(set.place);if(land)roster.goal={share:0,clock:0,lostFor:0,at:0};g.fieldQuiet=!!land?.lurk;
- if(land?.blocks)for(const [l,a,b] of [[roster.mine,at.mine,at.theirs],[roster.theirs,at.theirs,at.mine]] as const){const foot=l.filter(u=>u.gunId===undefined),f=Math.atan2(b.x-a.x,b.z-a.z);for(let i=0;i<foot.length;i+=land.blocks)place(g,foot.slice(i,i+land.blocks),{x:a.x-Math.sin(f)*i/land.blocks*6.5,z:a.z-Math.cos(f)*i/land.blocks*6.5},f);
+ if(land?.blocks)for(const [l,a,b] of [[roster.mine,at.mine,at.theirs],[roster.theirs,at.theirs,at.mine]] as const){const foot=l.filter(u=>u.gunId===undefined),f=Math.atan2(b.x-a.x,b.z-a.z),block=Math.max(land.blocks,Math.ceil(foot.length/12));for(let i=0;i<foot.length;i+=block)place(g,foot.slice(i,i+block),{x:a.x-Math.sin(f)*i/block*6.5,z:a.z-Math.cos(f)*i/block*6.5},f);
   // the pieces go behind the last block, between the cliffs
-  const guns=[...new Set(l.map(u=>u.gunId))].map(id=>s.guns?.list.find(q=>q.id===id)).filter((q):q is Gun=>!!q),deep=Math.ceil(foot.length/land.blocks)*6.5+2;guns.forEach((q,i)=>{const x=a.x+((i%4)-(Math.min(4,guns.length)-1)/2)*6,z=a.z-Math.cos(f)*(deep+Math.floor(i/4)*7),dx=x-q.x,dz=z-q.z;q.x=x;q.z=z;for(const u of l)if(u.gunId===q.id){u.x+=dx;u.z+=dz;u.y=g.travelHeight(u.x,u.z);}});}
+  const guns=[...new Set(l.map(u=>u.gunId))].map(id=>s.guns?.list.find(q=>q.id===id)).filter((q):q is Gun=>!!q),deep=Math.ceil(foot.length/block)*6.5+2;guns.forEach((q,i)=>{const x=a.x+((i%4)-(Math.min(4,guns.length)-1)/2)*6,z=a.z-Math.cos(f)*(deep+Math.floor(i/4)*7),dx=x-q.x,dz=z-q.z;q.x=x;q.z=z;for(const u of l)if(u.gunId===q.id){u.x+=dx;u.z+=dz;u.y=g.travelHeight(u.x,u.z);}});}
  if(land?.wings){const foot=roster.theirs.filter(u=>u.gunId===undefined);land.wings.forEach((w,k)=>{const part=foot.filter((_,i)=>i%land.wings!.length===k);if(part.length)place(g,part,w,w.facing);});}
  if(land?.goal.guests)roster.guests=land.goal.guests.map(p=>{const u=g.spawnUnit('worker',p.x,p.z,0),at=g.nearestWalk(u,p.x,p.z)??p;u.x=at.x;u.z=at.z;u.y=g.travelHeight(at.x,at.z);u.maturesAt=0;u.order='hold';u.garment={item:'lightClothes',condition:1} as Unit['garment'];if(land.goal.kind==='escort')u.haulage='cart';else u.workReason='Held captive';return u;});
  if(foe===3)roster.folk=settle(g);
@@ -249,6 +250,14 @@ function tellGuns(g:Game,set:FieldSettings,list:readonly Gun[],to:Enemy){for(con
 /** Stand them in ranks round this spot, facing that way. */
 function place(g:Game,units:Unit[],at:Stand,facing:number){
  const fx=Math.sin(facing),fz=Math.cos(facing);
+ // One line of so many would reach into the sea: a big army stands in several lines, one behind the other, each with its share of every arm.
+ const lines=Math.min(5,Math.ceil(units.length/WAVE.men));
+ if(lines>1){for(let i=0;i<lines;i++)place1(g,units.filter((_,k)=>k%lines===i),{x:at.x-fx*WAVE.deep*i,z:at.z-fz*WAVE.deep*i},facing);return;}
+ place1(g,units,at,facing);
+}
+const WAVE={men:100,deep:12} as const;
+function place1(g:Game,units:Unit[],at:Stand,facing:number){
+ const fx=Math.sin(facing),fz=Math.cos(facing);
  // Ten steps back in a row, so that the way "forward" to the spot is the way they are to look.
  units.forEach((u,i)=>{const across=(i-(units.length-1)/2)*.4;u.x=at.x-fx*10+fz*across;u.z=at.z-fz*10-fx*across;u.facing=facing;});
  const slots=units.length>=4?assignCompanies(g,units,at.x,at.z,'line',true):undefined;
@@ -296,7 +305,9 @@ function holdStill(units:readonly Unit[]){units=units.filter(u=>u.gunId===undefi
 /** People in a town under attack stand ready behind the wall and go where it is struck, by the rules every town uses (defendHome, emergencyResponse). */
 function guardTown(units:readonly Unit[]){units=units.filter(u=>!u.wallStand);dismissHost(units);for(const u of units){u.order='idle';u.stationOnArrival=undefined;u.workReason='Guarding the town';}}
 /** Tell the other side what to do, before or in the middle of the fight. Raiders only ever come to raid. */
+const told=new WeakMap<Game,Enemy>();
 export function setEnemy(g:Game,set:FieldSettings,to:Enemy=set.enemy){
+ told.set(g,to);
  if(groundOf(set.place)?.lurk&&to==='attack'&&!rosterOf(g).sprung)to='still';
  const r=rosterOf(g),up=r.theirs.filter(u=>u.hp>0&&!u.prisoner);if(r.startedAt===null){r.startedAt=g.state.time;for(const q of pieces(g,0))delete q.quiet;tellCraft(g,0,'hold');}tellCraft(g,enemyTeam(set.place),to);tellGuns(g,set,pieces(g,enemyTeam(set.place)),to);const crews=up.filter(u=>u.gunId!==undefined);if(crews.length)up.splice(0,up.length,...up.filter(u=>u.gunId===undefined));if(!up.length||enemyTeam(set.place)===3)return;
  if(to==='still')holdStill(up);

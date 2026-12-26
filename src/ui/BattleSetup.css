@@ -19,6 +19,9 @@
 .bs-bar{display:flex;gap:6px;padding:6px;align-items:center}
 .hw-battle .bs-bar button{display:flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:9px;background:rgba(255,240,205,.1);white-space:nowrap}
 .hw-battle .bs-bar button:hover{background:rgba(255,240,205,.22)}
+.bs-speed{display:flex;gap:2px}
+.hw-battle .bs-bar .bs-speed button{padding:0 9px}
+.hw-battle .bs-bar button[aria-pressed=true]{background:rgba(227,173,79,.5)}
 .hw-battle .bs-bar .is-main{background:#e3ad4f;color:#241a0c;font-weight:750}
 .bs-bar select{width:auto!important;height:36px!important}
 /* Only the fight is on this page: nothing of a village. Of the clock only pause and play stay, and the sound. */

@@ -1,3 +1,4 @@
+import {OWN_HAND} from './ownHand';
 import {noTimber} from './eras/solar/airless';
 import {handsOn} from './eras/farmMachines';
 import {callAway,tickCalledUp,workOf} from './calledUp';
@@ -296,7 +297,7 @@ import {attachBridgeTechnique,planTeamBridge,bridgeSpanIssue,bridgeRefusal,bridg
 import {resourceCaps,isCappedResource,resourceFull,RESOURCE_CAP_RULES} from "./storageCaps";
 import {quarryAvailable,quarryReport,quarryPlacementIssue,digStone,reviewStandingQuarries} from "./mining";
 import {tickDockStaffing,fishingGrounds,fishingBank,fishingReport,catchDockFish,renewFish,fishRecoveryEstimateSeconds,consumeFishStock} from "./fishing";
-import {type WeaponKind,combatDefence,beginWeaponWork,weaponWorkAI,raidLootAI,campLootAI,lootableCamp,combatPractice,spoilRuinSupplies} from "./warfare";
+import {combatLevel,type WeaponKind,combatDefence,beginWeaponWork,weaponWorkAI,raidLootAI,campLootAI,lootableCamp,combatPractice,spoilRuinSupplies} from "./warfare";
 import {tickCommunities,foundingJourneyAI,lifeEvent} from "./communities";
 import {beginExpedition,expeditionAI,routineRest} from "./journeys";
 import {wearTrail,pathPace,fadeTrails} from "./trails";
@@ -356,7 +357,7 @@ import {gunNear,gunOrder,join} from './guns';
 import {craftOf} from './air';
 import {roofed} from './guns/ram';
 import {hacking,onTop,outOfHand,wallCover} from './wallTop';
-import {inHost,breakingAway,strickenNotKilled,fallWounded,battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
+import {inHost,breakingAway,bluntHand,strickenNotKilled,fallWounded,battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
 import {wearFarmTool} from './farmTools';
 import {campFallen} from "./raiderCampAttack";
 import {campaignsAgainst} from "./rivalInvasion";
@@ -6090,6 +6091,8 @@ export class Game {
     if(source?.townGoal==='prisoners'&&target.kind==='unit'&&target.type==='worker'&&!target.militia){acceptPrisonerSurrender(this,target,attackerTeam,true);return;}
     if(target.team===0&&attackerTeam!==0)dmg*=difficulty(this).damage;
     if(this.state.wonders?.length)dmg*=wonderDefenceFactor(this.state,target.team,target.x,target.z);
+    // Practice and drill are in every blow and shot.
+    if(source&&target.kind==='unit'&&source.type!=='worker')dmg*=1+BATTLE_RULES.levelForce*combatLevel(source)+BATTLE_RULES.drillForce*(source.discipline??0);
     if(!bow)dmg*=hacking(this,source,target);
     if(source&&!bow)dmg*=source.range<8?windedBlow(this,source)*handForce(source):handForce(source);
     if(target.kind==='unit'&&bow&&this.state.combatDoctrine?.counters)dmg*=Math.hypot(bow.x-target.x,bow.z-target.z)>BATTLE_RULES.armsLength?BATTLE_RULES.arrowPace:BATTLE_RULES.fightPace;
@@ -6107,16 +6110,19 @@ export class Game {
     if(target.kind==='unit'&&direction&&target.team===0)dmg*=guardTurns(this,target,direction);
     if(target.kind==='unit'&&bow)dmg*=shieldTurns(this,target,strikeSide(target,bow)==='front',true);
     else if(target.kind==='unit'&&source&&!(source.range>=8&&['gun','artillery'].includes(unitCombatRole(source))))dmg*=shieldTurns(this,target,strikeSide(target,source)==='front',source.range>=8,unitCombatRole(source)==='warden'||unitCombatRole(source)==='mounted'||toolBite(source)>0)*(source.range<8?ranksCover(this,target):1);
-    if(target.kind==='unit'&&attackerTeam===0&&isRivalTeam(target.team)&&source?.contactAttackTargetId!==target.id&&dmg>=target.hp&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
+    const own=!!source&&OWN_HAND.is(this,source); // the player's own hand: nobody is spared by a rule he did not choose
+    // A blade in the back of somebody on foot: hardly anyone lives through it. The player's own hand kills with it, whoever they are.
+    if(target.kind==='unit'&&source&&!bow&&source.range<8&&unitCombatRole(target)!=='mounted'&&strikeSide(target,source)==='rear'&&!bluntHand(source))dmg=own?Math.max(dmg,target.hp+1):dmg*BATTLE_RULES.backStab;
+    if(target.kind==='unit'&&!own&&attackerTeam===0&&isRivalTeam(target.team)&&source?.contactAttackTargetId!==target.id&&dmg>=target.hp&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
     // A runner who is caught gives up rather than die, whoever caught them.
-    if(target.kind==='unit'&&isRouted(target)&&source&&attackerTeam!==3&&target.team!==3&&(dmg>=target.hp||target.hp<target.maxHp*.35)&&Math.hypot(source.x-target.x,source.z-target.z)<4&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
+    if(target.kind==='unit'&&!own&&isRouted(target)&&source&&attackerTeam!==3&&target.team!==3&&(dmg>=target.hp||target.hp<target.maxHp*.35)&&Math.hypot(source.x-target.x,source.z-target.z)<4&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
     if(attackerTeam===0&&target.team!==3)this.makeHostile(target.team);
     if(target.team===0&&attackerTeam!==3)this.makeHostile(attackerTeam);
     const evidenceSource=source||this.state.buildings.find(b=>b.id===sourceId);
     if(evidenceSource)recordSocietyAttack(this,evidenceSource,target,Math.min(dmg,target.hp));
     else if(attackerTeam!==3&&target.team!==3)declareSocietyHostility(this,attackerTeam,target.team);
     // Most who are struck down in a fight are hurt, not killed: they drop out, their friends see it, and they mend or are taken.
-    const down=target.kind==='unit'&&dmg>=target.hp&&!!this.state.combatDoctrine?.counters&&strickenNotKilled(this,target);
+    const down=target.kind==='unit'&&dmg>=target.hp&&!!this.state.combatDoctrine?.counters&&!own&&strickenNotKilled(this,target,!bow&&!!source&&source.range>=8);
     if(down)dmg=Math.max(0,target.hp-Math.max(1,target.maxHp*BATTLE_RULES.woundedHp));
     target.hp -= dmg;
     if(down){fallWounded(this,target as Unit);for(const u of this.state.units)if(u.target===target&&u.team!==(target as Unit).team)u.target=null;}

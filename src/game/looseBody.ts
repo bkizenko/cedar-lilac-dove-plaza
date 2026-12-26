@@ -53,7 +53,7 @@ const told=new WeakMap<Unit,Told>();
 /** Every order to go somewhere passes here. The same order twice in a row means: run. */
 export function tellTwice(g:Game,units:readonly Unit[],x:number,z:number){
  const now=g.state.time;
- for(const u of units){const t=told.get(u),again=!!t&&now>=t.at&&now-t.at<=R.againSeconds&&Math.hypot(t.x-x,t.z-z)<=R.againMeters;told.set(u,{x,z,at:now,hurry:again});}
+ for(const u of units){const t=told.get(u),again=!!t&&now>=t.at&&now-t.at<=R.againSeconds&&Math.hypot(t.x-x,t.z-z)<=R.againMeters;told.set(u,{x,z,at:now,hurry:again||!!g.fieldOnly});}
 }
 /** The Run button: from now on, or no longer. Those under way change pace where they are. */
 export function tellPace(g:Game,units:readonly Unit[],hurry:boolean){for(const u of units){const t=told.get(u);told.set(u,{x:t?.x??u.tx,z:t?.z??u.tz,at:g.state.time,hurry});}}

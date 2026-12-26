@@ -115,6 +115,10 @@ export function answerFromPost(g:Game,u:Unit):boolean{
 /** One number for how much a body counts in a fight: how long it stands times how hard it hits. A stone-age spearman is about 1. */
 export const strength=(u:Unit)=>Math.sqrt(Math.max(1,u.maxHp)*Math.max(.5,u.dmg*(u.type==='worker'?(toolArm(u)?.damage??BARE_HANDS.damage)/BARE_HANDS.damage:1)/Math.max(.3,u.rof)))/32.4*(.35+.65*clamp(u.hp/Math.max(1,u.maxHp),0,1));
 export const nerveOf=(u:Unit)=>u.nerve??1;
+/** The hardest of all, drilled and long at war: they walk into guns to the last man. Only an order brings them back. The same for every people. */
+/** Bare hands, a club or the butt of a gun do not go in. */
+export const bluntHand=(u:Unit)=>u.type==='worker'&&!toolArm(u)||!!u.bowAside&&!!u.firearm&&!['matchlock','flintlock','rifledMusket','boltRifle'].includes(u.firearm)||u.type==='gunner';
+export const dauntless=(u:Unit)=>combatLevel(u)>=4&&(u.discipline??0)>=.7;
 const leads=(g:Game,u:Unit)=>u.type==='leader'||u.type==='warden'||!!commanderByUnit(g,u.id);
 /** Led others at the moment of death, whatever the roll now says. */
 const commanderOnce=(g:Game,id:number)=>!!commandersState(g)?.roster.some(c=>c.unitId===id&&c.status!=='retired');
@@ -174,9 +178,9 @@ function reviewNerve(g:Game,dt:number){
   if(homes.get(u.team)!.some(h=>dist(h,u)<45))fear*=R.homeGround;
   fear/=tuningOf(g,u.team).nerve;
   if(g.fieldOnly)fear*=.5*(1-.72*clamp(u.discipline??0,0,1)); // what drill and old wars are for
-  const next=clamp(old+heart-fear,0,1);setNerve(u,next);if(next>=1)causes.delete(u);else causes.set(u,cause);
+  const hard=dauntless(u),next=clamp(old+heart-fear,hard?R.dauntless:0,1);setNerve(u,next);if(next>=1)causes.delete(u);else causes.set(u,cause);
   // People differ: the shaky go first, and their running shakes the rest.
-  if(!u.rout&&!byHand(g,u)&&foes>0&&next<=(u.id*2654435761>>>0)%100/900&&!holdsTheField(g,u)){going.push({u,why:whyBroken(cause),next});}
+  if(!u.rout&&!hard&&!byHand(g,u)&&foes>0&&next<=(u.id*2654435761>>>0)%100/900&&!holdsTheField(g,u)){going.push({u,why:whyBroken(cause),next});}
  }
  // Both sides are judged before anybody turns, and an army comes apart man by man, not all in one breath.
  if(going.length){const left=new Map<number,number>();for(const {u,why} of going.sort((a,b)=>a.next-b.next)){let n=left.get(u.team);if(n===undefined)n=Math.max(1,Math.ceil(g.state.units.filter(o=>o.team===u.team&&o.hp>0&&!o.rout&&fighter(o)).length*(g.fieldOnly?.03:.12)));if(n>0)breakAndRun(g,u,why);left.set(u.team,n-1);}}
@@ -533,17 +537,17 @@ export function breakingAway(g:Game,u:Unit):number{
  });
  return !foe?1:cover||(formationOf(g,u)?.cohesion??0)>.75?R.breakCovered:R.breakPace+(R.breakCovered-R.breakPace)*(u.discipline??0); // the drilled step back together when told
 }
-/** Fighters sent somewhere deal with whom they meet on the way. Those already trading blows are being pulled out, and simply go. */
+/** A click on the ground means: go there. On a battle field they do just that, and shooters nowhere stop to shoot on the way. In the village fighters with hand weapons deal with whom they meet. Those already trading blows are being pulled out, and simply go. */
 export function goReady(g:Game,units:readonly Unit[]):boolean{
- return units.length>0&&units.every(u=>fighter(u)&&!isLeaving(u)&&g.state.time-Math.max(moments.get(u)?.hurtAt??-1e9,moments.get(u)?.blowAt??-1e9)>3);
+ return !g.fieldOnly&&units.length>0&&units.every(u=>u.range<8&&fighter(u)&&!isLeaving(u)&&g.state.time-Math.max(moments.get(u)?.hurtAt??-1e9,moments.get(u)?.blowAt??-1e9)>3);
 }
 export const nerveWord=(u:Unit)=>u.rout?'Running':u.withdraw?'Falling back':nerveOf(u)>.65?'Steady':nerveOf(u)>.3?'Shaken':'About to break';
 
 // -- struck down ------------------------------------------------------------------------------------------------------
 /** Does this body live through a blow that would have ended it? People differ, and the same person has less luck when already hurt and running. Same for every people. */
-export function strickenNotKilled(g:Game,u:Unit):boolean{
- if(u.prisoner||pastHelp.has(u))return false;const luck=((Math.imul(u.id,2654435761)^Math.imul(Math.floor(g.state.time*2)+7,40503))>>>0)%1000/1000;
- return luck<(isRouted(u)||u.hp<=u.maxHp*.2?R.caughtShare:R.woundedShare);
+export function strickenNotKilled(g:Game,u:Unit,bullet=false):boolean{
+ if(u.prisoner||pastHelp.has(u)||dauntless(u)&&u.hp<=u.maxHp*.2)return false;const luck=((Math.imul(u.id,2654435761)^Math.imul(Math.floor(g.state.time*2)+7,40503))>>>0)%1000/1000;
+ return luck<(isRouted(u)||u.hp<=u.maxHp*.2?R.caughtShare:R.woundedShare)*(bullet?R.shotShare:1);
 }
 /** On foot, a man struck down stays on the ground a while. Riders cling to the horse; on a wall or in a boat there is nowhere to lie. */
 function goDown(g:Game,u:Unit){
@@ -557,6 +561,7 @@ function crawlOff(g:Game,u:Unit,dt:number){
 }
 /** Out of the fight: friends count them as fallen, foes leave them, and they get away as best they can. */
 export function fallWounded(g:Game,u:Unit){
+ if(fighter(u)&&dauntless(u)){setNerve(u,Math.min(nerveOf(u),R.dauntless));return;} // he goes on as he is, and the next one ends it
  noteFallen(g,u);setNerve(u,0);
  if(fighter(u)){breakAndRun(g,u,'Badly wounded');goDown(g,u);return;}
  const to=safetyFrom(g,u,foesAround(g,u,R.senseMeters));u.target=null;u.node=null;u.attackDestination=null;u.order='move';u.tx=to.x;u.tz=to.z;u.workReason='Badly wounded — getting away';g.invalidateRoute(u);

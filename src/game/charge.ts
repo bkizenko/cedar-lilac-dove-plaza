@@ -7,6 +7,8 @@ import {isRunning} from './running';
 import {backing,braced,pressOf} from './heldRanks';
 import {fighter,strength} from './battle';
 import {horseWeight} from './horseKinds';
+import {ESCORT,OWN_HAND} from './ownHand';
+import {downCue} from './fightCues';
 
 /** What it is to be run at, for every people. Many a charge is won before it lands: whoever stands and waits must have the nerve for it.
  * Set spears, men behind them and a run of their own steady them; a horse is worth several men on foot. */
@@ -36,17 +38,17 @@ export function dreadOf(g:Game,u:Unit):number{
 export function pushFeeling(g:Game,u:Unit):number{const p=pressOf(g,u);return p>.15?p*R.driving:p<-.15?p*R.driven:0;}
 
 /** A horse at a run goes through people: they are struck, thrown aside and knocked off their feet. Set spears before it stop that. */
-export const TRAMPLE={pace:6,reach:1.5,hit:46,throwMeters:1.5,down:.55,downSeconds:1.6,again:1.1,braced:.2,hurt:14} as const;
+export const TRAMPLE={pace:6,reach:1.5,hit:230,/** the player's own horse goes where he sends it, straight at them */own:2.5,throwMeters:1.8,down:.9,downSeconds:2.4,again:1.1,braced:.2,hurt:14} as const;
 const trodden=new WeakMap<Unit,number>();
 export function trample(g:Game,u:Unit,vx:number,vz:number):number{
- const v=Math.hypot(vx,vz);if(v<TRAMPLE.pace||u.hp<=0||u.boat)return 0;const now=g.state.time,fx=vx/v,fz=vz/v,met:Unit[]=[];
- eachNear(g,u.x+fx*.7,u.z+fz*.7,TRAMPLE.reach,o=>{if(o!==u&&o.team!==u.team&&o.hp>0&&!o.prisoner&&!o.wallStand&&unitCombatRole(o)!=='mounted'&&unitCombatRole(o)!=='artillery'&&g.isFoe(u.team,o.team)&&!(now-(trodden.get(o)??-1e9)<TRAMPLE.again))met.push(o);});
+ const v=Math.hypot(vx,vz);if(v<TRAMPLE.pace||u.hp<=0||u.boat)return 0;const now=g.state.time,fx=vx/v,fz=vz/v,met:Unit[]=[],own=OWN_HAND.is(g,u);
+ eachNear(g,u.x+fx*.7,u.z+fz*.7,TRAMPLE.reach,o=>{if(o!==u&&o.team!==u.team&&o.hp>0&&!o.prisoner&&!o.wallStand&&unitCombatRole(o)!=='mounted'&&unitCombatRole(o)!=='artillery'&&(own||g.isFoe(u.team,o.team))&&!(now-(trodden.get(o)??-1e9)<TRAMPLE.again))met.push(o);});
  for(const o of met){
   trodden.set(o,now);const set=!o.floored&&braced(g,o)&&strikeSide(o,u)==='front',k=set?TRAMPLE.braced:1;
   if(set)g.applyCombatDamage(o.team,u,TRAMPLE.hurt,o.id);
-  g.applyCombatDamage(u.team,o,TRAMPLE.hit*(v/9)*horseWeight(u)*k,u.id);g.addBurst(o.x,o.y+.8,o.z,'#8a6a48',5);if(o.hp<=0||set)continue;
+  g.applyCombatDamage(u.team,o,TRAMPLE.hit*(v/9)*horseWeight(u)*k*(own?TRAMPLE.own:1),u.id);g.addBurst(o.x,o.y+.8,o.z,'#8a6a48',5);if(o.hp<=0||set)continue;
   const side=(o.x-u.x)*fz-(o.z-u.z)*fx>=0?1:-1,x=o.x+(fx*.5+fz*side)*TRAMPLE.throwMeters,z=o.z+(fz*.5-fx*side)*TRAMPLE.throwMeters;if(g.canStep(o,x,z)){o.x=x;o.z=z;o.y=g.travelHeight(x,z);}
-  o.cd=Math.max(o.cd,.9);if(!o.floored&&((Math.imul(o.id+Math.floor(now*3),2654435761)>>>0)%1000)/1000<TRAMPLE.down)o.floored={at:now,until:now+TRAMPLE.downSeconds};
+  o.cd=Math.max(o.cd,.9);if(!o.floored&&((Math.imul(o.id+Math.floor(now*3),2654435761)>>>0)%1000)/1000<(own?1:TRAMPLE.down)){o.floored={at:now,until:now+TRAMPLE.downSeconds};downCue(g,o,false);}
  }
  return met.length;
 }
@@ -56,7 +58,7 @@ const rides=new WeakMap<Unit,Ride>();
 export const ridingOut=(g:Game,u:Unit)=>{const o=rides.get(u)?.out;return !!o&&o.until>g.state.time;};
 /** Horsemen do not stand and hack: when the run is spent and the foe still stands, they wheel off and come again. True while they ride out. */
 export function rideAgain(g:Game,u:Unit,dt:number):boolean{
- if(unitCombatRole(u)!=='mounted'||u.order!=='attack'||u.target?.kind!=='unit'||!fighter(u)){rides.delete(u);return false;}
+ if(unitCombatRole(u)!=='mounted'||u.order!=='attack'||u.target?.kind!=='unit'||!fighter(u)||ESCORT.has(g,u)){rides.delete(u);return false;}
  const now=g.state.time,t=u.target,d=Math.hypot(t.x-u.x,t.z-u.z);let m=rides.get(u);
  if(m?.out){
   const o=m.out;if(now<o.until&&o.until-now<=R.rideSeconds&&Math.hypot(o.x-u.x,o.z-u.z)>2.5){
@@ -64,6 +66,7 @@ export function rideAgain(g:Game,u:Unit,dt:number):boolean{
   rides.delete(u);const k=moments.get(u);if(k)k.run=0;u.workReason='Charging';g.invalidateRoute(u);return false;
  }
  if(d>u.range+t.r+1.2||isRouted(t)||t.range>=8){if(m&&d>8)rides.delete(u);return false;}
+ if(!braced(g,t)&&!m?.out){if(m)m.met=now;return false;} // among people without set spears a horseman stays and strikes
  if(!m||now<m.met){m={met:now};rides.set(u,m);return false;}
  if(now-m.met<R.fightSeconds+(u.id%5)*.12)return false;
  // Back the way they came, or to whichever side is open.
