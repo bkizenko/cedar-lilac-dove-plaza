@@ -21,6 +21,20 @@ export function craftingQueue(g: Game, b: Building) {
     return u.hp>0&&u.team===b.team&&(u.order==='hold'||!!ram)&&[ram?{workplace:ram.workplaceId,paused:false}:undefined,u.weaponWork,u.haulageWork,u.farmToolWork,u.copperStudy,u.practicalHelper?{workplace:u.practicalHelper.workplace,paused:u.practicalHelper.phase==='paused'}:undefined].some(j=>j&&!j.paused&&j.workplace===b.id);
   }).sort((a,c)=>Number(g.buildingWorkReached(c,b))-Number(g.buildingWorkReached(a,b))||a.id-c.id);
 }
+/** Which of these places is best to work at: few waiting, then near. People are counted once for all of them, not again for every pair compared; the way in is looked for only until one is found. */
+export function bestBench<B extends Building>(g:Game,u:Unit,sites:readonly B[]):B|undefined{
+  if(!sites.length)return undefined;const waiting=new Map<number,number>(),of=(b:Building)=>(waiting.get(b.id)??0)/craftingBenches(b)*100+Math.hypot(b.x-u.x,b.z-u.z);
+  if(sites.length>1){for(const b of sites)waiting.set(b.id,0);const team=sites[0].team;
+    for(const w of g.state.units){if(!(w.hp>0)||w.team!==team||w.order!=='hold'&&!w.siegeRamId)continue;for(const id of benchesOf(g,w)){const n=waiting.get(id);if(n!==undefined)waiting.set(id,n+1);}}}
+  return sites.map((b,i)=>({b,i,at:of(b)})).sort((a,c)=>a.at-c.at||a.i-c.i).find(q=>!!g.interactionSpot(u,q.b))?.b;
+}
+/** The benches this person has unpaused hands-on work at, each once. */
+function benchesOf(g:Game,u:Unit):Set<number>{
+  const out=new Set<number>(),ram=u.siegeRamId?g.state.siegeRams?.assets.find(a=>a.id===u.siegeRamId&&a.makerId===u.id&&a.progress<150&&a.phase!=='paused'&&a.phase!=='broken'):undefined;
+  if(u.order!=='hold'&&!ram)return out;if(ram)out.add(ram.workplaceId);
+  for(const j of [u.weaponWork,u.haulageWork,u.farmToolWork,u.copperStudy])if(j&&!j.paused&&j.workplace!==undefined)out.add(j.workplace);
+  if(u.practicalHelper&&u.practicalHelper.phase!=='paused')out.add(u.practicalHelper.workplace);return out;
+}
 export function craftBenchReady(g: Game, u: Unit, b: Building) {
   const index = craftingQueue(g, b).indexOf(u);
   if (index >= 0 && index < craftingBenches(b)) return true;

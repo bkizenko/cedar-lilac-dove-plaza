@@ -1,7 +1,7 @@
 import {settleAtWorkface} from './workFace';
 import {recordSeasonWeapon} from './seasonReports';
 import {climateAt} from './ecology';
-import {craftBenchReady,craftingEffort,craftingQueue,craftingBenches} from './crafting';
+import {craftBenchReady,craftingEffort,bestBench,craftingQueue,craftingBenches} from './crafting';
 import type {Game} from './sim';
 import type {Unit,ResKind} from './types';
 import {isDependent} from './settlement';
@@ -38,9 +38,8 @@ export function resumeWeaponWork(g:Game,u:Unit,workplaceId?:number){
    u.recalled||u.emergency||u.waterWork||u.buildOrder!==undefined||u.plantingWork||u.tamingWork||u.haulageWork||u.farmToolWork||u.copperStudy||u.studyCrop||
    u.drill!=null||u.expedition||u.envoy||u.scout||u.visit||u.foundingJourney||u.tributeJourney||
    !['idle','gather','hold'].includes(u.order))return false;
- const b=g.state.buildings.filter(b=>b.team===u.team&&g.finished(b)&&(workplaceId===undefined||b.id===workplaceId)&&
-   (job.kind==='blade'?b.type==='forge':['townhall','barracks','workshop','hearth'].includes(b.type))&&g.interactionSpot(u,b))
-   .sort((a,b)=>(craftingQueue(g,a).length/craftingBenches(a)-craftingQueue(g,b).length/craftingBenches(b))*100+Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];
+ const b=bestBench(g,u,g.state.buildings.filter(b=>b.team===u.team&&g.finished(b)&&(workplaceId===undefined||b.id===workplaceId)&&
+   (job.kind==='blade'?b.type==='forge':['townhall','barracks','workshop','hearth'].includes(b.type))));
  if(!b)return direct?directedFail(g,0,'No reachable finished workplace for this weapon'):false;
  if(direct&&!freeForDirectedWork(g,u,{militia:true}))return false;
  const fraction=job.progress/job.duration;
@@ -68,7 +67,7 @@ export function beginWeaponWork(g:Game,kind:WeaponKind,team=0,workplaceId?:numbe
   // Flint serves for heads as well as any stone; a hide or a sheet of metal over fewer boards makes a shield.
   const stock=t.items??={},flint=kind==='arrows'&&(stock.flint??0)>=1,face=kind==='shield'?shieldFace(stock,t.age):undefined,wood=face?.pay?spec.wood/2:spec.wood,stone=flint?0:spec.stone;
   if(t.wood<wood||t.stone<stone||t.copper<spec.copper)return reject(`Need ${spec.wood} logs${spec.stone?' and '+spec.stone+' stone':''}${spec.copper?' and '+spec.copper+' copper':''}`);
-  const workplace=work.filter(b=>!!g.interactionSpot(u,b)).sort((a,b)=>(craftingQueue(g,a).length/craftingBenches(a)-craftingQueue(g,b).length/craftingBenches(b))*100+Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];
+  const workplace=bestBench(g,u,work)!;
   if(team===0&&!freeForDirectedWork(g,u,{militia:true}))return reject('That person cannot leave their current duty');
   t.wood-=wood;t.stone-=stone;t.copper-=spec.copper;if(flint)stock.flint!--;if(face?.pay)stock[face.pay]!--;
   u.weaponWork={kind,...(face?{material:face.kind}:{}),progress:0,duration:spec.seconds*weaponBenchFactor(kind,workplace.type),workplace:workplace.id};

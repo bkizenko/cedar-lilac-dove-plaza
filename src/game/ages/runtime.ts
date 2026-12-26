@@ -1,6 +1,7 @@
 /** What the later ages' buildings do, and how every people on its own (Auto and rivals alike) decides to build and work them.
  *  Build: only for a need that is there now, one at a time, with the goods in hand and enough left over, food first.
  *  Work: a batch is begun when its goods lie in store and its product is short; a service when the last one has run out. */
+import {birthLarder} from '../foodSafeguards';
 import type {Game} from '../sim';
 import type {Building,GameState,Unit} from '../types';
 import {registerProductionPracticeHook,registerStateSanitizer,registerStorageLossModifier,registerTickHook} from '../extensions';
@@ -151,11 +152,15 @@ function woodedPlace(g:Game,team:number,camp:{x:number;z:number}){
 }
 const needOf=(t:string):Need|undefined=>(AGE_NEEDS as Record<string,Need>)[t]??MORE_ROWS.needs[t];
 const workOf=(t:string):Batch[]|undefined=>(AGE_WORK as Record<string,Batch[]>)[t]??MORE_ROWS.work[t];
+/** Food put by before anybody builds for the long run. Families grow whenever there is more than birthLarder, so a bar above that would never be reached by a people that thrives. */
+export const buildLarder=(pop:number)=>Math.min(AGE_PLAN.reserve,birthLarder(pop)*.75);
+/** Sites open at once besides walls and fields: a village sees to one, a town of hundreds to several. */
+export const sitesAtOnce=(pop:number)=>1+Math.floor(pop/60);
 /** Lay out the next building of the later ages that this people needs and can pay for. */
 export function planAgeBuilding(g:Game,team:number):AgeBldType|null{
- const t=g.tribe(team);if(!t?.alive||t.age<1||g.state.ended||reserveSeconds(g,team)<AGE_PLAN.reserve)return null;
+ const t=g.tribe(team);if(!t?.alive||t.age<1||g.state.ended||reserveSeconds(g,team)<buildLarder(g.popNow(team)))return null;
  const own=g.state.buildings.filter(b=>b.team===team&&b.hp>0);if(!own.some(b=>b.type==='townhall'&&g.finished(b)))return null;
- if(own.some(b=>!g.finished(b)&&!wallSite(b)&&b.type!=='farm'&&!b.planPaused))return null;
+ if(own.filter(b=>!g.finished(b)&&!wallSite(b)&&b.type!=='farm'&&!b.planPaused).length>=sitesAtOnce(g.popNow(team)))return null;
  if(team===0&&!autoMayStartBuilding(g,0))return null;
  const c=look(g,team);if(c.pop<AGE_PLAN.minPop)return null;
  const next=team===0?undefined:ageCostFor(g,t.age+1),camp=g.campOf(team);

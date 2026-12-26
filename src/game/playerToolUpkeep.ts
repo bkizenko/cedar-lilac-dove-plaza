@@ -1,5 +1,5 @@
 import type {Game} from './sim';
-import {beginFarmToolRepair,farmToolRepairIssue,farmToolCondition,resumeFarmToolWork} from './farmTools';
+import {FARM_TOOL_MAINTENANCE,beginFarmToolRepair,farmToolRepairIssue,farmToolCondition,resumeFarmToolWork} from './farmTools';
 import {directedBlocker} from './directedWork';
 import {hasTaskCommitment} from './workCommitments';
 import {canAutoResumeCraft} from './crafting';
@@ -31,6 +31,7 @@ export function reviewPlayerToolUpkeep(g:Game){
  }
 
  for(const u of people.filter(u=>!u.farmToolWork&&farmToolCondition(u)<=PLAYER_TOOL_UPKEEP_RULES.repairAtCondition&&u.buildOrder===undefined&&!hasTaskCommitment(u)&&!directedBlocker(g,u)).sort((a,b)=>farmToolCondition(a)-farmToolCondition(b)||a.id-b.id)){
+  const cost=FARM_TOOL_MAINTENANCE.repair[u.farmTool!],t=g.tribe(0);if(t.wood<cost.wood||t.stone<cost.stone||t.copper<cost.copper||t.iron<cost.iron)continue; // nothing to mend it with: no need to look for a bench
   if(farmToolRepairIssue(g,u.id))continue;
   if(beginFarmToolRepair(g,u.id)){u.workReason='Tool worn out — walking to a crafting shelter to repair it';return true;}
  }

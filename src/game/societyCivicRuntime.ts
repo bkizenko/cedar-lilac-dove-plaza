@@ -2,6 +2,7 @@
  * Reads real populations, halls, ruler, stores and ledgers; writes only the civic record (rulers.decisions.civic), the history log, the paid upkeep
  * of institutions (real food/wood/stone deducted from the society's own stock) and, through the existing ledgers, legitimacy and unrest.
  * Nothing is spawned, handed out or teleported. The player's own community is observed (identity, politics) but never charged or governed here. */
+import {yearSecondsOf} from './calendarPacing';
 import type {Game} from './sim';
 import {ensureDecisions,decisionsEnabled,agreementsOf,breakawaysOf,planOf,intelOf,outcomesOf,remember,legitimacyOf,settlementsOf} from './societyRuntime';
 import {livingPeople,ensureRulers,unrestOf} from './rulersRuntime';
@@ -157,12 +158,13 @@ function reviewTeam(g:Game,c:CivicState,team:number){
   if(!have){
    if(!mayEstablish(kind,cx).ok)continue;
    const inst:Institution={kind,since:time,paidUntil:time,level,lapsed:true},cost=upkeepOf(inst);
-   if(canPay({food:t.food,wood:t.wood,stone:t.stone},cost)){t.food-=cost.food;t.wood-=cost.wood;t.stone-=cost.stone;list.push({...inst,lapsed:false,paidUntil:time+90});remember(g,team,'plan',`established a ${kind}: ${INSTITUTION_RULES[kind].note}`);}
+   if(canPay({food:t.food,wood:t.wood,stone:t.stone},cost)){t.food-=cost.food;t.wood-=cost.wood;t.stone-=cost.stone;list.push({...inst,lapsed:false,paidUntil:time+yearSecondsOf(g.state)});remember(g,team,'plan',`established a ${kind}: ${INSTITUTION_RULES[kind].note}`);}
    continue;
   }
   const standing=mayEstablish(kind,cx).ok;
   have.level=standing?level:have.level;const cost=upkeepOf(have);
-  if(standing&&canPay({food:t.food,wood:t.wood,stone:t.stone},cost)){t.food-=cost.food;t.wood-=cost.wood;t.stone-=cost.stone;if(have.lapsed)remember(g,team,'plan',`the ${kind} resumed`);have.lapsed=false;have.paidUntil=time+90;}
+  if(standing&&!have.lapsed&&have.paidUntil>time)continue; // paid for this year
+  if(standing&&canPay({food:t.food,wood:t.wood,stone:t.stone},cost)){t.food-=cost.food;t.wood-=cost.wood;t.stone-=cost.stone;if(have.lapsed)remember(g,team,'plan',`the ${kind} resumed`);have.lapsed=false;have.paidUntil=time+yearSecondsOf(g.state);}
   else if(!have.lapsed){have.lapsed=true;remember(g,team,'plan',`the ${kind} lapsed: ${standing?'it could not be paid for':'its house or numbers are gone'}`);}
  }
  fx=effectsOf(list);

@@ -5,7 +5,7 @@ import {packCapacityMultiplier} from './packAnimalState';
 import{claimFarmToolOwnership,releaseFarmToolOwnership}from'./farmToolOwnership';
 import{releaseTreeWorker}from'./workAllocation';
 import {hasTaskCommitment} from './workCommitments';
-import {craftBenchReady,toolmakingEffort,recordToolmakingCompletion,craftingQueue,craftingBenches} from './crafting';
+import {craftBenchReady,toolmakingEffort,recordToolmakingCompletion,bestBench,craftingQueue,craftingBenches} from './crafting';
 import type { Game } from './sim';
 import type { Building, Unit } from './types';
 import { isDependent } from './settlement';
@@ -58,8 +58,7 @@ function workplaces(g: Game, team: number, kind: FarmToolKind, id?: number) {
 }
 
 function reachableWorkplace(g: Game, u: Unit, sites: Building[]) {
-  return sites.filter(b => !!g.interactionSpot(u, b))
-    .sort((a, b) => (craftingQueue(g,a).length/craftingBenches(a)-craftingQueue(g,b).length/craftingBenches(b))*100+Math.hypot(a.x - u.x, a.z - u.z) - Math.hypot(b.x - u.x, b.z - u.z))[0];
+  return bestBench(g,u,sites)!;
 }
 
 function improvement(u: FarmToolUnit, kind: FarmToolKind) {

@@ -15,7 +15,7 @@ import {releaseTreeWorker} from './workAllocation';
 import {availableToPlanner,hasTaskCommitment} from './workCommitments';
 import {clearRouteProgress} from './routeProgress';
 import {launchRiverboat,hullServicePhysicalIssue,completeHullService} from './boats';
-import {craftBenchReady,craftingEffort,craftingQueue,craftingBenches} from './crafting';
+import {craftBenchReady,craftingEffort,bestBench,craftingQueue,craftingBenches} from './crafting';
 import type { Game } from './sim';
 import type { Building, ResKind, Tribe, Unit } from './types';
 import { GATHER } from './constants';
@@ -164,8 +164,7 @@ function workplaces(g: Game, team: number, kind: HaulageKind, id?: number) {
 }
 
 function nearestWorkplace(g: Game, u: Unit, candidates: Building[]) {
-  return candidates.filter(b => !!g.interactionSpot(u, b))
-    .sort((a, b) => (craftingQueue(g,a).length/craftingBenches(a)-craftingQueue(g,b).length/craftingBenches(b))*100+Math.hypot(a.x - u.x, a.z - u.z) - Math.hypot(b.x - u.x, b.z - u.z))[0];
+  return bestBench(g,u,candidates)!;
 }
 
 export function haulageRequirement(g: Game, kind: HaulageKind, team = 0): string | null {

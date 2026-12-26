@@ -63,7 +63,7 @@ import {validRaidDefense} from './warPrestige';
 import{validRaidIntents}from'./raidIntent';
 import{validCommunityHandovers,validHandoverAssets,handedOver}from'./communityHandoverValidation';
 import{validCerealState}from'./cerealRules';
-import {activateAnimalProcessing} from './production';
+import {freeStrayMakers,activateAnimalProcessing} from './production';
 import{validBoatClassState}from'./boatClasses';
 import{validBoatPractice}from'./boatPractice';
 import {validStructureKnowledge} from './structureKnowledge';
@@ -211,7 +211,7 @@ function reconcileForSave(g: Game) {
   trimOrigins(g.state.tribes);dropStaleJourneys(g.state.units,g.state);
   for(const u of g.state.units)if(u.visit?.quote)releaseShortLoad(u);
   if(g.state.rulers!==undefined)repairRulersState(g.state.rulers);
-  reconcileStaleBuildOrders(g);
+  freeStrayMakers(g);reconcileStaleBuildOrders(g);
   reconcilePenBedding(g);
   reconcileSitePreparationWorkers(g);
   reconcileSailRigProjects(g);

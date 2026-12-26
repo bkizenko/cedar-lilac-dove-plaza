@@ -2,10 +2,13 @@ import type{Game}from'./sim';import type{HandoverAnchor}from'./communityHandover
 import{stepBuildingFamily}from'./buildingQueries';
 export const COMMUNITY_CACHE_SLOTS=100;
 const key=(p:HandoverAnchor)=>p.kind==='building'?`building:${p.id}`:`camp:${p.x}:${p.z}`;
+const joinedMemo=new WeakMap<object,{n:number;last:unknown;set:Set<number>}>();
+/** Every site that ever changed hands. The list only grows, so it is gathered again only when it has. */
+function joinedSites(rows:readonly {siteIds:readonly number[]}[]):Set<number>{const last=rows[rows.length-1],hit=joinedMemo.get(rows);if(hit&&hit.n===rows.length&&hit.last===last)return hit.set;const set=new Set(rows.flatMap(r=>[...r.siteIds]));joinedMemo.set(rows,{n:rows.length,last,set});return set;}
 /** Preserve the recipient's real home; an inherited first array entry is not
  * an instruction to relocate. A newly founded own hall or explicit camp move
  * can still replace a formerly unbuilt camp. */
-export function primaryCommunityHome(g:Game,team:number):HandoverAnchor|undefined{const rows=g.state.communityHandovers,original=rows?.find(r=>r.toTeam===team&&r.recipientCacheAnchor)?.recipientCacheAnchor;if(!original)return;const point=(b:{id:number;x:number;y:number;z:number}):HandoverAnchor=>({kind:'building',id:b.id,x:b.x,y:b.y,z:b.z});if(original.kind==='building'){const b=g.state.buildings.find(b=>b.id===original.id&&b.team===team&&g.finished(b));return b?point(b):undefined;}const joined=new Set(rows!.flatMap(r=>r.siteIds)),founded=stepBuildingFamily(g,'hall').find(b=>b.team===team&&b.type==='townhall'&&g.finished(b)&&!joined.has(b.id));if(founded)return point(founded);const moved=g.state.campSites?.find(c=>c.team===team);return moved?{kind:'camp',x:moved.x,y:g.height(moved.x,moved.z),z:moved.z}:original;}
+export function primaryCommunityHome(g:Game,team:number):HandoverAnchor|undefined{const rows=g.state.communityHandovers,original=rows?.find(r=>r.toTeam===team&&r.recipientCacheAnchor)?.recipientCacheAnchor;if(!original)return;const point=(b:{id:number;x:number;y:number;z:number}):HandoverAnchor=>({kind:'building',id:b.id,x:b.x,y:b.y,z:b.z});if(original.kind==='building'){const b=g.state.buildings.find(b=>b.id===original.id&&b.team===team&&g.finished(b));return b?point(b):undefined;}const joined=joinedSites(rows!),founded=stepBuildingFamily(g,'hall').find(b=>b.team===team&&b.type==='townhall'&&g.finished(b)&&!joined.has(b.id));if(founded)return point(founded);const moved=g.state.campSites?.find(c=>c.team===team);return moved?{kind:'camp',x:moved.x,y:g.height(moved.x,moved.z),z:moved.z}:original;}
 /** A base cache already exists at each actual joined community; warehouse
  * capacity is counted separately. Repeated custody events add no extra place. */
 export function inheritedCommunityCaches(g:Game,team:number){

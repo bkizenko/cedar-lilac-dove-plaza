@@ -3797,6 +3797,7 @@ export class Game {
     return null;
   }
 
+  private askedAt=new Map<number,number>();
   exploreAI(u: Unit, dt: number) {
     const pen = u.goatSearchPen === undefined ? undefined : goatSearchPen(this, u.goatSearchPen);
     if (u.goatSearchPen !== undefined) {
@@ -3809,7 +3810,7 @@ export class Game {
       if(sighting&&Math.hypot(sighting.x-u.tx,sighting.z-u.tz)>8){u.tx=sighting.x;u.tz=sighting.z;this.invalidateRoute(u);}
     }
     if(u.searchJob) {
-      this.workBoard.assign(this,u);
+      const now=this.state.time,last=this.askedAt.get(u.id);if(last===undefined||now<last||now-last>=1){this.askedAt.set(u.id,now);this.workBoard.assign(this,u);} // somebody looking for work asks once a second, not at every step
       if(u.order!=="explore")return;
     }
 
@@ -4428,12 +4429,13 @@ export class Game {
     const frost = this.state.weather === "frost";
     const drought = this.state.weather === "drought";
     const flood = this.state.weather === "flood";
+    let picked:Set<unknown>|undefined;const gatheredNow=(n:ResourceNode)=>(picked??=new Set(this.state.units.filter(u=>u.hp>0&&u.order==="gather"&&u.node).map(u=>u.node))).has(n);
     const grow = (list: ResourceNode[]) => {
       for (const n of list) {
         if(n.amount<=0&&siteBlocksRegrowth(this,n))continue;
         if(tickWildPlant(this,n,dt))continue;
         if(n.kind==="fish"){renewFish(this,n,dt);continue;}
-        if(n.pressure&&!(this.state.units.some(u=>u.hp>0&&u.order==="gather"&&u.node===n)))n.pressure=Math.max(0,n.pressure-dt/7200);
+        if(n.pressure&&!gatheredNow(n))n.pressure=Math.max(0,n.pressure-dt/7200);
         if (n.kind === "forage" && calendar(this).phase === 3 && n.amount > 0) {
           // Exposed berries decline through winter; buried tubers and dry seed
           // plants remain usable longer. Nothing regrows until spring.

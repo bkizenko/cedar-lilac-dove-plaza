@@ -42,18 +42,28 @@ export function localLootPursuit(g:Game,u:Unit,e:Unit){
 export function hasLocalLootPursuer(g:Game,e:Unit){return retreatingLootCarrier(e)&&g.state.units.some(u=>localLootPursuit(g,u,e));}
 
 
+const roofs=new WeakMap<Unit,{state:Game['state'];at:number;roof:Building;x:number;z:number;inside?:true}>();
 /** Follow the same physical entrance and occupancy contract as ordinary rest.
  * Shelter conceals occupants; its building remains vulnerable to attack. */
 function seekEmergencyShelter(g:Game,u:Unit,foes:Unit[],dt:number){
+  // Whoever has set out for a roof keeps to it for a moment, and does not weigh every roof in town again at each step.
+  const chosen=roofs.get(u),roof=chosen&&chosen.state===g.state&&g.state.time>=chosen.at&&g.state.time-chosen.at<1?chosen.roof:undefined;
+  const places=(b:Building)=>Math.max(DEFENSE_RULES.shelterCapacity[b.type as keyof typeof DEFENSE_RULES.shelterCapacity],buildingHousingPlaces(b));
+  if(roof&&roof.hp>0&&roof.team===u.team&&g.finished(roof)){
+    u.target=null;u.tx=chosen!.x;u.tz=chosen!.z;
+    if(Math.hypot(u.x-chosen!.x,u.z-chosen!.z)>DEFENSE_RULES.shelterArrivalMetres){u.order='move';u.workReason='Seeking shelter from invaders';g.steer(u,dt);return true;}
+    if(chosen!.inside){u.shelterId=roof.id;u.order='hold';u.workReason='Sheltering inside from invaders';return true;}
+  }
   const occupancy=new Map<number,number>();
   for(const resident of g.state.units)if(resident!==u&&resident.hp>0&&resident.shelterId!==undefined)
     occupancy.set(resident.shelterId,(occupancy.get(resident.shelterId)||0)+1);
   const shelters=g.state.buildings.filter(b=>b.team===u.team&&g.finished(b)&&
-    b.type in DEFENSE_RULES.shelterCapacity&&(occupancy.get(b.id)||0)<Math.max(DEFENSE_RULES.shelterCapacity[b.type as keyof typeof DEFENSE_RULES.shelterCapacity],buildingHousingPlaces(b)));
+    b.type in DEFENSE_RULES.shelterCapacity&&(occupancy.get(b.id)||0)<places(b));
   const danger=(x:number,z:number)=>foes.reduce((sum,e)=>sum+Math.max(0,25-Math.hypot(x-e.x,z-e.z))*4,0);
-  shelters.sort((a,b)=>danger(a.x,a.z)+Math.hypot(a.x-u.x,a.z-u.z)-danger(b.x,b.z)-Math.hypot(b.x-u.x,b.z-u.z));
+  const cost=new Map(shelters.map(b=>[b,danger(b.x,b.z)+Math.hypot(b.x-u.x,b.z-u.z)]));shelters.sort((a,b)=>cost.get(a)!-cost.get(b)!);
   for(const shelter of shelters){
     const entrance=g.interactionSpot(u,shelter);if(!entrance)continue;
+    roofs.set(u,{state:g.state,at:g.state.time,roof:shelter,x:entrance.x,z:entrance.z});
     u.target=null;u.tx=entrance.x;u.tz=entrance.z;
     if(Math.hypot(u.x-entrance.x,u.z-entrance.z)>DEFENSE_RULES.shelterArrivalMetres){
       u.order='move';u.workReason='Seeking shelter from invaders';g.steer(u,dt);
@@ -62,6 +72,7 @@ function seekEmergencyShelter(g:Game,u:Unit,foes:Unit[],dt:number){
       // Existing pursuers must lose concealed targets, just as acquireTarget
       // ignores resting occupants. Already airborne projectiles still resolve.
       for(const foe of g.state.units)if(foe.target===u)foe.target=null;
+      roofs.get(u)!.inside=true;
     }
     return true;
   }

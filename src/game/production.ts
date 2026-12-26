@@ -463,6 +463,10 @@ export function productionRemainingWork(p:ProductionProject){return Math.max(0,p
 export function productionOutputs(p:ProductionProject):ItemStock{const r=PRODUCTION_RECIPES[p.recipe];return p.charcoal?(charcoalBatchReady(p.charcoal)?r.outputs:{}):p.brewing?{...(productionRecovery(p)?{}:r.outputs),pottery:1}:p.curds?{pottery:CURD_RULES.vessels,cloth:CURD_RULES.cloth}:p.dairy?{...r.outputs,pottery:1}:p.pottery?{pottery:Math.max(0,(r.outputs.pottery||0)-p.pottery.broken),potsherds:p.pottery.broken}:r.outputs;}
 function tRestoreVesselOrigin(g:Game,team:number,origin:PotteryOrigin){const t=g.tribe(team);t.potteryOrigins??=[];const prior=t.potteryOrigins.find(o=>o.origin.team===origin.team&&o.origin.site===origin.site&&o.origin.style===origin.style);if(prior)prior.count++;else t.potteryOrigins.push({origin,count:1});}
 function releaseMaker(g:Game,u:Unit,reason:string){u.productionProjectId=undefined;u.jobLock=u.foodRole===true;u.job=u.foodRole?'food':null;u.node=null;u.huntOnly=false;u.workCheckAt=0;u.order=u.team===0&&g.state.autoWorkEnabled===false&&!u.foodRole?'hold':'idle';u.workReason=reason;}
+/** Does this ticket still belong to a job in hand, done by this very person? */
+const holdsJob=(u:{id:number;productionProjectId?:number},projects:readonly ProductionProject[])=>projects.some(p=>p.id===u.productionProjectId&&p.actorId===u.id&&live(p));
+/** Somebody left with a ticket for a job that is over stands waiting for ever, and no save with such a ticket can be read. They are let go. */
+export function freeStrayMakers(g:Game){let n=0;const l=g.state.production?.projects??[];for(const u of g.state.units)if(u.productionProjectId!==undefined&&!holdsJob(u,l)){releaseMaker(g,u,'The job is done');g.invalidateRoute(u);n++;}return n;}
 /** Runtime only: when a carrier first found no reachable cache. After the grace the goods are set down in place instead of standing forever. */
 const noCacheSince=new Map<number,number>();const NO_CACHE_GRACE_SECONDS=12;
 function finish(g:Game,p:ProductionProject,u:Unit,atFloor?:Building,delivered=false,foodDestination?:Building){const recordIssue=methodRecordDeliveryIssue(g,p,u);if(recordIssue){p.blockedReason=recordIssue;return false;}const seedIssue=cerealSeedCapacityIssue(g,p.team,p.recipe);if(seedIssue){p.blockedReason=seedIssue;return false;}const r=PRODUCTION_RECIPES[p.recipe],stock=items(g,p.team),s=state(g),outputs=productionOutputs(p);const storageIssue=productionOutputStorageIssue(g,p,u);if(storageIssue){p.blockedReason=storageIssue;return false;}if(outputs.paddedArmor&&!deliverProducedArmor(g,u,p.id)){p.blockedReason='Armor delivery needs its real reached cache';return false;}
@@ -544,7 +548,7 @@ export function availableThreshingFloor(g:Game,u:Unit){
  if(u.team!==0||(u.itemCargo?.grainSheaves||0)<CEREAL_RULES.rawBatch||u.carry>0||
     Object.entries(u.itemCargo||{}).some(([kind,n])=>kind!=='grainSheaves'&&n))return;
  if(storedItemUnits(g,u.team)+packedItemStorageUnits(u.itemCargo||{})+cachedProductionUnits(g,u.team)+cerealReservedMaterials(g,u.team)>itemCapacity(g,u.team)+INVENTORY_VOLUME_RULES.comparisonEpsilonUnits&&!canLeaveHarvestOutside(g,u))return;
- for(const floor of g.state.buildings.filter(b=>b.team===u.team&&b.type==='threshingFloor'&&g.finished(b)&&(slotsTaken(g).get(b.id)??0)<productionSlots(b))
+ for(const floor of onceAStep(g,'floors',-1,()=>g.state.buildings.filter(b=>b.type==='threshingFloor')).filter(b=>b.team===u.team&&g.finished(b)&&(slotsTaken(g).get(b.id)??0)<productionSlots(b))
    .sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))){
   const spot=g.interactionSpot(u,floor);
   if(spot)return {floor,spot};
@@ -645,7 +649,7 @@ const n=(t.items.rawMeat||0)*Math.min(1,PRODUCTION_RULES.rawMeatSpoilPerSecond*d
   if(live(p)&&!claimProductionOwnership(g,p))p.blockedReason=productionOwnershipReason(g,p);
  }
  unloadIdleCarriers(g);tickBuildingStores(g);
- const done=s.projects.filter(p=>!live(p));if(done.length>PRODUCTION_RULES.retainedFinishedProjects){const remove=new Set(done.slice(0,done.length-PRODUCTION_RULES.retainedFinishedProjects).map(p=>p.id));s.projects=s.projects.filter(p=>!remove.has(p.id));}
+ const done=s.projects.filter(p=>!live(p));if(done.length>PRODUCTION_RULES.retainedFinishedProjects){freeStrayMakers(g);const remove=new Set(done.slice(0,done.length-PRODUCTION_RULES.retainedFinishedProjects).map(p=>p.id));s.projects=s.projects.filter(p=>!remove.has(p.id));}
 }
 export function productionStatus(g:Game,team=0){return {enabled:productionEnabled(g,team),items:g.tribe(team).items||{},capacity:itemCapacity(g,team),reserved:cerealReservedMaterials(g,team),worn:g.state.units.filter(u=>u.team===team&&u.hp>0&&u.garment&&u.garment.condition>0).length,projects:g.state.production?.projects.filter(p=>p.team===team&&live(p))||[],metrics:g.state.production?.metrics};}
 function materialCargoValid(u:Unit){const total=sum(u.itemCargo||{}),sheaves=u.itemCargo?.grainSheaves||0;if(total<=40)return true;if(!(sheaves>0)||total-sheaves>40||u.haulage!==undefined&&!['sled','canoe','pack','cart'].includes(u.haulage))return false;return total<=Math.max(40,carryingCapacity(u,'food',true))+1e-8;}
