@@ -35,6 +35,7 @@ export function duneSandWeight(features:{kind:string;x:number;z:number;shape?:{r
 }
 import {emptyRouteTexture} from './routeField';
 const EMPTY_CONTACT=new THREE.DataTexture(new Uint8Array([0]),1,1,THREE.RedFormat,THREE.UnsignedByteType);EMPTY_CONTACT.needsUpdate=true;
+const boundTo=new WeakMap<THREE.Material,object>();
 export class TerrainSurface {
  readonly bankColors?:THREE.DataTexture;readonly banks?:BankSurface;readonly bankCuts?:ExcavationSurface;
  readonly detail:THREE.DataTexture;
@@ -61,6 +62,8 @@ export class TerrainSurface {
   desert=desert&&biomes;
   painterly=painterly&&!!this.lightmap;if(painterly)this.painter.terrainLight.value=this.lightmap!.texture;
   if(this.banks||material.userData.hearthBankSurface){material.userData.hearthBankSurface=!!this.banks;material.needsUpdate=true;}
+  // One ground material serves every land that is opened. What it was compiled with belongs to the last one (its hill shadows, its snow), so it starts afresh.
+  if(boundTo.has(material)&&boundTo.get(material)!==this)material.dispose();boundTo.set(material,this);
   material.flatShading=false;
   material.customProgramCacheKey=()=>`hearth-terrain-surface-v3-${biomes?'ecology':'legacy'}${painterly?'-painter-v4-grass':''}${desert?'-desert-river':''}${this.bankColors?`-banks-v19-${this.size}-${this.segments}`:''}`;
   material.onBeforeCompile=shader=>{

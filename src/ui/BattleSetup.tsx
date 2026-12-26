@@ -11,7 +11,7 @@ import {armyNow,Count,FightBar,useNow} from './soldiers/FightBar';
 import {GoalLine} from './soldiers/GoalLine';
 import './BattleSetup.css';
 
-const GROUNDS:[Place,string][]=[['field','Open field'],['forest','Forest ambush'],['pass','Mountain pass'],['bridge','Bridge'],['ford','River ford'],['hill','Take the hill'],['attack','Storm a town'],['defend','Defend the walls'],['land','Village raid']];
+const GROUNDS:[Place,string][]=[['field','Open field'],['forest','Forest ambush'],['pass','Mountain pass'],['bridge','Bridge'],['ford','River ford'],['hill','Take the hill'],['attack','Storm a town'],['defend','Defend the walls'],['land','Village raid'],['beach','Beach landing'],['desert','Desert wagons'],['street','Village streets'],['night','Night rescue']];
 type Count=Partial<Record<FieldKind,number>>;
 type SideNow={time:number;n:Count;skill:number};
 type Pick={place:Place;sides:[SideNow,SideNow]};
