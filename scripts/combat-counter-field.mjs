@@ -9,7 +9,7 @@ import {
 } from '../src/game/battleField.ts';
 import {orderAssault} from '../src/game/battle.ts';
 import {applyEngineCommand} from '../src/game/engineDispatch.ts';
-import {formationOf, setPreferredFormation} from '../src/game/combatDoctrine.ts';
+import {blowWatch, formationOf, setPreferredFormation} from '../src/game/combatDoctrine.ts';
 import {bracedFront} from '../src/game/combatSpacing.ts';
 import {doneFighting, fledFrom, leavingField} from '../src/game/fieldStep.ts';
 import {mulberry32} from '../src/game/rng.ts';
@@ -31,6 +31,47 @@ const orderSeeds = [1, 5, 6, 9, 10];
 const orderModes = ['native', 'center', 'both-assault'];
 const braceShapes = ['line', 'shieldWall'];
 const chargeAngles = [0, -35, 35];
+const terrainGrades = [0, .25, -.25];
+
+function gradeApproach(g, mine, theirs, grade) {
+  const mid = (centerOf(mine).z + centerOf(theirs).z) / 2;
+  const {heights, segs, size, waterY} = g.world;
+  const graded = new Float32Array(heights.length);
+  for (let row = 0; row <= segs; row++) {
+    const z = (row / segs - .5) * size;
+    const rise = grade * Math.max(-60, Math.min(60, z - mid));
+    graded.fill(waterY + 18 + rise, row * (segs + 1), (row + 1) * (segs + 1));
+  }
+  g.world.heights = graded;
+  g.rebuildWalk();
+  const goal = centerOf(mine);
+  for (const unit of [...mine, ...theirs]) {
+    unit.y = g.travelHeight(unit.x, unit.z);
+    g.invalidateRoute(unit);
+    assert.ok(g.walkable(unit.x, unit.z) && g.workBoard.connected(g, unit.x, unit.z, goal.x, goal.z));
+  }
+}
+
+function approachMeter(theirs, rosters) {
+  const [front, rear] = rosters.map(centerOf);
+  const mid = (front.z + rear.z) / 2;
+  let samples = 0, sum = 0, peak = 0;
+  return {
+    sample() {
+      for (const rider of theirs) {
+        if (Math.abs(rider.z - mid) > 6 || rider.vz <= 0) continue;
+        const speed = Math.hypot(rider.vx, rider.vz);
+        sum += speed;
+        peak = Math.max(peak, speed);
+        samples++;
+      }
+    },
+    result() {
+      assert.ok(samples, 'riders move through the same middle band before contact');
+      return {samples, meanMetersPerSecond: rounded(sum / samples), peakMetersPerSecond: rounded(peak)};
+    },
+  };
+}
 
 function centerOf(units) {
   const x = units.reduce((sum, unit) => sum + unit.x, 0) / units.length;
@@ -72,8 +113,11 @@ function orderSnapshot(g, rosters) {
   });
 }
 
-function observeBrace(g, start, trackTrample, trackAngle) {
+function observeBrace(g, start, trackTrample, trackAngle, trackTerrain) {
   const summary = {riderHits: 0, bracedRiderHits: 0, damageToSpears: 0};
+  const heightReasons = trackTerrain ? {higher: 0, uphill: 0} : undefined;
+  let appliedMatchup;
+  if (trackTerrain) blowWatch.set(g, (_team, matchup) => { appliedMatchup = matchup; });
   const hit = g.dealDamage.bind(g);
   let strikeDepth = 0;
   const strike = (...args) => {
@@ -85,21 +129,22 @@ function observeBrace(g, start, trackTrample, trackAngle) {
     }
   };
   const trample = trackTrample ? {hits: 0, damageToSpears: 0, spearRebuffs: 0, damageToRiders: 0} : undefined;
-  if (trackAngle) trample.bySide = {front: 0, side: 0, rear: 0};
+  if (trackAngle || trackTerrain) trample.bySide = {front: 0, side: 0, rear: 0};
   if (trample) {
     // The pure open-field spear/rider fixture has no other direct damage path
     // between these two roles. Charge applies damage outside dealDamage.
     const apply = g.applyCombatDamage.bind(g);
     g.applyCombatDamage = (team, target, amount, sourceId, ...rest) => {
       const source = strikeDepth > 0 ? undefined : g.state.units.find(unit => unit.id === sourceId);
-      const angleContact = trackAngle && source?.type === 'cavalry' && target.type === 'spearman';
+      const angleContact = (trackAngle || trackTerrain) && source?.type === 'cavalry' && target.type === 'spearman';
       const approach = angleContact ? strikeSide(target, source) : undefined;
       let geometry;
       if (approach && !trample.firstContact) {
         const prior = moments.get(source);
         geometry = {
           side: approach, spearFacing: rounded(target.facing), heldBrace: heldBrace(g, target),
-          floored: !!target.floored, speed: prior ? rounded(Math.hypot(source.x - prior.px, source.z - prior.pz) / dt) : null,
+          floored: !!target.floored, ...(trackTerrain ? {heightDifference: rounded(source.y - target.y)} : {}),
+          speed: prior ? rounded(Math.hypot(source.x - prior.px, source.z - prior.pz) / dt) : null,
         };
       }
       const hp = target.hp;
@@ -130,12 +175,25 @@ function observeBrace(g, start, trackTrample, trackAngle) {
     const formation = formationOf(g, spear);
     const braced = bracedFront(g, spear, rider);
     const hp = target.hp;
+    const heightDifference = attacker.y - target.y;
+    const pace = Math.hypot(rider.vx, rider.vz);
+    const run = moments.get(rider)?.run ?? 0;
+    appliedMatchup = undefined;
     const out = strike(attacker, target, ...args);
     if (target.hp >= hp) return out;
+    if (trackTerrain) {
+      assert.ok(appliedMatchup, 'damage observed with the native combat matchup');
+      for (const reason of appliedMatchup.reasons) {
+        if (reason.startsWith('Higher ground')) heightReasons.higher++;
+        if (reason.startsWith('Fighting uphill')) heightReasons.uphill++;
+      }
+    }
     const contact = () => ({
       seconds: rounded(g.state.time - start), attacker: attacker.type, braced,
       cohesion: rounded(formation?.cohesion ?? 0),
       riderCooldown: rounded(rider.cd), riderBaseRecovery: rounded(rider.rof),
+      ...(trackTerrain ? {heightDifference: rounded(heightDifference), riderSpeed: rounded(pace),
+        riderRun: rounded(run), side: strikeSide(target, attacker), matchup: appliedMatchup} : {}),
     });
     summary.firstContact ??= contact();
     if (riderAttacks) {
@@ -146,7 +204,7 @@ function observeBrace(g, start, trackTrample, trackAngle) {
     }
     return out;
   };
-  return {summary, trample};
+  return {summary, trample, heightReasons};
 }
 
 function lastRider(g, mine, theirs, step) {
@@ -185,7 +243,7 @@ function finish(g, units, everRouted, rallied) {
   };
 }
 
-function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackTrample, chargeAngle) {
+function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackTrample, chargeAngle, terrainGrade) {
   const priorRandom = Math.random;
   Math.random = mulberry32(seed);
   try {
@@ -207,6 +265,13 @@ function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackT
     if (trackAngle) {
       assert.ok(trackTrample && orderMode === 'hold' && playerShape === 'line' && chargeAngles.includes(chargeAngle));
       rotateRivalStart(g, mine, theirs, chargeAngle);
+    }
+    const trackTerrain = terrainGrade != null;
+    const entry = trackTerrain ? rosters.map(units => units.map(({x, z, facing, hp}) => [x, z, facing, hp])) : undefined;
+    const approach = trackTerrain ? approachMeter(theirs, rosters) : undefined;
+    if (trackTerrain) {
+      assert.ok(trackTrample && !trackAngle && orderMode === 'hold' && playerShape === 'line' && terrainGrades.includes(terrainGrade));
+      gradeApproach(g, mine, theirs, terrainGrade);
     }
     if (orderMode === 'both-assault') settings.enemy = 'still';
     beginFight(g, settings);
@@ -232,7 +297,7 @@ function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackT
     const formedAtOrder = formationCounts();
 
     const start = g.state.time;
-    const {summary: brace, trample} = playerShape ? observeBrace(g, start, trackTrample, trackAngle) : {};
+    const {summary: brace, trample, heightReasons} = playerShape ? observeBrace(g, start, trackTrample, trackAngle, trackTerrain) : {};
     if (playerShape) {
       assert.ok(mine.every(unit => formationOf(g, unit)?.kind === playerShape), 'the opening order keeps the selected shape');
     }
@@ -260,6 +325,7 @@ function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackT
     while (!result && steps < limit / dt) {
       g.step(dt);
       steps++;
+      if (!firstHit) approach?.sample();
       for (const unit of units) {
         if (unit.rout) everRouted.add(unit);
         else if (everRouted.has(unit) && !outOfIt(g, unit) && !leavingField(unit)) rallied.add(unit);
@@ -286,6 +352,7 @@ function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackT
       ...(orderMode ? {orderMode, issued, stillPresent, riderTrace} : {}),
       ...(brace ? {playerShape, aim: target, brace: {...brace, damageToSpears: rounded(brace.damageToSpears)}} : {}),
       ...(trackAngle ? {chargeAngle, spearDeployment} : {}),
+      ...(trackTerrain ? {terrain: {grade: terrainGrade, entry, approach: approach.result(), heightReasons}} : {}),
       ...(trample ? {deployment, trample: {
         ...trample, damageToSpears: rounded(trample.damageToSpears), damageToRiders: rounded(trample.damageToRiders),
       }} : {}),
@@ -296,7 +363,7 @@ function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackT
 }
 
 const {values} = parseArgs({
-  options: {out: {type: 'string'}, seeds: {type: 'string', default: '10'}, trial: {type: 'string'}, 'order-control': {type: 'boolean'}, 'brace-control': {type: 'boolean'}, 'hold-control': {type: 'boolean'}, 'angle-control': {type: 'boolean'}},
+  options: {out: {type: 'string'}, seeds: {type: 'string', default: '10'}, trial: {type: 'string'}, 'order-control': {type: 'boolean'}, 'brace-control': {type: 'boolean'}, 'hold-control': {type: 'boolean'}, 'angle-control': {type: 'boolean'}, 'terrain-control': {type: 'boolean'}},
 });
 if (values.trial) {
   console.log(JSON.stringify(fight(...JSON.parse(values.trial))));
@@ -309,30 +376,36 @@ if (values.trial) {
   const braceControl = values['brace-control'];
   const holdControl = values['hold-control'];
   const angleControl = values['angle-control'];
-  assert.ok([orderControl, braceControl, holdControl, angleControl].filter(Boolean).length <= 1, 'choose one control mode');
-  const pairedPlayer = braceControl || holdControl || angleControl;
+  const terrainControl = values['terrain-control'];
+  assert.ok([orderControl, braceControl, holdControl, angleControl, terrainControl].filter(Boolean).length <= 1, 'choose one control mode');
+  const pairedPlayer = braceControl || holdControl || angleControl || terrainControl;
   const orientations = pairedPlayer ? ['player'] : ['player', 'rival'];
   const seeds = orderControl ? orderSeeds : Array.from({length: seedCount}, (_, index) => index + 1);
   const trialPairs = orderControl || pairedPlayer ? [pairs[0]] : pairs;
-  const variants = angleControl ? chargeAngles.map(angle => ({mode: 'hold', shape: 'line', angle})) :
+  const variants = terrainControl ? terrainGrades.map(grade => ({mode: 'hold', shape: 'line', grade})) :
+    angleControl ? chargeAngles.map(angle => ({mode: 'hold', shape: 'line', angle})) :
     holdControl ? ['center', 'hold'].map(mode => ({mode, shape: 'line'})) :
       braceControl ? braceShapes.map(shape => ({mode: 'center', shape})) :
         (orderControl ? orderModes : [undefined]).map(mode => ({mode}));
   const rows = [];
   for (const [favored, other] of trialPairs) {
-    for (const {mode, shape, angle} of variants) {
+    for (const {mode, shape, angle, grade} of variants) {
       const matching = [];
       for (const seed of seeds) {
         for (const side of orientations) {
           // Archery's shot sequence is module-wide. A fresh process keeps past
           // battles from changing the next trial's projectile rolls.
-          const trial = JSON.stringify([favored, other, seed, side, mode, shape, holdControl || angleControl, angle]);
+          const trial = JSON.stringify([favored, other, seed, side, mode, shape, holdControl || angleControl || terrainControl, angle, grade]);
           const row = execFileSync(process.execPath, [...process.execArgv, path, '--trial', trial], {encoding: 'utf8'});
           matching.push(JSON.parse(row));
         }
       }
+      if (terrainControl && rows.length) {
+        for (const [i, row] of matching.entries()) assert.deepEqual(row.terrain.entry, rows[i].terrain.entry,
+          'paired starts retain positions, facing and health');
+      }
       rows.push(...matching);
-      console.log(favored, 'vs', other, angleControl ? angle : (holdControl ? mode : shape ?? mode) ?? 'native', {
+      console.log(favored, 'vs', other, terrainControl ? grade : angleControl ? angle : (holdControl ? mode : shape ?? mode) ?? 'native', {
         playerOrientationWins: matching.filter(row => row.favoredSide === 'player' && row.verdict === 'player').length,
         rivalOrientationWins: matching.filter(row => row.favoredSide === 'rival' && row.verdict === 'rival').length,
         unresolved: matching.filter(row => row.verdict === 'unresolved').length,
@@ -348,6 +421,7 @@ if (values.trial) {
       ...(braceControl ? {playerShapes: braceShapes, orderModes: ['center']} : {}),
       ...(holdControl ? {playerShapes: ['line'], orderModes: ['center', 'hold']} : {}),
       ...(angleControl ? {playerShapes: ['line'], orderModes: ['hold'], chargeAngles} : {}),
+      ...(terrainControl ? {playerShapes: ['line'], orderModes: ['hold'], terrainGrades} : {}),
     };
     const header = JSON.stringify(config, null, 2).slice(0, -2);
     const trials = rows.map(row => '    ' + JSON.stringify(row)).join(',\n');
