@@ -8,7 +8,8 @@ import {
   beginFight, buildField, kindOfUnit, outOfIt, plainField, resultOf, rosterOf, telling,
 } from '../src/game/battleField.ts';
 import {orderAssault} from '../src/game/battle.ts';
-import {formationOf} from '../src/game/combatDoctrine.ts';
+import {formationOf, setPreferredFormation} from '../src/game/combatDoctrine.ts';
+import {bracedFront} from '../src/game/combatSpacing.ts';
 import {doneFighting, fledFrom, leavingField} from '../src/game/fieldStep.ts';
 import {mulberry32} from '../src/game/rng.ts';
 
@@ -25,6 +26,7 @@ const limit = 180;
 // The reference pair and every spear/rider timeout from the preceding matrix.
 const orderSeeds = [1, 5, 6, 9, 10];
 const orderModes = ['native', 'center', 'both-assault'];
+const braceShapes = ['line', 'shieldWall'];
 
 function centerOf(units) {
   const x = units.reduce((sum, unit) => sum + unit.x, 0) / units.length;
@@ -44,6 +46,40 @@ function orderSnapshot(g, rosters) {
       assaultOrders: units.filter(unit => unit.assault).length,
     };
   });
+}
+
+function observeBrace(g, start) {
+  const summary = {riderHits: 0, bracedRiderHits: 0, damageToSpears: 0};
+  const hit = g.dealDamage.bind(g);
+  g.dealDamage = (attacker, target, ...args) => {
+    if (attacker.kind !== 'unit' || target.kind !== 'unit' || attacker.team === target.team) {
+      return hit(attacker, target, ...args);
+    }
+    const riderAttacks = attacker.type === 'cavalry' && target.type === 'spearman';
+    const spearAttacks = attacker.type === 'spearman' && target.type === 'cavalry';
+    if (!riderAttacks && !spearAttacks) return hit(attacker, target, ...args);
+    const spear = riderAttacks ? target : attacker;
+    const rider = riderAttacks ? attacker : target;
+    const formation = formationOf(g, spear);
+    const braced = bracedFront(g, spear, rider);
+    const hp = target.hp;
+    const out = hit(attacker, target, ...args);
+    if (target.hp >= hp) return out;
+    const contact = () => ({
+      seconds: rounded(g.state.time - start), attacker: attacker.type, braced,
+      cohesion: rounded(formation?.cohesion ?? 0),
+      riderCooldown: rounded(rider.cd), riderBaseRecovery: rounded(rider.rof),
+    });
+    summary.firstContact ??= contact();
+    if (riderAttacks) {
+      summary.firstRiderHit ??= contact();
+      summary.riderHits++;
+      if (braced) summary.bracedRiderHits++;
+      summary.damageToSpears += hp - target.hp;
+    }
+    return out;
+  };
+  return summary;
 }
 
 function lastRider(g, mine, theirs, step) {
@@ -82,7 +118,7 @@ function finish(g, units, everRouted, rallied) {
   };
 }
 
-function fight(favored, other, seed, favoredSide, orderMode) {
+function fight(favored, other, seed, favoredSide, orderMode, playerShape) {
   const priorRandom = Math.random;
   Math.random = mulberry32(seed);
   try {
@@ -101,6 +137,11 @@ function fight(favored, other, seed, favoredSide, orderMode) {
     if (orderMode) assert.ok(orderModes.includes(orderMode));
     if (orderMode === 'both-assault') settings.enemy = 'still';
     beginFight(g, settings);
+    if (playerShape) {
+      assert.ok(braceShapes.includes(playerShape) && orderMode === 'center' &&
+        sides[0] === 'spearman' && sides[1] === 'cavalry');
+      assert.ok(setPreferredFormation(g, playerShape));
+    }
     const target = orderMode && orderMode !== 'native' ? centerOf(theirs) : undefined;
     assert.equal(g.issueAssault(target), unitCount);
     if (orderMode === 'both-assault') {
@@ -112,6 +153,10 @@ function fight(favored, other, seed, favoredSide, orderMode) {
     const formedAtOrder = formationCounts();
 
     const start = g.state.time;
+    const brace = playerShape ? observeBrace(g, start) : undefined;
+    if (playerShape) {
+      assert.ok(mine.every(unit => formationOf(g, unit)?.kind === playerShape), 'Attack keeps the selected shape');
+    }
     const hits = [0, 0];
     let firstHit;
     const applyDamage = g.applyCombatDamage.bind(g);
@@ -160,6 +205,7 @@ function fight(favored, other, seed, favoredSide, orderMode) {
       formedAtOrder, firstHit: firstHit ?? null, hits, leadingFactors: [telling(g, 0), telling(g, 1)],
       player: finish(g, mine, everRouted, rallied), rival: finish(g, theirs, everRouted, rallied),
       ...(orderMode ? {orderMode, issued, stillPresent, riderTrace} : {}),
+      ...(brace ? {playerShape, aim: target, brace: {...brace, damageToSpears: rounded(brace.damageToSpears)}} : {}),
     };
   } finally {
     Math.random = priorRandom;
@@ -167,7 +213,7 @@ function fight(favored, other, seed, favoredSide, orderMode) {
 }
 
 const {values} = parseArgs({
-  options: {out: {type: 'string'}, seeds: {type: 'string', default: '10'}, trial: {type: 'string'}, 'order-control': {type: 'boolean'}},
+  options: {out: {type: 'string'}, seeds: {type: 'string', default: '10'}, trial: {type: 'string'}, 'order-control': {type: 'boolean'}, 'brace-control': {type: 'boolean'}},
 });
 if (values.trial) {
   console.log(JSON.stringify(fight(...JSON.parse(values.trial))));
@@ -177,24 +223,28 @@ if (values.trial) {
   const source = execFileSync('git', ['rev-parse', 'HEAD'], {encoding: 'utf8'}).trim();
   const path = fileURLToPath(import.meta.url);
   const orderControl = values['order-control'];
+  const braceControl = values['brace-control'];
+  assert.ok(!orderControl || !braceControl, 'choose one control mode');
+  const orientations = braceControl ? ['player'] : ['player', 'rival'];
   const seeds = orderControl ? orderSeeds : Array.from({length: seedCount}, (_, index) => index + 1);
-  const trialPairs = orderControl ? [pairs[0]] : pairs;
-  const modes = orderControl ? orderModes : [undefined];
+  const trialPairs = orderControl || braceControl ? [pairs[0]] : pairs;
+  const variants = braceControl ? braceShapes.map(shape => ({mode: 'center', shape})) :
+    (orderControl ? orderModes : [undefined]).map(mode => ({mode}));
   const rows = [];
   for (const [favored, other] of trialPairs) {
-    for (const mode of modes) {
+    for (const {mode, shape} of variants) {
       const matching = [];
       for (const seed of seeds) {
-        for (const side of ['player', 'rival']) {
+        for (const side of orientations) {
           // Archery's shot sequence is module-wide. A fresh process keeps past
           // battles from changing the next trial's projectile rolls.
-          const trial = JSON.stringify([favored, other, seed, side, mode]);
+          const trial = JSON.stringify([favored, other, seed, side, mode, shape]);
           const row = execFileSync(process.execPath, [...process.execArgv, path, '--trial', trial], {encoding: 'utf8'});
           matching.push(JSON.parse(row));
         }
       }
       rows.push(...matching);
-      console.log(favored, 'vs', other, mode ?? 'native', {
+      console.log(favored, 'vs', other, shape ?? mode ?? 'native', {
         playerOrientationWins: matching.filter(row => row.favoredSide === 'player' && row.verdict === 'player').length,
         rivalOrientationWins: matching.filter(row => row.favoredSide === 'rival' && row.verdict === 'rival').length,
         unresolved: matching.filter(row => row.verdict === 'unresolved').length,
@@ -207,6 +257,7 @@ if (values.trial) {
     const config = {
       source, node: process.version, place: 'field', unitCount, age, skill, dt, limit,
       seedCount: seeds.length, isolatedTrials: true, ...(orderControl ? {seeds, orderModes} : {}),
+      ...(braceControl ? {playerShapes: braceShapes, orderModes: ['center']} : {}),
     };
     const header = JSON.stringify(config, null, 2).slice(0, -2);
     const trials = rows.map(row => '    ' + JSON.stringify(row)).join(',\n');
