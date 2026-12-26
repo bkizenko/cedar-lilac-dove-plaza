@@ -4,8 +4,8 @@ import {arrowsOf, drawKnife} from '../src/game/arms/quiver.ts';
 import {SHIELD_RULES, takeShield} from '../src/game/arms/shields.ts';
 import {COUNTER_RULES} from '../src/game/combatCounters.ts';
 import {enableCombatDoctrine} from '../src/game/combatDoctrine.ts';
-import {manWall, onTop, WALL_TOP} from '../src/game/wallTop.ts';
-import {decodeGame, encodeGame} from '../src/game/persistence.ts';
+import {manWall, onTop, wallAI, WALL_TOP} from '../src/game/wallTop.ts';
+import {decodeGame, encodeGame, validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 import {mulberry32} from '../src/game/rng.ts';
 import {Game} from '../src/game/sim.ts';
 
@@ -68,6 +68,12 @@ function flight(kind) {
     target.facing = Math.atan2(archer.x - target.x, archer.z - target.z);
     if (kind === 'shield-rear') target.facing += Math.PI;
   }
+  let screen;
+  if (kind === 'shield-screen') {
+    const p = at(3);
+    screen = game.spawnUnit('spearman', p.x + (end.z - start.z) / length * 2,
+      p.z - (end.x - start.x) / length * 2, 0);
+  }
   if (raised) {
     const raise = unit => {
       const wall = game.makeBld('stonewall', unit.x, unit.z, unit.team);
@@ -82,27 +88,28 @@ function flight(kind) {
   }
   const ammo = arrowsOf(archer);
   const y = archer.y + 1.2;
-  const time = .4;
+  const time = kind === 'raised-descent' ? 1.1 : .4;
   const ty = target.y + 1.2;
   // Use the native aimed release and projectile collision, with fixed aim to
   // make the wall and friendly contacts deterministic.
   game.fireArrow(archer, target, {tx: target.x, ty, tz: target.z, y,
     vx: (target.x - archer.x) / time, vy: (ty - y) / time + .5 * 9.8 * time,
-    vz: (target.z - archer.z) / time, life: 1, share: shield || raised ? .35 : 1});
+    vz: (target.z - archer.z) / time, life: time + .6, share: shield || raised ? .35 : 1});
   const [arrow] = game.state.projectiles;
   assert.ok(arrow);
   const release = {damage: arrow.dmg, matchup: arrow.meant, onWall: arrow.bowLaunch?.onWall};
   assert.equal(arrowsOf(archer), ammo - 1);
   game.updateProjectiles(dt);
   assert.equal(game.state.projectiles.length, 1, 'save while the shot is in flight');
-  return {game, archer, target, friend, hp: target.hp, friendlyHp: friend?.hp, release, expectedArrows: ammo - 1};
+  return {game, archer, target, friend, screen, hp: target.hp, friendlyHp: friend?.hp, release, expectedArrows: ammo - 1};
 }
 
-function resolve(game, shot) {
+function resolve(game, shot, beforeTick) {
   const projectile = game.state.projectiles[0];
   let ticks = 0;
-  for (; game.state.projectiles.length && ticks < 20; ticks++) {
+  for (; game.state.projectiles.length && ticks < 45; ticks++) {
     game.state.time += dt;
+    beforeTick?.();
     game.updateProjectiles(dt);
   }
   assert.equal(game.state.projectiles.length, 0);
@@ -198,4 +205,71 @@ test('a raised defender keeps wall cover based on where the arrow was loosed', t
   assert.ok(Math.abs(normalized - WALL_TOP.cover) < 1e-8);
   t.diagnostic(JSON.stringify({below: {release: below.release, hit: covered},
     level: {release: level.release, hit: uncovered}, restored, normalized}));
+});
+
+test('an aimed arrow prices the intended defender’s shield at impact after they turn', t => {
+  const front = flight('shield-front');
+  const rear = flight('shield-rear');
+  front.target.facing += Math.PI;
+  const snapshot = encodeGame(front.game);
+  validateGameSnapshotForWrite(snapshot);
+  const restored = decodeGame(snapshot);
+  const turnedHit = resolve(front.game, front);
+  const restoredHit = resolve(restored, front);
+  const rearHit = resolve(rear.game, rear);
+  assert.equal(front.release.matchup, COUNTER_RULES.rangedVsShield);
+  assert.ok(rear.release.matchup > front.release.matchup);
+  assert.equal(front.target.shield.condition, 1);
+  assert.equal(restored.state.units.find(unit => unit.id === front.target.id).shield.condition, 1);
+  assert.deepEqual(restoredHit, turnedHit);
+  assert.deepEqual(turnedHit.point, rearHit.point);
+  assert.equal(turnedHit.ticks, rearHit.ticks);
+  t.diagnostic(JSON.stringify({front: front.release, rear: rear.release, turnedHit, rearHit}));
+  assert.ok(rearHit.targetLoss > 0);
+  assert.ok(Math.abs(turnedHit.targetLoss - rearHit.targetLoss) < 1e-8,
+    'the same live rear defense must take the same hit regardless of its launch posture');
+});
+
+test('an arrow aimed at the wall top misses its defender after a native descent', t => {
+  const control = flight('raised-descent');
+  const descended = flight('raised-descent');
+  const height = descended.target.y;
+  descended.target.order = 'move';
+  const snapshot = encodeGame(descended.game);
+  validateGameSnapshotForWrite(snapshot);
+  const restored = decodeGame(snapshot);
+  const restoredTarget = restored.state.units.find(unit => unit.id === descended.target.id);
+  const held = resolve(control.game, control);
+  const down = resolve(descended.game, descended, () => wallAI(descended.game, descended.target, dt));
+  const resumed = resolve(restored, descended, () => wallAI(restored, restoredTarget, dt));
+  assert.equal(descended.target.wallStand, undefined);
+  assert.ok(descended.target.y < height - 2);
+  assert.ok(held.targetLoss > 0);
+  assert.equal(down.targetLoss, 0);
+  assert.deepEqual(resumed, down);
+  t.diagnostic(JSON.stringify({height, ground: descended.target.y, held, down}));
+});
+
+test('the line screening a bow remains part of the release after it moves away', t => {
+  const shot = flight('shield-screen');
+  const launch = shot.game.state.projectiles[0].bowLaunch;
+  assert.equal(launch.covered, true);
+  shot.target.facing += Math.PI;
+  const snapshot = encodeGame(shot.game);
+  validateGameSnapshotForWrite(snapshot);
+  const moved = decodeGame(snapshot);
+  const screen = moved.state.units.find(unit => unit.id === shot.screen.id);
+  screen.x -= 20;
+  screen.y = moved.travelHeight(screen.x, screen.z);
+  const unchanged = resolve(shot.game, shot);
+  const resumed = resolve(decodeGame(encodeGame(moved)), shot);
+  assert.ok(unchanged.targetLoss > 0);
+  assert.deepEqual(resumed, unchanged);
+  const legacy = structuredClone(snapshot);
+  delete legacy.state.projectiles[0].bowLaunch.covered;
+  assert.doesNotThrow(() => decodeGame(legacy));
+  const malformed = structuredClone(snapshot);
+  malformed.state.projectiles[0].bowLaunch.covered = 'yes';
+  assert.throws(() => decodeGame(malformed), /bow launch/);
+  t.diagnostic(JSON.stringify({covered: launch.covered, unchanged, resumed}));
 });

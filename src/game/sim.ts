@@ -110,7 +110,7 @@ import {FLINT_WORDS,flintGround,flintOpen,placeFlint,tickFlint} from './flint';i
 import {serveBatchOrders} from './batchOrders';
 import {enableSkillModel,advanceSkillDay,gatherSkillStep,personSkillCard,villageSkillCard,recordPractice} from './skillRuntime';
 import {bracedFront,mountedApproach,skirmishStep,strikeRecovery} from './combatSpacing';
-import {ranksCover,leaveRanks,enableCombatDoctrine,assignCompanies,combatMatchup,factsFor,interceptedBowMatchup,noteMatchup,tickFormations,formationPace,formingPoint} from './combatDoctrine';
+import {ranksCover,leaveRanks,enableCombatDoctrine,assignCompanies,combatMatchup,factsFor,bowImpactMatchup,noteMatchup,tickFormations,formationPace,formingPoint} from './combatDoctrine';
 import {gamePrestigeView,gamePrestigeRivals,tickPrestigeEvidence} from './prestigeGame';
 import type {WaterReach} from './waterReach';
 import { tickGoatSearchOrders, searchSpecies, goatSearchTarget, captureGoatFromSearch, finishGoatSearch, goatSearchPen, visibleGoatsForPen } from './animalOrders';
@@ -337,7 +337,7 @@ import {runPace,windedBlow} from './running';
 import {fightInRanks,guidePace,marchInRanks,standInRanks} from './heldRanks';
 import {crowdSlots,keepLanes,ownWay,tellTwice} from './looseBody';
 import {blowCue,downCue,swingCue,tickFightCues} from './fightCues';
-import {strikeSide,noteShotAt} from './strike';
+import {bowStrikeFacts,strikeSide,noteShotAt} from './strike';
 import {coverOf} from './siege/devices';
 import {mobAim,mobPace} from './raiderMob';
 import {inBand,noticeMeters,strikesPast,waitsBehind,RANK_RULES} from './ranks';
@@ -6173,13 +6173,24 @@ export class Game {
     const stones=from.kind==='building'&&!towerArrow(this,from);
     const releaseY=aimed?.y??(from.kind==='building'?towerProjectileBase(this,from):from.y)+(from.kind==='building'?towerProjectileHeight(from):1.4);
     const {blocks,ox,oz,risk,after,...flight}=aimed?freeFlight(this,from,aimed):launch(this,from,to!,releaseY);
-    const arrowMatchup=to?combatMatchup(this,from,to):{multiplier:1,reasons:[]};if(to)noteMatchup(this,arrowMatchup,from.kind==='unit'?from.team:undefined);
+    let bowLaunch:Projectile['bowLaunch'];
+    let bowStrike:ReturnType<typeof bowStrikeFacts>|undefined;
+    if(from.kind==='unit'&&from.range>=8&&(from.type==='archer'||from.type==='ranger')){
+      const {speed,formation,cohesion,morale,advancing}=factsFor(this,from,true);
+      if(to?.kind==='unit')bowStrike=bowStrikeFacts(this,from,to);
+      bowLaunch={x:from.x,y:from.y,z:from.z,range:from.range,role:from.type==='archer'?'archer':'skirmisher',
+        speed,formation,cohesion,morale,advancing,commanderAttack:auraOver(this,from)?.attack??0,
+        weaponWorth:worthOf(from,'weapon'),onWall:onTop(from),covered:bowStrike?bowStrike.covered??false:undefined};
+    }
+    const arrowMatchup=to?combatMatchup(this,from,to,bowStrike):{multiplier:1,reasons:[]};
+    if(to)noteMatchup(this,arrowMatchup,from.kind==='unit'?from.team:undefined);
     const p: Projectile = {
       x: from.x,
       y: releaseY,
       z: from.z,
       ...flight,
       target: to, // whom it was meant for; it goes where it was sent
+      bowLaunch,
       attackerId:from.id,...(from.kind==='unit'?{conflictIntent:from.conflictIntent}:{}),
       speed: ARROW_SPEED,
       meant: arrowMatchup.multiplier,
@@ -6187,12 +6198,6 @@ export class Game {
       team: from.team,
     };
     if(from.kind==="unit"){from.combatXP=Math.min(150,(from.combatXP||0)+.2);learnArms(this,from,armsSkillOf(from),ARMS_RULES.arrow);from.cd*=1+AIM_RULES.slower*wearyArms(this,from);noteShot(this,from);}
-    if(from.kind==='unit'&&from.range>=8&&(from.type==='archer'||from.type==='ranger')){
-      const {speed,formation,cohesion,morale,advancing}=factsFor(this,from,true);
-      p.bowLaunch={x:from.x,y:from.y,z:from.z,range:from.range,role:from.type==='archer'?'archer':'skirmisher',
-        speed,formation,cohesion,morale,advancing,commanderAttack:auraOver(this,from)?.attack??0,
-        weaponWorth:worthOf(from,'weapon'),onWall:onTop(from)};
-    }
     this.state.projectiles.push(p);setWay(p,{blocks,ox,oz,risk,after});
     if (from.kind==="building"&&(from.team === 0 || to?.team === 0)) this.onSfx("bow",from); // a bowman is heard as he looses
     // Room for the volleys of two large companies: dropping older arrows made half a volley vanish.
@@ -6510,14 +6515,12 @@ export class Game {
       ps.splice(i,1);if(!(p.dmg>0))continue;
       const t=met.hit;layArrow(this,p.x,p.z,!!t);if(t!==p.target)noteShotAt(this,p.target,p.attackerId);if(t?.kind==='unit'&&t.team===p.team){strikeFriend(this,t,p.dmg);continue;}if(!t||t.team===p.team)continue;
       if(t.kind==='building'){if(t===p.target)this.applyCombatDamage(p.team,t,p.dmg*(WALL_TYPES.has(t.type)?wallBite(this.state.units.find(u=>u.id===p.attackerId)??{type:'archer',range:20} as Unit,t):1),p.attackerId,p.conflictIntent);continue;}
-      // Meant for one and met by another: what counts is who it met.
+      // Bow damage uses the loosed attack and the defense at contact.
       let fit=1;
-      if(t!==p.target&&p.meant){
-        if(p.bowLaunch)fit=interceptedBowMatchup(this,p.bowLaunch,p.team,t,p.attackerId).multiplier/p.meant;
-        else {
-          const by=this.state.units.find(u=>u.id===p.attackerId);
-          if(by)fit=combatMatchup(this,by,t).multiplier/p.meant;
-        }
+      if(p.meant&&p.bowLaunch)fit=bowImpactMatchup(this,p.bowLaunch,p.team,t,p.attackerId).multiplier/p.meant;
+      else if(t!==p.target&&p.meant){
+        const by=this.state.units.find(u=>u.id===p.attackerId);
+        if(by)fit=combatMatchup(this,by,t).multiplier/p.meant;
       }
       this.applyCombatDamage(p.team,t,p.dmg*fit,p.attackerId,p.conflictIntent,p.bowLaunch);
     }

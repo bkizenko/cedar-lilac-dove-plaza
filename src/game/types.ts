@@ -600,7 +600,7 @@ export type BowLaunch = {
   x: number; y: number; z: number; range: number;
   role: 'archer' | 'skirmisher'; speed: number; formation?: import('./formations').FormationKind;
   cohesion: number; morale: number; advancing: boolean;
-  commanderAttack: number; weaponWorth: number; onWall: boolean;
+  commanderAttack: number; weaponWorth: number; onWall: boolean; covered?: boolean;
 };
 
 export type Projectile = {

@@ -44,9 +44,9 @@ function screenedShooter(g:Game,a:Pick<Unit,'x'|'z'|'team'>&{id?:number},t:Unit,
 }
 const attackSide=(t:Unit,a:Point)=>t.withdraw?.by==='order'&&!t.rout&&strikeSide(t,a)==='rear'?'front':strikeSide(t,a);
 /** The geometry of a bow shot comes from its release point. */
-export function bowStrikeFacts(g:Game,a:Pick<Unit,'x'|'y'|'z'|'range'|'team'>&{id?:number},t:Unit):StrikeFacts{
+export function bowStrikeFacts(g:Game,a:Pick<Unit,'x'|'y'|'z'|'range'|'team'>&{id?:number;covered?:boolean},t:Unit):StrikeFacts{
  const distance=dist(a,t);if(distance>a.range+t.r+3)return {};
- return {distance,height:a.y-t.y,side:attackSide(t,a),covered:screenedShooter(g,a,t,distance)};
+ return {distance,height:a.y-t.y,side:attackSide(t,a),covered:a.covered??screenedShooter(g,a,t,distance)};
 }
 export function strikeFacts(g:Game,a:Unit,t:Unit):StrikeFacts{
  const distance=dist(a,t);if(distance>a.range+t.r+3)return {};
