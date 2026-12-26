@@ -5,6 +5,7 @@ import {weaponStockTotal} from './armingCall';
 import {isRouted} from './battleState';
 import {missionMayTargetCivilian} from './conflictIntent';
 import {withdrawingRaider} from './demobilization';
+import {livePrisonerGuardIds} from './prisonerGuardQueries';
 import {DEFENSE_RULES,activeRaider,advanceHornDefenders,defenseMobilizationStatus,explicitArmedOrder,localLootPursuit,mobilize,onOffensiveOrder,protectedDefenseDuty,threatens,villageCenters,visibleLandDefenseThreat} from './defense';
 
 /** The horn: everyone able goes for the nearest enemy they can reach, armed as they are. With no enemy in sight the village
@@ -66,11 +67,7 @@ export function soundHorn(g:Game,centres:readonly Point[],everywhere:boolean){
  const foes=everywhere?all:all.filter(e=>inside(e)||locals.some(u=>dist(u,e)<=R.nearOursMetres));
  // Partial release or integration can clear the escort shortcut while
  // another prisoner still relies on the same guard.
- const custodyGuards=new Set<number>();
- for(const person of g.state.units){
-  const custody=person.prisoner;
-  if(person.hp>0&&custody?.guardId!==undefined&&custody.phase!=='released')custodyGuards.add(custody.guardId);
- }
+ const custodyGuards=livePrisonerGuardIds(g.state.units);
  for(const c of centres)noteEnemySeen(g,c,foes);
  let charging=0,watching=0,sheltering=0,blocked=0,kept=0;const quiet:Unit[]=[];
  const alert=(u:Unit)=>{const known=!!u.emergency;mobilize(g,u);u.emergency!.until=Math.max(u.emergency!.until,g.state.time+DEFENSE_RULES.manualAlarmSeconds);if(!known){metrics.residentsAlerted++;if(!u.emergency!.defending)metrics.shelterOrders++;}};
