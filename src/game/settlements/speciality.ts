@@ -17,8 +17,11 @@ export type SpecialityId=keyof typeof SKILL_FAMILIES;
 export const SPECIALITY_IDS=Object.keys(SKILL_FAMILIES) as SpecialityId[];
 export const SPECIALITY_LABELS:Record<SpecialityId,string>={fields:'Fields and herds',wilds:'Hunting, fishing and foraging',timber:'Timber and boats',stone:'Stone and building',
  crafts:'Crafts',metal:'Metalwork',hearth:'Hearth and healing',roads:'Roads and trade'};
-export const SPECIALITY_RULES={timeMultiplier:1.15,reachMeters:85,cacheSeconds:1,/** most a town gains by many years of the same work, unasked */grownBy:.1,/** each age parts the trades further: what a specialised town gains on top, and its limit */byAge:.05,mostByAge:.35} as const;
-const ageGain=(g:Game,team:number)=>Math.min(SPECIALITY_RULES.mostByAge,SPECIALITY_RULES.byAge*(g.tribe(team)?.age??0));
+export const SPECIALITY_RULES={timeMultiplier:1.15,reachMeters:85,cacheSeconds:1,/** most a town gains by many years of the same work, unasked */grownBy:.1,/** What one trade in one town gains on top, age by age (Stone to Solar). Smith's pin makers of the 1770s made 4,800 pins each where a man alone made under 20: over 240 times, for one
+  * trade divided into 18 steps, and he saw much less of it on farms. Whole towns get a small part of that: the shape is from history, the amounts are game units. */byAge:[0,.15,.3,.5,.7,1.2,3,4,5,6,7]} as const;
+/** How far each kind of work can be divided. */
+const DIVIDES:Record<SpecialityId,number>={crafts:1,metal:1,stone:.6,timber:.6,roads:.6,hearth:.35,fields:.35,wilds:.1};
+export const ageGain=(g:Game,team:number,f:SpecialityId)=>(SPECIALITY_RULES.byAge[Math.min(SPECIALITY_RULES.byAge.length-1,g.tribe(team)?.age??0)])*DIVIDES[f];
 
 /** The family a stored speciality names: a family id, or the family of a skill id. Undefined for anything else. */
 export function specialityFamily(v:unknown):SpecialityId|undefined{
@@ -45,10 +48,10 @@ export function specialitySpots(g:Game):Spot[]{
 }
 /** Time multiplier for one person doing one skill: 1.15 inside a hall that specialises in the skill's family, else 1. Never stacks. */
 export function specialityMul(g:Game,u:Pick<Unit,'team'|'x'|'z'>&{homeHall?:number},skill:SkillId):number{
- const t=u.homeHall===undefined?undefined:g.state.wealth?.towns[String(u.homeHall)],known=t&&t.family===familyOfSkill(skill)?1+(SPECIALITY_RULES.grownBy+ageGain(g,u.team))*t.grown:1; // what the town has long been good at (src/game/wealth/lean.ts), for every people
+ const t=u.homeHall===undefined?undefined:g.state.wealth?.towns[String(u.homeHall)],known=t&&t.family===familyOfSkill(skill)?1+(SPECIALITY_RULES.grownBy+ageGain(g,u.team,familyOfSkill(skill)!))*t.grown:1; // what the town has long been good at (src/game/wealth/lean.ts), for every people
  if(u.team!==0||!g.state.settlements)return known;
  const fam=familyOfSkill(skill);if(!fam)return 1;
- for(const s of specialitySpots(g))if(s.family===fam&&Math.hypot(s.x-u.x,s.z-u.z)<=SPECIALITY_RULES.reachMeters)return SPECIALITY_RULES.timeMultiplier+ageGain(g,0);
+ for(const s of specialitySpots(g))if(s.family===fam&&Math.hypot(s.x-u.x,s.z-u.z)<=SPECIALITY_RULES.reachMeters)return SPECIALITY_RULES.timeMultiplier+ageGain(g,0,fam);
  return known;
 }
 /** Sets (or clears with null) a hall's speciality. The capital has none; one per hall. */
@@ -58,7 +61,7 @@ export function setHallSpeciality(g:Game,hall:number,family:SpecialityId|SkillId
  const rec=st.halls.find(h=>h.hall===hall);if(!rec)return{ok:false,reason:'Not one of your tracked halls'};
  if(family===null){delete rec.speciality;cache.delete(g);return{ok:true,reason:'Speciality cleared'};}
  const f=specialityFamily(family);if(!f)return{ok:false,reason:'Unknown speciality'};
- rec.speciality=f;cache.delete(g);return{ok:true,reason:`${SPECIALITY_LABELS[f]}: work of this kind near the hall goes ${Math.round((SPECIALITY_RULES.timeMultiplier+ageGain(g,0)-1)*100)}% faster`};
+ rec.speciality=f;cache.delete(g);return{ok:true,reason:`${SPECIALITY_LABELS[f]}: work of this kind near the hall goes ${Math.round((SPECIALITY_RULES.timeMultiplier+ageGain(g,0,f)-1)*100)}% faster`};
 }
 /** The speciality the ground suggests at a spot: metal and stone (M1), water and boats (M2), fields, woodland. */
 export function suggestSpeciality(g:Game,spot:{x:number;z:number}):SpecialityId{

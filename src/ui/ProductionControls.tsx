@@ -4,7 +4,7 @@ import {ClothingCard} from './ClothingCard';
 import {EraCard} from './EraCard';import {eraCards} from '../game/eras/shared/core';
 import {serviceLine} from '../game/ages/runtime';
 import {choicesFor} from '../game/eras/choices';
-import {coloniesOf} from '../game/eras/solar/colony';
+import {WORLDS,coloniesOf} from '../game/eras/solar/colony';
 import {AGE_SERVICES,isAgeService} from '../game/ages/table';
 import {HAULAGE} from '../game/haulage';
 import {craftBenefit,equipmentBenefit} from '../game/craftBenefits';
@@ -88,7 +88,7 @@ export function ProductionControls({engine}:{engine:Engine}){
 function OtherWorlds({engine,port,button}:{engine:Engine;port:{type:string};button:string}){
  const g=engine.game,[note,setNote]=useState('');const go=async(way:()=>Promise<string>)=>{setNote('On the way…');const said=await way();setNote(said);engine.pushHud();};
  if(g.state.away)return port.type==='townhall'?<div><button type="button" className={button} onClick={()=>void go(()=>engine.returnHome())}>Go back to the old world</button>{note&&<small className="block">{note}</small>}</div>:null;
- const towns=port.type==='spaceport'?coloniesOf(g,0).filter(c=>c.people>=1):[];if(!towns.length)return null;
+ const towns=port.type==='spaceport'?coloniesOf(g,0).filter(c=>c.people>=1&&!WORLDS[c.world].afloat):[];if(!towns.length)return null;
  return <div className="flex flex-wrap gap-2">{towns.map(c=><button key={c.id} type="button" className={button} onClick={()=>void go(()=>engine.goToWorld(c.id))}>Go to {c.name}<small className="block">This world waits for you</small></button>)}{note&&<small className="block">{note}</small>}</div>;
 }
 type PersonControlsProps={engine:Engine;people:Unit[];run:(command:EngineDispatchCommand)=>Promise<void>;button:string};

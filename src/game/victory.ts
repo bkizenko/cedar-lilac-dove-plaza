@@ -22,8 +22,9 @@ import {wonderPrestige} from './wonderEffects';
 import {methodsEnabled} from './methods/index';
 import {methodWorking} from './methods/state';
 import {lifeEvent} from './communities';
+import {STARS,starShipOf,starsProgress} from './eras/solar/colony';
 
-export const VICTORY_PATHS=['prosperity','commerce','dominion','knowledge','legacy'] as const;
+export const VICTORY_PATHS=['prosperity','commerce','dominion','knowledge','legacy','stars'] as const;
 export type VictoryPath=typeof VICTORY_PATHS[number];
 export const VICTORY_RULES=Object.freeze({
  version:1,checkSeconds:10,maxPartners:8,maxWon:VICTORY_PATHS.length,
@@ -49,6 +50,7 @@ export const PATH_INFO:Record<VictoryPath,{name:string;goal:string;win:string}>=
  commerce:{name:'The Crossroads',goal:'Trade with several different societies, again and again.',win:'Strangers from many peoples know the road to your hall, and your goods are carried far beyond it.'},
  dominion:{name:'A Wide Dominion',goal:'Hold several halls and bring rival peoples under tribute, puppet rule or annexation.',win:'Your halls and your tributaries cover the land. Few would now cross you.'},
  knowledge:{name:'The Keepers of Craft',goal:'Reach the Renaissance Age; with discovery by practice, keep many methods in daily use.',win:'What your people learned is kept, taught and improved. Your craft will outlast you.'},
+ stars:{name:'To Another Star',goal:'Live on several worlds, then send a town of people to another star.',win:'A town of your people has left the Sun behind. None of them will see the end of the road. Their children will.'},
  legacy:{name:'A Name That Lasts',goal:'Earn great renown across many streams of glory, or raise wonders.',win:'Your name is on stone and in songs. The ages to come will know who stood here.'},
 };
 
@@ -74,6 +76,8 @@ export function measurePaths(g:Game):Measure[]{
  {const p=R.legacy,q=s.quests,renown=q?score(q.ledger):0,active=q?STREAMS.filter(k=>q.ledger[k]>=4).length:0,wp=wonderPoints(g);
   const ledgerOk=renown>=p.renown&&active>=p.streams,wonderOk=wp>=p.wonderPrestige;
   out.push({path:'legacy',met:ledgerOk||wonderOk,progress:c01(Math.max((c01(renown/p.renown)+c01(active/p.streams))/2,wp/p.wonderPrestige)),lines:[`Renown ${renown}/${p.renown} across ${active}/${p.streams} streams`,`Wonder prestige ${wp}/${p.wonderPrestige}`]});}
+ {const p=starsProgress(g,0),gone=!!starShipOf(g,0);
+  out.push({path:'stars',met:gone,progress:gone?1:c01((c01(t.age/9)*2+c01(p.worlds/STARS.worlds)+c01(p.closed/STARS.closed))/5),lines:[`Age ${t.age}/9`,`Worlds ${p.worlds}/${STARS.worlds}`,`Towns that need nobody ${p.closed}/${STARS.closed}`]});}
  return out;
 }
 const holdSeconds=(g:Game,p:VictoryPath)=>p==='prosperity'?yearOf(g)*VICTORY_RULES.prosperity.holdYears:p==='dominion'?yearOf(g)*VICTORY_RULES.dominion.holdYears:0;

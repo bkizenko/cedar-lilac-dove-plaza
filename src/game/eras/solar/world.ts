@@ -12,7 +12,7 @@ import {receiveFood} from '../../pantry';
 import {lifeEvent} from '../../communities';
 import {registerCardNote,registerPeace} from '../hooks';
 import {registerChoices} from '../choices';
-import {itemsOf,standing,stock,type Colony} from '../future';
+import {WORLD_IDS,itemsOf,standing,stock,type Colony} from '../future';
 import {COLONY as R,WORLDS,closed,type World} from './colony';
 
 export type Away={v:1;/** this town as the old world last knew it, kept true by what happens here */town:Colony;home:{/** where the old world is kept */id:string;name:string;time:number}};
@@ -20,7 +20,7 @@ export const AWAY={/** what one batch gives */air:12,water:60,/** what a batch t
 /** The ground of a world. The seed comes from the old world, so the same place is found again. */
 export const worldRequest=(home:Pick<GameState,'difficulty'|'yearLength'>):WorldRequest=>({...FULL_HEARTHWILD_FLAGS,stoneCampVersion:undefined,languagesVersion:0,civsVersion:0,questsVersion:0,neighboursVersion:undefined,megafaunaVersion:0,populationVersion:undefined,siegeVersion:0,shipsVersion:undefined,tideVersion:undefined,mindVersion:undefined,rulersVersion:0,victoryVersion:undefined,
  airless:1,preset:'desert',size:1040,geologyVersion:1,mountainVersion:1,difficulty:home.difficulty,...(home.yearLength?{yearLength:home.yearLength}:{})} as WorldRequest);
-export const worldSeed=(seed:number,world:World,id:number)=>(Math.imul(seed^(world==='mars'?0x3a7b1:0x1d0c9),0x9e3779b1)+id*7919)|0;
+export const worldSeed=(seed:number,world:World,id:number)=>(Math.imul(seed^(world==='moon'?0x1d0c9:0x3a7b1+Math.max(0,WORLD_IDS.indexOf(world)-1)*0x51f3),0x9e3779b1)+id*7919)|0;
 /** Empty the made world and set the landed people down in it with what they have. */
 export function land(g:Game,home:Pick<GameState,'tribes'|'agePicks'|'ageBenefits'|'methods'|'skins'|'time'|'age'>,town:Colony,homeId:string){
  const s=g.state,from=home.tribes[0],camp=g.campOf(0);
@@ -60,7 +60,7 @@ export function takeReport(home:Pick<GameState,'future'|'time'>,c:Colony,map:str
 for(const k of ['makeAir','meltIce','growGreens'] as const)registerRecipeIssue(k,g=>!g.state.away?'Only on a world without air':k==='growGreens'&&g.state.away.town.nitrogen<1?'No nitrogen left for the plants':null);
 registerProductionPracticeHook('away:work',(g,ev)=>{
  const c=g.state.away?.town;if(!c||!ev.success||ev.team!==0)return;const learn=(k:'air'|'water'|'soil')=>{c.loops[k]=Math.min(R.ceiling,c.loops[k]+AWAY.batch*(1.05-c.loops[k])*4);};
- if(ev.recipe==='makeAir'){c.air+=AWAY.air*(c.world==='moon'?.6:1);learn('air');}
+ if(ev.recipe==='makeAir'){c.air+=AWAY.air*WORLDS[c.world].air/.24;learn('air');}
  if(ev.recipe==='meltIce'){const s=g.tribe(0).survival;if(s){s.waterLiters+=AWAY.water;s.waterDeliveredLiters+=AWAY.water;}learn('water');}
  if(ev.recipe==='growGreens'){c.nitrogen=Math.max(0,c.nitrogen-AWAY.nitrogen*(1-c.loops.soil));learn('soil');}
 });
@@ -81,6 +81,6 @@ registerPeace('away:kin',(g,team)=>g.state.away&&team===0?{calm:4,why:'Everybody
 registerChoices('away',{list:(g,b)=>b.type==='townhall'&&g.state.away?.town.free==='asked'?[{answer:'free',label:'Govern ourselves and stay kin'}]:[],run:g=>{const c=g.state.away?.town;if(!c||c.free!=='asked')return{ok:false,reason:'Not yet'};c.free='kin';return{ok:true,reason:`${c.name} governs itself, and still calls the old world home`};}});
 registerStateSanitizer('away:town',s=>{
  const a=(s as {away?:unknown}).away as Away|undefined;if(a===undefined)return;const c=a?.town as Colony|undefined,ok=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
- if(!a||a.v!==1||!c||!['moon','mars'].includes(c.world)||typeof c.name!=='string'||![c.id,c.air,c.nitrogen,c.homes,c.people,c.loops?.air,c.loops?.water,c.loops?.soil].every(ok)||!a.home||typeof a.home.id!=='string'||typeof a.home.name!=='string'){delete s.away;return;}
+ if(!a||a.v!==1||!c||!(WORLD_IDS as readonly string[]).includes(c.world)||typeof c.name!=='string'||![c.id,c.air,c.nitrogen,c.homes,c.people,c.loops?.air,c.loops?.water,c.loops?.soil].every(ok)||!a.home||typeof a.home.id!=='string'||typeof a.home.name!=='string'){delete s.away;return;}
  c.mail=[];
 });

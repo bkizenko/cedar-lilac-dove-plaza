@@ -21,9 +21,9 @@ test('default and old games: no victory state, hooks are no-ops, option off',()=
  assert.ok(fresh(41).state.victory);
 });
 
-test('a fresh run reaches nothing and the view lists all five paths',()=>{
+test('a fresh run reaches nothing and the view lists all six paths',()=>{
  const g=fresh(42);tick(g);assert.deepEqual(won(g),[]);
- const v=victoryView(g);assert.equal(v.open.length,5);assert.equal(v.pending,false);
+ const v=victoryView(g);assert.equal(v.open.length,6);assert.equal(v.pending,false);
  assert.deepEqual(measurePaths(g).map(m=>m.path),[...VICTORY_PATHS]);
 });
 
@@ -44,7 +44,7 @@ test('continuation: a win does not end or pause the run, and each path is reache
  tick(g);tick(g);assert.deepEqual(won(g),['commerce'],'not repeated');
  g.step?.(0.1);assert.equal(g.state.ended,null);
  assert.ok(g.state.time>before);
- dismissVictory(g);assert.equal(victoryView(g).pending,false);assert.equal(victoryView(g).open.length,4);
+ dismissVictory(g);assert.equal(victoryView(g).pending,false);assert.equal(victoryView(g).open.length,5);
 });
 
 test('legacy: ambition ledger renown across streams, or wonders; needs the quest ledger',()=>{
