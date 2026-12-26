@@ -1253,7 +1253,8 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
         bow.range<8||bow.speed<0||bow.cohesion<0||bow.cohesion>1||bow.morale<0||bow.morale>1||
         bow.commanderAttack<0||bow.weaponWorth<=0||typeof bow.advancing!=='boolean'||typeof bow.onWall!=='boolean'||
         bow.formation!==undefined&&!validFormationKind(bow.formation)||
-        bow.covered!==undefined&&typeof bow.covered!=='boolean')fail('bow launch');
+        bow.covered!==undefined&&typeof bow.covered!=='boolean'||
+        bow.trainingForce!==undefined&&(!num(bow.trainingForce)||bow.trainingForce<1))fail('bow launch');
     }
     if(p.arrowWay!==undefined){
       const way=p.arrowWay;

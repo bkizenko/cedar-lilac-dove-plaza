@@ -477,6 +477,7 @@ const NAV_PER_PERSON_SECOND = .125, NAV_LIMIT = 48, NAV_PATIENCE = 1.5;
 const struckAt=new WeakMap<Unit,{b:Building;at:number}>();
 /** metres a second: slow enough to follow with the eye */
 const ARROW_SPEED=26;
+const trainedForce=(u:Unit)=>1+BATTLE_RULES.levelForce*combatLevel(u)+BATTLE_RULES.drillForce*(u.discipline??0);
 const cap1=(s:string)=>s[0].toUpperCase()+s.slice(1);
 export class Game {
   testMode = false;
@@ -6092,8 +6093,11 @@ export class Game {
     if(source?.townGoal==='prisoners'&&target.kind==='unit'&&target.type==='worker'&&!target.militia){acceptPrisonerSurrender(this,target,attackerTeam,true);return;}
     if(target.team===0&&attackerTeam!==0)dmg*=difficulty(this).damage;
     if(this.state.wonders?.length)dmg*=wonderDefenceFactor(this.state,target.team,target.x,target.z);
-    // Practice and drill are in every blow and shot.
-    if(source&&target.kind==='unit'&&source.type!=='worker')dmg*=1+BATTLE_RULES.levelForce*combatLevel(source)+BATTLE_RULES.drillForce*(source.discipline??0);
+    // The bow carried its practice and drill into the shot when it was loosed.
+    if(target.kind==='unit'){
+      if(bow)dmg*=bow.trainingForce??1;
+      else if(source&&source.type!=='worker')dmg*=trainedForce(source);
+    }
     if(!bow)dmg*=hacking(this,source,target);
     if(source&&!bow)dmg*=source.range<8?windedBlow(this,source)*handForce(source):handForce(source);
     if(target.kind==='unit'&&bow&&this.state.combatDoctrine?.counters)dmg*=Math.hypot(bow.x-target.x,bow.z-target.z)>BATTLE_RULES.armsLength?BATTLE_RULES.arrowPace:BATTLE_RULES.fightPace;
@@ -6189,7 +6193,7 @@ export class Game {
       if(to?.kind==='unit')bowStrike=bowStrikeFacts(this,from,to);
       bowLaunch={x:from.x,y:from.y,z:from.z,range:from.range,role:from.type==='archer'?'archer':'skirmisher',
         speed,formation,cohesion,morale,advancing,commanderAttack:auraOver(this,from)?.attack??0,
-        weaponWorth:worthOf(from,'weapon'),onWall:onTop(from),covered:bowStrike?bowStrike.covered??false:undefined};
+        weaponWorth:worthOf(from,'weapon'),trainingForce:trainedForce(from),onWall:onTop(from),covered:bowStrike?bowStrike.covered??false:undefined};
     }
     const arrowMatchup=to?combatMatchup(this,from,to,bowStrike):{multiplier:1,reasons:[]};
     if(to)noteMatchup(this,arrowMatchup,from.kind==='unit'?from.team:undefined);
