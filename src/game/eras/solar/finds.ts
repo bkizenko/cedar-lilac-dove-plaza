@@ -23,7 +23,7 @@ export const FINDS:Readonly<Record<FindId,string>>={
 export const FINDS_OF:Readonly<Record<WorldKind,readonly FindId[]>>={
  dustMoon:['ice','tunnel','metal','ice'],iceMoon:['ice','gas','metal','warm'],fireMoon:['tunnel','warm','metal','ice'],redDesert:['tunnel','ice','traces','metal'],furnace:['ice','tunnel','metal','glow'],
  greenhouse:['gas','ice','metal'],saltWorld:['traces','ice','tunnel','metal'],dwarf:['ice','metal','gas','glow'],frozenSea:['warm','ice','traces','glow'],hazeMoon:['ice','gas','warm','traces'],geyserMoon:['warm','ice','traces','gas'],
- gasGiant:['gas','ice','metal'],iceGiant:['gas','ice','ice'],
+ dawnWorld:['ice','tunnel','metal','traces'],gasGiant:['gas','ice','metal'],iceGiant:['gas','ice','ice'],
 };
 export const LOOK={near:58,far:340,apart:75,reach:9,every:3,/** seconds an outing may take */outing:700,/** under Auto: people it takes, and the rest between two outings */crew:10,rest:260,/** probe */probe:2,probeRest:180,iceGain:.35,gas:16,iron:70,parts:4,soil:.06} as const;
 const hash=(a:number,b:number)=>{let h=Math.imul(a^0x2f6b1a3d,0x85ebca6b)^Math.imul(b+0x3c6ef35f,0xc2b2ae35);h=Math.imul(h^(h>>>15),0x2c1b3c6d);return((h^(h>>>13))>>>0)/4294967296;};

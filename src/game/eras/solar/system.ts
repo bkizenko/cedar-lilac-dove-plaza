@@ -3,7 +3,7 @@
  *  True to nature: rock near the Sun and gas far out, because ices freeze only far from it; a trip is the least-fuel half orbit between two circles, half of ((1 + a) / 2) to the power 1.5 years;
  *  daylight falls with the square of the distance, so far ships carry a reactor. Which gases and ices a kind has is taken from worlds that are known (docs/eras/solar.md). Amounts are game units. */
 import type {MapPreset} from '../../mapgen/presets';
-export type WorldKind='dustMoon'|'iceMoon'|'fireMoon'|'redDesert'|'furnace'|'greenhouse'|'saltWorld'|'dwarf'|'frozenSea'|'hazeMoon'|'geyserMoon'|'gasGiant'|'iceGiant';
+export type WorldKind='dustMoon'|'iceMoon'|'fireMoon'|'redDesert'|'furnace'|'greenhouse'|'saltWorld'|'dwarf'|'frozenSea'|'hazeMoon'|'geyserMoon'|'gasGiant'|'iceGiant'|'dawnWorld';
 export type OtherWorld={id:string;name:string;kind:WorldKind;/** what it circles, for the words */of:string;/** distance from the Sun, home = 1 */a:number;/** years a ship takes */trip:number;/** seconds a word takes, shortened to fit play */word:number;
  air:number;water:number;nitrogen:number;ice:string;afloat?:true;after?:'any'|'near'|'far';also?:Readonly<Record<string,number>>;/** pull of the ground, home = 1 */pull:number};
 /** What the ground bears (src/scene/strangeGround.ts), 0..1 each. */
@@ -21,6 +21,7 @@ export const KINDS:Readonly<Record<WorldKind,Kind>>={
  frozenSea:{what:'a moon with a sea under its ice',make:[.16,.3,.01],ice:'a whole sea under the ice',pull:[.12,.15],look:{low:'#9db4bd',high:'#f4efe6',sky:'#06080f',land:['steppe'],cracks:1,crack:'#9a5a3c',plates:.35},warm:-160},
  hazeMoon:{what:'a moon in thick orange air',make:[.18,.24,.5],ice:'ice for ground and a thick air of nitrogen',pull:[.13,.16],look:{low:'#4b321c',high:'#a87432',sky:'#c98a3a',land:['desert','steppe'],ripples:1,plates:.3},warm:-179},
  geyserMoon:{what:'a bright moon that throws ice into the sky',make:[.15,.32,.04],ice:'fresh snow from below',pull:[.01,.03],look:{low:'#b9d2dd',high:'#ffffff',sky:'#0a1220',land:['highland'],cracks:1,crack:'#4fa3c8',craters:.2},warm:-195},
+ dawnWorld:{what:'a world that hardly turns, one half burning and one half frozen',make:[.18,.14,.05],ice:'ice on the dark side',pull:[.5,.8],look:{low:'#2c2536',high:'#c98f7a',sky:'#4a2f4f',land:['desert','steppe'],ripples:.8,plates:.5,cracks:.4,crack:'#f0c08a'},warm:10},
  gasGiant:{what:'a giant of gas',make:[.1,.05,.1],ice:'nothing to stand on, only clouds',pull:[1,2.5],afloat:true,look:{low:'#a7794f',high:'#e2c49a',sky:'#d9b688',land:['steppe'],clouds:true},warm:-20},
  iceGiant:{what:'a blue giant of gas and ice',make:[.1,.12,.12],ice:'nothing to stand on, only cold clouds',pull:[.8,1.2],afloat:true,look:{low:'#3f7f9d',high:'#a8dbe6',sky:'#6fb4cc',land:['steppe'],clouds:true},warm:-60},
 };
@@ -39,9 +40,13 @@ export function solarSystem(seed:number):readonly OtherWorld[]{
  if(far)add('rock9',pick(['saltWorld','redDesert'] as const),of(1.95,2.3),'the Sun',{after:'near'});if(rnd()<.75)add('dwarf','dwarf',of(2.5,3.3),'the Sun',{after:'near',also:{fuelRod:2}});
  let a=of(4.2,6);const giants=1+Math.floor(rnd()*3);for(let i=0;i<giants;i++){const big=add(`giant${i+1}`,i<2?'gasGiant':'iceGiant',a,'the Sun',{after:'far',also:{fuelRod:3+i}}),n=1+Math.floor(rnd()*2),kinds:WorldKind[]=['frozenSea','hazeMoon','geyserMoon','iceMoon','fireMoon'];
   for(let k=0;k<n;k++){const kind=kinds.splice(Math.floor(rnd()*kinds.length),1)[0];add(`moon${i+1}${k+1}`,kind,a,big.name,{after:'near',also:{fuelRod:3+i}});}a*=of(1.65,2.1);}
- const list=out.slice(0,MAX_WORLDS);systems.set(seed,list);if(systems.size>32)systems.delete(systems.keys().next().value!);return list;
+ const list=out.slice(0,MAX_WORLDS-1);
+ // One world in every game hardly turns, and only along its dawn does duskglass grow (dawn.ts). Drawn apart, so that the others stay as they always were.
+ {const v=(n:number)=>{let h=Math.imul(seed^(n*0x9e3779b1),0x85ebca6b)>>>0;h=Math.imul(h^(h>>>13),0xc2b2ae35)>>>0;return((h^(h>>>16))>>>0)/4294967296;},K=KINDS.dawnWorld;let n='';for(let i=5;!n||names.has(n);i++)n=A[Math.floor(v(i)*A.length)]+B[Math.floor(v(i+40)*B.length)]+C[Math.floor(v(i+80)*C.length)];
+  const a=Math.round((.72+.2*v(1))*100)/100;list.push({id:'dawn',name:n,kind:'dawnWorld',of:'the Sun',a,trip:tripTo(a),word:wordTo(a),air:K.make[0],water:K.make[1],nitrogen:K.make[2],ice:K.ice,pull:Math.round((K.pull[0]+(K.pull[1]-K.pull[0])*v(2))*100)/100,after:'near',also:{fuelRod:2}});}
+ systems.set(seed,list);if(systems.size>32)systems.delete(systems.keys().next().value!);return list;
 }
-export const isWorldId=(v:unknown):v is string=>typeof v==='string'&&/^(mars|moon\d{0,2}|rock\d|dwarf|giant\d)$/.test(v);
+export const isWorldId=(v:unknown):v is string=>typeof v==='string'&&/^(mars|moon\d{0,2}|rock\d|dwarf|dawn|giant\d)$/.test(v);
 /** The world of that name in this game. One a changed list no longer has is the first cold desert. */
 export const worldOf=(seed:number,id:string):OtherWorld=>{const l=solarSystem(seed);return l.find(w=>w.id===id)??l.find(w=>w.id==='mars')!;};
 export const whereIs=(w:OtherWorld)=>w.of==='home'?`${w.name}, our moon`:w.of==='the Sun'?w.name:`${w.name}, moon of ${w.of}`;

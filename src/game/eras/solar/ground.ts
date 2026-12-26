@@ -20,6 +20,7 @@ export const FORMS:Readonly<Record<WorldKind,{/** share of 52 m squares that bea
  frozenSea:{some:.38,rows:[['spire',.7,2.5,5,1.2,2.2],['vent',.3,4,8,.25,.4]]},
  hazeMoon:{some:.36,rows:[['boulder',.6,1.2,3.5,.6,.8],['mesa',.4,7,13,.4,.7]]},
  geyserMoon:{some:.44,rows:[['vent',.5,4,8,.3,.5],['spire',.5,2.5,6,1.4,2.6]]},
+ dawnWorld:{some:.4,rows:[['spire',.5,2,6,1.8,3.2],['arch',.12,6,10,.9,1.2],['mesa',.18,7,13,.5,.9],['boulder',.2,1.5,4,.6,1]]},
  gasGiant:{some:.34,rows:[['cloud',1,14,30,.8,1.4]]},
  iceGiant:{some:.34,rows:[['cloud',1,14,30,.8,1.4]]},
 };
@@ -65,7 +66,7 @@ export function strangeGroundIssue(g:Game,x:number,z:number,w:number,d:number):s
 export type Storm={name:string;/** part of the daylight it takes */dims:number;/** share of the time */some:number};
 export const STORMS:Partial<Record<WorldKind,Storm>>={
  redDesert:{name:'dust storm',dims:.8,some:.3},saltWorld:{name:'salt storm',dims:.6,some:.25},hazeMoon:{name:'rain of methane',dims:.5,some:.35},
- greenhouse:{name:'acid storm',dims:.6,some:.35},gasGiant:{name:'storm in the clouds',dims:.6,some:.35},iceGiant:{name:'gale',dims:.5,some:.4},
+ greenhouse:{name:'acid storm',dims:.6,some:.35},gasGiant:{name:'storm in the clouds',dims:.6,some:.35},iceGiant:{name:'gale',dims:.5,some:.4},dawnWorld:{name:'glass storm',dims:.7,some:.35},
 };
 export const STORM={every:700,lasts:300,rise:40} as const;
 /** 0 clear to 1 in the thick of it. The same moment always has the same weather. */
@@ -84,7 +85,7 @@ export const ORES:Readonly<Record<WorldKind,Ores>>={
  dustMoon:{iron:.8,copper:.15,stone:1,seams:['sand','uranium','sand']},iceMoon:{iron:.25,copper:0,stone:.35,seams:['sand']},fireMoon:{iron:1,copper:.6,stone:.8,seams:['sulphur','sulphur','silverLead']},
  redDesert:{iron:1,copper:.6,stone:1,seams:['sand','uranium','alum','sulphur']},furnace:{iron:1,copper:.3,stone:1,seams:['sulphur','uranium','sulphur','tin']},saltWorld:{iron:.6,copper:.6,stone:.8,seams:['alum','marble','sand','alum']},
  dwarf:{iron:.5,copper:.15,stone:.9,seams:['alum','sand']},frozenSea:{iron:.15,copper:0,stone:.2,seams:['alum']},hazeMoon:{iron:.15,copper:0,stone:.4,seams:['oil','oil','sand']},geyserMoon:{iron:.15,copper:0,stone:.2,seams:['sand']},
- greenhouse:NONE,gasGiant:NONE,iceGiant:NONE,
+ dawnWorld:{iron:.7,copper:.4,stone:.9,seams:['sand','silverLead','sand','alum']},greenhouse:NONE,gasGiant:NONE,iceGiant:NONE,
 };
 /** Give the made map the ores of its kind, and take away what lies under a landmark. */
 export function layOres(g:Game){

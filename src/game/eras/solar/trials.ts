@@ -29,10 +29,10 @@ export const TRIALS:Readonly<Record<TrialId,{name:string;/** said once, when it 
  bones:{name:'Too little weight',warn:'With so little weight, bones and muscles waste away',way:{label:'Set the sleeping hall spinning',cost:()=>({iron:20,steel:5})}},
 };
 /** Radiation outside, 1 = the worst known. A thick air stops it; the belts of a giant are deadly. */
-export const RAYS:Readonly<Record<WorldKind,number>>={dustMoon:.3,iceMoon:.75,fireMoon:1,redDesert:.18,furnace:.45,greenhouse:0,saltWorld:.15,dwarf:.3,frozenSea:.9,hazeMoon:0,geyserMoon:.3,gasGiant:.25,iceGiant:.1};
+export const RAYS:Readonly<Record<WorldKind,number>>={dustMoon:.3,iceMoon:.75,fireMoon:1,redDesert:.18,furnace:.45,greenhouse:0,saltWorld:.15,dwarf:.3,frozenSea:.9,hazeMoon:0,geyserMoon:.3,gasGiant:.25,iceGiant:.1,dawnWorld:.2};
 export const OF_KIND:Readonly<Record<WorldKind,readonly TrialId[]>>={
  dustMoon:['rays','dust'],iceMoon:['rays','cold','quakes'],fireMoon:['rays','quakes'],redDesert:['dust','poison','rays'],furnace:['heat','rays'],greenhouse:['acid'],saltWorld:['poison','dust'],
- dwarf:['bones','rays','cold'],frozenSea:['rays','quakes','cold'],hazeMoon:['cold'],geyserMoon:['quakes','bones','cold'],gasGiant:['weight','rays'],iceGiant:['cold','weight'],
+ dwarf:['bones','rays','cold'],frozenSea:['rays','quakes','cold'],hazeMoon:['cold'],geyserMoon:['quakes','bones','cold'],gasGiant:['weight','rays'],iceGiant:['cold','weight'],dawnWorld:['heat','cold','dust'],
 };
 export const TRIAL={/** dose a second outside at 1 */outside:.0022,/** what the body mends a second indoors */mends:.0007,buried:.3,sick:1,/** a dose at which people keep in of themselves, and at which they go out again */tooMuch:.6,back:.25,/** share of full health lost in a look by the sick */hurts:.03,
  /** a storm on the Sun */flareEvery:1100,flareLasts:70,flareWarn:45,flareSome:.45,flare:9,/** dust in a look, and in a storm */dust:.006,dustStorm:.05,/** daylight that full dust takes */dims:.75,

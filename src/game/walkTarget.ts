@@ -9,6 +9,7 @@ import {hasConstructionWork} from './constructionTargets';
 import {isDependent} from './settlement';
 import {PRISONER_RULES,acceptPrisonerSurrender} from './captivity';
 import {isRouted} from './battleState';
+import {DAWN,duskglass,glassOn,pickGlass} from './eras/solar/dawn';
 import {armName,armNear,armsBearer,takeArm} from './arms/spoils';
 import {fallenFlag,raiseFlag} from './fallenFlag';
 import {TORCH,canRob,lootAt,loadWords,takeLoad,torchIt,lookRound} from './nightRaid';
@@ -19,7 +20,7 @@ import {isBurning,takesTorch} from './forces/fire';
 export const LOOK_RULES={/** arm's length and a step */reach:3.4,/** names are read from farther */names:22,/** a word needs no arm */talk:5.5,piece:.22,/** things on the ground need no exact eye */floor:1.5} as const;
 const R=LOOK_RULES;
 type P3={x:number;y:number;z:number};
-export type Deed='talk'|'chop'|'quarry'|'mine'|'gather'|'fish'|'work'|'build'|'store'|'butcher'|'arrows'|'arm'|'flag'|'steal'|'fire'|'take'|'name';
+export type Deed='talk'|'chop'|'quarry'|'mine'|'gather'|'fish'|'work'|'build'|'store'|'butcher'|'arrows'|'arm'|'flag'|'glass'|'steal'|'fire'|'take'|'name';
 export type Seen={deed:Deed;/** what the words in the middle say */word:string;/** false: only a name, too far or nothing to do */can:boolean;id:number;unit?:Unit;node?:ResourceNode|Building|Critter};
 type Cast={deed:Deed;word:string;can:boolean;id:number;unit?:Unit;node?:ResourceNode|Building|Critter};
 const NODE:Partial<Record<string,[Deed,string]>>={tree:['chop','Chop'],stone:['quarry','Quarry'],flint:['quarry','Pick flint'],gold:['mine','Mine gold'],copper:['mine','Mine copper'],iron:['mine','Mine iron'],forage:['gather','Gather'],berry:['gather','Gather'],fish:['fish','Fish']};
@@ -46,6 +47,7 @@ export function lookedAt(g:Game,u:Unit,eye:P3,yaw:number,pitch:number):Seen|null
   const c=fallenFlag(g,u.x,u.z,R.reach);if(c&&armsBearer(g,u)&&down(c.lastSeen!.x,c.lastSeen!.z))best={deed:'flag',word:c.team===u.team?'Raise the flag':'Take their flag',can:true,id:c.id};
   else{const a=armsBearer(g,u)?armNear(g,u.x,u.z,R.reach):undefined;if(a&&down(a.x,a.z))best={deed:'arm',word:'Pick up '+armName(a).toLowerCase(),can:true,id:-2};}
  }
+ if(s.away?.kind==='dawnWorld'&&(!best||!(best as Cast).can))for(const c of duskglass(g)){if(Math.hypot(c.x-u.x,c.z-u.z)>R.reach||!(cross(c.x,c.z,g.height(c.x,c.z)-.3,g.height(c.x,c.z)+2.4,.7,.7,true,R.reach+1)<Infinity))continue;const full=glassOn(u)>=DAWN.carry||u.carry>0;best={deed:c.ripe&&!full?'glass':'name',word:full?'Hands full':c.ripe?'Break off duskglass':'Not ripe yet',can:c.ripe&&!full,id:c.cell};break;}
  // Arrows in the grass: near the feet of whoever looks down at them.
  if(bowman(u)&&arrowsOf(u)<QUIVER_RULES.full&&(!best||!(best as Cast).can))for(const f of s.fallenArrows??[]){const d=Math.hypot(f.x-u.x,f.z-u.z);if(d<R.reach&&f.n>=1&&cross(f.x,f.z,g.height(f.x,f.z)-.3,g.height(f.x,f.z)+.9,R.floor*.6,R.floor*.6,true,R.reach+1)<Infinity){best={deed:'arrows',word:`Pick up ${Math.floor(f.n)} arrow${f.n<2?'':'s'}`,can:true,id:-1};break;}}
  return best;
@@ -74,6 +76,7 @@ export function doDeed(g:Game,u:Unit,seen:Seen,begin:()=>void):boolean{
   const f=(g.state.fallenArrows??[]).filter(f=>f.n>=1&&Math.hypot(f.x-u.x,f.z-u.z)<R.reach).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];if(!f)return false;
   const n=Math.min(Math.floor(f.n),QUIVER_RULES.full-arrowsOf(u));if(n<1)return false;giveArrows(u,n);f.n-=n;if(f.n<1)g.state.fallenArrows=g.state.fallenArrows!.filter(o=>o!==f);g.onSfx('drop',{x:u.x,z:u.z});return true;
  }
+ if(seen.deed==='glass'){const c=duskglass(g).find(c=>c.cell===seen.id);return !!c&&pickGlass(g,u,c);}
  if(seen.deed==='arm'){const a=armNear(g,u.x,u.z,R.reach);if(!a||!takeArm(g,u,a))return false;g.onSfx('drop',{x:u.x,z:u.z});return true;}
  if(seen.deed==='flag'){const r=raiseFlag(g,u,seen.id);if(!r)return false;g.onSfx('fight:horn',{x:u.x,z:u.z});g.banner(r,4);return true;}
  if(seen.deed==='take'){const o=seen.unit!,was=u.conflictIntent;u.conflictIntent='capture';const r=acceptPrisonerSurrender(g,o,u.team,true);if(was)u.conflictIntent=was;else delete u.conflictIntent;g.banner(r.accepted?`${o.name||'The prisoner'} walks with you. Lead them home`:r.reason,3);return r.accepted;}

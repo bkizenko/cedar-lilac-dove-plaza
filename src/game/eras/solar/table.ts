@@ -14,8 +14,8 @@ export const SOLAR_BUILDINGS={
  growHouse:D('Growing house',{wood:0,stone:36,iron:12},380,10,26,'warehouse','Food',2,'storage','Food under lamps. Nothing grows in the open here.'),
  closedGarden:D('Closed garden',{wood:70,stone:110,iron:30},440,10,40,'temple','Village',1,'civic','People live sealed in with plants, water and air, and learn why such places fail.'),
 } as const;
-export const SOLAR_ITEMS=['solarPanel','battery','starship','airTank'] as const;
-export const SOLAR_ITEM_NAMES={solarPanel:'solar panels',battery:'batteries',starship:'colony ships',airTank:'nitrogen tanks'} as const;
+export const SOLAR_ITEMS=['solarPanel','battery','starship','airTank','duskglass'] as const;
+export const SOLAR_ITEM_NAMES={solarPanel:'solar panels',battery:'batteries',starship:'colony ships',airTank:'nitrogen tanks',duskglass:'duskglass'} as const;
 export const SOLAR_RECIPE_SPECS={
  makePanels:R({name:'Make solar panels',workplace:'panelWorks',inputs:{glassPane:2,microchip:1,copperWire:2},wood:0,water:0,workSeconds:120,outputs:{solarPanel:2},food:0}),
  makeBatteries:R({name:'Make batteries',workplace:'panelWorks',inputs:{lead:2,copperWire:2},wood:0,water:4,workSeconds:110,outputs:{battery:2},food:0}),

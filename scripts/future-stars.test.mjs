@@ -8,7 +8,7 @@ import {planWorlds} from '../src/game/eras/solar/index.ts';
 import {choicesFor,answerEraChoice} from '../src/game/eras/choices.ts';
 import {ensureVictoryState,reviewVictory,victoryView,dismissVictory} from '../src/game/victory.ts';
 import {specialityMul,ageGain} from '../src/game/settlements/speciality.ts';
-const RAW={steel:200,copperWire:120,glassPane:60,fertiliser:60,motorFuel:120,microchip:40,fuelRod:12,solarPanel:0,airTank:0,rocket:0,starship:0};
+const RAW={steel:200,copperWire:120,glassPane:60,fertiliser:60,motorFuel:120,microchip:40,fuelRod:12,duskglass:20,solarPanel:0,airTank:0,rocket:0,starship:0};
 {const team=0;test('the player builds a ship by work, lands on Mars and lives there',()=>{
  const f=town(team,10,44),{g,t}=f;f.power(4);f.add('spaceport');f.add('panelWorks');f.add('rocketBase');for(let i=0;i<4;i++)f.add('warehouse');Object.assign(t.items,RAW);receiveFood(g,t.id,2000,'provisions');
  const coal=()=>{t.items.coal=60;}; // as a colliery would bring

@@ -65,7 +65,7 @@ export function land(g:Game,home:Pick<GameState,'tribes'|'agePicks'|'ageBenefits
  g.banner(`${town.name}. ${worldOf(home.seed??0,town.world).ice.replace(/^./,x=>x.toUpperCase())}, daylight, and nothing to breathe but what we make. ${placesOf(g).length} places are worth a look`,9);
 }
 /** Bring the stores in line with what the town has. */
-function stores(g:Game,c:Colony){const t=g.tribe(0),it=itemsOf(g,0);it.solarPanel=Math.floor(c.panels);it.steel=Math.floor(c.parts);it.airTank=Math.floor(c.nitrogen/4);t.food=0;t.foodLots={};receiveFood(g,0,Math.max(60,c.food*AWAY.meals),'provisions');if(t.survival)t.survival.waterLiters=Math.max(20,c.water);}
+function stores(g:Game,c:Colony){const t=g.tribe(0),it=itemsOf(g,0);it.solarPanel=Math.floor(c.panels);it.steel=Math.floor(c.parts);it.airTank=Math.floor(c.nitrogen/4);it.duskglass=Math.floor(c.glass??0);c.glass=0;t.food=0;t.foodLots={};receiveFood(g,0,Math.max(60,c.food*AWAY.meals),'provisions');if(t.survival)t.survival.waterLiters=Math.max(20,c.water);}
 /** Nothing comes from outside: no weather, no raiders, no traders, no strangers; and everyone wears a suit. */
 function calm(g:Game){const s=g.state;s.weather='clear';s.weatherT=1e5;s.raidT=1e5;(s as unknown as Record<string,number>).visitorTimer=600;for(const u of s.units)if(u.coldSeconds)u.coldSeconds=0;if(s.wildlife.length)s.wildlife=[];}
 /** Coming back after a time at home: the town has lived on by its numbers. */
@@ -76,7 +76,7 @@ export function resume(g:Game,town:Colony,home?:Pick<GameState,'tribes'>){
 }
 /** The town as the old world should know it now. */
 export function report(g:Game):Colony|null{
- const a=g.state.away;if(!a)return null;const t=g.tribe(0);return{...structuredClone(a.town),...(a.kind?{kind:a.kind,beat:{...a.town.beat,...a.hard?.done}}:{}),people:g.popNow(0),water:t.survival?.waterLiters??0,food:t.food/AWAY.meals,parts:stock(g,0,'steel'),panels:stock(g,0,'solarPanel'),homes:1+standing(g,0,'dome').length,mail:[]};
+ const a=g.state.away;if(!a)return null;const t=g.tribe(0);return{...structuredClone(a.town),...(a.kind?{kind:a.kind,beat:{...a.town.beat,...a.hard?.done}}:{}),people:g.popNow(0),water:t.survival?.waterLiters??0,food:t.food/AWAY.meals,parts:stock(g,0,'steel'),panels:stock(g,0,'solarPanel'),homes:1+standing(g,0,'dome').length,glass:(a.town.glass??0)+stock(g,0,'duskglass'),mail:[]};
 }
 /** Write what became of the town into the old world. Null when it is not known there. */
 export function takeReport(home:Pick<GameState,'future'|'time'|'tribes'>,c:Colony,map:string,spent?:Readonly<Record<string,number>>):boolean{const f=home.future,i=f?.colonies.findIndex(x=>x.id===c.id)??-1;if(!f||i<0)return false;f.colonies[i]={...structuredClone(c),at:home.time,map};settleShips(home,spent);return true;}

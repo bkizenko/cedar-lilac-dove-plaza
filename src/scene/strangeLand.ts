@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type {Game} from '../game/sim';
+import {dawnLine,duskglass} from '../game/eras/solar/dawn';
 import {landformsOf,stormNow,GROUND,type FormKind,type Landform} from '../game/eras/solar/ground';
 import type {WorldKind} from '../game/eras/solar/system';
 
@@ -50,7 +51,7 @@ type Drift={tint:string;fall:number;wind:number;size:number;long:number;calm:num
 const DRIFT:Partial<Record<WorldKind,Drift>>={
  redDesert:{tint:'#d9a27a',fall:.15,wind:9,size:.1,long:5,calm:.16},saltWorld:{tint:'#f4efe8',fall:.1,wind:8,size:.09,long:4,calm:.12},fireMoon:{tint:'#3a332e',fall:.9,wind:1.4,size:.13,long:1,calm:.7,spark:'#ff8a2a'},
  hazeMoon:{tint:'#e9b566',fall:2.2,wind:1,size:.13,long:2.4,calm:.2},geyserMoon:{tint:'#ffffff',fall:.35,wind:.3,size:.09,long:1,calm:.8},greenhouse:{tint:'#f0cf8a',fall:1.6,wind:6,size:.11,long:4,calm:.3},
- gasGiant:{tint:'#f2dfc0',fall:.2,wind:11,size:.12,long:7,calm:.3},iceGiant:{tint:'#e9fbff',fall:.6,wind:12,size:.11,long:6,calm:.35},
+ gasGiant:{tint:'#f2dfc0',fall:.2,wind:11,size:.12,long:7,calm:.3},dawnWorld:{tint:'#ffd9b8',fall:.12,wind:10,size:.09,long:5,calm:.2,spark:'#ffe9c4'},iceGiant:{tint:'#e9fbff',fall:.6,wind:12,size:.11,long:6,calm:.35},
 };
 const BOX=[150,46,150] as const,FLECKS=900,PUFFS=16;
 const quad=()=>{const p=new THREE.PlaneGeometry(2,2),g=new THREE.InstancedBufferGeometry();g.index=p.index;g.setAttribute('position',p.getAttribute('position'));return g;};
@@ -106,7 +107,18 @@ export class StrangeLand{
   }
  }
  /** Returns how hard it blows, 0..1. */
+ /** The line of dawn, and what grows along it. */
+ private glass:{mesh:THREE.InstancedMesh;halo:THREE.Mesh;at:number}|null=null;
+ private dawn(game:Game){
+  if(game.state.away?.kind!=='dawnWorld')return;
+  if(!this.glass){const g=mergeGeometries([0,1,2,3,4].map(i=>{const h=i?.55+.14*i:1.7,c=new THREE.ConeGeometry(i?.13:.24,h,5).translate(0,h/2,0);c.rotateZ(i?.38+.05*i:.06);c.rotateY(i*1.4);return c;}))!,mat=new THREE.MeshStandardMaterial({color:'#ffd2a0',emissive:'#ff9a5c',emissiveIntensity:.9,roughness:.12,metalness:.05,transparent:true,opacity:.88});
+   const mesh=new THREE.InstancedMesh(g,mat,900);mesh.frustumCulled=false;mesh.count=0;mesh.raycast=()=>{};const wall=new THREE.PlaneGeometry(game.world.size*1.2,46).rotateY(Math.PI/2).translate(0,20,0),hm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{uT:{value:0}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float uT;varying vec2 v;void main(){float w=.6+.4*sin(v.x*60.+uT*.7)*sin(v.x*23.-uT*.4);gl_FragColor=vec4(vec3(1.,.62,.34)*w,.34*pow(1.-v.y,2.2)*smoothstep(0.,.05,v.y)*smoothstep(0.,.06,v.x)*smoothstep(1.,.94,v.x));}'});
+   const halo=new THREE.Mesh(wall,hm);halo.frustumCulled=false;halo.renderOrder=3;halo.raycast=()=>{};this.group.add(mesh,halo);this.own.push(g,mat,wall,hm);this.glass={mesh,halo,at:-1};}
+  const G=this.glass,x=dawnLine(game).x;G.halo.position.set(x,game.height(Math.max(-game.world.size/2+2,Math.min(game.world.size/2-2,x)),0)-3,0);(G.halo.material as THREE.ShaderMaterial).uniforms.uT.value=this.clock;if(Math.abs(this.clock-G.at)<.3)return;G.at=this.clock;
+  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),p=new THREE.Vector3(),s=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);let n=0;for(const c of duskglass(game)){if(n>=900)break;q.setFromAxisAngle(up,c.cell%7);s.setScalar(.25+1.05*c.grown);G.mesh.setMatrixAt(n++,m.compose(p.set(c.x,game.height(c.x,c.z)-.08,c.z),q,s));}G.mesh.count=n;G.mesh.instanceMatrix.needsUpdate=true;
+ }
  sync(game:Game,mid:{x:number;y:number;z:number},dt:number,light:number,sun?:THREE.Vector3){
+  this.dawn(game);
   const storm=stormNow(game.state),d=game.state.away?.kind&&DRIFT[game.state.away.kind];if(!game.state.paused)this.clock+=dt*(1+storm*1.2);
   if(this.mist){const u=this.mist.uniforms;u.uTime.value=this.clock;u.uLight.value=light;if(sun)u.uSun.value.copy(sun);}
   if(this.plume){this.plume.uniforms.uTime.value=this.clock;this.plume.uniforms.uLight.value=light;}

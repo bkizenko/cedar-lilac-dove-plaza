@@ -48,7 +48,7 @@ export const people=(c:Colony)=>Math.floor(c.people);
 const goers=(g:Game,team:number,port:Building,n:number):Unit[]=>g.state.units.filter(u=>u.team===team&&u.hp>u.maxHp*.5&&u.type==='worker'&&!u.militia&&!u.prisoner&&!u.jobLock&&!u.carry&&!u.boat&&u.pregnantUntil===undefined&&!isDependent(g,u)&&!hasTaskCommitment(u)&&!Object.values(u.itemCargo??{}).some(v=>(v??0)>0)).sort((a,b)=>Math.hypot(a.x-port.x,a.z-port.z)-Math.hypot(b.x-port.x,b.z-port.z)||a.id-b.id).slice(0,n);
 export const crewSize=(g:Game,team:number)=>R.crew+(team===0&&ageHas(g.state,9,'econ')?R.firstCrew:0);
 const goodsOf=(load:Readonly<Record<string,number>>)=>{const{food,...items}=load;return{food,items};};
-function short(g:Game,team:number,load:Readonly<Record<string,number>>):string|null{const{food,items}=goodsOf(load);for(const[k,n]of Object.entries(items))if(stock(g,team,k)<n)return `Needs ${n} ${({airTank:'nitrogen tanks',steel:'steel',solarPanel:'solar panels',microchip:'chips',fuelRod:'fuel rods'} as Record<string,string>)[k]??k}`;return(g.tribe(team).food||0)<food+200?`Needs ${food} food to spare`:null;}
+function short(g:Game,team:number,load:Readonly<Record<string,number>>):string|null{const{food,items}=goodsOf(load);for(const[k,n]of Object.entries(items))if(stock(g,team,k)<n)return `Needs ${n} ${({duskglass:'duskglass from the world of dawn',airTank:'nitrogen tanks',steel:'steel',solarPanel:'solar panels',microchip:'chips',fuelRod:'fuel rods'} as Record<string,string>)[k]??k}`;return(g.tribe(team).food||0)<food+200?`Needs ${food} food to spare`:null;}
 export function settleIssue(g:Game,team:number,world:World):string|null{
  if(!running(g,team,'spaceport').length)return 'The spaceport has no current';if(stock(g,team,'starship')<1)return 'Needs a colony ship';if((g.state.future?.voyages??[]).some(v=>v.team===team&&!v.home))return 'A ship is already on its way';
  const W=worldIn(g,world),need=stepIssue(g,team,W);if(need)return need;
@@ -77,7 +77,9 @@ export function found(g:Game,team:number,world:World,people:number,goods:Readonl
 
 /* ---------- the stars ---------- */
 /** The last thing a people can do: send a town, not a crew. Nobody aboard will arrive; their children's children will. Only those who have learned to live from nothing on several worlds can build it. */
-export const STARS={worlds:4,closed:2,crew:24,spare:3,load:{fuelRod:12,airTank:12,microchip:24,steel:40,food:200} as Readonly<Record<string,number>>,ships:4,names:['Long Dawn','Seed of Home','Far Hearth','First Fire']} as const;
+/** Duskglass by numbers: people it takes, hands at most, a hand's yield in a look, one shipload, and the most a town keeps. */
+export const GLASS={crew:6,hands:24,each:.004,load:4,most:60} as const;
+export const STARS={worlds:4,closed:2,crew:24,spare:3,load:{fuelRod:12,airTank:12,microchip:24,steel:40,duskglass:12,food:200} as Readonly<Record<string,number>>,ships:4,names:['Long Dawn','Seed of Home','Far Hearth','First Fire']} as const;
 export const starShipOf=(g:Game,team:number)=>g.state.future?.stars?.find(s=>s.team===team);
 export function starsProgress(g:Game,team:number){const live=coloniesOf(g,team).filter(c=>c.people>=1);return{worlds:new Set(live.map(c=>c.world)).size,closed:live.filter(closed).length};}
 export function starsIssue(g:Game,team:number):string|null{
@@ -114,6 +116,8 @@ export function live(g:Game,c:Colony){
  // the troubles of their world, and what they do about them
  const hard=troublesOf(c);if(hard.includes('quakes')&&rnd(g,c,2)<TOLL.quake){c.parts=Math.max(0,c.parts-TOLL.breaks);c.air*=1-TOLL.air;write(g,c,`The ground shook at ${c.name}, and a wall cracked`);}
  if(hard.length){const cost=TOLL.cost+TOLL.home*c.homes;if(c.parts>cost+TOLL.keep&&rnd(g,c,3)<TOLL.gets){c.parts-=cost;(c.beat??={})[hard[0]]=true;write(g,c,`${c.name}: ${TRIALS[hard[0]].way.label.replace(/^./,x=>x.toLowerCase())}. It is done`);}}
+ // the harvest of the dawn, shared among all who are there
+ if(c.kind==='dawnWorld'&&c.people>=GLASS.crew)c.glass=Math.min(GLASS.most,(c.glass??0)+Math.min(c.people,GLASS.hands)*GLASS.each/Math.max(1,(g.state.future?.colonies??[]).filter(o=>o.kind==='dawnWorld'&&o.people>=GLASS.crew).length));
  // a seal goes where no part is left to mend it
  if(c.parts<1&&rnd(g,c,1)<R.leakChance){c.air*=1-R.airLost;c.nitrogen*=1-R.airLost;write(g,c,`A seal broke at ${c.name} and air was lost. We have no part to mend it`);}
  const bad=(['air','water','food'] as const).filter(k=>c[k]<=0&&d[k]<0);if(bad.length){c.people=Math.max(0,c.people-Math.max(.4,c.people*R.dies*(bad.includes('air')?1:.35)));c.mood=Math.max(0,c.mood-.08);}
@@ -132,6 +136,11 @@ function sendHome(g:Game,c:Colony){
  const spare=c.free==='kin'?.25:c.free?0:c.asked;if(spare<=0||c.people<4||c.mood<.2)return;const f=futureState(g.state),n=Math.round(c.people*R.ore*spare*10)/10;if(n<.5)return;
  put(f.voyages,{id:nextId(f),team:c.team,colony:c.id,world:c.world,people:0,goods:{silver:n,uraniumOre:n},at:g.state.time,arrives:g.state.time+worldIn(g,c.world).trip*yearSecondsOf(g.state),home:true},FUTURE_CAPS.voyages);
 }
+/** Duskglass goes home as soon as there is a load of it. A town that broke away keeps its own; one that is free and kin sells half. */
+function shipGlass(g:Game,c:Colony){
+ const n=Math.floor(c.glass??0);if(n<GLASS.load||c.free==='broke'||(g.state.future?.voyages??[]).some(v=>v.colony===c.id&&v.home&&v.goods.duskglass))return;const f=futureState(g.state);c.glass=(c.glass??0)-n;
+ put(f.voyages,{id:nextId(f),team:c.team,colony:c.id,world:c.world,people:0,goods:{duskglass:c.free==='kin'?Math.floor(n/2):n},at:g.state.time,arrives:g.state.time+worldIn(g,c.world).trip*yearSecondsOf(g.state),home:true},FUTURE_CAPS.voyages);write(g,c,`${c.name} sends ${n} duskglass`);
+}
 const at=new WeakMap<Game,{look:number;year:number}>();
 registerTickHook('solar:colonies',g=>{
  const f=g.state.future;if(!f||!f.colonies.length&&!f.voyages.length)return;const now=g.state.time,year=yearSecondsOf(g.state);let k=at.get(g);if(!k||now+year<k.year)at.set(g,k={look:now+R.look,year:now+year*.5});
@@ -143,6 +152,7 @@ registerTickHook('solar:colonies',g=>{
   if(m.ask)fileReport(g,{scope:{kind:'realm'},severity:'decision',cause:`freedom ${c.id}`,text:m.text,jump:g.campOf(0),options:[{id:choiceId('world',0,`yes-${c.id}`),label:'Let them go and stay kin'},{id:choiceId('world',0,`no-${c.id}`),label:'Refuse'}]});
   else{fileReport(g,{scope:{kind:'realm'},severity:'notice',cause:`colony ${c.id}`,text:m.text,jump:g.campOf(0)});lifeEvent(g,0,m.text);}}
  if(now>=k.look){k.look=now+R.look;for(const c of f.colonies)live(g,c);f.colonies=f.colonies.filter(c=>c.people>=1||c.mail.length>0);}
+ for(const c of f.colonies)shipGlass(g,c);
  if(now>=k.year){k.year=now+year*.5;for(const c of f.colonies)sendHome(g,c);}
 });
 /** Kin on other worlds are remembered by those who sent them, and by the rest. */
