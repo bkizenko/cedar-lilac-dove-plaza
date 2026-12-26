@@ -1,3 +1,5 @@
+import {gunOf as crewGun} from './guns/state';
+import {GUNS} from './guns/rules';
 import type {Game} from './sim';
 import type {Unit} from './types';
 import {fighter,nearestEnemy,orderAssault,withdrawFighters} from './battle';
@@ -25,7 +27,7 @@ import type {Critter} from './types';
  * the wounds and what a blow does are those of the village: only the deciding is the player's. Nothing here is saved. */
 export const HAND_RULES={/** a hand that has not moved for this long lets go */letGo:.8,/** half the width a blow sweeps, as a cosine */sweep:.55,/** how near the middle of the view a mark must be to be shot at */aim:.965,
  /** what a raised guard lets through from the front: with a shield, without */shield:.18,guard:.42,guardPace:.55,missRecovery:.65,
- /** a blow held this long is a heavy one: harder, slower to recover from, dear in breath, and it staggers */heavySeconds:.42,/** a blow of the player's own hand that lands is felt: a clean one fells an ordinary man, a heavy one nearly anybody */ownForce:14,heavyForce:28,arrowForce:6,/** from the saddle: longer reach, a harder blow, harder still at a gallop */saddleReach:1,saddle:1.6,gallop:2,heavyRest:1.5,heavyBreath:.13,blowBreath:.03,missBreath:.02,blockBreath:.05,staggerMeters:.9,staggerSeconds:.8,/** a click this shortly before the arm is ready still counts */early:.4,/** below this breath no heavy blow */spent:.12,
+ /** a blow held this long is a heavy one: harder, slower to recover from, dear in breath, and it staggers */heavySeconds:.42,/** a blow of the player's own hand that lands is felt: a clean one fells an ordinary man, a heavy one nearly anybody */ownForce:14,heavyForce:28,arrowForce:6,/** a bullet the player himself has laid */gunForce:3,/** from the saddle: longer reach, a harder blow, harder still at a gallop */saddleReach:1,saddle:1.6,gallop:2,heavyRest:1.5,heavyBreath:.13,blowBreath:.03,missBreath:.02,blockBreath:.05,staggerMeters:.9,staggerSeconds:.8,/** a click this shortly before the arm is ready still counts */early:.4,/** below this breath no heavy blow */spent:.12,
  /** a bow: share of the pause between shots spent drawing, least draw that lets an arrow go, what a short draw is worth, how far the eye aims, how wide a beginner's hand wanders */drawShare:.5,drawLeast:.25,drawFloor:.4,aimMeters:55,wander:.02,/** an arrow of a full bow, metres a second; it is held just high enough for this many metres and falls short beyond */arrowSpeed:60,flatMeters:35,/** how much steadier with the eye along the weapon */steady:.4,
  /** a punch: reach, weight, pause, and how far a blow by hand sets the other back */fist:{range:1.6,dmg:15,rof:.85},shoveMeters:.28,friendCone:.97,
  /** metres a second upward, and what pulls down */jump:4.3,fall:12.5,jumpBreath:.06,/** crouched: pace, and at what share of the usual distance man and beast take notice */crouchPace:.5,unseen:.4,
@@ -116,7 +118,7 @@ function blow(g:Game,u:Unit,h:Hand,heavy:boolean,draw:number){
 function strike(g:Game,u:Unit,h:Hand,heavy:boolean,draw:number){
  const t=markOf(g,u,h.yaw),far=u.range>=8,now=g.state.time;h.heavy=heavy;
  if(drawsBow(u)&&draw>0)return;
- if(far&&gunOf(g,u)){shootAlong(g,u,facingOf(h.yaw),h.aim?R.steady:1,(side,up,most)=>aimPoint(g,u,eyeOf(u,h),h.yaw+side,h.pitch+up,most,true).unit);noteSwing(g,u);h.swungAt=now;return;}
+ if(far&&gunOf(g,u)){h.force=R.gunForce;try{shootAlong(g,u,facingOf(h.yaw),h.aim?R.steady:1,(side,up,most)=>aimPoint(g,u,eyeOf(u,h),h.yaw+side,h.pitch+up,most,true).unit);}finally{h.force=1;}noteSwing(g,u);h.swungAt=now;return;}
  const mate=far?null:friendBefore(g,u,h.yaw,t?Math.hypot(t.x-u.x,t.z-u.z):Infinity);
  if(mate){h.swungAt=now;u.cd=u.rof*(heavy?R.heavyRest:1);swingCue(g,u);noteSwing(g,u);tire(g,u,heavy?R.heavyBreath:R.blowBreath);strikeFriend(g,mate,u.dmg*(heavy?1.9:1));mark(g,u,mate);return;}
  if(t){
@@ -143,9 +145,13 @@ function stagger(g:Game,u:Unit,t:Unit){
 export const handForce=(u:Unit)=>hands.get(u)?.force??1;
 
 // -- what the player's fingers ask for -----------------------------------------------------------------------------------
+/** Whoever serves a cannon lays it where he looks: it fires there as soon as it is loaded. */
+function layGun(g:Game,u:Unit,h:Hand):boolean{
+ const q=crewGun(g,u);if(!q)return false;const at=aimPoint(g,u,eyeOf(u,h),h.yaw,h.pitch,GUNS[q.kind].range*.95);q.mark={x:at.x,z:at.z,...(at.unit?{unit:at.unit.id}:{}),given:true};q.quiet=undefined;return true;
+}
 /** The button goes down: the arm goes back, or the bow is drawn. A weapon put away is taken out first. */
 export function pressStrike(g:Game,u:Unit):'drawn'|'ready'|null{
- const h=hands.get(u);if(!h||h.work||g.state.paused)return null;if(!h.out){h.out=true;return'drawn';}if(h.guard)return null;if(holdsGun(g,u)){h.strike=true;if(u.cd<=0)blow(g,u,h,false,0);return'ready';} // a gun goes off at the press, and a quick one again and again
+ const h=hands.get(u);if(!h||h.work||g.state.paused)return null;if(!h.out){h.out=true;return'drawn';}if(h.guard)return null;if(layGun(g,u,h))return'ready';if(holdsGun(g,u)){h.strike=true;if(u.cd<=0)blow(g,u,h,false,0);return'ready';} // a gun goes off at the press, and a quick one again and again
  h.heldAt=g.state.time;return'ready';
 }
 const drawTime=(u:Unit)=>Math.max(.45,u.rof*R.drawShare);

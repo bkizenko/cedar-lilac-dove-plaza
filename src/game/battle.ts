@@ -67,7 +67,7 @@ export function bestTarget(g:Game,u:Unit,all:readonly {unit:Unit;d:number}[]):Un
  const found=all.some(f=>f.unit.floored?.hurt)?all.filter(f=>!f.unit.floored?.hurt):all; // nobody turns from the fight to those who lie on the ground
  let best:Unit|null=null,low=Infinity;
  // Counting who is already on a foe is the dear part: only those who could still win are counted. A crowd never makes a foe better for a hand weapon, and by at most 1.8 for a bow.
- const plain=found.map(f=>plainScore(u,f.unit,f.d)),gift=u.range<8?0:1.8;let first=0;for(let i=1;i<plain.length;i++)if(plain[i]<plain[first])first=i;
+ const plain=found.map(f=>plainScore(u,f.unit,f.d)+(u.range<8&&f.d>4&&!u.wallStand&&parted(g,u,f.unit)?25:0)),gift=u.range<8?0:1.8;let first=0;for(let i=1;i<plain.length;i++)if(plain[i]<plain[first])first=i;
  const cap=found.length?crowded(g,u,found[first].unit,plain[first])+1e-6:0;
  for(let i=0;i<found.length;i++){if(plain[i]-gift>cap)continue;const f=found[i],s=crowded(g,u,f.unit,plain[i]);if(s<low-1e-9||s===low&&best&&f.unit.id<best.id){low=s;best=f.unit;}}
  return best;
@@ -227,6 +227,9 @@ export function breakAndRun(g:Game,u:Unit,why:string){
  if(u.team===0||g.visibleAt(u.x,u.z)){const near=g.state.units.reduce((n,o)=>n+(o.rout&&o.team===u.team&&dist(o,u)<R.senseMeters?1:0),0);
   if(near===3)tell(g,u.team===0?`Your fighters run: ${why.toLowerCase()}`:`${g.tribe(u.team)?.name??'The enemy'} breaks and runs.`);}
 }
+/** On the battle page whoever has got his breath back goes to his nearest comrades who still attack. */
+const sentOut=new WeakSet<Unit>();
+function rejoin(g:Game,u:Unit){const m=g.state.units.filter(o=>o!==u&&o.team===u.team&&!!o.assault&&!o.rout&&!o.withdraw&&o.hp>0).sort((a,b)=>dist(a,u)-dist(b,u))[0],to=m?.assault??(sentOut.has(u)||u.team!==0?nearestEnemy(g,[u]):null);if(!to)return;u.assault={x:to.x,z:to.z};u.order='attackmove';u.tx=to.x;u.tz=to.z;u.attackDestination={x:u.tx,z:u.tz};u.workReason='Back into the fight';g.invalidateRoute(u);}
 /** Called back by a leader. */
 export const rallyNow=(g:Game,u:Unit)=>{if(u.rout)endRout(g,u);};
 /** How often each has run on the battle page: once may be mended, twice he is gone for the day. */
@@ -286,7 +289,7 @@ function withdrawAI(g:Game,u:Unit,dt:number){
  const w=u.withdraw!;
  if(u.order!=='move'||g.state.time-w.since>240){delete u.withdraw;return false;}
  u.target=null;u.tx=w.x;u.tz=w.z;u.workReason='Falling back';
- if(g.steer(u,dt)||dist(u,w)<1.2||dist(u,w)<6&&u.stuckT>1){delete u.withdraw;u.order=u.team===0?'hold':'idle';u.workReason=u.team===0?'Back home — waiting for orders':'Back home';}
+ if(g.steer(u,dt)||dist(u,w)<1.2||dist(u,w)<6&&u.stuckT>1){delete u.withdraw;u.order=u.team===0?'hold':'idle';u.workReason=u.team===0?'Back home — waiting for orders':'Back home';if(g.fieldOnly&&u.hp>u.maxHp*.25)rejoin(g,u);}
  return true;
 }
 
@@ -310,15 +313,19 @@ function bodiesOf(g:Game,list:readonly Unit[]):Unit[][]{
  }
  return out.map(o=>o.us);
 }
+/** A place in the line, drawn in towards its middle when it would lie in water or rock. */
+function dry(g:Game,at:Point,ox:number,oz:number):Point{for(let k=1;k>.05;k-=.25){const x=at.x+ox*k,z=at.z+oz*k;if(g.walkable(x,z))return{x,z};}return{x:at.x,z:at.z};}
+/** Water or rock lies between them: the way there is longer than it looks. */
+export function parted(g:Game,a:Point,b:Point):boolean{const d=Math.hypot(b.x-a.x,b.z-a.z);if(d<4)return false;const n=Math.min(6,Math.ceil(d/3));for(let i=1;i<n;i++)if(!g.walkable(a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n))return true;return false;}
 /** Send fighters at a foe, a building or a place, to fight on until told otherwise or broken. */
 export function orderAssault(g:Game,units:readonly Unit[],target:Unit|Building|Point){
  const list=units.filter(u=>fighter(u)&&!isRouted(u)&&!isDependent(g,u)),thing='kind' in target?target as Unit|Building:null;tellTwice(g,list,target.x,target.z);
  // Horse and foot are bodies of their own; against people each body goes for whoever stands opposite, not all for one spot.
  const horse=list.filter(u=>unitCombatRole(u)==='mounted'),bodies=horse.length>=4&&horse.length<list.length?[...bodiesOf(g,list.filter(u=>unitCombatRole(u)!=='mounted')),...bodiesOf(g,horse)]:bodiesOf(g,list),
   aims=thing?.kind==='building'?bodies.map(()=>target as Point):list[0]?.team===0?abreast(bodies,target):opposite(g,bodies,target),aim=new Map<Unit,Point>(),place=new Map<Unit,Point>();
- bodies.forEach((b,k)=>{const at=aims[k];g.slotOffsets([...b],at.x,at.z).forEach((o,i)=>{aim.set(b[i],at);place.set(b[i],{x:at.x+o.ox,z:at.z+o.oz});});});
+ bodies.forEach((b,k)=>{const at=aims[k];g.slotOffsets([...b],at.x,at.z).forEach((o,i)=>{aim.set(b[i],at);place.set(b[i],dry(g,at,o.ox,o.oz));});});
  list.forEach(u=>{
-  g.interruptMission(u);delete u.standingGuard;
+  g.interruptMission(u);delete u.standingGuard;sentOut.add(u);
   u.assault={x:aim.get(u)!.x,z:aim.get(u)!.z,...(thing?.kind==='building'?{town:thing.team}:{})};
   u.pillage=-1;u.node=null;u.stationOnArrival=u.team===0?true:undefined;u.attackDestination={...place.get(u)!};
   u.target=thing;u.order=thing?'attack':'attackmove';u.tx=u.attackDestination.x;u.tz=u.attackDestination.z;u.workReason='Attacking';g.invalidateRoute(u);
@@ -342,7 +349,7 @@ function onTogether(g:Game,u:Unit,a:NonNullable<Unit['assault']>):boolean{
   q={at:g.state.time,foe,x:foe?.x??x,z:foe?.z??z,off:new Map()};if(foe)g.slotOffsets(us,foe.x,foe.z).forEach((o,i)=>q!.off.set(us[i],{x:o.ox,z:o.oz}));goals.set(f,q);
  }
  const o=q.off.get(u);if(!q.foe||!o)return false;
- a.x=q.x;a.z=q.z;const x=q.x+o.x,z=q.z+o.z;if(u.order!=='attackmove'||Math.hypot(u.tx-x,u.tz-z)>1.5){u.order='attackmove';u.target=null;u.tx=x;u.tz=z;u.attackDestination={x,z};g.invalidateRoute(u);}return true;
+ a.x=q.x;a.z=q.z;const {x,z}=dry(g,q,o.x,o.z);if(u.order!=='attackmove'||Math.hypot(u.tx-x,u.tz-z)>1.5){u.order='attackmove';u.target=null;u.tx=x;u.tz=z;u.attackDestination={x,z};g.invalidateRoute(u);}return true;
 }
 function assaultAI(g:Game,u:Unit){
  const a=u.assault!;if(u.order==='move'){delete u.assault;return;}
@@ -407,6 +414,7 @@ function judgeBands(g:Game){
    continue;
   }
   if(!band.shaped&&seen.foes&&seen.nearest>12&&seen.nearest<30){band.shaped=true;takeShape(g,here,head,seen);}
+  if(g.fieldOnly)continue; // on the battle page nobody weighs the odds again and again in the middle of a river: they fight until they break
   const inContact=seen.nearest<8,bold=clamp(1.25-(g.tribe(band.team)?.aggro??.5)*.5,.75,1.25),turn=(inContact?R.breakOffOdds:R.turnBackOdds)*bold;
   const missing=members.length-here.length;
   if(seen.odds<R.waitOdds&&missing>=Math.max(1,members.length*.2)&&!inContact&&seen.nearest>14){

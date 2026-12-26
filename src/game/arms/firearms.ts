@@ -19,7 +19,7 @@ export const FIREARMS:Readonly<Record<FirearmKind,Firearm>>={
  flintlock:{name:'Flintlock and bayonet',age:5,body:'arquebusier',reach:38,dmg:380,load:2.9,half:12,skill:9,fails:.15,wet:.6,smoke:1.2,hand:BAYONET,says:'Loads faster, fires by volley, and is a spear when empty'},
  rifledMusket:{name:'Rifled musket',age:6,body:'rifleman',reach:54,dmg:360,load:3.3,half:24,skill:17,fails:.006,wet:.05,smoke:1,hand:BAYONET,says:'Far and true, still loaded from the front'},
  repeater:{name:'Repeating rifle',age:6,body:'rifleman',reach:46,dmg:230,load:0.95,held:7,fill:4.5,half:19,skill:13,fails:.01,wet:.03,smoke:.6,perLoad:3,hand:CLUB,says:'Seven quick shots, then a long load'},
- machineGun:{name:'Machine gun',age:7,body:'rifleman',reach:62,dmg:190,load:0.42,held:28,fill:5,balls:3,half:17,skill:10,fails:.004,wet:.01,smoke:.12,perLoad:14,setUp:2.6,pace:.6,hand:CLUB,says:'Stops a crowd in the open. Slow to move, takes time to set up'},
+ machineGun:{name:'Machine gun',age:7,body:'rifleman',reach:62,dmg:190,load:0.14,held:84,fill:5,half:17,skill:10,fails:.0014,wet:.004,smoke:.05,perLoad:42,setUp:2.6,pace:.6,hand:CLUB,says:'Stops a crowd in the open. Slow to move, takes time to set up'},
  boltRifle:{name:'Bolt rifle',age:7,body:'rifleman',reach:64,dmg:350,load:1.5,held:5,fill:2.8,half:30,skill:20,fails:.003,wet:.01,smoke:.08,perLoad:3,hand:BAYONET,says:'Five aimed shots without smoke. Spread out against it'},
  assaultRifle:{name:'Self-loading rifle',age:8,body:'rifleman',reach:52,dmg:215,load:0.55,held:15,fill:2.4,balls:2,half:22,skill:15,fails:.002,wet:.01,smoke:.05,perLoad:8,hand:CLUB,says:'Short bursts on the move. Best from cover'},
 };
