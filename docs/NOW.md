@@ -28,6 +28,15 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 6a2. `main` A rival left alone in the last age builds rockets and a ship, sails and lives on another world (tested with goods supplied; not yet seen in one whole game from the Stone Age).
 6a3. `main` A map that fell back to a gentler valley came back as another landscape after a load (some highland seeds, and other worlds). It now comes back the same. Saves made before keep the ground they already load with.
 6a4. `main` A worker could wait for ever for goods parked against a new wall (any people, the player too). The goods are now dragged to where a person fits.
+6a5. `main` Each kind of world has troubles of its own (docs/eras/solar.md). Before this nobody survived on any of them: the ship brought food for four minutes and there was no growing house. Now all 13 keep their town alive when left alone. `next`: supply ships to the giants; the same troubles for rival colonies, which are still kept by numbers only; more depth from space sources.
+6a6. `main` Institutions cost a rival their yearly upkeep every 90 seconds: 9 to 24% of all its wood. Now once a year.
+6a7. `main` A growing town plans its later buildings (the food bar was higher than families ever let it get, and one open site stopped everything).
+### Asked 26 Dec, 11:48
+1. `next` **Rich and poor cities you can see.** Families already own fields, animals, coin, fine cloth and debts (src/game/wealth). Not yet seen: homes drawn by what the family really owns, clean paved quarters and poor ones, a few grand cities, luxury goods on show.
+2. `main` Other worlds have different challenges. `next`: deeper.
+3. **Pacing stays as it is until the game is done.** Then modes: Short, Normal, Long.
+4. Shouting and battle sounds: one system for the battle page and the game (fightSounds.ts). He has not said whether it is strong enough.
+5. Old builds on his Mac: deleted 26 Dec with his yes; three newest kept.
 ### Rule, 26 Dec 10:11: nobody is forced
 People trade, build roads, wells, power and stores, and prepare ahead because it pays them, in every age. Never by a script, a quota or an order. Goals and quests are offers: "Not now" always works. Measured in one game left alone (seed 4242, 2 h 40 min of play at 1x, up to early Bronze): 50 trades offered among 7 peoples, 38 agreed, 28 finished, 6 lost on the way; 40 wells, 6 docks, 12 storehouses, no paved road and no bridge yet. `next`: the same count for every later age, and roads.
 Pacing measured the same way: Stone to Bronze about 2 h 25 min at 1x (36 min at 4x); later ages about 1 h to 1 h 20 min at 1x each, on Auto. (An earlier table was three times too long: those test games had years of 600 s.)

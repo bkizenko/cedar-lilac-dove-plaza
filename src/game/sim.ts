@@ -1,5 +1,6 @@
 import {handsOn} from './eras/farmMachines';
 import {callAway,tickCalledUp,workOf} from './calledUp';
+import {dayStretch} from './eras/solar/trials';
 import {closeStrangeGround,strangeGroundIssue} from './eras/solar/ground';
 import {reviewArmorRequests,armorRequestAI,releaseArmorCollection} from './armorRequests';
 import {queuePlayerRecruit,reviewPlayerRecruit,playerRecruitAI,recruitQueueStatus} from './playerRecruitment';
@@ -4090,6 +4091,7 @@ export class Game {
   }
 
   tickCalamity(dt: number) {
+    if(this.state.away)return; // slides, wolves and wet stores belong to a living world; others have trials of their own (eras/solar/trials.ts)
     this.calamityT -= dt;
     if (this.calamityT > 0) return;
     this.calamityT = 240 + Math.random() * 240;
@@ -7128,7 +7130,7 @@ export class Game {
   }
 
   dayPhase() {
-    return pacedSolarHour(this.state.time,DAY_RATE,this.state.time,yearSecondsOf(this.state))/24;
+    const long=this.state.away?dayStretch(this.state):1;return pacedSolarHour(this.state.time/long,DAY_RATE,this.state.time/long,yearSecondsOf(this.state))/24;
   }
 
   daylight() {return daylightAt(this.state.time,45,yearSecondsOf(this.state));}

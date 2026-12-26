@@ -158,17 +158,17 @@ export const buildLarder=(pop:number)=>Math.min(AGE_PLAN.reserve,birthLarder(pop
 export const sitesAtOnce=(pop:number)=>1+Math.floor(pop/60);
 /** Lay out the next building of the later ages that this people needs and can pay for. */
 export function planAgeBuilding(g:Game,team:number):AgeBldType|null{
- const t=g.tribe(team);if(!t?.alive||t.age<1||g.state.ended||reserveSeconds(g,team)<buildLarder(g.popNow(team)))return null;
+ const t=g.tribe(team);if(!t?.alive||t.age<1||g.state.ended||!g.state.away&&reserveSeconds(g,team)<buildLarder(g.popNow(team)))return null; // without air the works ARE the larder: hunger is a reason to build and work, not to wait
  const own=g.state.buildings.filter(b=>b.team===team&&b.hp>0);if(!own.some(b=>b.type==='townhall'&&g.finished(b)))return null;
  if(own.filter(b=>!g.finished(b)&&!wallSite(b)&&b.type!=='farm'&&!b.planPaused).length>=sitesAtOnce(g.popNow(team)))return null;
  if(team===0&&!autoMayStartBuilding(g,0))return null;
  const c=look(g,team);if(c.pop<AGE_PLAN.minPop)return null;
  const next=team===0?undefined:ageCostFor(g,t.age+1),camp=g.campOf(team);
- for(const type of AGE_TYPES){
+ for(const type of g.state.away?[...AGE_TYPES].sort((a,b)=>Number(b==='dome')-Number(a==='dome')):AGE_TYPES){ // without air a bed comes before anything else
   const home=type==='lighthouse'?own.find(b=>b.type==='dock')??camp:type==='bloomery'?woodedPlace(g,team,camp):type==='pumpHouse'?wetPits(g,team)[0]??camp:isFutureBuilding(type)?MORE_ROWS.home?.(g,team,type,camp):camp;
-  if(c.has(type)>=allowed(c.pop)||buildingEraIssue(g,type,team)||!needOf(type)?.(c))continue;
+  if(c.has(type)>=(g.state.away?type==='dome'?99:1+Math.floor(c.pop/16):allowed(c.pop))||buildingEraIssue(g,type,team)||!needOf(type)?.(c))continue;
   const place=erasHome(g,team,type);if(place===null||!home)continue;const cost=buildingCost(type,g,team);
-  if(!g.canAfford(team,cost)||(t.wood||0)-(cost.wood||0)<AGE_PLAN.woodLeft||!societyMaySpend(g,team,type))continue;
+  if(!g.canAfford(team,cost)||!g.state.away&&(t.wood||0)-(cost.wood||0)<AGE_PLAN.woodLeft||!societyMaySpend(g,team,type))continue;
   // a rival saving for its next age spends no more than half of what it has put by
   if(next&&(['wood','stone'] as const).some(k=>(t[k]||0)-(cost[k]||0)<(next[k]||0)*.5))continue;
   const p=g.findOpenSpot((place??home).x,(place??home).z,type,team);if(!p||!g.placeBuilding(type,p.x,p.z,team))continue;
@@ -232,12 +232,12 @@ function start(g:Game,recipe:ProductionRecipe,b:Building):boolean{
 }
 /** Begin one batch, if any is wanted, its goods are in store and a hand can be spared. */
 export function workAgeBuildings(g:Game,team:number):ProductionRecipe|null{
- const t=g.tribe(team);if(!t?.alive||t.age<1||g.state.ended||reserveSeconds(g,team)<AGE_PLAN.workReserve)return null;
+ const t=g.tribe(team);if(!t?.alive||t.age<1||g.state.ended||!g.state.away&&reserveSeconds(g,team)<AGE_PLAN.workReserve)return null;
  const older=t.age>=7&&g.state.ladderG===1,plan=(b:Building):Batch[]=>workOf(b.type)??(older?MORE_ROWS.older[b.type]:undefined)??[],sites=g.state.buildings.filter(b=>b.team===team&&(isAgeBuilding(b.type)||older&&!!MORE_ROWS.older[b.type])&&b.hp>0&&g.finished(b));if(!sites.length)return null;
  const c=look(g,team),jobs=live(g,team),short=(b:Building)=>plan(b).some(w=>isAgeService(w.recipe))?0:1;
  const last=new Map<number,number>();for(const p of g.state.production?.projects??[])if(p.team===team)last.set(p.workplace,Math.max(last.get(p.workplace)??0,p.id));
  sites.sort((a,b)=>short(a)-short(b)||(last.get(a.id)??0)-(last.get(b.id)??0)); // a half-minute's service for the whole town comes before a long batch; then whoever waited longest, so one busy shop never starves another of hands and iron
- if(jobs.filter(p=>sites.some(b=>b.id===p.workplace)).length>=Math.max(1,Math.floor(c.pop/AGE_PLAN.adultsPerHand)))return null;
+ if(jobs.filter(p=>sites.some(b=>b.id===p.workplace)).length>=Math.max(1,Math.floor(c.pop/(g.state.away?2:AGE_PLAN.adultsPerHand))))return null;
  // paid work somebody was called away from is taken up again before anything new (the player's goes through batchOrders.ts)
  if(team!==0)for(const p of jobs){
   if(p.phase!=='paused'&&p.phase!=='stored'||p.pauseCause==='manual')continue;const b=sites.find(b=>b.id===p.workplace);if(!b)continue;

@@ -22,7 +22,7 @@ const RAW={steel:200,copperWire:120,glassPane:60,fertiliser:60,motorFuel:120,mic
 test('a rival left alone builds its own rockets and ship, sails and lives on another world',()=>{
  const f=town(1,10,44),{g,t}=f;f.power(4);f.add('spaceport');f.add('panelWorks');f.add('rocketBase');for(let i=0;i<4;i++)f.add('warehouse');Object.assign(t.items,RAW);
  // mines, works and farms bring what this bare ground cannot; every rocket, panel, tank and ship is the rival's own work and its own idea
- const bring=()=>{t.items.coal=60;for(const[k,n]of Object.entries({steel:120,motorFuel:60,microchip:20,copperWire:60,fertiliser:30,glassPane:30}))t.items[k]=Math.max(t.items[k]??0,n);if(t.food<2500)receiveFood(g,1,1500,'provisions');};
+ const bring=()=>{t.items.coal=60;for(const[k,n]of Object.entries({steel:120,motorFuel:60,microchip:20,copperWire:60,fertiliser:30,glassPane:30}))t.items[k]=Math.max(t.items[k]??0,n);if(t.food<2500)receiveFood(g,1,1500,'provisions');if(g.tribe(0).food<500)receiveFood(g,0,800,'provisions');if(g.tribe(0).survival)g.tribe(0).survival.waterLiters=2000;}; // and the player's two people far away live on, or the game would end
  for(let i=0;i<60&&!coloniesOf(g,1).length;i++){bring();const end=g.state.time+60;for(let k=0;k<900&&g.state.time<end;k++){g.state.paused=false;g.step(.1);}assert.ok(g.state.time>=end);assert.deepEqual(g.simulationErrors,[]);} // meeting strangers stops the clock once: the player reads it and goes on
  const c=coloniesOf(g,1)[0];assert.ok(c,'nobody told it to, and it lives on another world');assert.ok(c.people>=6,`people there ${c.people}`);
 });

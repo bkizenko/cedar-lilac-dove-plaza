@@ -19,7 +19,7 @@ export const HOMES={every:8,/** beds kept free beyond the people when food allow
 const next=new WeakMap<object,Map<number,number>>();
 const near=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 export function tickHomes(g:Game):number{
- const s=g.state;let m=next.get(s);if(!m)next.set(s,m=new Map());let laid=0;
+ const s=g.state;if(s.away)return 0;let m=next.get(s);if(!m)next.set(s,m=new Map());let laid=0;
  for(const t of s.tribes){
   if(!t?.alive||t.id===3||t.id===0&&!s.autoWorkEnabled||(m.get(t.id)??0)>s.time)continue;m.set(t.id,s.time+HOMES.every);
   const own=s.buildings.filter(b=>b.team===t.id&&b.hp>0),halls=own.filter(b=>b.type==='townhall'&&g.finished(b));if(!halls.length)continue;

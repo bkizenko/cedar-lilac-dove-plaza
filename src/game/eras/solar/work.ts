@@ -1,4 +1,5 @@
 /** When a people wants the buildings of the Solar Age, and what it does with them (read through eras/work.ts). */
+import {bedless} from './trials';
 import type {Look,Batch,Need} from '../../ages/runtime';
 import {gridOf} from '../../ladder/power';
 import {GRID} from '../grid';
@@ -16,7 +17,7 @@ export const SOLAR_NEEDS={
  batteryHouse:c=>n(c,'battery')>=2&&(c.has('solarField')>0||c.has('windFarm')>0),
  panelWorks:c=>n(c,'microchip')>=1&&n(c,'glassPane')>=2&&(heatOf(c.g)>.1||c.has('spaceport')>0||n(c,'coal')<10),
  closedGarden:c=>leaving(c)||coloniesOf(c.g,c.team).length>0,
- dome:c=>!!c.g.state.away&&c.pop>=c.g.popCap(c.team)-1,
+ dome:c=>!!c.g.state.away&&(c.pop>=c.g.popCap(c.team)-1||bedless(c.g)>0),
  airWorks:c=>!!c.g.state.away,iceWorks:c=>!!c.g.state.away,growHouse:c=>!!c.g.state.away,
 } satisfies Record<string,Need>;
 export const SOLAR_WORK={

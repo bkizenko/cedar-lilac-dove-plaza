@@ -11,6 +11,7 @@ type Sample={at:number;ready:number;received:number;consumed:number;spoiled:numb
 type Review={samples:Sample[];lastWarning:number;cause:string;next:number;line:string};
 const reviews=new WeakMap<Game['state'],Review>();
 export function foodDiagnosis(g:Game):string {
+ if(g.state.away)return reserveSeconds(g)<240?'Food is low. Work the growing houses, build another, and see that they have current and water.':'';
  const s=g.state,r=reviews.get(s),reserve=reserveSeconds(g),limit=foodLimit(g),c=calendar(g);
  const farms=s.buildings.filter(b=>b.team===0&&b.type==='farm'&&b.hp>0&&g.finished(b));
  const annual=foodDemand(g,0,0)*yearSecondsOf(s);

@@ -47,3 +47,31 @@ Each game makes its own solar system from its seed (`src/game/eras/solar/system.
 The wheel does not stop. Each new town starts near the beginning, with its own shortages, and may one day send ships of its own.
 
 Amounts are game units.
+
+## Troubles of each world
+
+**BLUF:** every kind of world tries its people in its own way (`src/game/eras/solar/trials.ts`). Each trouble grows slowly, is told before it hurts, and has a way out that costs goods. Under Auto the people see to it themselves. A town left alone lives on all 13 kinds (measured: 12 people land, 17 to 21 live there 40 minutes of play later).
+
+| Trouble | Where | In play | Way out |
+|---|---|---|---|
+| Radiation | Moons near a giant, airless worlds | A dose for each person outside; the sick lose health; those with too much rest indoors | Bury the homes under rock |
+| Storms on the Sun | Worlds without thick air | Told 45 seconds ahead | Call everyone inside |
+| Weak daylight | Far from the Sun | Panels give by the square of the distance | The ship's small reactor, then more fuel |
+| Long night | The first moon | A day five times as long | Batteries, reactor |
+| Dust | Red desert, salt world, grey moon | Panels dim, faster in a storm | Sweep the panels, again and again |
+| Poison in the soil | Red desert, salt world | Half of the food is lost | Wash the soil |
+| Heat | World close to the Sun | Work outside by day hurts | Shade |
+| Cold | Far moons | Homes need spare current | Line the homes |
+| Quakes | Moons that are pulled about | Something breaks now and then | Houses on legs |
+| Acid | World under hot clouds | Spare parts go three times as fast | Coat the metal |
+| Weight, or too little | Giants; small worlds | Hearts, or bones, wear out | Rails and lifts; a spinning sleeping hall |
+
+What it rests on:
+
+- NASA lists dust, surviving the night and heat control among the main problems of a house on the Moon ([NASA, 2024](https://ntrs.nasa.gov/api/citations/20240000265/downloads/PDF%20for%20NTRS_V2.pdf)).
+- NASA chose nuclear fission as the first source of power for people on Mars ([NASA, 2024](https://www.nasa.gov/wp-content/uploads/2024/12/2024-architecture-executive-overview.pdf)).
+- On Europa a person outside would take a deadly dose within hours ([ESA](https://www.esa.int/sv/articles/jupiter-s-radiation-belts-and-how-to-survive-them)).
+- The space station now wins back about 98% of its water, close to what a long journey needs ([NASA](https://www.nasa.gov/missions/station/iss-research/nasa-achieves-water-recovery-milestone-on-international-space-station)).
+- Perchlorate salts in Mars soil are poison to people and bad for plants ([Crop Science Society of America, 2022](https://www.sciencesocieties.org/publications/csa-news/2022/february/what-will-it-take-to-grow-food-on-mars)).
+- Quakes, acid, weight and bones: [UNVERIFIED - general knowledge; to be sourced].
+- Times and amounts are game units, shortened to fit play.

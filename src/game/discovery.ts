@@ -51,7 +51,7 @@ export function recordDiscoveries(g: Game) {
     history.push({ id: d.id, age: g.tribe(0).age, time: g.state.time });
     added.push(d.name);
   }
-  if (added.length) g.banner(`Discovery: ${added.join(" · ")} — recorded in Village (L)`, 4);
+  if (added.length && !g.state.away) g.banner(`Discovery: ${added.join(" · ")} — recorded in Village (L)`, 4);
 }
 export function discoveryScore(g: Game, age?: number) {
   return (g.state.discoveries || []).reduce((score, h) => score +

@@ -254,6 +254,7 @@ export function planHomeFloor(g:Game,team:number,hall?:Building):boolean{
 }
 /** Once per review: place the one building Auto work wants, if the stores cover it with a margin. */
 export function planAutoGrowth(g:Game,team=0){
+ if(g.state.away)return false; // no huts, fields or walls without air: ages/runtime.ts lays out what stands there
  if(!autoMayStartBuilding(g,team))return false;
  if(team===0&&g.state.autoWorkEnabled===false||g.state.ended||!g.tribe(team)?.alive)return false;
  if(!reviews.due(g.state,team,(team!==0||g.state.fullAutonomy)&&isStoneCamp(g.state,team)?6:R.reviewSeconds))return false;

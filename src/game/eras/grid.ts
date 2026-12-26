@@ -1,7 +1,7 @@
 /** Current in the ages after steam. ladder/power.ts counts what is made and drawn; here is what those ages add, for every people alike:
  *  sources that burn nothing (uranium, wind, daylight), switch houses that carry the wire farther and fall with everything behind them,
  *  batteries that keep the day for the night, and engine sets that let one building run alone while its fuel lasts. */
-import {throughStorm} from './solar/ground';
+import {sunHere} from './solar/trials';
 import type {Game} from '../sim';
 import type {Building} from '../types';
 import {ELECTRIC_RULES as E} from '../ladder/electric';
@@ -30,7 +30,7 @@ registerMoreGrid((g,team,stations)=>{
  const gain=team===0&&ageHas(g.state,7,'econ')?GRID.reactorGain:1;
  for(const b of of('reactor'))if((b.service?.until??0)>g.state.time&&(f?.cores[b.id]??0)<1)sources.push({id:b.id,kw:GRID.reactorKw*gain,mode:'atom'});
  const wind=of('windFarm');if(wind.length){const kw=+(GRID.windKw*windShare(g)).toFixed(2);if(kw>0)for(const b of wind)sources.push({id:b.id,kw,mode:'wind'});}
- const fields=of('solarField');if(fields.length){const sun=daylightNow(g)*throughStorm(g.state);let panels=Math.floor(stock(g,team,'solarPanel'));for(const b of fields){const n=Math.min(GRID.panelsPerField,panels);panels-=n;if(n>0)sources.push({id:b.id,kw:+(n*GRID.panelKw*sun).toFixed(2),mode:'sun'});}}
+ const fields=of('solarField');if(fields.length){const sun=daylightNow(g)*sunHere(g.state);let panels=Math.floor(stock(g,team,'solarPanel'));for(const b of fields){const n=Math.min(GRID.panelsPerField,panels);panels-=n;if(n>0)sources.push({id:b.id,kw:+(n*GRID.panelKw*sun).toFixed(2),mode:'sun'});}}
  const dams=standingWonders(g.state,team).filter(w=>w.family==='greatDam');for(const w of dams)sources.push({id:w.id,kw:g.state.weather==='drought'?GRID.dryKw:GRID.damKw,mode:'water'});
  // a wire starts at a source and goes on from every switch house it reaches; one that falls takes all behind it with it
  const live:{x:number;z:number}[]=[...stations,...own.filter(b=>sources.some(s=>s.id===b.id)),...dams],rest=of('substation');let hubLines=0,wire=Math.floor(stock(g,team,'copperWire')/E.wirePerLine);

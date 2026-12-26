@@ -24,7 +24,7 @@ export const SOLAR_RECIPE_SPECS={
  liveSealed:R({name:'Live sealed in for a season',workplace:'closedGarden',inputs:{airTank:1},wood:0,water:40,workSeconds:120,outputs:{},food:0}),
  makeAir:R({name:'Make air',workplace:'airWorks',inputs:{},wood:0,water:0,workSeconds:40,outputs:{},food:0}),
  meltIce:R({name:'Dig and melt ice',workplace:'iceWorks',inputs:{},wood:0,water:0,workSeconds:40,outputs:{},food:0}),
- growGreens:R({name:'Grow food under lamps',workplace:'growHouse',inputs:{},wood:0,water:10,workSeconds:60,outputs:{},food:14,foodKind:'tubers'}),
+ growGreens:R({name:'Grow food under lamps',workplace:'growHouse',inputs:{},wood:0,water:10,workSeconds:60,outputs:{},food:36,foodKind:'tubers'}),
 } as const;
 export const SOLAR_SERVICES={
  liveSealed:{type:'closedGarden',seconds:900,gives:'settlers learn to keep air, water and soil going round'},
