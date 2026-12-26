@@ -1,5 +1,6 @@
 import {handsOn} from './eras/farmMachines';
 import {callAway,tickCalledUp,workOf} from './calledUp';
+import {closeStrangeGround,strangeGroundIssue} from './eras/solar/ground';
 import {reviewArmorRequests,armorRequestAI,releaseArmorCollection} from './armorRequests';
 import {queuePlayerRecruit,reviewPlayerRecruit,playerRecruitAI,recruitQueueStatus} from './playerRecruitment';
 import {playerCombatant} from './playerCombatSelection';
@@ -1528,6 +1529,7 @@ export class Game {
         if(Math.abs(b.x-x)<rx&&Math.abs(b.z-z)<rz)this.walk[iz*WALK+ix]=0;
       }
     }
+    if(this.state.away)closeStrangeGround(this,this.walk,WALK);
     this.state.walkDirty = false;
     if(before&&before.length===this.walk.length&&decks===this.bridges.length)this.keepUntouchedRoutes(before,wasRevision,WALK,cell);
   }
@@ -1719,6 +1721,7 @@ export class Game {
     if(_team===0&&this.state.settlements){const refused=settlementsBuildRefusal(this,x,z);if(refused)return refused;} // S2: autonomous/breakaway halls refuse orders
     const issue = this.settlementIssue(type, x, z, _team);
     if (issue) return issue;
+    if(this.state.away){const b=size??BUILDINGS[type],solid=strangeGroundIssue(this,x,z,b.w,b.d);if(solid)return solid;}
     if(size&&!validPlot(type,size))return "Invalid plot size";
     if(quarterTurn&&(size||!turnableBuilding(type)))return "That building can't be turned"; // GW-08 (Grok): quarter turn = swapped footprint
     if(tier&&(size||!validSizeTier(type,tier)))return "That building does not come in that size";

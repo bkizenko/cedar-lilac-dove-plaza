@@ -101,6 +101,8 @@ import {buildingTierAt,getDetailLevel,setDetailLevel,loadDetailLevel,rememberDet
 import {DrawDistanceGovernor,drawBands,type DrawBands,type DrawDistance} from '../game/drawDistance';
 import {currentRenderStyle,type RenderStyle} from './renderStyle';
 import {loadMapStyle,rememberMapStyle,type MapStyle} from './mapStyle';
+const _v0Sun=new THREE.Vector3();
+import {StrangeLand,strangeSky,DECK_RADIUS} from './strangeLand';
 import {painterAtmosphere,makePainterSky,PAINTER_GRADE_SHADER} from './painterAtmosphere';
 import {painterSway} from './painterVegetationMaterial';
 import {setBuildingGrammar} from './buildingFamilies';
@@ -489,7 +491,7 @@ export class WorldView {
   hiddenUnitId:number|null=null;
   /** The body the player is in: how high it leaps, and what its hands do before the eye. */
   /** The colours of another world, while its map is open. */
-  private awayLook:{low:string;high:string;sky:string;clouds?:true}|null=null;private awaySky=new THREE.Color();
+  private awayLook:{low:string;high:string;sky:string;clouds?:true}|null=null;private awaySky=new THREE.Color();private strangeLand:StrangeLand|null=null;private awayDome:THREE.ShaderMaterial|null=null;private awayThin=false;
   walker:WalkerPose|null=null;private walkerHands:WalkerHands|null=null;
   previewUnitIds:ReadonlySet<number>|null=null;
   rings!: THREE.InstancedMesh;
@@ -1129,7 +1131,9 @@ export class WorldView {
     geo.setAttribute("surfaceRock",new THREE.BufferAttribute(surfaceRock,1));
     geo.setAttribute("surfaceSand",new THREE.BufferAttribute(surfaceSand,1));
     if(game.world.bankTerrain)geo.setAttribute('surfaceBank',new THREE.BufferAttribute(new Float32Array(pos.count),1));
-    this.awayLook=game.state.away?.look??null;this.terrainSurface=new TerrainSurface(game.world.heights,game.world.size,game.state.seed,game.world.bankTerrain,game.world.bankTerrain?geo.getAttribute('color').array as Float32Array:undefined);
+    this.awayLook=game.state.away?.look??null;this.strangeLand?.dispose();this.strangeLand=null;this.awayDome?.dispose();this.awayDome=null;
+    if(game.state.away){this.strangeLand=new StrangeLand(this.scene,game);this.awayDome=strangeSky(game.state.away);this.awayThin=this.awayDome.uniforms.uThin.value===1;}this.sky.material=this.awayDome??(this.mapStyle==='painterly'&&this.painterSky?this.painterSky:this.classicSky??this.sky.material);
+    this.terrainSurface=new TerrainSurface(game.world.heights,game.world.size,game.state.seed,game.world.bankTerrain,game.world.bankTerrain?geo.getAttribute('color').array as Float32Array:undefined);
     const ecology=(game.world as typeof game.world&{ecology?:EcologicalProvinceGrid}).ecology;
     const desert=(game.state.worldOptions?.region??game.world.mapgen?.preset)==='desert';
     if(ecology){const attributes=yield* scaleSteps(biomeSurfaceAttributesSteps(ecology,pos as THREE.BufferAttribute,desert),0.45,0.5);
@@ -1968,10 +1972,11 @@ export class WorldView {
     this.fill.intensity = painter?painter.fillIntensity:night ? 0.45 : ATMOSPHERE_RULES.daylightFill + elev * ATMOSPHERE_RULES.elevatedFill;
     this.bounce.intensity = night ? 0.22 : 0.12 + elev * 0.12;
     (this.scene.fog as THREE.FogExp2).color.copy(this.litFog);
-    if(this.awayLook?.clouds&&this.terrainSurface){let hall=game.state.buildings.find(b=>b.type==='townhall'&&b.team===0);if(hall){let r=30;for(const b of game.state.buildings)r=Math.max(r,Math.hypot(b.x-hall.x,b.z-hall.z)+Math.max(b.w,b.d)*.7+5);this.terrainSurface.awayDeck.value.set(hall.x,hall.z,r,0);}}
+    if(this.awayLook?.clouds&&this.terrainSurface){const at=game.state.away?.at;let hall=at?undefined:game.state.buildings.find(b=>b.type==='townhall'&&b.team===0);if(at)this.terrainSurface.awayDeck.value.set(at.x,at.z,DECK_RADIUS,0);if(hall){let r=30;for(const b of game.state.buildings)r=Math.max(r,Math.hypot(b.x-hall.x,b.z-hall.z)+Math.max(b.w,b.d)*.7+5);this.terrainSurface.awayDeck.value.set(hall.x,hall.z,r,0);}}
     if(this.awayLook)this.litFog.copy(this.awaySky.set(this.awayLook.sky)).multiplyScalar(.35+.65*Math.min(1,this.litSun/1.5));(this.scene.fog as THREE.FogExp2).color.copy(this.litFog);
+    const blow=this.strangeLand&&this.awayDome?this.strangeLand.sync(game,this.look,dt,Math.min(1,.18+this.litSun*.45),_v0Sun.copy(this.sun.position).sub(this.look).normalize()):0;
     this.scene.background = this.litFog;
-    (this.scene.fog as THREE.FogExp2).density = (painter?-this.litFogD:this.litFogD)*this.drawBandsNow.fogScale; // negative density opts into the painterly aerial haze (painterFog.ts)
+    (this.scene.fog as THREE.FogExp2).density = (painter?-this.litFogD:this.litFogD)*this.drawBandsNow.fogScale*(this.awayDome?this.awayThin?.22:1+blow*3.5:1); // negative density opts into the painterly aerial haze (painterFog.ts)
     this.renderer.toneMappingExposure = painter?painter.exposure:
       (night ? 1.08 : 1.02 + elev * 0.20 + dawn * 0.08 + sn.winter * 0.06) *
       (wx === "storm" || wx === "flood" ? 0.88 : 1);
@@ -1991,6 +1996,7 @@ export class WorldView {
     (this.sunGlow.material as THREE.MeshBasicMaterial).opacity =
       (wx === "golden" ? 0.55 : 0.38) * vis;
     this.sky.position.copy(this.camera.position);
+    if(this.awayDome){const u=this.awayDome.uniforms;if(this.sky.material!==this.awayDome)this.sky.material=this.awayDome;u.uSunDir.value.copy(sunDir);u.uTime.value=game.state.time;u.uDay.value=night?0:Math.min(1,this.litSun/1.5);u.uStorm.value=blow;}
     if(painter&&this.painterSky){
       const u=this.painterSky.uniforms;
       u.uZenith.value.set(painter.skyZenith);u.uMid.value.set(painter.skyMid);u.uHorizon.value.set(painter.skyHorizon);u.uGround.value.set(painter.skyGround);u.uSun.value.set(painter.sun);

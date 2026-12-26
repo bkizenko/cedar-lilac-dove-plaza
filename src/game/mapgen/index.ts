@@ -70,6 +70,7 @@ export function* generateMapWorldSteps(seed: number, request: WorldRequest = {})
     const terrainSeed = attempt === 0 ? seed : (Math.imul(seed ^ 0x9e3779b1, attempt * 0x85ebca6b + 1) >>> 0);
     try {
       const world = yield* buildOnceSteps(terrainSeed, seed, size, segs, n, half, attempt < 6 || request.region || spec.id === 'desert' || spec.id === 'rich-heart' ? spec : PRESETS['river-valley'], random, request);
+      if (world.options && world.options.preset !== presetId) world.options = { ...world.options, preset: presetId }; // what was asked for, so that a load goes the same way and finds the same ground
       world.generation = { requestedSeed: seed, terrainSeed, attempt, rejectedReasons: rejected };
       return world;
     } catch (error) {

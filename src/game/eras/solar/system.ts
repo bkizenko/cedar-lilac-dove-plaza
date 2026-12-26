@@ -12,7 +12,7 @@ type Kind={what:string;/** air, water, nitrogen one panel makes in a look */make
 export const KINDS:Readonly<Record<WorldKind,Kind>>={
  dustMoon:{what:'a grey moon of dust',make:[.14,.12,0],ice:'ice in the dark craters',pull:[.1,.2],look:{low:'#6f6d6a',high:'#b9b6b0',sky:'#07080c',land:['desert','steppe'],craters:1},warm:105},
  iceMoon:{what:'a white moon of ice',make:[.15,.28,.01],ice:'ice for ground',pull:[.08,.18],look:{low:'#8fa9ba',high:'#eef5fa',sky:'#0a0f18',land:['highland','desert'],craters:.55,cracks:.7,crack:'#5f8fb0'},warm:-140},
- fireMoon:{what:'a moon that burns inside',make:[.12,.06,.02],ice:'frost of sulphur, and little water',pull:[.12,.2],look:{low:'#5a3a22',high:'#d8b13c',sky:'#120b08',land:['highland','desert'],craters:.25,cracks:1,crack:'#ff5a14',glow:1.5},warm:-110},
+ fireMoon:{what:'a moon that burns inside',make:[.12,.06,.02],ice:'frost of sulphur, and little water',pull:[.12,.2],look:{low:'#7d3f2a',high:'#eec795',sky:'#120b08',land:['highland','desert'],craters:.25,cracks:1,crack:'#ff5a14',glow:1.5},warm:-110},
  redDesert:{what:'a cold red desert',make:[.24,.2,.02],ice:'ice under the ground',pull:[.3,.5],look:{low:'#7a3b22',high:'#c9794a',sky:'#c79a78',land:['desert','highland'],craters:.45,ripples:1},warm:-55},
  furnace:{what:'a scorched world close to the Sun',make:[.14,.12,0],ice:'ice in the shadow at the poles',pull:[.3,.45],look:{low:'#3d3632',high:'#8d7a68',sky:'#0b0908',land:['desert','steppe'],craters:.9,cracks:.35,crack:'#2a2320'},warm:420},
  greenhouse:{what:'a world under crushing hot clouds',make:[.24,.07,.08],ice:'acid mist to wring water from',pull:[.8,1],afloat:true,look:{low:'#8a5a22',high:'#d9a24a',sky:'#e0b060',land:['desert'],clouds:true},warm:70},

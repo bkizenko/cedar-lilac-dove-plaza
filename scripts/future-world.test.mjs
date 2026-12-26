@@ -37,3 +37,17 @@ test('planes, rockets and tanks are drawn as plain shapes where they are, and no
  const f=town(0,8),w=f.g;assert.equal(enginesAbout(w),false);const scene=new THREE.Scene(),layer=new EngineLayer(scene);w.spawnUnit('tank',0,70,0);const at=w.state.time;futureState(w.state).flights.push({id:1,team:0,foe:1,kind:'bomb',x:0,z:0,tx:100,tz:0,target:1,n:3,at,hit:at+10,back:at+20},{id:2,team:0,foe:1,kind:'rocket',x:0,z:0,tx:0,tz:100,target:1,n:1,at,hit:at+10,back:at+10});
  assert.equal(enginesAbout(w),true);w.state.time+=5;layer.sync(w,()=>true);const counts=scene.children.map(c=>c.count).sort();assert.deepEqual(counts,[1,1,3]);for(const make of Object.values(engineShapes)){const g=make();assert.ok(g.getAttribute('position').count>50);g.dispose();}w.state.future.flights=[];w.state.units=w.state.units.filter(u=>u.type!=='tank');layer.sync(w,()=>true);assert.ok(scene.children.every(c=>c.count===0));layer.dispose();assert.equal(scene.children.length,0);
 });
+test('every kind of world has landmarks nobody walks through or builds on, its own ores and its own storms; the giants have a deck and no ground',async()=>{
+ const {landformsOf,footOf,FORMS,ORES,STORMS,STORM,stormNow,throughStorm,strangeGroundIssue,GROUND}=await import('../src/game/eras/solar/ground.ts'),{solarSystem,KINDS}=await import('../src/game/eras/solar/system.ts');
+ for(const k of Object.keys(KINDS)){assert.ok(FORMS[k].rows.length&&ORES[k],k);}assert.equal(landformsOf(home.g).length,0,'none at home');
+ const by=new Map();for(let seed=1;seed<4000&&by.size<3;seed+=7)for(const w of solarSystem(seed))if(['redDesert','fireMoon','gasGiant'].includes(w.kind)&&!by.has(w.kind))by.set(w.kind,{seed,w});
+ for(const [kind,{seed,w}] of by){const old={...home.g.state,seed},town={...found(home.g,0,'mars',9,{...COLONY.load},3),world:w.id};const n=new Game();n.reset(worldSeed(seed,w.id,1),21,worldRequest(old,w.id));land(n,old,town,'old');
+  assert.equal(n.state.away.kind,kind);const list=landformsOf(n);assert.ok(list.length>25,`${kind} ${list.length}`);const at=n.state.away.at;assert.ok(n.state.buildings.length>=4);
+  for(const b of n.state.buildings)assert.ok(!list.some(f=>footOf(f).some(p=>Math.abs(p.x-b.x)<b.w*.4+p.r*.7&&Math.abs(p.z-b.z)<b.d*.4+p.r*.7)),'the town stands clear');
+  const again=decodeGame(JSON.parse(JSON.stringify(encodeGame(n))));assert.deepEqual(landformsOf(again),list,'the same after a load');
+  if(kind==='gasGiant'){assert.equal(n.walkable(at.x+GROUND.deck+6,at.z),false);assert.equal(n.walkable(at.x+40,at.z+30),true);assert.match(strangeGroundIssue(n,at.x+GROUND.deck,at.z,8,8),/cloud/);assert.equal(n.state.iron.length+n.state.stones.length+n.state.lodes.length,0);assert.equal(new Set(n.world.heights).size,1);}
+  else{const f=list.find(f=>f.r>6&&f.kind!=='arch');assert.equal(n.walkable(f.x,f.z),false);assert.match(n.placementIssue('dome',f.x,f.z,0),/rock/);const kinds=new Set(n.state.lodes.map(l=>l.kind));assert.ok(kinds.size&&[...kinds].every(k=>ORES[kind].seams.includes(k)));}
+  if(!STORMS[kind]){for(let t=0;t<20000;t+=50)assert.equal(stormNow({...n.state,time:t}),0);}else{let blown=0,all=0,least=1;for(let t=STORM.every;t<200000;t+=20){all++;const s={...n.state,time:t};if(stormNow(s)>0)blown++;least=Math.min(least,throughStorm(s));}assert.ok(blown/all>.05&&blown/all<.35,`${kind} storms ${blown/all}`);assert.ok(Math.abs(least-(1-STORMS[kind].dims))<.01);}
+ }
+ assert.equal(by.size,3);
+});

@@ -57,6 +57,8 @@ export class HorizonRing{
   const inner=width>0?continuationLookup(w.landContinuation!,half,(x,z)=>game.height(x,z)):(x:number,z:number)=>game.height(x,z);
   const geo=buildHorizon({seed:game.state.seed|0,half,width,seaY,extent:Math.max(400,this.far*1.02),tier:level,inner});
   this.stats=geo.stats;
+  const look=game.state.away?.look;if(look){geo.sea.fill(0); // no sea lies beyond
+   const a=new THREE.Color(look.low),b=new THREE.Color(look.high),c=new THREE.Color();for(let i=0;i<geo.colors.length;i+=3){const y=geo.positions[i+1],x=geo.positions[i],z=geo.positions[i+2];c.copy(a).lerp(b,look.clouds?.5+.4*Math.sin(z/70+Math.sin(x/160)*2):Math.max(0,Math.min(1,.35+y/60+.15*Math.sin(x*.02)*Math.cos(z*.017))));geo.colors[i]=c.r;geo.colors[i+1]=c.g;geo.colors[i+2]=c.b;}}
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.BufferAttribute(geo.positions,3));g.setAttribute('color',new THREE.BufferAttribute(geo.colors,3));g.setAttribute('aSea',new THREE.BufferAttribute(geo.sea,1));
   g.setIndex(new THREE.BufferAttribute(geo.indices,1));g.computeVertexNormals();g.computeBoundingSphere();

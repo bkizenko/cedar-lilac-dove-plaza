@@ -1,5 +1,6 @@
 import {canonicalMinimapSource,captureMinimapSource,sameMinimapSource,type StaticMinimapSource} from './minimapTerrainCache';
 import type {Game} from '../game/sim';
+import {landformsOf} from '../game/eras/solar/ground';
 import {provinceAt} from '../game/ecologicalProvinces';
 export const MINIMAP_RULES=Object.freeze({pixels:160,terrainRefreshMilliseconds:500,rayStepMeters:2,maximumRaySteps:384,rayBisections:12,maximumFootprintQueries:12000,horizonBisections:8});
 export type MapPoint={x:number;z:number};
@@ -42,7 +43,8 @@ function writeTerrainColor(target:{[index:number]:number},offset:number,height:n
 }
 export function minimapTerrainColor(height:number,water:number,biome:string,relief=0):RGB{const color:[number,number,number]=[0,0,0];writeTerrainColor(color,0,height,water,biome,relief);return color;}
 export function fogMinimapColor(color:RGB,explored:boolean,visible:boolean):RGB{return!explored?[25,32,35]:visible?color:color.map(v=>v*.65) as unknown as RGB;}
-type TerrainSource=Pick<Game,'world'|'height'|'waterAt'|'navigationRevision'>;
+type TerrainSource=Pick<Game,'world'|'height'|'waterAt'|'navigationRevision'>&{state?:Game['state']};
+const hex=(h:string)=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 export type MinimapTerrain={size:number;viewport?:MinimapViewport;resolution:number;heights:Float32Array;water:Float32Array;colors:Uint8ClampedArray;sampledAtMilliseconds:number};
 type TerrainCache={world:Game['world'];banks:Game['world']['bankTerrain'];revision:number;heightSource:Game['world']['heights'];waterY:number;validatedAtMilliseconds:number;staticSource:StaticMinimapSource|null;data:MinimapTerrain};
 const terrainCaches=new WeakMap<object,TerrainCache>();
@@ -55,6 +57,7 @@ export function sampleMinimapTerrain(g:TerrainSource,nowMilliseconds:number,reso
   if(nowMilliseconds-old.validatedAtMilliseconds<MINIMAP_RULES.terrainRefreshMilliseconds)return old.data;
   if(canonical&&old.staticSource&&sameMinimapSource(g,old.staticSource)){old.validatedAtMilliseconds=nowMilliseconds;return old.data;}
  }
+ const a=g.state?.away,away=a?.look?{look:a.look,at:a.at,low:hex(a.look.low),high:hex(a.look.high)}:null;
  const size=g.world.size,heights=new Float32Array(resolution*resolution),water=new Float32Array(heights.length),colors=new Uint8ClampedArray(heights.length*3);
  for(let z=0;z<resolution;z++)for(let x=0;x<resolution;x++){const wx=viewport.x+((x+.5)/resolution-.5)*viewport.span,wz=viewport.z+((z+.5)/resolution-.5)*viewport.span,i=z*resolution+x;heights[i]=g.height(wx,wz);water[i]=g.waterAt(wx,wz);}
  for(let z=0;z<resolution;z++)for(let x=0;x<resolution;x++){
@@ -62,8 +65,10 @@ export function sampleMinimapTerrain(g:TerrainSource,nowMilliseconds:number,reso
   let biome='plains';if(g.world.ecology)biome=provinceAt(g.world.ecology,wx,wz).kind;
   else{let nearest=Infinity;for(const b of g.world.biomes){const d=(b.x-wx)**2+(b.z-wz)**2;if(d<nearest){nearest=d;biome=b.kind;}}}
   const left=heights[z*resolution+Math.max(0,x-1)],right=heights[z*resolution+Math.min(resolution-1,x+1)],up=heights[Math.max(0,z-1)*resolution+x],down=heights[Math.min(resolution-1,z+1)*resolution+x];
+  if(away){const l=Math.max(.6,Math.min(1.4,1+((left-right)*.5+(down-up)*.35)/(viewport.span/resolution)*.3)),deck=away.look.clouds&&away.at?Math.hypot(wx-away.at.x,wz-away.at.z)<84:false,t=away.look.clouds?.5+.4*Math.sin(wz/19+Math.sin(wx/60)*2):Math.max(0,Math.min(1,(heights[i]+4)/44+.12*Math.sin(wx*.09)*Math.cos(wz*.07)));for(let c=0;c<3;c++)colors[i*3+c]=deck?[92,97,106][c]:(away.low[c]+(away.high[c]-away.low[c])*t)*l;continue;}
   writeTerrainColor(colors,i*3,heights[i],water[i],biome,((left-right)*.5+(down-up)*.35)/(viewport.span/resolution)*.18);
  }
+ if(away)for(const f of landformsOf(g as Game)){const px=resolution/viewport.span,cx=((f.x-viewport.x)/viewport.span+.5)*resolution,cy=((f.z-viewport.z)/viewport.span+.5)*resolution,r=Math.max(.7,f.r*px);for(let y=Math.max(0,Math.floor(cy-r));y<=Math.min(resolution-1,cy+r);y++)for(let x=Math.max(0,Math.floor(cx-r));x<=Math.min(resolution-1,cx+r);x++)if(Math.hypot(x+.5-cx,y+.5-cy)<=r+.4)for(let c=0;c<3;c++)colors[(y*resolution+x)*3+c]*=f.kind==='cloud'?1.18:f.kind==='cone'&&c===0?1.5:.68;}
  const data={size,viewport,resolution,heights,water,colors,sampledAtMilliseconds:nowMilliseconds};terrainCaches.set(g,{world:g.world,banks:g.world.bankTerrain,revision,heightSource:g.world.heights,waterY:g.world.waterY,validatedAtMilliseconds:nowMilliseconds,staticSource:canonical?captureMinimapSource(g):null,data});return data;
 }
 /** Fill a reused canvas buffer without making coordinate/color arrays per pixel. */

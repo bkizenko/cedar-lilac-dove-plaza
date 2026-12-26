@@ -13,14 +13,15 @@ import {lifeEvent} from '../../communities';
 import {registerCardNote,registerPeace} from '../hooks';
 import {registerChoices} from '../choices';
 import {itemsOf,standing,stock,type Colony} from '../future';
-import {isWorldId,KINDS,worldOf,type GroundMarks} from './system';
+import {isWorldId,KINDS,solarSystem,worldOf,type GroundMarks,type WorldKind} from './system';
+import {afloatKind,layOres,stormNow,STORMS} from './ground';
 import {COLONY as R,closed,type World} from './colony';
 
-export type Away={v:1;/** the colours of this ground and sky */look?:{low:string;high:string;sky:string}&GroundMarks;/** degrees by day */warm?:number;/** this town as the old world last knew it, kept true by what happens here */town:Colony;home:{/** where the old world is kept */id:string;name:string;time:number}};
+export type Away={v:1;/** which kind of world, and where the ship came down */kind?:WorldKind;at?:{x:number;z:number};/** what hangs in its sky */sky?:{/** how far the Sun, home = 1 */a:number;/** the world it circles */over?:WorldKind|'home'};/** the colours of this ground and sky */look?:{low:string;high:string;sky:string}&GroundMarks;/** degrees by day */warm?:number;/** this town as the old world last knew it, kept true by what happens here */town:Colony;home:{/** where the old world is kept */id:string;name:string;time:number}};
 export const AWAY={/** what one batch gives */air:12,water:60,/** what a batch teaches about keeping a thing going round */batch:.004,nitrogen:1.5,litres:.16,choke:.16,parts:3} as const;
 /** The ground of a world. The seed comes from the old world, so the same place is found again. */
 export const worldRequest=(home:Pick<GameState,'difficulty'|'yearLength'>&{seed?:number},world?:string):WorldRequest=>({...FULL_HEARTHWILD_FLAGS,stoneCampVersion:undefined,languagesVersion:0,civsVersion:0,questsVersion:0,neighboursVersion:undefined,megafaunaVersion:0,populationVersion:undefined,siegeVersion:0,shipsVersion:undefined,tideVersion:undefined,mindVersion:undefined,rulersVersion:0,victoryVersion:undefined,
- airless:1,preset:world===undefined?'desert':landOf(home.seed??0,world),size:1040,geologyVersion:1,mountainVersion:1,difficulty:home.difficulty,...(home.yearLength?{yearLength:home.yearLength}:{})} as WorldRequest);
+ airless:world!==undefined&&afloatKind(worldOf(home.seed??0,world).kind)?2:1,preset:world===undefined?'desert':landOf(home.seed??0,world),size:1040,geologyVersion:1,mountainVersion:1,difficulty:home.difficulty,...(home.yearLength?{yearLength:home.yearLength}:{})} as WorldRequest);
 const landOf=(seed:number,id:string)=>{const l=KINDS[worldOf(seed,id).kind].look.land;return l[(seed>>>0)%l.length];};
 export const worldSeed=(seed:number,world:World,id:number)=>(Math.imul(seed^(world==='moon'?0x1d0c9:0x3a7b1+(world==='mars'?0:[...world].reduce((n,x)=>n*31+x.charCodeAt(0),7)%99991*3)),0x9e3779b1)+id*7919)|0;
 /** Laid out by the ship's own plan, where nobody has looked round yet: the nearest free place in rings about the hall. */
@@ -30,28 +31,32 @@ function besideHall(g:Game,at:{x:number;z:number},type:BldType){
 }
 /** Ships come down where it is flat and open: the most level ground within reach of the middle, away from cliffs. */
 function landingPlace(g:Game):{x:number;z:number}{
- const from=g.campOf(0);let best={x:from.x,z:from.z},least=Infinity;
- for(let r=0;r<=260;r+=26)for(let i=0;i<Math.max(1,Math.round(r/10));i++){const a=i/Math.max(1,Math.round(r/10))*Math.PI*2,x=from.x+Math.cos(a)*r,z=from.z+Math.sin(a)*r;if(!g.withinWorld(x,z,70))continue;
+ const from={x:0,z:0},old=g.campOf(0);let best={x:old.x,z:old.z},least=Infinity; // near the middle, so there is something to see and to walk to on every side
+ const reach=Math.floor(g.world.size*.36/24)*24;for(let x=-reach;x<=reach;x+=24)for(let z=-reach;z<=reach;z+=24){const r=Math.hypot(x,z);if(!g.withinWorld(x,z,70))continue;
   const y=g.height(x,z);let rough=0;for(const[d,k]of[[12,3],[26,2],[46,1],[70,.5]]as const)for(let j=0;j<8;j++){const b=j*Math.PI/4,h=g.height(x+Math.cos(b)*d,z+Math.sin(b)*d)-y;rough+=k*(Math.abs(h)+(h>0?h*.6:0));}
-  rough+=r*.05;if(rough<least&&g.walkable(x,z)){least=rough;best={x,z};}}
+  rough+=r*.03;if(rough<least&&g.walkable(x,z)){least=rough;best={x,z};}}
  return best;
 }
 /** Empty the made world and set the landed people down in it with what they have. */
 export function land(g:Game,home:Pick<GameState,'tribes'|'agePicks'|'ageBenefits'|'methods'|'skins'|'time'|'age'>&{seed?:number},town:Colony,homeId:string){
  const s=g.state,from=home.tribes[0],camp=landingPlace(g);
+ delete (s as {ruins?:unknown}).ruins; // nobody was here before
  for(const k of ['units','buildings','trees','forage','fish','wildlife','projectiles'] as const)(s as unknown as Record<string,unknown[]>)[k]=[];s.livestock=[];s.boats=[];
  s.lodes=(s.lodes??[]).filter(n=>['tin','silverLead','sand','alum','uranium','marble'].includes(n.kind));s.campSites=[{team:0,x:camp.x,z:camp.z}];
  for(const t of s.tribes)if(t.id!==0){t.alive=false;t.food=0;t.foodLots={};}
  const t=s.tribes[0];Object.assign(t,{name:from.name,short:from.short,color:from.color,leader:from.leader,age:from.age,alive:true,wood:0,stone:40,copper:20,iron:40,food:0,foodLots:{},items:{}});
  s.age=home.age;s.agePicks=[...home.agePicks];s.ageBenefits=structuredClone(home.ageBenefits);if(home.skins)s.skins=structuredClone(home.skins);
- s.away={v:1,look:KINDS[worldOf(home.seed??0,town.world).kind].look,warm:KINDS[worldOf(home.seed??0,town.world).kind].warm,town:{...structuredClone(town),mail:[]},home:{id:homeId,name:from.name,time:home.time}};
+ const w=worldOf(home.seed??0,town.world),over=solarSystem(home.seed??0).find(x=>x.name===w.of);
+ s.away={v:1,kind:w.kind,at:{x:camp.x,z:camp.z},sky:{a:w.a,...(w.of==='home'?{over:'home' as const}:over?{over:over.kind}:{})},look:KINDS[w.kind].look,warm:KINDS[w.kind].warm,town:{...structuredClone(town),mail:[]},home:{id:homeId,name:from.name,time:home.time}};
+ layOres(g);if(afloatKind(w.kind))Object.assign(t,{stone:260,iron:160,copper:60}); // nothing to dig there: the ship brings more
+ s.walkDirty=true;g.rebuildWalk();
  const spot=(type:BldType)=>{const p=type==='townhall'?{x:camp.x,z:camp.z}:g.findOpenSpot(camp.x,camp.z,type,0)??besideHall(g,camp,type);if(!p)return null;const b=g.makeBld(type,p.x,p.z,0);b.build=1;b.hp=b.maxHp;s.buildings.push(b);s.walkDirty=true;g.rebuildWalk();return b;};
  const hall=spot('townhall');g.updateVision(0);for(let i=0;i<Math.max(1,Math.min(4,Math.ceil(town.people/8)-1));i++)spot('dome');for(const k of ['airWorks','solarField','iceWorks'] as const)spot(k);
  for(let i=0;i<Math.floor(town.people);i++){const u=g.spawnUnit('worker',camp.x-6+(i%6)*2,camp.z+8+Math.floor(i/6)*2,0);if(hall)u.homeHall=hall.id;}
  // what they knew at home they still know, in new hands
  if(home.methods&&s.methods){const mine=s.methods.teams['0']??={},hands=s.units.slice(0,6).map(u=>u.id);for(const[id,m]of Object.entries(home.methods.teams['0']??{}))mine[id]={...structuredClone(m),holders:['working','refined'].includes(m.stage)?hands:[],firstAt:0,lastPractisedAt:0,...(m.workingAt!==undefined?{workingAt:0}:{}),pending:undefined,orphanedAt:undefined};}
  stores(g,town);Object.assign(itemsOf(g,0),{copperWire:14,microchip:Math.max(2,stock(g,0,'microchip')),battery:2,ironPick:4});
- s.autoWorkEnabled=false;s.conflict='quiet';calm(g);g.enterIsland();g.updateVision(0);
+ s.autoWorkEnabled=false;s.conflict='quiet';calm(g);g.enterIsland();g.updateVision(0);for(let i=0;i<g.vision.length;i++)if(!g.vision[i])g.vision[i]=1; // the ship saw it all from above
  g.banner(`${town.name}. ${worldOf(home.seed??0,town.world).ice.replace(/^./,x=>x.toUpperCase())}, daylight, and nothing to breathe but what we make`,9);
 }
 /** Bring the stores in line with what the town has. */
@@ -79,9 +84,10 @@ registerProductionPracticeHook('away:work',(g,ev)=>{
  if(ev.recipe==='meltIce'){const s=g.tribe(0).survival;if(s){s.waterLiters+=AWAY.water;s.waterDeliveredLiters+=AWAY.water;}learn('water');}
  if(ev.recipe==='growGreens'){c.nitrogen=Math.max(0,c.nitrogen-AWAY.nitrogen*(1-c.loops.soil));learn('soil');}
 });
-const at=new WeakMap<Game,number>();
+const at=new WeakMap<Game,number>(),blowing=new WeakMap<Game,number>();
 registerTickHook('away:look',g=>{
  const a=g.state.away;if(!a)return;const now=g.state.time,last=at.get(g)??now;if(!at.has(g)||now<last){at.set(g,now);return;}if(now-last<R.look)return;at.set(g,now);calm(g);
+ const st=stormNow(g.state),was=blowing.get(g)??0,storm=a.kind&&STORMS[a.kind];blowing.set(g,st);if(storm&&st>.25&&was<=.25)g.banner(`A ${storm.name}. The panels give little until it passes`,7);
  const c=a.town,n=g.popNow(0),it=itemsOf(g,0);c.people=n;c.homes=1+standing(g,0,'dome').length;
  // tanks brought by ship are opened as they are needed
  while(c.nitrogen<4&&(it.airTank??0)>=1){it.airTank--;c.nitrogen+=4;}
@@ -97,5 +103,5 @@ registerChoices('away',{list:(g,b)=>b.type==='townhall'&&g.state.away?.town.free
 registerStateSanitizer('away:town',s=>{
  const a=(s as {away?:unknown}).away as Away|undefined;if(a===undefined)return;const c=a?.town as Colony|undefined,ok=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
  if(!a||a.v!==1||!c||!isWorldId(c.world)||typeof c.name!=='string'||![c.id,c.air,c.nitrogen,c.homes,c.people,c.loops?.air,c.loops?.water,c.loops?.soil].every(ok)||!a.home||typeof a.home.id!=='string'||typeof a.home.name!=='string'){delete s.away;return;}
- c.mail=[];
+ c.mail=[];if(a.kind!==undefined&&!KINDS[a.kind]||a.at&&!(Number.isFinite(a.at.x)&&Number.isFinite(a.at.z))){delete a.kind;delete a.at;}if(a.sky&&!(a.sky.a>0))delete a.sky;
 });

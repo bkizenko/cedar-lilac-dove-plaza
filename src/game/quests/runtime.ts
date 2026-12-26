@@ -93,10 +93,10 @@ export function nextOffer(g:Game,st:QuestsState):Offer|null{
   // BT3-7: point at a suggested site (the settlements' suggestSite ring), not at the existing hall ('0 m south'); with no open
   // ground known the quest has no place (questsView reports where=null for a foundHall still sitting on a hall).
   let site:{x:number;z:number;why:string}|undefined;try{site=suggestSite(g,at);}catch{site=undefined;}
-  const hint=site?` Suggested ground: ${Math.round(dist(site,at))} m ${compass(at,site)} of your hall (${site.why}).`:' No open ground is known yet: explore around your hall, then choose a site.';
+  const hint=site?` Good ground: ${Math.round(dist(site,at))} m ${compass(at,site)} of your hall (${site.why}).`:' Explore first: no open ground is known yet.';
   return{kind:'foundHall',title:nHalls===1?'Found a second settlement':`Found settlement number ${nHalls+1}`,
-   text:(nHalls===1?'Your people have grown beyond one hearth. Plant a new hall on good ground a walk away: more land, more hands, more standing among your neighbours.':
-    `You hold ${nHalls} halls and have the people for another. Choose the ground with care: a far hall may drift from you.`)+hint,
+   text:(nHalls===1?'You have the people for a second hall.':
+    `You have the people for hall number ${nHalls+1}. A far one may drift from you.`)+hint,
    x:site?.x??at.x,z:site?.z??at.z,target:nHalls+1,team:0,glory:'settleCity',gloryMult:1};
  }
  if(violent){

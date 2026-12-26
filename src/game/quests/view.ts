@@ -10,6 +10,6 @@ export type QuestsView={open:QuestRow[];recent:QuestRow[];renown:number;streams:
 export function questsView(g:Game):QuestsView|null{
  const st=g.state.quests;if(!st)return null;
  const row=(q:typeof st.open[number]):QuestRow=>({id:q.id,kind:q.kind,title:q.title,text:q.text,cult:q.cult,where:questHasPlace(g,q)?questWhere(g,q):null,status:q.status,...(q.kind==='ageGoal'&&q.status==='open'?{progress:goalProgress(g,q)}:{})});
- return{open:st.open.map(row),recent:st.closed.slice(-5).reverse().map(row),renown:score(st.ledger),streams:STREAMS.map(id=>({id,value:Math.round(st.ledger[id]*10)/10})).filter(x=>x.value>0)};
+ return{open:[...st.open].sort((a,b)=>+(b.kind==='ageGoal')-+(a.kind==='ageGoal')).map(row),recent:st.closed.slice(-5).reverse().map(row),renown:score(st.ledger),streams:STREAMS.map(id=>({id,value:Math.round(st.ledger[id]*10)/10})).filter(x=>x.value>0)};
 }
 export {declineQuest};

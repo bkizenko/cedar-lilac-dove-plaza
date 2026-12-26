@@ -1,0 +1,6 @@
+// A world is made again from its seed and its options when a save is opened: it must be the same ground, also where the first tries failed and a gentler valley was made instead.
+import test from 'node:test';import assert from 'node:assert/strict';
+import {generateWorld} from '../src/game/worldgen.ts';
+const same=(seed,request)=>{const a=generateWorld(seed,21,request),b=generateWorld(seed,21,a.options);let most=0;for(let i=0;i<a.heights.length;i++)most=Math.max(most,Math.abs(a.heights[i]-b.heights[i]));return{most,a,b};};
+test('a highland that fell back to a valley comes back as the same valley',()=>{const {most,a,b}=same(1670987679,{size:1040,preset:'highland',geologyVersion:1,mountainVersion:1});assert.ok(a.generation.attempt>=6,'this seed falls back');assert.equal(most,0);assert.equal(b.generation.attempt,a.generation.attempt);assert.equal(a.options.preset,'highland');});
+test('so do worlds without air, on rock and on cloud',()=>{for(const airless of [1,2]){const {most,b}=same(345,{size:1040,preset:'desert',geologyVersion:1,mountainVersion:1,airless});assert.equal(most,0);assert.equal(b.options.airless,airless);assert.equal(b.rivers.length,0);if(airless===2)assert.equal(new Set(b.heights).size,1);}});
