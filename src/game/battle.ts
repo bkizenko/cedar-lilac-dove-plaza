@@ -11,7 +11,7 @@ import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {counterMatchup,roleOfType,type CombatFacts} from './combatCounters';
 import {eachNear,fallen,noteFallen,hot,inReach,moment,moments,pastHelp} from './strike';
-import {assignFormation,formationOf,suitedFormation,unitCombatRole} from './combatDoctrine';
+import {assignFormation,formationOf,leaveRanks,suitedFormation,unitCombatRole} from './combatDoctrine';
 import {auraOver,commanderAuraFor,commanderByUnit,commandersState} from './commanders';
 import {combatLevel} from './warfare';
 import {barred} from './breakIn';
@@ -290,6 +290,8 @@ function withdrawAI(g:Game,u:Unit,dt:number){
  if(u.order!=='move'||g.state.time-w.since>240){delete u.withdraw;return false;}
  u.target=null;u.tx=w.x;u.tz=w.z;u.workReason='Falling back';
  if(g.steer(u,dt)||dist(u,w)<1.2||dist(u,w)<6&&u.stuckT>1){
+  // A fighter posted back home has left the old front line.
+  if(w.by==='order')leaveRanks(g,[u]);
   delete u.withdraw;
   u.order=u.team===0?'hold':'idle';
   u.workReason=u.team===0?'Back home — waiting for orders':'Back home';

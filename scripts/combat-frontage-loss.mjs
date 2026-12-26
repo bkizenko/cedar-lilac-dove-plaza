@@ -14,7 +14,7 @@ const dt = .05;
 const limit = 120;
 const rounded = value => Math.round(value * 100) / 100;
 
-function trace(seed) {
+function trace(seed, orderWithdrawal = false) {
   const priorRandom = Math.random;
   Math.random = mulberry32(seed);
   try {
@@ -108,10 +108,40 @@ function trace(seed) {
       return result;
     };
 
+    const [withdrawing, ...line] = mine;
+    const spot = unit => ({x: rounded(unit.x), z: rounded(unit.z)});
+    const distance = (left, right) => rounded(Math.hypot(left.x - right.x, left.z - right.z));
+    const retreat = orderWithdrawal ? {spear: withdrawing.id, start: null, home: null,
+      arrival: null, oneSecondAfter: null, firstReturnedSlot: null, firstMovedFromHome: null, furthestFromArrival: 0} : null;
+    const retreatState = () => ({
+      seconds: elapsed(), point: spot(withdrawing), homeDistance: distance(withdrawing, retreat.home),
+      hp: rounded(withdrawing.hp), order: withdrawing.order, reason: withdrawing.workReason,
+      formation: formationOf(g, withdrawing)?.memberIds.length ?? 0, slots: physicalSlots(),
+      nearestRider: Math.min(...theirs.filter(u => u.hp > 0).map(u => distance(u, withdrawing))),
+      line: line.map(unit => {
+        const place = placeOf(g, unit);
+        return {id: unit.id, point: spot(unit), place: place ? spot(place) : null};
+      }),
+    });
     let result;
     for (let i = 0; i < limit / dt && !result; i++) {
       g.step(dt);
       if (!fourSlotted && physicalSlots() === 4) fourSlotted = snapshot();
+      if (retreat && !retreat.start && elapsed() >= 1) {
+        assert.ok(fourSlotted, 'Retreat follows real rank formation');
+        assert.ok(applyEngineCommand(g, {kind: 'fall-back', unitIds: [withdrawing.id]}).accepted);
+        assert.equal(withdrawing.withdraw?.by, 'order');
+        retreat.home = spot(withdrawing.withdraw);
+        retreat.start = retreatState();
+      }
+      if (retreat?.start && !withdrawing.withdraw && withdrawing.hp > 0 && !withdrawing.rout && !withdrawing.prisoner) {
+        retreat.arrival ??= retreatState();
+        if (elapsed() >= retreat.arrival.seconds + 1) retreat.oneSecondAfter ??= retreatState();
+        if (placeOf(g, withdrawing)) retreat.firstReturnedSlot ??= retreatState();
+        const drift = distance(withdrawing, retreat.arrival.point);
+        retreat.furthestFromArrival = Math.max(retreat.furthestFromArrival, drift);
+        if (drift > 2) retreat.firstMovedFromHome ??= retreatState();
+      }
       if (fourSlotted && !threeCandidates && candidates().length === 3) threeCandidates = snapshot();
       if (threeCandidates && !threeWithoutSlots && candidates().length === 3 && physicalSlots() === 0) {
         threeWithoutSlots = snapshot();
@@ -123,6 +153,7 @@ function trace(seed) {
     return {
       seed, seconds: elapsed(), verdict: result ? result.won === null ? 'draw' : result.won ? 'spears' : 'riders' : 'unresolved',
       fourSlotted, threeCandidates: threeCandidates ?? null, threeWithoutSlots: threeWithoutSlots ?? null,
+      ...(retreat ? {retreat} : {}),
       regular, direct, openingRegular: openingRegular ?? null, postLossRegular: postLossRegular ?? null,
       postLossBraced: postLossBraced ?? null, postLossTrample: postLossTrample ?? null,
     };
@@ -131,12 +162,13 @@ function trace(seed) {
   }
 }
 
-const {values} = parseArgs({options: {out: {type: 'string'}, seeds: {type: 'string', default: '6'}}});
+const {values} = parseArgs({options: {out: {type: 'string'}, 'withdraw-control': {type: 'boolean'}, seeds: {type: 'string', default: '6'}}});
 const seedCount = Number(values.seeds);
 assert.ok(Number.isInteger(seedCount) && seedCount >= 1 && seedCount <= 10, '--seeds must be 1 through 10');
-const rows = Array.from({length: seedCount}, (_, index) => trace(index + 1));
+const rows = Array.from({length: seedCount}, (_, index) => trace(index + 1, values['withdraw-control']));
 console.log(JSON.stringify(rows.map(row => ({
   seed: row.seed, verdict: row.verdict, seconds: row.seconds, loss: row.threeWithoutSlots?.seconds,
+  ...(row.retreat ? {retreat: row.retreat} : {}),
   regular: row.regular, direct: row.direct, postLossBraced: row.postLossBraced,
 })), null, 2));
 
