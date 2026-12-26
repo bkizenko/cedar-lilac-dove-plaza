@@ -1,74 +1,46 @@
-// S1: every Allegiance term stays inside its range, names a cause and a lever, and the terms sum to the reported Allegiance.
+// How bound a town feels: seven causes, each measured, each with plain words and something to do about it; their sum is the shown share.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {computeTerms,evaluateHall,TERM_DEFS,TERM_RULES,ALLEGIANCE_BASE,frontierCloseness} from '../src/game/settlements/terms.ts';
-import {TERM_IDS,TERM_RANGES} from '../src/game/settlements/schema.ts';
+import {computeTerms,evaluateHall,hearing,independenceReady,TERM_DEFS,BOND} from '../src/game/settlements/terms.ts';
+import {TERM_IDS,TERM_RANGE} from '../src/game/settlements/schema.ts';
 import {baseView,worstView,bestView,randomView,rng} from './settlements-fixture.mjs';
-const ctx={load:1,capacity:3};
+const ctx={load:1,capacity:3},val=(o,id,c=ctx)=>computeTerms(baseView(o),c).find(t=>t.id===id).value,feel=(o,c=ctx)=>evaluateHall(baseView(o),c).allegiance;
 
-test('21 terms in a fixed order, each with a range, a lever and a cause line, over random halls',()=>{
- assert.equal(TERM_IDS.length,21);const r=rng(7);
- for(let i=0;i<400;i++){
-  const v=randomView(r),terms=computeTerms(v,{load:Math.floor(r()*9),capacity:2+Math.floor(r()*4)});
+test('every cause in a fixed order, inside its range, with a cause line and a lever, over random towns',()=>{
+ const r=rng(7);for(let i=0;i<400;i++){const terms=computeTerms(randomView(r),{load:Math.floor(r()*9),capacity:2+Math.floor(r()*4)});
   assert.deepEqual(terms.map(t=>t.id),[...TERM_IDS]);
-  for(const t of terms){const [lo,hi]=TERM_RANGES[t.id];
-   assert.ok(t.value>=lo&&t.value<=hi,`${t.id} ${t.value} outside ${lo}..${hi}`);assert.equal(t.min,lo);assert.equal(t.max,hi);
-   assert.ok(t.lever&&t.lever===TERM_DEFS[t.id].lever,t.id);assert.ok(t.cause.length>3,t.id);assert.ok(Number.isFinite(t.value));
-   assert.equal(t.kind,TERM_DEFS[t.id].kind);}
- }
+  for(const t of terms){assert.ok(Number.isFinite(t.value)&&t.value>=TERM_RANGE[0]&&t.value<=TERM_RANGE[1],`${t.id} ${t.value}`);assert.ok(t.cause.length>3,t.id);assert.equal(t.lever,TERM_DEFS[t.id].lever);assert.equal(t.kind,t.value<0?'pull':'hold');}}
 });
-
-test('the sum of the terms plus the base 60 is the reported Allegiance, clamped',()=>{
- const r=rng(11);let inside=0;
- for(let i=0;i<300;i++){
-  const ev=evaluateHall(randomView(r),{load:3,capacity:3});if(!ev.tracked)continue;
-  const sum=Math.round(ev.terms.reduce((t,x)=>t+x.value,0)*10)/10;
-  assert.equal(ev.sum,sum);const raw=ALLEGIANCE_BASE+sum;assert.equal(ev.allegiance,Math.round(Math.max(0,Math.min(100,raw))*10)/10);
-  if(raw>=0&&raw<=100){inside++;assert.ok(Math.abs(ev.allegiance-raw)<1e-9);}
-  assert.ok(Math.abs(ev.pressure-(1-ev.allegiance/100))<1e-12);
- }
+test('the causes add up to the share that is shown, held between 0 and 100',()=>{
+ const r=rng(11);let inside=0;for(let i=0;i<300;i++){const ev=evaluateHall(randomView(r),{load:3,capacity:3});if(!ev.tracked)continue;const sum=Math.round(ev.terms.reduce((t,x)=>t+x.value,0)*10)/10;
+  assert.equal(ev.sum,sum);assert.equal(ev.allegiance,Math.round(Math.max(0,Math.min(100,sum))*10)/10);if(sum>=0&&sum<=100)inside++;assert.ok(Math.abs(ev.pressure-(1-ev.allegiance/100))<1e-12);}
  assert.ok(inside>20);
 });
-
-test('extremes: the worst hall hits every pull floor and no hold; the best hits every hold ceiling',()=>{
- const w=computeTerms(worstView(),{load:20,capacity:2}),b=computeTerms(bestView(),{load:0,capacity:5});
- for(const t of w){if(t.id==='frontier'){assert.equal(t.value,-6);continue;}
-  if(TERM_RANGES[t.id][1]<=0)assert.equal(t.value,TERM_RANGES[t.id][0],`worst ${t.id}`);else assert.equal(t.value,t.id==='charter'?0:0,`worst hold ${t.id}`);}
- for(const t of b){if(TERM_RANGES[t.id][0]===0)assert.equal(t.value,TERM_RANGES[t.id][1],`best ${t.id}`);}
- assert.equal(evaluateHall(worstView(),{load:20,capacity:2}).allegiance,0);
+test('extremes: a far, old, squeezed and wronged town has nothing to stay for; a near one that is fed and defended has everything',()=>{
+ assert.equal(evaluateHall(worstView(),{load:20,capacity:2}).allegiance,0);assert.equal(evaluateHall(bestView(),{load:0,capacity:5}).allegiance,100);
+ for(const t of computeTerms(worstView(),{load:20,capacity:2}))if(['dues','wrongs','governor','freedom'].includes(t.id))assert.ok(t.value<0,t.id);
 });
-
-test('a plain hall: near, quiet, unprotected sits at the base 60 minus nothing but its own legitimacy hold',()=>{
- const ev=evaluateHall(baseView({legitimacy:50}),ctx);assert.equal(ev.allegiance,66);
- assert.deepEqual(ev.top.map(t=>t.id),['legitimacy']);
+test('a new town is loyal however far away it lies; years far from the capital make it a people of its own; years near it do not',()=>{
+ assert.ok(feel({years:0,walk:600})>=95);assert.ok(feel({years:20,walk:600})<45);assert.ok(feel({years:20,walk:20})>75);
+ assert.ok(feel({years:10,walk:600})<feel({years:10,walk:300})&&feel({years:10,walk:300})<feel({years:10,walk:60}));
 });
-
-test('levy follows 0,-4,-10,-18 and distance runs 0 to -20 across near..far metres',()=>{
- const lv=n=>computeTerms(baseView({levy:n}),ctx).find(t=>t.id==='levy').value;
- assert.deepEqual([0,1,2,3].map(lv),TERM_RULES.levyPull);
- const d=m=>computeTerms(baseView({routeMetres:m}),ctx).find(t=>t.id==='distance').value;
- assert.equal(d(100),0);assert.equal(d(120),0);assert.equal(d(600),-20);assert.equal(d(5000),-20);assert.ok(d(360)<-9.9&&d(360)>-10.1);
+test('what is given and what is taken both count, by how much of the town\'s living it is',()=>{
+ assert.equal(val({fed:0},'bread'),0);assert.ok(val({fed:1},'bread')>val({fed:.3},'bread')&&val({fed:.3},'bread')>0);
+ assert.equal(val({given:0},'dues'),0);assert.ok(val({given:1},'dues')<val({given:.2},'dues')&&val({given:.2},'dues')<0);
 });
-
-test('fading holds fade: aid, leader came, old quarrel',()=>{
- const t=(o,id)=>computeTerms(baseView(o),ctx).find(x=>x.id===id).value;
- assert.equal(t({aidAge:0,aidGoods:60},'aid'),10);assert.ok(t({aidAge:450,aidGoods:60},'aid')<6&&t({aidAge:450,aidGoods:60},'aid')>4);assert.equal(t({aidAge:900,aidGoods:60},'aid'),0);
- assert.equal(t({leaderAge:0},'leaderCame'),6);assert.equal(t({leaderAge:900},'leaderCame'),0);
- assert.equal(t({coercedAge:0},'oldQuarrel'),-10);assert.equal(t({coercedAge:3600},'oldQuarrel'),0);
+test('danger binds only where help can come',()=>{
+ assert.equal(val({threat:0,help:1},'shield'),0);assert.equal(val({threat:1,help:0},'shield'),0);assert.ok(val({threat:.8,help:.8},'shield')>25);
 });
-
-test('Frontier pressure: a backed claim beside a rival holds, a bare one drifts, no rival is zero',()=>{
- const f=(m,c)=>computeTerms(baseView({frontier:{rivalMeters:m,claimStrength:c}}),ctx).find(x=>x.id==='frontier');
- assert.equal(f(null,1).value,0);assert.equal(f(400,0).value,0);
- assert.equal(f(60,1).value,6);assert.equal(f(60,0).value,-6);assert.equal(f(60,.5).value,0);
- assert.ok(f(120,1).value>0&&f(120,1).value<6);assert.ok(f(120,0).value<0);
- assert.equal(frontierCloseness(180),0);assert.equal(frontierCloseness(60),1);assert.match(f(100,0).cause,/thin/);assert.match(f(100,1).cause,/backed/);
- assert.match(TERM_DEFS.frontier.lever,/guards/);
- // Common threat is a separate hold, not the same number.
- const both=computeTerms(baseView({hostileNear:1,frontier:{rivalMeters:60,claimStrength:1}}),ctx);
- assert.equal(both.find(x=>x.id==='commonThreat').value,8);assert.equal(both.find(x=>x.id==='frontier').value,6);
+test('strangers become one people with the years; a town taken in war starts with none of it',()=>{
+ assert.equal(val({own:0,years:0},'kin'),0);assert.ok(val({own:0,years:12,walk:20},'kin')>55);assert.ok(val({own:0,years:12},'kin')<val({own:1,years:12},'kin'));
 });
-
-test('pure and deterministic: the same view gives the same rows; the view is not mutated',()=>{
- const v=randomView(rng(5)),copy=JSON.stringify(v);
- assert.deepEqual(computeTerms(v,ctx),computeTerms(v,ctx));assert.equal(JSON.stringify(v),copy);
+test('a governor holds a town, a grasping one loses it; a town that rules itself minds the distance less',()=>{
+ assert.ok(val({governor:{quality:1,ambition:0}},'governor')>0);assert.ok(val({alone:1,governor:{quality:1,ambition:100}},'governor')<-20);
+ const far={walk:600,years:12,alone:1};assert.ok(Math.abs(val({...far,charter:'town'},'freedom'))<Math.abs(val({...far,charter:'colony'},'freedom'))/2);assert.ok(val({alone:0,walk:900,years:50},'freedom')>=0);
 });
+test('more towns than the ruler can hear are all heard less',()=>{
+ assert.equal(hearing(0,{load:2,capacity:2}),1);assert.equal(hearing(BOND.hearing,{load:1,capacity:2}),.5);assert.ok(hearing(100,{load:6,capacity:3})<hearing(100,{load:3,capacity:3}));
+});
+test('a town goes only when that has lasted, and only if it could live by itself',()=>{
+ const v=baseView({residents:8,alone:.6});assert.equal(independenceReady(v,10),false);assert.equal(independenceReady(v,400),true);assert.equal(independenceReady({...v,alone:.2},400),false);assert.equal(independenceReady({...v,residents:3},400),false);
+});
+test('the same town gives the same answer; the view is not changed',()=>{const v=randomView(rng(5)),copy=JSON.stringify(v);assert.deepEqual(computeTerms(v,ctx),computeTerms(v,ctx));assert.equal(JSON.stringify(v),copy);});

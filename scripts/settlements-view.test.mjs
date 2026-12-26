@@ -14,20 +14,20 @@ test('absent state.settlements: nothing is returned, so nothing renders',()=>{
 });
 
 test('pure helpers: bands, bearings, standings, terms sorted with levers',()=>{
- assert.equal(allegianceBand(80),'secure');assert.equal(allegianceBand(50),'wavering');assert.equal(allegianceBand(30),'strained');assert.equal(allegianceBand(10),'failing');
+ assert.equal(allegianceBand(80),'secure');assert.equal(allegianceBand(40),'wavering');assert.equal(allegianceBand(15),'strained');assert.equal(allegianceBand(0),'failing');
  assert.equal(compassOf({x:0,z:0},{x:10,z:0}),'east');assert.equal(compassOf({x:0,z:0},{x:0,z:-10}),'north');assert.equal(whereOf({x:0,z:0},{x:3,z:4}).text,'right here');assert.equal(whereOf({x:0,z:0},{x:0,z:100}).text,'100 m south');
  assert.equal(claimStandingOf({holds:true,strength:.9}),'held');assert.equal(claimStandingOf({holds:false,strength:.3,thinSince:5}),'thin');assert.equal(claimStandingOf({holds:false,strength:.6}),'contested');
  assert.equal(claimStandingOf({holds:false,strength:.2,thinSince:1,pressedAt:2}),'pressed');
- const t=termLines({terms:[{id:'distance',value:-4},{id:'governor',value:12},{id:'levy',value:0},{id:'overstretch',value:-9}]});
- assert.deepEqual(t.map(x=>x.id),['governor','overstretch','distance']);assert.ok(t.every(x=>x.lever.length>0&&x.size>0&&x.size<=1));assert.equal(t[1].kind,'pull');assert.equal(t[0].text,'Governor +12');
+ const t=termLines({terms:[{id:'dues',value:-4},{id:'governor',value:12},{id:'bread',value:0},{id:'wrongs',value:-9}]},7,'hunger');
+ assert.deepEqual(t.map(x=>x.id),['governor','wrongs','dues']);assert.ok(t.every(x=>(x.kind==='hold'||x.lever.length>0)&&x.size>0&&x.size<=1));assert.equal(t[1].kind,'pull');assert.match(t[1].text,/starved/);assert.ok(t.every(x=>!/[0-9]/.test(x.text)),'pictures and words, no sums');
 });
 
 test('hall rows: capital first without allegiance, crowded line, tracked hall bar, stage line, speciality options',()=>{
- const {g,cap,far,rec}=crowded();rec().allegiance=40;rec().terms=[{id:'distance',value:-14},{id:'governor',value:8}];rec().stage='restive';
+ const {g,cap,far,rec}=crowded();rec().allegiance=40;rec().terms=[{id:'dues',value:-14},{id:'governor',value:8}];rec().stage='restive';
  const rows=hallRows(g);assert.equal(rows[0].hall,cap.id);assert.equal(rows[0].capital,true);assert.equal(rows[0].allegiance,null);assert.equal(rows[0].speciality,null);
  assert.equal(rows[0].crowded,true);assert.match(rows[0].crowdedLine,/^Crowded: 13 of 13/);
- const r=rows.find(x=>x.hall===far.id);assert.equal(r.allegiance,40);assert.equal(r.band,'strained');assert.equal(r.stageLabel,STAGE_LABEL.restive);assert.match(r.stageLine,/grumble/);
- assert.equal(r.terms[0].id,'distance');assert.ok(r.speciality.options.length>=8);assert.equal(r.speciality.id,null);assert.equal(r.crowded,false);
+ const r=rows.find(x=>x.hall===far.id);assert.equal(r.allegiance,40);assert.equal(r.band,'wavering');assert.equal(r.stageLabel,STAGE_LABEL.restive);assert.match(r.stageLine,/grumble/);
+ assert.equal(r.terms[0].id,'dues');assert.ok(r.speciality.options.length>=8);assert.equal(r.speciality.id,null);assert.equal(r.crowded,false);
  rec().speciality='metal';assert.equal(hallRows(g).find(x=>x.hall===far.id).speciality.id,'metal');assert.match(hallRows(g).find(x=>x.hall===far.id).specialityLine,/15% faster/);
 });
 
@@ -44,7 +44,7 @@ test('party offers: named people, reason, expiry, every answer; "elsewhere" disa
 });
 
 test('hall decision: shown for autonomous and breakaway with the report options, not for loyal or expired',()=>{
- const {g,far,rec}=crowded();rec().stage='breakaway';rec().decision={reportId:99,expiresAt:g.state.time+200};
+ const {g,far,rec}=crowded();rec().stage='breakaway';rec().allegiance=0;rec().decision={reportId:99,expiresAt:g.state.time+200};
  let d=hallRows(g).find(x=>x.hall===far.id).decision;assert.ok(d);assert.equal(d.stage,'breakaway');assert.equal(d.expiresIn,200);
  assert.deepEqual(d.options.map(o=>o.choice),['recognise','tribute','coerce','concede']);assert.ok(d.options.every(o=>o.id===`settlements:${far.id}:${o.choice}`));
  assert.equal(settlementsView(g).decisions.length,1);assert.equal(settlementsBadge(g).pending,1);

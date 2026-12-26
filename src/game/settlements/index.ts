@@ -18,11 +18,12 @@ export function ensureSettlementsState(s:GameState){s.settlements??=emptySettlem
 
 registerStateSanitizer('settlements:schema',sanitizeSettlementsState);
 // Package S2: the runtime registers its tick hook, society event hook and invasion modifier when loaded.
-export {tickSettlements,reviewHall,buildHallView,ledgerHallView,realmContext,residentCounts,ensureCapital,adoptHalls,softTargetModifier,RUNTIME_RULES,type ReviewOutcome} from './runtime';
+export {tickSettlements,reviewHall,ledgerHallView,residentCounts,ensureCapital,adoptHalls,softTargetModifier,RUNTIME_RULES,type ReviewOutcome} from './runtime';
 export {routeRevision,estimateRouteMetres,linkScore,hallRouteMetres,ROUTE_RULES} from './routes';
 export {levyStep,stageEffects,settlementsBuildRefusal,refusesCallUp,EFFECT_RULES} from './effects';
 export {answerHallDecision,answerReportOption,choiceLabels,readyFighters,HALL_CHOICES,DECISION_RULES,type HallChoice,type DecisionResult} from './decisions';
 export {secedeHall,SECESSION_RULES,type SecessionResult} from './secession';
+export {bondOf,keepBond,viewTown,realmOf,feelingOf,wrongTown,healTown,type TownBond} from './bonds';
 export {setHallCharter,foundDaughterCity,daughterReady,newHallRecord,type CharterResult} from './daughter';
 export {dispatchLevy,sendAid,tickJourneys,freeCarrier,LEVY_RULES,type LevyResult,type JourneyEnd} from './levy';
 // Package S3: incentives (hearth capacity, volunteer parties, route gaps, specialities, frontier claims, founding card). The tick hook registers on load.

@@ -13,15 +13,14 @@ import {sanitizeIncentives,type IncentiveFields} from './incentivesState';
 
 export const CHARTERS=['colony','town','outpost','daughter'] as const;
 export type Charter=typeof CHARTERS[number];
-/** Pulls first (section 5.2 table one), then holds (table two), then the frontier term (Boris 21:57). */
-export const TERM_IDS=['distance','overstretch','size','feedsItself','levy','neglect','strangers','ambitiousGovernor','courted','oldQuarrel',
- 'governor','garrison','link','kinSeat','aid','leaderCame','sharedWorks','commonThreat','legitimacy','charter','frontier'] as const;
+/** The causes a town weighs (terms.ts), what holds first. Causes of older saves are dropped and measured anew at the next review. */
+export const TERM_IDS=['kin','bread','shield','governor','dues','wrongs','freedom'] as const;
 export type TermId=typeof TERM_IDS[number];
-/** Inclusive [min,max] in allegiance points for every term. Negative = pulls away, positive = holds. */
-export const TERM_RANGES:Record<TermId,readonly [number,number]>={
- distance:[-20,0],overstretch:[-24,0],size:[-12,0],feedsItself:[-8,0],levy:[-18,0],neglect:[-15,0],strangers:[-12,0],ambitiousGovernor:[-10,0],courted:[-10,0],oldQuarrel:[-10,0],
- governor:[0,15],garrison:[0,10],link:[0,12],kinSeat:[0,8],aid:[0,10],leaderCame:[0,6],sharedWorks:[0,8],commonThreat:[0,8],legitimacy:[0,12],charter:[0,10],
- frontier:[-6,6]};
+/** What a town remembers against its capital. */
+export const WRONG_IDS=['hunger','raid','men','force','taken','unheard'] as const;
+export type WrongId=typeof WRONG_IDS[number];
+/** Hundredths of the whole a cause can come to. */
+export const TERM_RANGE=[-150,100] as const;
 export type TermValue={id:TermId;value:number};
 export type HallRecord={hall:number;charter:Charter;foundedAt:number;motive:MotiveId;
  levy:0|1|2|3;                       // none, light, normal, heavy
@@ -33,6 +32,7 @@ export type HallRecord={hall:number;charter:Charter;foundedAt:number;motive:Moti
  /** S2 runtime fields, all optional (absent on S1 records and old saves). */
  reviewedAt?:number;levyAt?:number;aidGoods?:number;
  /** Start of a continuous period at zero allegiance, saved across reloads. */zeroSince?:number;
+ /** when it last asked for terms and has had no word */askedAt?:number;
  taxGood?:'wood'|'stone';musterAt?:number;musterCount?:number;
  /** 'tributary': the hall governs itself and pays a light levy (accepted tribute) */resolution?:'tributary';
  /** the coercion contest resolves at the first review after this time */conflictUntil?:number;
@@ -69,12 +69,12 @@ export function sanitizeHallRecord(raw:unknown):HallRecord|null{
   terms:[],routeMetres:fin(r.routeMetres)?Math.max(0,r.routeMetres):0,routeRev:int(r.routeRev)&&r.routeRev>=0?r.routeRev:0};
  if(Array.isArray(r.terms)){const seen=new Set<string>();
   for(const t of r.terms){const x=t as Record<string,unknown>;if(!x||typeof x!=='object'||!(TERM_IDS as readonly string[]).includes(x.id as string)||!fin(x.value)||seen.has(x.id as string))continue;
-   seen.add(x.id as string);const [lo,hi]=TERM_RANGES[x.id as TermId];out.terms.push({id:x.id as TermId,value:clampTo(x.value,lo,hi)});}}
+   seen.add(x.id as string);const [lo,hi]=TERM_RANGE;out.terms.push({id:x.id as TermId,value:clampTo(x.value,lo,hi)});}}
  for(const k of ['aidAt','visitAt','coercedAt'] as const)if(fin(r[k]))out[k]=r[k] as number;
  if(int(r.kinSeat)&&r.kinSeat>=0)out.kinSeat=r.kinSeat;
  if(typeof r.speciality==='string'&&r.speciality.length>0&&r.speciality.length<=32)out.speciality=r.speciality;
  const d=r.decision as Record<string,unknown>|undefined;if(d&&typeof d==='object'&&int(d.reportId)&&fin(d.expiresAt))out.decision={reportId:d.reportId,expiresAt:d.expiresAt};
- for(const k of ['reviewedAt','levyAt','conflictUntil','zeroSince'] as const)if(fin(r[k]))out[k]=r[k] as number;
+ for(const k of ['reviewedAt','levyAt','conflictUntil','zeroSince','askedAt'] as const)if(fin(r[k]))out[k]=r[k] as number;
  if(r.taxGood==='wood'||r.taxGood==='stone')out.taxGood=r.taxGood;
  if(fin(r.musterAt)&&r.musterAt>=0&&int(r.musterCount)&&r.musterCount>=1&&r.musterCount<=3){out.musterAt=r.musterAt;out.musterCount=r.musterCount;}
  if(fin(r.aidGoods)&&r.aidGoods>0)out.aidGoods=Math.min(1000,r.aidGoods);

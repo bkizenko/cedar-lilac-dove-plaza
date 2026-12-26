@@ -18,7 +18,7 @@ import type {Game} from '../sim';
 import {foundSocietyFromBreakaway} from '../societyBreakaway';
 import {gameSnapshot,validateGameSave} from '../persistence';
 import {WorkBoard} from '../settlement';
-import {nudgeSocietyRelation,declareSocietyHostility} from '../societyRelations';
+import {partWays} from './parting';
 import {addDaughter} from '../languages/drift';
 import {lifeEvent} from '../communities';
 import {fileReport} from '../realm/reports';
@@ -30,12 +30,9 @@ export type SecessionResult={ok:true;team:number}|{ok:false;reason:string};
 /** Stance and records applied to the draft after the executor founded society `team` from `hall`. */
 function settleParting(g:Game,hall:number,team:number,how:Parting){
  const s=g.state,t=g.tribe(team),hb=s.buildings.find(b=>b.id===hall);
- if(how==='recognised'){nudgeSocietyRelation(g,0,team,{trust:.25,grievance:-.2});nudgeSocietyRelation(g,team,0,{trust:.25,grievance:-.2});t.tension=0;}
- else if(how==='daughter'){nudgeSocietyRelation(g,0,team,{trust:.35,grievance:-.2});nudgeSocietyRelation(g,team,0,{trust:.35,grievance:-.2});t.tension=0;
-  const R=SECESSION_RULES.tradeRoute;
+ partWays(g,0,team,how);
+ if(how==='daughter'){const R=SECESSION_RULES.tradeRoute;
   if(!s.routes.some(r=>r.team===team))s.routes.push({id:g.id(),team,rival:t.name,give:R.give,giveAmt:R.giveAmt,get:R.get,getAmt:R.getAmt,interval:R.interval,t:R.firstDeparture});}
- else if(how==='expired'){nudgeSocietyRelation(g,team,0,{trust:-.1,grievance:.2});nudgeSocietyRelation(g,0,team,{trust:-.1});t.tension=Math.max(t.tension||0,.3);}
- else{declareSocietyHostility(g,team,0);nudgeSocietyRelation(g,team,0,{grievance:.4});t.compactUntil=0;t.tension=Math.max(t.tension||0,.6);}
  // the hall's offices end with it
  const gv=s.governance?.['0'];if(gv&&String(hall) in gv.governors)delete gv.governors[String(hall)];
  const realm=s.realm;
@@ -53,7 +50,7 @@ function settleParting(g:Game,hall:number,team:number,how:Parting){
  const st=s.settlements!;st.halls=st.halls.filter(h=>h.hall!==hall);if(st.nextReviewIndex>=Math.max(1,st.halls.length))st.nextReviewIndex=0;
  st.departed=[...(st.departed??[]),{hall,team,how,at:s.time}].slice(-MAX_DEPARTED);
  st.journeys=st.journeys?.filter(j=>j.hall!==hall);if(st.journeys&&!st.journeys.length)delete st.journeys;
- const text=how==='coerceFailed'?`${t.name} has broken away in anger and is now hostile`:how==='expired'?`${t.name} went its own way, wary of the capital`:how==='daughter'?`${t.name} is founded as a daughter city: it shares your speech and trades with you`:`${t.name} is recognised as a society of its own and stays friendly`;
+ const text=how==='coerceFailed'?`${t.name} has broken away in anger and is now hostile`:how==='expired'?`${t.name} went its own way, wary of the capital`:how==='daughter'?`${t.name} is founded as a daughter city: it shares your speech and trades with you`:`${t.name} goes its own way as a friend`;
  lifeEvent(g,0,text,hb?.x,hb?.z);g.banner(text,6);
  if(hb&&(how==='expired'||how==='coerceFailed'))fileReport(g,{scope:{kind:'realm'},severity:'alarm',cause:'settlements:lost:'+hall,text,jump:{x:hb.x,z:hb.z},announce:false});
 }

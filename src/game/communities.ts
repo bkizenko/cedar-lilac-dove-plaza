@@ -2,6 +2,7 @@ import {goTogether} from './couples';
 import {reclaimJourney} from './settlements/reclaim';
 import {reconcileResidence} from './settlements/economy';
 import {reconcileHouseholdHomes} from './settlements/householdHomes';
+import {passageOnFoot,setOutBySea,shoreBy} from './settlements/overseas';
 import {motherTown,reviewOutposts,spreadOf,townsWanted} from './settlements/outpost';
 import {isStoneCamp} from './stoneStages';
 import {settleManualHall,startManualHall} from './settlements/manualHall';
@@ -54,10 +55,15 @@ function oreNear(g: Game, spot: { x: number; z: number }, team: number, known: (
 }
 function settlementSite(g: Game, u: Unit, expanding: boolean, from: { x: number; z: number } = u) {
   const place = expanding ? strategyOf(g.state, u.team)?.place : undefined; // the country the ruler has in mind
-  if (place) { const found = siteAround(g, u, place, 0, true, true); if (found) return found; }
+  if (place) {
+    // Across the water the families walk up from a beach, not from home.
+    const beach = place.sea ? shoreBy(g, u.team, place)?.land : undefined;
+    const found = !place.sea || beach ? siteAround(g, u, place, 0, true, true, beach) : null;
+    if (found) return found;
+  }
   return siteAround(g, u, from, expanding ? 90 : 25, expanding);
 }
-function siteAround(g: Game, u: Unit, about: { x: number; z: number }, inner: number, expanding: boolean, place = false) {
+function siteAround(g: Game, u: Unit, about: { x: number; z: number }, inner: number, expanding: boolean, place = false, start: { x: number; z: number } = u) {
   const known = rivalKnowsFn(g,u.team);
   let best: { x: number; z: number } | null = null,
     score = -Infinity;
@@ -70,7 +76,7 @@ function siteAround(g: Game, u: Unit, about: { x: number; z: number }, inner: nu
       const spot = g.findOpenSpot(x, z, "townhall", u.team);
       if (!spot || g.height(spot.x, spot.z) < g.waterAt(spot.x,spot.z) + 0.6) continue;
       if (expanding && !known(spot.x,spot.z)) continue;
-      if (!g.workBoard.connected(g, u.x, u.z, spot.x, spot.z)) continue;
+      if (!g.workBoard.connected(g, start.x, start.z, spot.x, spot.z)) continue;
       if (claimBlocksSettlement(g.state, u.team, spot.x, spot.z)) continue; // S3: a held player claim keeps rivals off its ground
       if (
         g.state.buildings.some(
@@ -185,7 +191,7 @@ export function tickCommunities(g: Game, dt: number) {
       (halls.length >= (plan ? townsWanted(g, t.id) : 5) ||
         (plan ? !mother : g.popNow(t.id) < 12) ||
         reserveSeconds(g, t.id) < (plan?.minReserve ?? 600) ||
-        t.wood < 100 ||
+        t.wood < (plan ? (buildingCost("townhall", g, t.id).wood || 20) + 24 : 100) ||
         g.state.time - (t.lastSettlement || 0) < (plan ? plan.cooldown * (1.5 - spreadOf(g, t.id)) : 1800) ||
         (plan && !plan.allow))
     )
@@ -209,7 +215,12 @@ export function tickCommunities(g: Game, dt: number) {
     if (!crew.length) continue;
     const site = settlementSite(g, crew[0], expansion, mother);
     if (!site) continue;
-    if (expansion) {
+    const bySea = expansion && !g.workBoard.connected(g, crew[0].x, crew[0].z, site.x, site.z);
+    if (bySea) {
+      const out = setOutBySea(g, t.id, crew, site);
+      if (!out.went.length) continue; // a ship is being built, or the crew is too small: they wait at home
+      crew.splice(0, crew.length, ...out.went.sort((a, b) => Number(isDependent(g, a)) - Number(isDependent(g, b))));
+    } else if (expansion) {
       // CAT-97: a risky road needs a real armed escort from an organised polity; otherwise the party waits at home.
       const home = mother ?? halls[0], risk = partyRisk(g, t.id, home, site);
       if (risk && risk.escort > 0) {
@@ -227,7 +238,7 @@ export function tickCommunities(g: Game, dt: number) {
     if (expansion) noteSettlement(g, t.id, crew.length);
     for (let i = 0; i < crew.length; i++) {
       const u = crew[i];
-      u.foundingJourney = { ...site, leader: i === 0, timber };
+      u.foundingJourney = { ...site, leader: i === 0, timber, ...(u.foundingJourney?.ship ? { ship: u.foundingJourney.ship } : {}) };
       u.order = "move";
       u.node = null;
       u.target = null;
@@ -245,7 +256,7 @@ export function tickCommunities(g: Game, dt: number) {
       g,
       t.id,
       expansion
-        ? (mother && records.find((c) => c.hall === mother.id && c.hall !== halls[0].id)?.name || t.name) + " sends families to a new hearth" + (plan?.why.length ? " (" + plan.why.slice(0, 2).join("; ") + ")" : "")
+        ? (mother && records.find((c) => c.hall === mother.id && c.hall !== halls[0].id)?.name || t.name) + (bySea ? " sends families over the water" : " sends families to a new hearth") + (plan?.why.length ? " (" + plan.why.slice(0, 2).join("; ") + ")" : "")
         : t.name + " survivors set out to rebuild",
       crew[0].x,
       crew[0].z,
@@ -264,6 +275,7 @@ export function foundingJourneyAI(g: Game, u: Unit, dt: number) {
   if (mission.reclaimId!==undefined) return reclaimJourney(g,u,dt);
   if (u.refugee) return refugeeAI(g, u, dt);
   if (u.bloodPrice) return bloodPriceAI(g, u, dt);
+  if (mission.ship && passageOnFoot(g, u, dt)) return true;
   if (u.team === 0) {
     u.foundingJourney = undefined;
     u.order = u.carry > 0 ? "return" : "hold";

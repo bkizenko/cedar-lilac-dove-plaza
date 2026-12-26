@@ -20,12 +20,13 @@ import {seasonSecondsOf} from '../calendarPacing';
 import {planFoodWithdrawal,commitFoodWithdrawal,setCarriedFood,carriedFoodLots,receiveFoodLots,type CarriedFoodLots} from '../tradeFood';
 import {localAuto,workerAuto} from './localPolicy';
 import {localFoodBalance} from './economy';
+import {healTown,noteCarried} from './bonds';
 import {closestHall,SCOPE_RADIUS} from '../realm/hallGeometry';
 import {FAMILY_OF,HAUL_ITEMS,firstTown,isGood,purposeOf,reviewPurposes,GOOD_NAME} from './purpose';
 
 /** What lies at a town, and what has gone each way since it was founded. */
 export type TownHold={goods:Record<string,number>;food:CarriedFoodLots;/** goods sent home, and food that came, all told */sent:number;fed:number;sentAt?:number;fedAt?:number};
-export type TownRun={from:number;to:number;phase:'out'|'back';at:number};
+export type TownRun={from:number;to:number;phase:'out'|'back';at:number;/** sent to make good, not in the ordinary way */gift?:true};
 export const RUNS={/** seconds between looks */every:12,/** most of a raw load on one back */load:40,/** a load worth the walk, as a part of a full one */worth:.6,/** goods lie no longer than this part of a year before somebody goes for less */patience:.25,
  /** seconds of food the rest must keep before any is sent */spare:300,/** people who stay behind */home:3,/** seconds before a lost carrier gives up */lost:1500,stuck:20} as const;
 export const freshHold=():TownHold=>({goods:{},food:{},sent:0,fed:0});
@@ -68,10 +69,10 @@ export function eatAtTowns(g:Game,team:number,upkeep:number,pop:number,dt:number
 function end(g:Game,u:Unit,why='Back from the road'){delete u.townRun;u.node=null;u.target=null;u.order=u.carry>0||u.itemCargo&&sum(u.itemCargo)>0?'return':'idle';u.workReason=why;u.workCheckAt=0;g.invalidateRoute(u);}
 export const cancelTownRun=(u:Unit)=>{delete u.townRun;};
 function unload(g:Game,u:Unit,at:Building,drop:SupplyDrop):boolean{
- const first=firstTown(g,u.team),town=purposeOf(at)&&at!==first;
+ const first=firstTown(g,u.team),town=at!==first&&(!!purposeOf(at)||!!u.townRun?.gift);
  if(u.carry>0&&u.carryType){
   if(u.carryType==='food'){const lots=carriedFoodLots(u);
-   if(town){const h=at.townHold??=freshHold();for(const k of FOOD_KINDS)if(lots[k]){h.food[k]=(h.food[k]??0)+lots[k]!;h.fed+=lots[k]!;}h.fedAt=g.state.time;}else receiveFoodLots(g,u.team,lots);
+   if(town){const h=at.townHold??=freshHold();for(const k of FOOD_KINDS)if(lots[k]){h.food[k]=(h.food[k]??0)+lots[k]!;h.fed+=lots[k]!;}h.fedAt=g.state.time;if(u.townRun?.gift){noteCarried(g,at,'food',FOOD_KINDS.reduce((n,k)=>n+(lots[k]||0),0),'gift');healTown(g,at,.35);}}else receiveFoodLots(g,u.team,lots);
   }else{recordCargoDelivery(g,u,drop);g.tribe(u.team)[u.carryType]+=u.carry;}
   u.carry=0;u.carryType=null;u.carryFood=undefined;delete u.carryFoodLots;
  }
@@ -97,6 +98,11 @@ export function foodWanted(g:Game,b:Building):number{
  const good=purposeOf(b);if(!good||good==='soil'||good==='fish')return 0;const f=localFoodBalance(g,b),own=f.hasFoodHistory?f.localFood/Math.max(.01,f.demandPerMinute):.5;
  return Math.max(0,f.demandPerMinute/60*seasonSecondsOf(g.state)*(1-Math.min(1,own))-larder(b.townHold));
 }
+/** One load of food from one town to another, whatever either is for. Answers how much left the store. */
+export function sendFood(g:Game,u:Unit,from:Building,to:Building,want:number):number{
+ releaseTreeWorker(g,u);g.interruptMission(u);const n=loadFood(g,u,want);if(!n)return 0;
+ u.job=null;u.townRun={from:from.id,to:to.id,phase:'out',at:g.state.time,gift:true};u.order='move';u.node=null;u.target=null;u.stuckT=0;u.stationOnArrival=false;g.invalidateRoute(u);return n;
+}
 const spare=(g:Game,team:number)=>reserveSeconds(g,team)>=RUNS.spare?Math.max(0,g.tribe(team).food-foodDemand(g,team)*RUNS.spare):0;
 
 export function townRunAI(g:Game,u:Unit,dt:number):boolean{
@@ -117,6 +123,8 @@ export function townRunAI(g:Game,u:Unit,dt:number):boolean{
  end(g,u,'Home from the road');return true;
 }
 
+/** A town that no longer trusts its capital keeps its goods and sends nobody. */
+export const holdsBack=(g:Game,b:Building)=>{const st=b.team===0?g.state.settlements?.halls.find(h=>h.hall===b.id)?.stage:g.state.rulers?.decisions?.breakaways.find(x=>x.hall===b.id&&x.parent===b.team&&!x.resolution)?.stage;return st==='autonomous'||st==='breakaway';};
 const due=new WeakMap<object,Map<number,number>>();
 /** Who is free to walk, and stays free of other promises. The one with a cart or a beast goes first. */
 function carrier(g:Game,home:Building,seated:Set<number>):Unit|undefined{
@@ -130,6 +138,7 @@ export function sendRuns(g:Game,team:number){
  const first=firstTown(g,team,halls);if(!first)return;const seated=new Set(activeGovernors(g,team).map(x=>x.unit)),year=seasonSecondsOf(g.state)*4;
  for(const t of halls){
   if(t===first||!purposeOf(t)&&!goodsHeld(t)||!runsItself(g,t)||!linked(g,t,first))continue;
+  if(holdsBack(g,t))continue; // it keeps what it digs
   const onRoad=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.townRun&&(u.townRun.to===t.id||u.townRun.from===t.id)).length,folk=g.state.units.filter(u=>u.hp>0&&u.team===team&&u.homeHall===t.id).length;
   if(onRoad>=1+Math.floor(folk/10))continue;
   const held=goodsHeld(t),h=t.townHold,waited=held>=1&&g.state.time-(h?.sentAt??t.townPurpose?.since??0)>year*RUNS.patience,goods=held>=RUNS.load*RUNS.worth*(onRoad+1)||waited&&!onRoad;
@@ -168,5 +177,5 @@ registerStateSanitizer('settlements:towns',s=>{
   for(const k of FOOD_KINDS as readonly FoodKind[]){const n=(h.food as CarriedFoodLots|undefined)?.[k];if(ok(n)&&n>0)clean.food[k]=n;}
   clean.sent=ok(h.sent)?h.sent:0;clean.fed=ok(h.fed)?h.fed:0;if(ok(h.sentAt))clean.sentAt=h.sentAt;if(ok(h.fedAt))clean.fedAt=h.fedAt;b.townHold=clean;
  }
- for(const u of s.units??[]){const r=u?.townRun;if(r!==undefined&&!(r&&Number.isSafeInteger(r.from)&&Number.isSafeInteger(r.to)&&(r.phase==='out'||r.phase==='back')&&ok(r.at)))delete u.townRun;}
+ for(const u of s.units??[]){const r=u?.townRun;if(r?.gift!==undefined&&r.gift!==true)delete r.gift;if(r!==undefined&&!(r&&Number.isSafeInteger(r.from)&&Number.isSafeInteger(r.to)&&(r.phase==='out'||r.phase==='back')&&ok(r.at)))delete u.townRun;}
 });

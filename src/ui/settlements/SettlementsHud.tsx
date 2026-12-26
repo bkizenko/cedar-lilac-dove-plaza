@@ -1,6 +1,6 @@
 import {constructionAuthority} from '../../game/settlements/civicLife';
 import {useEffect,useState} from 'react';
-import {Castle,Users,MapPin,Bell} from 'lucide-react';
+import {Castle,Users,MapPin,Bell,Coins,Crown,Flag,HeartCrack,Shield,Wheat,type LucideIcon} from 'lucide-react';
 import type {Engine} from '../../game/engine';
 import {whereOf,partyAtSite,settlementsView,settlementsBadge,settlementProgress,spanLabel,type SettlementsView,type HallRow,type PartyOffer,type Where} from '../../game/settlements/view';
 import {volunteerSiteIssue,type ScoutedSite,type PartyChoice} from '../../game/settlements/volunteers';
@@ -9,6 +9,7 @@ import {policyFor} from '../../game/realm/policy';
 import {buildingsIn} from '../../game/realm/regions';
 import {BUILDINGS} from '../../game/constants';
 import {hallOrders} from '../../game/settlements/hallOrders';
+import type {TermId} from '../../game/settlements/schema';
 import type {Good} from '../../game/settlements/purpose';
 import {answerArrival} from '../../game/civs/behaviour';
 import {SendSettlers} from './SendSettlers';
@@ -93,6 +94,7 @@ function PartyCard({p:offer,engine,answer}:{p:PartyOffer;engine:Engine;answer:(i
   {error&&<small className="hw-hl-warn" role="status">{error} Choose another site before chartering.</small>}
  </div>;
 }
+const CAUSE_ICON:Record<TermId,LucideIcon>={kin:Users,bread:Wheat,shield:Shield,governor:Crown,dues:Coins,wrongs:HeartCrack,freedom:Flag};
 const partingText={recognised:'Independence granted',expired:'Left after an unanswered ultimatum',coerceFailed:'Broke away after fighting',daughter:'Founded as an independent city'};
 function FormerHalls({engine}:{engine:Engine}){
  const g=engine.game,s=g.state,here=origin(engine)??g.campOf(0);
@@ -125,7 +127,7 @@ function HallCard({h,engine,open,onToggle,refresh}:{h:HallRow;engine:Engine;open
   {open&&<div className="hw-hl-actions"><button title='Defend this village: everyone fights now' aria-label='Defense horn' onClick={()=>void send({kind:'defense-horn',hall:h.hall})}><Bell size={16}/> Horn</button>{[false,true].map(empire=><button key={String(empire)} onClick={async()=>{const r=await engine.dispatch({kind:'arm-town',hall:h.hall,empire});setMsg(r.reason);refresh();}}>{empire?'Defend all villages':'Defend this village'}</button>)}</div>}
   {h.allegiance!==null&&<div className={'hw-hl-bar b-'+h.band} role="meter" aria-label="Allegiance" aria-valuemin={0} aria-valuemax={100} aria-valuenow={h.allegiance}><i style={{width:`${h.allegiance}%`}}/><span>Allegiance {h.allegiance}</span></div>}
   {h.charter==='town'&&h.stage!=='breakaway'&&<small>Self-governing · still part of your realm</small>}
-  {h.stage&&h.stage!=='loyal'&&h.terms.some(t=>t.value<0)&&(()=>{const t=h.terms.find(t=>t.value<0)!;return <small className="hw-hl-warn">{t.text} · {t.lever}</small>})()}
+  {h.terms.length>0&&(open||h.stage!=='loyal')&&<ul className="hw-hl-causes" aria-label={`What ${h.name} weighs`}>{h.terms.map(t=>{const I=CAUSE_ICON[t.id];return <li key={t.id} className={t.kind} title={`${t.text}${t.lever?' · '+t.lever:''}`}><I size={18}/><i style={{width:`${Math.max(6,Math.round(t.size*100))}%`}}/><span>{t.text}</span></li>;})}</ul>}
   {h.crowded&&<small className="hw-hl-warn">{h.crowdedLine}</small>}
   {open&&<div className="hw-hl-detail">
    {h.purpose&&<label className="hw-hl-row">Work <select aria-label={`Work of ${h.name}`} value={h.purpose.id??''} onChange={e=>void send({kind:'town-purpose',hall:h.hall,purpose:(e.target.value||undefined) as Good|'all'|undefined})}>
@@ -140,10 +142,10 @@ function HallCard({h,engine,open,onToggle,refresh}:{h:HallRow;engine:Engine;open
    {h.stageLine&&<small>{h.stageLine}</small>}
    {orders&&<>
     <b>Tribute &amp; troops</b>
-    <small>{orders.metres} m to the capital · {orders.distanceLoss?'−'+orders.distanceLoss+' allegiance for distance':'No distance penalty'}</small>
+    <small>{orders.minutes} min on foot to the capital</small>
     {orders.allowed&&<>
      <label className="hw-hl-row">Tax <select aria-label={`Tax rate for ${h.name}`} value={orders.rate} onChange={e=>send({kind:'town-tax',hall:h.hall,rate:Number(e.target.value),good:orders.good})}>
-      {orders.rates.map((r,n)=><option key={n} value={n}>{r.label}{n?` · ${r.amount} (−${r.loss} allegiance)`:''}</option>)}
+      {orders.rates.map((r,n)=><option key={n} value={n}>{r.label}{n?` · ${r.amount}`:''}</option>)}
      </select></label>
      <label className="hw-hl-row">Goods <select aria-label={`Tax goods for ${h.name}`} value={orders.good} onChange={e=>send({kind:'town-tax',hall:h.hall,rate:orders.rate,good:e.target.value==='stone'?'stone':'wood'})}>
       <option value="wood">Wood</option><option value="stone">Stone</option>
@@ -151,12 +153,11 @@ function HallCard({h,engine,open,onToggle,refresh}:{h:HallRow;engine:Engine;open
     </>}
     <small>{orders.shipment}</small>
     {orders.troops.length>0?<>
-     <div className="hw-hl-actions">{orders.troops.map(t=><button key={t.count} type="button" onClick={()=>send({kind:'town-troops',hall:h.hall,count:t.count})}>Call {t.count} · −{t.cost} allegiance</button>)}</div>
+     <div className="hw-hl-actions">{orders.troops.map(t=><button key={t.count} type="button" onClick={()=>send({kind:'town-troops',hall:h.hall,count:t.count})}>Call {t.count}</button>)}</div>
     </>:<small>{orders.reason}</small>}
     <div className="hw-hl-actions"><button type="button" disabled={orders.aid} onClick={()=>send({kind:'town-aid',hall:h.hall})}>{orders.aid?'Aid on the road':'Send aid'}</button></div>
    </>}
    {msg&&<small role="status">{msg}</small>}
-   {h.terms.length>0&&<ul className="hw-hl-terms">{h.terms.map(t=><li key={t.id} className={t.kind}><b>{t.text}</b><small>{t.lever}</small></li>)}</ul>}
    {!orders&&h.levy&&<small>{h.levy}</small>}
    <small>Public institutions support {h.ceiling}. {h.room>0?`Room for ${h.room} more.`:'No room.'}</small>
    <Where w={h.where} engine={engine}/>

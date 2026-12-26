@@ -10,6 +10,7 @@
  * unrest with it at once (exileRelief: its share of the unrest), and its new hall starts with an old quarrel (the grievance term).
  */
 import {goTogether} from '../couples';
+import {farPlace,setOutBySea} from './overseas';
 import type {Game} from '../sim';
 import type {Building,Unit} from '../types';
 import {isDependent,sowingStillPays} from '../settlement';
@@ -425,7 +426,9 @@ export function sendVolunteers(g:Game,p:VolunteerParty,charter:NonNullable<Volun
  const approvedSite=p.site&&(manual||!volunteerSiteIssue(g,p.hall,p.site))?p.site:undefined;
  const at=strict?(approvedSite&&survey(g,originSite,undefined,true,approvedSite)[0]||pioneerSite(g,originSite)):
   approvedSite||suggestSite(g,originSite);
- if(!at){delete p.site;delete p.manualSite;if(strict)p.survey=true;return defer('Survey connected ground with fresh water, timber, food and room for homes and fields. The party will check again.');}
+ if(!at){ // no dry ground left: is there a shore our sailors have seen?
+  const far=farPlace(g);if(far){const out=setOutBySea(g,0,living.filter(u=>!isDependent(g,u)&&eligible(g,u)),far);if(out.went.length){closeParty(g,p);return{ok:true,reason:`${out.went.length} people go down to the ships`};}delete p.site;return defer(out.why);}
+  delete p.site;delete p.manualSite;if(strict)p.survey=true;return defer('Survey connected ground with fresh water, timber, food and room for homes and fields. The party will check again.');}
  p.site={x:at.x,z:at.z};
  const before=unrestOf(g,0)?.value??0;
  const origin=hearthLedger(g).find(h=>h.hall===p.hall);

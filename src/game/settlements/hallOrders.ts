@@ -15,7 +15,7 @@ import {CHARTER_DEFS,effectiveLevy} from './charters';
 import {levyStep,refusesCallUp} from './effects';
 import {dispatchLevy,LEVY_RULES,sendAid,type LevyGood} from './levy';
 import {hallRouteMetres} from './routes';
-import {musterCost,routePressure,TERM_RULES} from './terms';
+import {bondOf,walkTo,wrongTown} from './bonds';
 
 const standing=(g:Game,id:number)=>g.state.buildings.find(b=>b.team===0&&b.id===id&&b.type==='townhall'&&b.hp>0&&g.finished(b));
 const resolve=(g:Game,id:number)=>{
@@ -92,9 +92,12 @@ export function callTownTroops(g:Game,id:number,count:number){
   u.workReason='Marching to guard the capital';sent++;
  }
  if(!sent)return blocked('No usable weapons in store');
- h.rec.musterAt=g.state.time;h.rec.musterCount=sent;
+ h.rec.musterAt=g.state.time;h.rec.musterCount=sent;wrongTown(g,h.hall,'men',menCost(g,h,sent));
  return {accepted:true,reason:sent===1?'One fighter is marching to the capital.':sent+' fighters are marching to the capital.'};
 }
+
+/** A town minds more the more of its people go, and the farther they go. */
+function menCost(g:Game,{hall,capital}:Hall,n:number){const all=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.homeHall===hall.id&&!isDependent(g,u)).length,walk=walkTo(g,hall,capital);return n/Math.max(1,all)*.3*(1+Math.min(1,walk/300));}
 
 /** One call across the realm, using the same readiness, weapons and loyalty rules as a local call. */
 export function setEmpireTribute(g:Game,rate:number,good:LevyGood){
@@ -156,9 +159,9 @@ export function hallOrders(g:Game,id:number){
  const levy=journeys.find(j=>j.kind==='levy');
  const due=Math.ceil((rec.levyAt??rec.foundedAt)+LEVY_RULES.intervalSeconds-g.state.time);
  const good=rec.taxGood??'wood',rate=effectiveLevy(rec.charter,rec.levy);
- return {metres:Math.round(metres),distanceLoss:routePressure(metres),good,rate,allowed:taxAllowed(h),
-  rates:rates.slice(0,CHARTER_DEFS[rec.charter].maxLevy+1).map((label,n)=>({label,loss:-TERM_RULES.levyPull[n],amount:LEVY_RULES.amount[n]})),
+ return {metres:Math.round(metres),minutes:Math.max(1,Math.round(walkTo(g,h.hall,h.capital)/60)),wrongs:bondOf(g,h.hall).wrongs,good,rate,allowed:taxAllowed(h),
+  rates:rates.slice(0,CHARTER_DEFS[rec.charter].maxLevy+1).map((label,n)=>({label,amount:LEVY_RULES.amount[n]})),
   shipment:levy?(levy.nodeId!==undefined?'Gathering '+levy.good+' for the capital':levy.amount+' '+levy.good+' on the road'):
    step?'Up to '+LEVY_RULES.amount[step]+' '+(rec.taxGood??'goods')+(due>0?' due in '+due+' s.':'. Awaiting local supplies, a carrier or an open route.'):'No tax leaves this hall.',
-  troops:crew.map((_,i)=>({count:i+1,cost:musterCost(metres,i+1)})),reason,aid:journeys.some(j=>j.kind==='aid')};
+  troops:crew.map((_,i)=>({count:i+1,cost:Math.max(1,Math.round(100*menCost(g,h,i+1)))})),reason,aid:journeys.some(j=>j.kind==='aid')};
 }

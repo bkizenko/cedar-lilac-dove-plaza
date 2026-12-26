@@ -1,8 +1,9 @@
 // S3: the founding card. Live motives with numbers and causes, frontier reasons and stakes, projected Allegiance per charter; the card's
-// numbers equal what the first review produces after founding with the same party.
+// number is how the town will really stand ten years on if nothing else changes.
 import test from 'node:test';import assert from 'node:assert/strict';
 import {foundingCard,foundHearth,cardProjection,FOUNDING_RULES} from '../src/game/settlements/foundingCard.ts';
 import {reviewHall} from '../src/game/settlements/runtime.ts';
+import {PROJECT_RULES} from '../src/game/settlements/project.ts';
 import {MOTIVE_DEFS} from '../src/game/motives/index.ts';
 import {realmFixture} from './settlements-runtime-fixture.mjs';
 
@@ -28,15 +29,14 @@ test('a rival beside the spot shows as unclaimed land beside a rival, with what 
 });
 
 for(const charter of['colony','town']){
- test(`the ${charter} projection equals the first review after founding with the same party`,()=>{
+ test(`the ${charter} card tells how the town will stand in ten years, and ten years on it stands so`,()=>{
   const{g,capPeople}=realmFixture({capResidents:8,farResidents:6});const site={x:-260,z:170};prep(g,site);g.state.time=500;
   const party=capPeople.slice(0,4).map(u=>u.id),card=foundingCard(g,site,{party}),p=cardProjection(card,charter);
   const r=foundHearth(g,site,charter,{party});assert.equal(r.ok,true,r.reason);assert.equal(r.allegiance,p.allegiance);
-  const hall=g.state.buildings.find(b=>b.id===r.hall);hall.build=1;hall.hp=hall.maxHp;
-  const rec=g.state.settlements.halls.find(h=>h.hall===hall.id);assert.equal(rec.charter,charter);
-  const out=reviewHall(g,rec);assert.ok(out.evaluation,'reviewed');
-  const got=Object.fromEntries(out.evaluation.terms.map(t=>[t.id,t.value])),want=Object.fromEntries(p.terms.map(t=>[t.id,t.value]));
-  assert.deepEqual(got,want,'every term as projected');assert.equal(out.evaluation.allegiance,p.allegiance);
+  const hall=g.state.buildings.find(b=>b.id===r.hall);hall.build=1;hall.hp=hall.maxHp;const rec=g.state.settlements.halls.find(h=>h.hall===hall.id);assert.equal(rec.charter,charter);
+  hall.townBond={at:500,team:0,since:500,bread:0,out:0,gift:0,wrongs:0,sent:0,hp:hall.hp};
+  assert.ok(reviewHall(g,rec).evaluation.allegiance>=95,'every town is loyal on its first day');
+  g.state.time=500+PROJECT_RULES.years*1800;const now=reviewHall(g,rec).evaluation.allegiance;assert.ok(Math.abs(now-p.allegiance)<=8,`${now} came of ${p.allegiance}`);
  });
 }
 

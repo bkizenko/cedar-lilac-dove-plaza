@@ -20,6 +20,7 @@ import {carryingCapacity} from '../haulage';
 import {releaseTreeWorker,reserveTreeWorker} from '../workAllocation';
 import {lifeEvent} from '../communities';
 import {levyStep} from './effects';
+import {noteCarried} from './bonds';
 import {MAX_JOURNEYS,type HallJourney,type HallRecord} from './schema';
 
 export const LEVY_RULES={intervalSeconds:240,amount:[0,4,8,12],pickupMeters:40,arriveMeters:30,maxAgeSeconds:900,checkSeconds:1,aidMaxGoods:60} as const;
@@ -144,6 +145,7 @@ export function tickJourneys(g:Game):JourneyEnd[]{
   js.splice(i,1);ended.push({journey:j,outcome});
   const rec=st!.halls.find(h=>h.hall===j.hall),name=g.state.communities?.find(c=>c.hall===j.hall)?.name??'the hall';
   if(outcome==='delivered'&&j.kind==='aid'&&rec){const fresh=rec.aidAt!==undefined&&now-rec.aidAt<900;rec.aidGoods=Math.min(1000,(fresh?rec.aidGoods??0:0)+j.amount);rec.aidAt=now;}
+  if(outcome==='delivered')noteCarried(g,g.state.buildings.find(b=>b.id===j.hall&&b.team===0),j.good,j.amount,j.kind==='aid'?'gift':'dues');
   if(outcome==='lost')lifeEvent(g,0,`${j.amount} ${j.good} ${j.kind==='levy'?'of levy from':'of aid for'} ${name} was lost on the road`);
  }
  if(st&&!js.length)delete st.journeys;

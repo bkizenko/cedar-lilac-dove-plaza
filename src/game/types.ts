@@ -399,7 +399,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   house?:number;fine?:import('./wealth/state').FineDress;
   /** carrying food out and goods back between two towns of one people */
   townRun?:import('./settlements/townRuns').TownRun;
-  foundingJourney?: {x:number;z:number;leader:boolean;timber?:number;rations?:number;reclaimId?:number};
+  foundingJourney?: {x:number;z:number;leader:boolean;timber?:number;rations?:number;reclaimId?:number;/** the ship these settlers cross the water in (settlements/overseas.ts) */ship?:import('./settlements/overseas').Passage};
   /** hunger refugee of another society walking to the player's hall (src/game/refugees.ts); rides the foundingJourney slot */
   refugee?: {home:number;phase:'walking'|'waiting'|'home';year:number};
   /** real food carried on foot to a house as blood-price (src/game/bloodPrice.ts); rides the foundingJourney slot */
@@ -464,6 +464,9 @@ export type Building = {
   /** what a town is there for, and what lies in it (settlements/purpose.ts, townRuns.ts) */
   townPurpose?:import('./settlements/purpose').TownPurpose;
   townHold?:import('./settlements/townRuns').TownHold;
+  /** what it and the others of its people have given each other (settlements/bonds.ts), and that it chooses its own leader */
+  townBond?:import('./settlements/bonds').TownBond;
+  townFree?:true;
   /** Cumulative actual inter-town raw material receipts, never stock. */
   townResourceFlow?:import('./townResourceDelivery').TownResourceFlow;
   /** Stone building hardened once with dressed stone and lime (masonry.ts); absent on old saves. */
@@ -615,6 +618,8 @@ export type Projectile = {
 export type PeaceTerm = "whitePeace" | "tribute" | "forcedLabor" | "puppet" | "annexation";
 
 export type Tribe = {
+  /** the people it came from, and how they parted (settlements/parting.ts) */
+  mother?:import("./settlements/parting").Mother;
   domestication?:import("./domestication").DomesticationHistory;
   copperMetallurgyVersion?:1;
   ironMetallurgyVersion?:1;

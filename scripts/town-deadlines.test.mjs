@@ -1,18 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {realmFixture} from './settlements-runtime-fixture.mjs';
+import {realmFixture,strain} from './settlements-runtime-fixture.mjs';
 import {reviewHall} from '../src/game/settlements/runtime.ts';
 import {answerHallDecision,DECISION_RULES} from '../src/game/settlements/decisions.ts';
 import {partyOffers,settlementsBadge,settlementsView} from '../src/game/settlements/view.ts';
 import {answerParty,reviewVolunteers} from '../src/game/settlements/volunteers.ts';
 test('autonomy notice is replaced at breakaway and late concessions are refused',()=>{
- const {g,far,rec}=realmFixture({capResidents:2,farResidents:12,levy:3,request:{realmVersion:1}});
+ const {g,far,rec}=strain(realmFixture({capResidents:2,farResidents:12,levy:3,request:{realmVersion:1}}));
  const step=()=>{g.state.time+=120;reviewHall(g,rec());};
  step();step();
  assert.equal(settlementsView(g).decisions[0]?.expiresIn,null);
  assert.equal(settlementsBadge(g).pending,1);
- step();
- assert.ok(!g.state.realm.reports.some(r=>r.cause===DECISION_RULES.noticeCause));
+ for(let i=0;i<4&&rec().stage!=='breakaway';i++)step();
+ assert.equal(rec().stage,'breakaway');assert.ok(!g.state.realm.reports.some(r=>r.cause===DECISION_RULES.noticeCause));
  g.state.time=rec().decision.expiresAt;
  assert.equal(settlementsBadge(g).pending,0);
  assert.equal(settlementsView(g).decisions.length,0);
