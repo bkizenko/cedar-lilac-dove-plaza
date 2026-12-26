@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 25 · Direct ranged hit on a temporary guard.** [Direct hit and Continue replay](docs/playtests/defense-custody-auto-alarm-dec25/README.md#direct-hit-control). The guard answered a visible shot from 38 metres away, resumed custody after the threat cleared, then returned one spear and delivered 28 timber. C00’s mature cooking replay remains open.
+
 **Dec 25 · Rival custody and civilian work.** [Rival alarm and Continue replay](docs/playtests/defense-custody-auto-alarm-dec25/README.md#rival-district-replay). A rival standing spearman answered the distant call while the temporary guard stayed with the remaining prisoner. After Continue and release, the same guard returned one spear and delivered 28 timber to rival stores.
 
 **Dec 25 · A distant hit during prisoner custody.** [Alarm and weapon return replay](docs/playtests/defense-custody-auto-alarm-dec25/README.md). The separate alarm raised by damage now spares a guard whose prisoner still needs them when the attackers are across the village. The mature cooking replay and Mac verification remain open.
