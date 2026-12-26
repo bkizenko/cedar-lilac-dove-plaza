@@ -9,6 +9,8 @@ import {hasConstructionWork} from './constructionTargets';
 import {isDependent} from './settlement';
 import {PRISONER_RULES,acceptPrisonerSurrender} from './captivity';
 import {isRouted} from './battleState';
+import {armName,armNear,armsBearer,takeArm} from './arms/spoils';
+import {fallenFlag,raiseFlag} from './fallenFlag';
 import {TORCH,canRob,lootAt,loadWords,takeLoad,torchIt,lookRound} from './nightRaid';
 import {beginLootReturn} from './stolenCargo';
 import {isBurning,takesTorch} from './forces/fire';
@@ -17,7 +19,7 @@ import {isBurning,takesTorch} from './forces/fire';
 export const LOOK_RULES={/** arm's length and a step */reach:3.4,/** names are read from farther */names:22,/** a word needs no arm */talk:5.5,piece:.22,/** things on the ground need no exact eye */floor:1.5} as const;
 const R=LOOK_RULES;
 type P3={x:number;y:number;z:number};
-export type Deed='talk'|'chop'|'quarry'|'mine'|'gather'|'fish'|'work'|'build'|'store'|'butcher'|'arrows'|'steal'|'fire'|'take'|'name';
+export type Deed='talk'|'chop'|'quarry'|'mine'|'gather'|'fish'|'work'|'build'|'store'|'butcher'|'arrows'|'arm'|'flag'|'steal'|'fire'|'take'|'name';
 export type Seen={deed:Deed;/** what the words in the middle say */word:string;/** false: only a name, too far or nothing to do */can:boolean;id:number;unit?:Unit;node?:ResourceNode|Building|Critter};
 type Cast={deed:Deed;word:string;can:boolean;id:number;unit?:Unit;node?:ResourceNode|Building|Critter};
 const NODE:Partial<Record<string,[Deed,string]>>={tree:['chop','Chop'],stone:['quarry','Quarry'],flint:['quarry','Pick flint'],gold:['mine','Mine gold'],copper:['mine','Mine copper'],iron:['mine','Mine iron'],forage:['gather','Gather'],berry:['gather','Gather'],fish:['fish','Fish']};
@@ -38,6 +40,12 @@ export function lookedAt(g:Game,u:Unit,eye:P3,yaw:number,pitch:number):Seen|null
   const tall=o.kind==='tree'?6:o.kind==='fish'?1:1.7,wide=o.kind==='tree'?.6:o.kind==='fish'?1.6:1.15;put(cross(o.x,o.z,o.y-.6,o.y+tall,wide,wide,true,o.kind==='fish'?7:R.reach+.4),()=>({deed:w[0],word:w[1],can:true,id:o.id,node:o}));
  }
  for(const b of s.buildings){if(b.hp<=0||b.team!==0&&!g.visibleAt(b.x,b.z))continue;const flat=b.type==='farm'||b.type==='trench'||b.type==='bridge';put(cross(b.x,b.z,b.y-.8,b.y+(flat?.8:4.5),b.w*.5,b.d*.5,false,flat?R.reach+1:R.names),()=>houseSeen(g,u,b,hands,Math.max(Math.abs(u.x-b.x)-b.w*.5,Math.abs(u.z-b.z)-b.d*.5)));}
+ // A flag that has fallen, and the arms of the fallen.
+ const down=(x:number,z:number)=>cross(x,z,g.height(x,z)-.3,g.height(x,z)+.9,R.floor*.6,R.floor*.6,true,R.reach+1)<Infinity;
+ if(!best||!(best as Cast).can){
+  const c=fallenFlag(g,u.x,u.z,R.reach);if(c&&armsBearer(g,u)&&down(c.lastSeen!.x,c.lastSeen!.z))best={deed:'flag',word:c.team===u.team?'Raise the flag':'Take their flag',can:true,id:c.id};
+  else{const a=armsBearer(g,u)?armNear(g,u.x,u.z,R.reach):undefined;if(a&&down(a.x,a.z))best={deed:'arm',word:'Pick up '+armName(a).toLowerCase(),can:true,id:-2};}
+ }
  // Arrows in the grass: near the feet of whoever looks down at them.
  if(bowman(u)&&arrowsOf(u)<QUIVER_RULES.full&&(!best||!(best as Cast).can))for(const f of s.fallenArrows??[]){const d=Math.hypot(f.x-u.x,f.z-u.z);if(d<R.reach&&f.n>=1&&cross(f.x,f.z,g.height(f.x,f.z)-.3,g.height(f.x,f.z)+.9,R.floor*.6,R.floor*.6,true,R.reach+1)<Infinity){best={deed:'arrows',word:`Pick up ${Math.floor(f.n)} arrow${f.n<2?'':'s'}`,can:true,id:-1};break;}}
  return best;
@@ -66,6 +74,8 @@ export function doDeed(g:Game,u:Unit,seen:Seen,begin:()=>void):boolean{
   const f=(g.state.fallenArrows??[]).filter(f=>f.n>=1&&Math.hypot(f.x-u.x,f.z-u.z)<R.reach).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];if(!f)return false;
   const n=Math.min(Math.floor(f.n),QUIVER_RULES.full-arrowsOf(u));if(n<1)return false;giveArrows(u,n);f.n-=n;if(f.n<1)g.state.fallenArrows=g.state.fallenArrows!.filter(o=>o!==f);g.onSfx('drop',{x:u.x,z:u.z});return true;
  }
+ if(seen.deed==='arm'){const a=armNear(g,u.x,u.z,R.reach);if(!a||!takeArm(g,u,a))return false;g.onSfx('drop',{x:u.x,z:u.z});return true;}
+ if(seen.deed==='flag'){const r=raiseFlag(g,u,seen.id);if(!r)return false;g.onSfx('fight:horn',{x:u.x,z:u.z});g.banner(r,4);return true;}
  if(seen.deed==='take'){const o=seen.unit!,was=u.conflictIntent;u.conflictIntent='capture';const r=acceptPrisonerSurrender(g,o,u.team,true);if(was)u.conflictIntent=was;else delete u.conflictIntent;g.banner(r.accepted?`${o.name||'The prisoner'} walks with you. Lead them home`:r.reason,3);return r.accepted;}
  if(!seen.node)return false;
  if(seen.deed==='steal'||seen.deed==='fire'){

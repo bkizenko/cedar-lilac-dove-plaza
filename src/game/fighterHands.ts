@@ -11,6 +11,7 @@ import {eachNear,noteSwing,strikeSide} from './strike';
 import {strikeRecovery} from './combatSpacing';
 import {swingCue} from './fightCues';
 import {hasShield} from './arms/shields';
+import {armName,swapArm} from './arms/spoils';
 import {arrowsOf,bowman,drawKnife,gatherHere,takeUpBow} from './arms/quiver';
 import {FORMATION_RULES} from './formations';
 import {armsLevel} from './armsSkill';
@@ -227,9 +228,13 @@ export function heldThings(g:Game,u:Unit):Held[]{
  const side=gun?pistolOf(g,u)?.gun:undefined;if(side)l.push({key:'pistol',name:PISTOL_NAME[side],item:'gun:'+side,on:out&&!fists&&!!u.bowAside?.gun});
  if(gun||bowman(u))l.push({key:'knife',...(gun?u.firearm==='matchlock'?{name:'Sword',item:'blade'}:u.firearm==='flintlock'||u.firearm==='rifledMusket'||u.firearm==='boltRifle'?{name:'Bayonet',item:'bayonet:'+u.firearm}:{name:'Butt',item:'bayonet:'+u.firearm}:{name:'Knife',item:'knife'}),on:out&&!fists&&!!u.bowAside&&!u.bowAside.gun});l.push({key:'hands',name:BARE_HANDS.name,item:null,on:fists});return l;
 }
+/** The same, and then what is on the back. */
+export function allThings(g:Game,u:Unit):Held[]{return[...heldThings(g,u),...(u.pack??[]).map((p,i)=>({key:'pack:'+i,name:armName(p),item:p.gun?'gun:'+p.gun:PACK_ITEM[p.type]??'spear',on:false}))];}
+const PACK_ITEM:Record<string,string>={spearman:'spear',swordsman:'blade',archer:'bow',pikeman:'pike',warden:'axe'};
 /** Take the n-th of them in the hand. */
 export function takeThing(g:Game,u:Unit,n:number):boolean{
- const h=hands.get(u),t=heldThings(g,u)[n];if(!h||h.work||!t)return false;h.heldAt=-1;h.next=null;h.strike=false;
+ const h=hands.get(u),t=allThings(g,u)[n];if(!h||h.work||!t)return false;h.heldAt=-1;h.next=null;h.strike=false;
+ if(t.key.startsWith('pack:')){if(!swapArm(g,u,+t.key.slice(5)))return false;h.fists=false;h.out=true;return true;}
  if(u.type==='worker'&&!(u.militia&&u.range>1.8)){chooseTool(u,t.key);h.out=true;return true;}
  h.fists=t.key==='hands';if(h.fists){h.out=true;return true;}
  if(t.key==='knife')drawKnife(u,sideArmOf(g,u));else if(t.key==='pistol')drawKnife(u,pistolOf(g,u)!);else if(u.bowAside){if(arrowsOf(u)<=0)return false;takeUpBow(u);}

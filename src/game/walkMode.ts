@@ -11,7 +11,7 @@ import {windOf} from './running';
 import {hasShield} from './arms/shields';
 import {isLeaving} from './battleState';
 import {
- COMPANY_ORDERS,FIELD_KEYS,EYE,aimPoint,eyeOf,handRange,holdsGun,HAND_RULES,companyFor,companyOf,dropHand,drawnOf,drawsBow,guarding,handOf,handToWork,heldThings,leap,markOf,nextLeader,orderCompany,pressStrike,relax,releaseStrike,sheathe,takeHand,takeThing,tickCompany,tickLeap,
+ COMPANY_ORDERS,FIELD_KEYS,EYE,aimPoint,eyeOf,handRange,holdsGun,HAND_RULES,companyFor,companyOf,dropHand,drawnOf,drawsBow,guarding,handOf,handToWork,allThings,heldThings,leap,markOf,nextLeader,orderCompany,pressStrike,relax,releaseStrike,sheathe,takeHand,takeThing,tickCompany,tickLeap,
  type Company,type CompanyOrder,type Hand,type Held,
 } from './fighterHands';
 import {BattleFeel} from './battleFeel';
@@ -72,7 +72,7 @@ export class WalkMode{
   w.x=Math.max(-90,Math.min(90,w.x+dx));w.y=Math.max(-90,Math.min(90,w.y+dy));const n=COMPANY_ORDERS.length;
   w.pick=Math.hypot(w.x,w.y)<28?-1:Math.round(((Math.atan2(w.x,-w.y)+Math.PI*2)%(Math.PI*2))/(Math.PI*2)*n)%n;return true;
  }
- scroll(by:number){const u=this.band?.leader;if(!u)return;const g=this.host.whole(),l=heldThings(g,u);if(l.length<2)return;const at=Math.max(0,l.findIndex(t=>t.on));takeThing(g,u,(at+(by>0?1:-1)+l.length)%l.length);this.host.crossed();}
+ scroll(by:number){const u=this.band?.leader;if(!u)return;const g=this.host.whole(),l=allThings(g,u);if(l.length<2)return;const at=Math.max(0,l.findIndex(t=>t.on));takeThing(g,u,(at+(by>0?1:-1)+l.length)%l.length);this.host.crossed();}
  /** True: this key belongs to the person and to nothing else. */
  key(ev:KeyboardEvent,down:boolean):boolean{
   const b=this.band;if(!b||!this.e.firstPerson.active||ev.metaKey||ev.ctrlKey||ev.altKey)return false;const K=WALK_KEYS,c=ev.code,u=b.leader;
@@ -159,7 +159,7 @@ export class WalkMode{
  view():WalkView|null{
   const b=this.band;if(!b||!this.e.firstPerson.active)return null;const g=this.host.world(),u=b.leader,h=handOf(u),t=g.state.time,far=handRange(u)>=8;
   return{name:u.name||'You',type:u.type,health:Math.max(0,u.hp/u.maxHp),breath:windOf(g,u),run:!!h?.run,guard:guarding(g,u),shield:hasShield(u),far,ready:u.cd<=0,drawn:drawnOf(g,u),swing:h?t-h.swungAt:9,heavy:!!h?.heavy,hit:h&&t-h.hitAt<.9&&h.said==='No arrows'?h.said:'',order:b.order,company:companyOf(g,b).length,leads:this.leads(u),
-   mark:!!h&&h.out&&!h.work&&!!markOf(g,u,this.e.firstPerson.body.yaw),seen:this.seen,working:!!h?.work,out:!!h?.out,things:heldThings(g,u),arrows:drawsBow(u)||u.bowAside&&!u.firearm?arrowsOf(u):null,gun:h?.out&&!h.work&&holdsGun(g,u)?gunCount(g,u):null,scope:!!h?.aim&&!h.work&&this.zoom<30&&!!firearmOf(g,u)?.scope,crouch:!!h?.crouch,shoulder:this.shoulder,hurt:Math.max(0,1-(performance.now()-this.hurtAt)/900),side:this.feel.side,yaw:this.e.firstPerson.body.yaw,x:u.x,z:u.z,places:this.places,wheel:this.wheel,paused:g.state.paused,torch:TORCH.has(u),load:u.carry>0&&u.carryType?`${Math.round(u.carry)} ${u.carryType}`:'',moved:h?.moved??0};
+   mark:!!h&&h.out&&!h.work&&!!markOf(g,u,this.e.firstPerson.body.yaw),seen:this.seen,working:!!h?.work,out:!!h?.out,things:allThings(g,u),arrows:drawsBow(u)||u.bowAside&&!u.firearm?arrowsOf(u):null,gun:h?.out&&!h.work&&holdsGun(g,u)?gunCount(g,u):null,scope:!!h?.aim&&!h.work&&this.zoom<30&&!!firearmOf(g,u)?.scope,crouch:!!h?.crouch,shoulder:this.shoulder,hurt:Math.max(0,1-(performance.now()-this.hurtAt)/900),side:this.feel.side,yaw:this.e.firstPerson.body.yaw,x:u.x,z:u.z,places:this.places,wheel:this.wheel,paused:g.state.paused,torch:TORCH.has(u),load:u.carry>0&&u.carryType?`${Math.round(u.carry)} ${u.carryType}`:'',moved:h?.moved??0};
  }
 }
 /** What the compass points to: home, the towns he knows, and the enemy he sees. */

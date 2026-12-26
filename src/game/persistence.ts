@@ -5,6 +5,7 @@ import {ARRIVAL_RULES} from './civs/arrivals';
 import {releaseShortLoad,validQuotedJourney,validTreatyJourney} from './deals/validation';
 import {validSoldierLife} from './soldierLife';
 import {validShield} from './arms/shields';
+import {validPack,validSpoils} from './arms/spoils';
 import {validQuiver,validQuivers} from './arms/quiver';
 import {validFirearm} from './arms/firearms';
 import {isTownGoal} from './townGoal';
@@ -582,6 +583,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
   if(!validCapturedKnowledgeState(s,key=>Object.hasOwn(PRODUCTION_RECIPES,key)))fail("validCapturedKnowledgeState");
   if(!validCampMoveState(s))fail("validCampMoveState");
   if(!validCultivationEvidence(s))fail("validCultivationEvidence");
+  if(!validSpoils(s,s.world?.size?s.world.size/2:4096))fail("validSpoils");
   if(!validQuivers(s,s.world?.size?s.world.size/2:4096)||s.armsGoods!==undefined&&s.armsGoods!==1||s.winterTraining!==undefined&&typeof s.winterTraining!=='boolean')fail("validQuivers");
   if(!validOrders(s.batchOrders,s.equipmentOrders)||!validSkillModel(s))fail("validSkillModel");
   if(!validObservedMethods(s))fail("validObservedMethods");
@@ -1002,7 +1004,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     if(u.playerTactical!==undefined&&!validPlayerTactical(u.playerTactical,HALF,s.nextId))fail("invalid player tactical order");
     if(!validBattleState(u,HALF))fail("invalid battle nerve or retreat");
     if(!validCalledUp(u))fail("invalid call to arms");
-    if(!validShield(u.shield)||!validQuiver(u)||!validFirearm(u.firearm))fail("invalid shield or quiver");
+    if(!validShield(u.shield)||!validQuiver(u)||!validPack(u)||!validFirearm(u.firearm))fail("invalid shield or quiver");
     if(!validSoldierLife(u,HALF))fail("invalid kept arms or drill");
     if(!validNightRaid(u))fail("invalid night raid");
     if(u.townGoal!==undefined&&!isTownGoal(u.townGoal))fail("invalid war goal");

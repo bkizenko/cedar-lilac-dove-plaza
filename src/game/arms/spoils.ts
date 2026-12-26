@@ -1,0 +1,58 @@
+import type {Game} from '../sim';
+import type {Unit,UnitType} from '../types';
+import {AGE_STAT,UNITS} from '../constants';
+import {isDependent} from '../settlement';
+import {eachNear} from '../strike';
+import {FIREARMS,takeGun,type FirearmKind} from './firearms';
+import {QUIVER_RULES,arrowsOf,takeUpBow} from './quiver';
+
+/** What the fallen leave behind. A weapon lies where its owner fell; anybody may take it up, carry it on the back and change between what they have.
+ *  What nobody takes goes home with whoever holds the field. The same for every people. */
+export type ArmType='spearman'|'swordsman'|'archer'|'pikeman'|'warden'|'arquebusier'|'rifleman';
+export type FallenArm={x:number;z:number;at:number;type:ArmType;gun?:FirearmKind;/** arrows or loads with it */n?:number};
+export type PackedArm={type:ArmType;gun?:FirearmKind;n?:number};
+export const SPOILS={types:['spearman','swordsman','archer','pikeman','warden','arquebusier','rifleman'] as readonly ArmType[],lieSeconds:420,most:120,/** weapons on the back besides the one in the hand */carry:2,/** when it is quiet, those who hold the field gather them */gatherAfter:45,gatherMeters:34,foeMeters:42} as const;
+type S={fallenArms?:FallenArm[]};
+const st=(g:Game)=>g.state as S;
+const ARM_NAMES:Record<ArmType,string>={spearman:'spear',swordsman:'sword',archer:'bow',pikeman:'pike',warden:'axe',arquebusier:'gun',rifleman:'rifle'};
+export const armName=(a:PackedArm)=>a.gun?FIREARMS[a.gun].name:ARM_NAMES[a.type][0].toUpperCase()+ARM_NAMES[a.type].slice(1);
+export const isArm=(t:string):t is ArmType=>(SPOILS.types as readonly string[]).includes(t);
+/** What this one has in the hand, as a thing that can be laid down. */
+export function armInHand(u:Unit):PackedArm|null{
+ if(u.fullWeaponKit||!isArm(u.type)||u.type!=='swordsman'&&u.bladeMaterial)return null;const far=u.type==='archer'||u.type==='arquebusier'||u.type==='rifleman';return{type:u.type,...(u.firearm?{gun:u.firearm}:{}),...(far?{n:arrowsOf(u)}:{})};
+}
+function lay(g:Game,x:number,z:number,a:PackedArm){if(g.height(x,z)<g.waterAt(x,z))return;const l=st(g).fallenArms??=[];l.push({x:+x.toFixed(2),z:+z.toFixed(2),at:g.state.time,...a});if(l.length>SPOILS.most)l.splice(0,l.length-SPOILS.most);}
+/** Called once for one who has just been killed in a fight. */
+export function dropArms(g:Game,u:Unit){const a=armInHand(u);if(a)lay(g,u.x,u.z,{...a,...(a.n!==undefined?{n:0}:{})});for(const p of u.pack??[])lay(g,u.x+.7,u.z+.4,p);delete u.pack;}
+/** Put it in the hand: reach, blow and pace become those of the weapon; the body stays as it is. */
+function wield(g:Game,u:Unit,a:PackedArm){
+ const age=g.tribe(u.team)?.age??0,k=AGE_STAT[Math.max(0,Math.min(AGE_STAT.length-1,age))]??1,d=UNITS[a.type];delete u.bowAside;delete u.firearm;u.type=a.type as UnitType;u.militia=true;u.range=d.range;u.dmg=d.dmg*k;u.rof=d.rof;
+ if(a.gun){const pace=u.speed;takeGun(u,a.gun,age);u.speed=pace;}if(a.n!==undefined)u.arrows=Math.max(0,Math.min(QUIVER_RULES.full,Math.floor(a.n)));else delete u.arrows;u.cd=Math.max(u.cd,.5);
+}
+export const armsBearer=(g:Game,u:Unit)=>u.hp>0&&!u.prisoner&&!u.boat&&!isDependent(g,u)&&!u.fullWeaponKit&&(u.type==='worker'||isArm(u.type))&&u.enslavedFrom===undefined;
+/** Change to the n-th thing on the back; what was in the hand goes there instead. */
+export function swapArm(g:Game,u:Unit,n:number):boolean{
+ const p=u.pack?.[n];if(!p||!armsBearer(g,u))return false;takeUpBow(u);const had=armInHand(u);wield(g,u,p);if(had)u.pack![n]=had;else u.pack!.splice(n,1);if(!u.pack!.length)delete u.pack;return true;
+}
+export const armNear=(g:Game,x:number,z:number,r:number)=>(st(g).fallenArms??[]).filter(a=>Math.hypot(a.x-x,a.z-z)<r).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0];
+/** Take it up: into the hand, and the old one onto the back. With no room there the old one is left lying. */
+export function takeArm(g:Game,u:Unit,a:FallenArm):boolean{
+ const l=st(g).fallenArms,i=l?.indexOf(a)??-1;if(i<0||!armsBearer(g,u))return false;l!.splice(i,1);takeUpBow(u);const had=armInHand(u);
+ wield(g,u,a);if(had){if((u.pack?.length??0)>=SPOILS.carry)lay(g,u.x,u.z,had);else(u.pack??=[]).push(had);}return true;
+}
+const STORE:Partial<Record<ArmType,'spears'|'blades'|'bows'>>={spearman:'spears',pikeman:'spears',swordsman:'blades',warden:'blades',archer:'bows'};
+function home(g:Game,team:number,a:PackedArm){const t=g.tribe(team);if(!t)return;const k=STORE[a.type];if(k)t[k]=(t[k]??0)+1;else if(a.type==='rifleman'){const i=(t.items??={}) as Record<string,number>;i.rifle=(i.rifle??0)+1;}}
+const swept=new WeakMap<Game,number>();
+export function tickSpoils(g:Game){
+ const now=g.state.time,last=swept.get(g);if(last!==undefined&&now>=last&&now-last<8)return;swept.set(g,now);
+ for(const u of g.state.units)if(u.pack&&u.hp>0&&!u.prisoner&&u.type==='worker'&&!u.militia){for(const p of u.pack)home(g,u.team,p);delete u.pack;}
+ const l=st(g).fallenArms;if(!l?.length)return;
+ st(g).fallenArms=l.filter(a=>{
+  if(now-a.at>SPOILS.lieSeconds||a.at>now)return false;if(now-a.at<SPOILS.gatherAfter||g.fieldOnly)return true;
+  let mine:Unit|undefined,low:number=SPOILS.gatherMeters;const near:Unit[]=[];eachNear(g,a.x,a.z,SPOILS.foeMeters,(o,d)=>{if(o.team===3||o.prisoner||isDependent(g,o))return;near.push(o);if(d<low&&(o.militia||o.type!=='worker'||d<14)&&['idle','hold','gather','move'].includes(o.order)){low=d;mine=o;}});
+  if(!mine||near.some(o=>(o.militia||o.type!=='worker')&&g.isFoe(mine!.team,o.team)))return true;home(g,mine.team,a);return false;
+ });if(!st(g).fallenArms!.length)delete st(g).fallenArms;
+}
+const good=(a:unknown):a is PackedArm=>{const p=a as PackedArm;return !!p&&typeof p==='object'&&isArm(p.type)&&(p.gun===undefined||p.gun in FIREARMS)&&(p.n===undefined||Number.isFinite(p.n)&&p.n>=0&&p.n<=QUIVER_RULES.full);};
+export const validPack=(u:Pick<Unit,'pack'>)=>u.pack===undefined||Array.isArray(u.pack)&&u.pack.length>0&&u.pack.length<=SPOILS.carry&&u.pack.every(good);
+export function validSpoils(s:object,half:number):boolean{const l=(s as S).fallenArms;return l===undefined||Array.isArray(l)&&l.length<=SPOILS.most&&l.every(a=>good(a)&&[a.x,a.z,a.at].every(Number.isFinite)&&Math.abs(a.x)<=half&&Math.abs(a.z)<=half);}

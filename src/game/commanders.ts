@@ -71,7 +71,7 @@ export type Commander={
  id:number;team:number;unitId:number;name:string;kind:CommanderKind;
  traits:string[];promotions:string[];xp:number;level:number;promotionPoints:number;
  status:CommanderStatus;memberIds:number[];boatIds:number[];
- appointedAt:number;lastSeen?:{x:number;z:number};capturedBy?:number;capturedAt?:number;fellAt?:number;/** Rival commanders only: the player saw the loss (captor, or a player unit/building within sight of where the commander was last seen). Only then may it be reported. */seenByPlayer?:boolean;replacedBy?:number;replaces?:number;
+ appointedAt:number;lastSeen?:{x:number;z:number};capturedBy?:number;capturedAt?:number;fellAt?:number;/** the enemy has carried the flag off */flagGone?:boolean;/** Rival commanders only: the player saw the loss (captor, or a player unit/building within sight of where the commander was last seen). Only then may it be reported. */seenByPlayer?:boolean;replacedBy?:number;replaces?:number;
  /** what they did, counted slowly */deeds?:Partial<Record<Deed,number>>;/** those left without a head, until one of them takes it up */orphans?:number[];/** marching as one column since */packed?:number;/** when each call can be made again, and how long the last ones hold */ready?:{rally?:number;charge?:number;hold?:number};rush?:number;stand?:number;
  /** Last observed sum of member + own combat experience, so XP follows only new experience. */xpMark:number;
 };
@@ -195,6 +195,7 @@ export function awardCommanderXp(g:Game,commanderId:number,amount:number){
 type Index={roster?:Commander[];time:number;revision:number;byMember:Map<number,Commander>;byBoat:Map<number,Commander>;byLeader:Map<number,Commander>;pos:Map<number,{x:number;z:number}>};
 const indexes=new WeakMap<Game,Index>(),revisions=new WeakMap<Game,number>();
 const bump=(g:Game)=>{revisions.set(g,(revisions.get(g)||0)+1);indexes.delete(g);};
+export const refreshCommanders=bump;
 function index(g:Game):Index{
  const rev=revisions.get(g)||0;let ix=indexes.get(g);
  const roster=st(g).commanders?.roster;if(ix&&ix.revision===rev&&ix.time===g.state.time&&ix.roster===roster)return ix;
@@ -333,6 +334,7 @@ export function validCommanders(s:any){
   for(const n of [c.packed,c.rush,c.stand])if(n!==undefined&&!Number.isFinite(n))return false;
   if(c.ready!==undefined&&(!c.ready||typeof c.ready!=='object'||Object.values(c.ready).some((n:any)=>!Number.isFinite(n))))return false;
   if(c.seenByPlayer!==undefined&&typeof c.seenByPlayer!=='boolean')return false;
+  if(c.flagGone!==undefined&&typeof c.flagGone!=='boolean')return false;
   for(const k of ['capturedBy','capturedAt','fellAt','replacedBy','replaces'] as const)if(c[k]!==undefined&&!Number.isFinite(c[k]))return false;
   if(c.lastSeen!==undefined&&(!c.lastSeen||!Number.isFinite(c.lastSeen.x)||!Number.isFinite(c.lastSeen.z)))return false;
  }

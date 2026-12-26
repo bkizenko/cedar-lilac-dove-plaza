@@ -349,6 +349,7 @@ import {AIM_RULES,noteShot,wearyArms} from './arms/aim';
 import {strikeFriend} from './arms/friendly';
 import {shoot} from './arms/gunfire';
 import {worthOf} from './arms/quality';
+import {dropArms,tickSpoils} from './arms/spoils';
 import {spendArrow,layArrow,dropQuiver,towerArrow,tickFallenArrows} from './arms/quiver';
 import {shieldOfAge,takeShield} from './arms/shields';
 import {tickArmsSupply} from './arms/supply';
@@ -6145,7 +6146,7 @@ export class Game {
     raiseAttackAlarm(this,target,attackerTeam);
     if (target.hp <= 0) {
       target.hp = 0;
-      if(target.kind==='unit'){markFatal(target,'combat');dropQuiver(this,target);}
+      if(target.kind==='unit'){markFatal(target,'combat');dropQuiver(this,target);dropArms(this,target);}
       if(target.kind==='unit'&&attackerTeam===0)noteTraderIncident(this,target,'killed');
       if(target.kind==='unit')recordPrisonerDeath(this,target);
       if(attackerTeam===0&&isRivalTeam(target.team))this.state.conquestAt=this.state.time;
@@ -7478,7 +7479,7 @@ export class Game {
         try {this.separate(sdt);} finally {endBuildingQueries(this);}
         tickFormations(this,sdt);tickBattle(this,sdt);tickFightCues(this);
         tickGuardDuties(this);
-        tickArmingCall(this);tickArmsSupply(this,spareHand);tickFallenArrows(this);tickCalledUp(this,autoGuardWanted);
+        tickArmingCall(this);tickArmsSupply(this,spareHand);tickFallenArrows(this);tickSpoils(this);tickCalledUp(this,autoGuardWanted);
         tickSquads(this);
         tickFocusMode(this);
         tickLighting(this,sdt);

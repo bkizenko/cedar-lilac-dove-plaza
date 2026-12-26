@@ -2,6 +2,7 @@ import * as T from 'three';
 import type {Game} from '../game/sim';
 import type {Unit} from '../game/types';
 import {commandersState} from '../game/commanders';
+import {FLAG} from '../game/fallenFlag';
 import {markOf} from '../game/company/marks';
 /** The leader of a company carries its standard: a tall pole, a cloth in the colour of the people, and on it a picture for each thing the company has learned.
  * Plain cloth is a young company. Seen from afar, it tells who leads and what to expect of them. */
@@ -66,7 +67,7 @@ export class StandardLayer{
   // The standard of the fallen goes down and lies there until somebody takes it up.
   for(const [id,f] of this.flags)if(!live.has(id)){
    const c=s?.roster.find(c=>c.id===id);
-   if(c?.status==='fallen'&&c.replacedBy===undefined&&g.state.time-(c.fellAt??0)<40){f.fell??=g.state.time;f.dress.visible=false;f.group.rotation.z=-Math.min(1.48,(g.state.time-f.fell)**2*1.3);continue;}
+   if(c?.status==='fallen'&&c.replacedBy===undefined&&!c.flagGone&&g.state.time-(c.fellAt??0)<FLAG.seconds){f.fell??=g.state.time;f.dress.visible=false;f.group.rotation.z=-Math.min(1.48,(g.state.time-f.fell)**2*1.3);continue;}
    this.root.remove(f.group,f.dress);this.flags.delete(id);}
  }
  dispose(){if(this.dead)return;this.dead=true;this.scene.remove(this.root);for(const m of this.plain.values())m.dispose();for(const g of [this.tabard,this.cape,this.crest,this.helm,this.hem,this.pole,this.bar,this.tip,this.sheet])g.dispose();for(const m of this.mats.values()){m.map?.dispose();m.dispose();}this.wood.dispose();this.metal.dispose();this.flags.clear();}
