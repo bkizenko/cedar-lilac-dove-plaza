@@ -13,6 +13,8 @@ import {formationOf, setPreferredFormation} from '../src/game/combatDoctrine.ts'
 import {bracedFront} from '../src/game/combatSpacing.ts';
 import {doneFighting, fledFrom, leavingField} from '../src/game/fieldStep.ts';
 import {mulberry32} from '../src/game/rng.ts';
+import {braced as heldBrace} from '../src/game/heldRanks.ts';
+import {moments, strikeSide} from '../src/game/strike.ts';
 
 const pairs = [
   ['spearman', 'cavalry'],
@@ -28,11 +30,32 @@ const limit = 180;
 const orderSeeds = [1, 5, 6, 9, 10];
 const orderModes = ['native', 'center', 'both-assault'];
 const braceShapes = ['line', 'shieldWall'];
+const chargeAngles = [0, -35, 35];
 
 function centerOf(units) {
   const x = units.reduce((sum, unit) => sum + unit.x, 0) / units.length;
   const z = units.reduce((sum, unit) => sum + unit.z, 0) / units.length;
   return {x, z};
+}
+
+// Rotate only the rival start. The held front, map and retreat lines keep
+// their native coordinates, and the native host chooses the route to contact.
+function rotateRivalStart(g, mine, theirs, degrees) {
+  if (degrees === 0) return;
+  const pivot = centerOf(mine);
+  const angle = degrees * Math.PI / 180;
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  for (const unit of theirs) {
+    const dx = unit.x - pivot.x, dz = unit.z - pivot.z;
+    const x = pivot.x + dx * cos + dz * sin;
+    const z = pivot.z - dx * sin + dz * cos;
+    assert.ok(g.walkable(x, z) && g.workBoard.connected(g, x, z, pivot.x, pivot.z), 'riders start on connected ground');
+    unit.x = unit.tx = x;
+    unit.z = unit.tz = z;
+    unit.y = g.travelHeight(x, z);
+    unit.facing += angle;
+    g.invalidateRoute(unit);
+  }
 }
 
 const rounded = value => Math.round(value * 100) / 100;
@@ -49,7 +72,7 @@ function orderSnapshot(g, rosters) {
   });
 }
 
-function observeBrace(g, start, trackTrample) {
+function observeBrace(g, start, trackTrample, trackAngle) {
   const summary = {riderHits: 0, bracedRiderHits: 0, damageToSpears: 0};
   const hit = g.dealDamage.bind(g);
   let strikeDepth = 0;
@@ -62,17 +85,30 @@ function observeBrace(g, start, trackTrample) {
     }
   };
   const trample = trackTrample ? {hits: 0, damageToSpears: 0, spearRebuffs: 0, damageToRiders: 0} : undefined;
+  if (trackAngle) trample.bySide = {front: 0, side: 0, rear: 0};
   if (trample) {
     // The pure open-field spear/rider fixture has no other direct damage path
     // between these two roles. Charge applies damage outside dealDamage.
     const apply = g.applyCombatDamage.bind(g);
     g.applyCombatDamage = (team, target, amount, sourceId, ...rest) => {
       const source = strikeDepth > 0 ? undefined : g.state.units.find(unit => unit.id === sourceId);
+      const angleContact = trackAngle && source?.type === 'cavalry' && target.type === 'spearman';
+      const approach = angleContact ? strikeSide(target, source) : undefined;
+      let geometry;
+      if (approach && !trample.firstContact) {
+        const prior = moments.get(source);
+        geometry = {
+          side: approach, spearFacing: rounded(target.facing), heldBrace: heldBrace(g, target),
+          floored: !!target.floored, speed: prior ? rounded(Math.hypot(source.x - prior.px, source.z - prior.pz) / dt) : null,
+        };
+      }
       const hp = target.hp;
       const result = apply(team, target, amount, sourceId, ...rest);
       if (source?.team === target.team || target.kind !== 'unit' || target.hp >= hp) return result;
       if (source?.type === 'cavalry' && target.type === 'spearman') {
         trample.firstAt ??= rounded(g.state.time - start);
+        if (approach) trample.bySide[approach]++;
+        if (geometry) trample.firstContact = geometry;
         trample.hits++;
         trample.damageToSpears += hp - target.hp;
       } else if (source?.type === 'spearman' && target.type === 'cavalry') {
@@ -149,7 +185,7 @@ function finish(g, units, everRouted, rallied) {
   };
 }
 
-function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackTrample) {
+function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackTrample, chargeAngle) {
   const priorRandom = Math.random;
   Math.random = mulberry32(seed);
   try {
@@ -166,6 +202,12 @@ function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackT
     }
     assert.equal(resultOf(g), null);
     if (orderMode) assert.ok(orderMode === 'hold' || orderModes.includes(orderMode));
+    const trackAngle = chargeAngle != null;
+    const spearDeployment = trackAngle ? mine.map(unit => [unit.x, unit.z, unit.facing]) : undefined;
+    if (trackAngle) {
+      assert.ok(trackTrample && orderMode === 'hold' && playerShape === 'line' && chargeAngles.includes(chargeAngle));
+      rotateRivalStart(g, mine, theirs, chargeAngle);
+    }
     if (orderMode === 'both-assault') settings.enemy = 'still';
     beginFight(g, settings);
     if (playerShape) {
@@ -190,7 +232,7 @@ function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackT
     const formedAtOrder = formationCounts();
 
     const start = g.state.time;
-    const {summary: brace, trample} = playerShape ? observeBrace(g, start, trackTrample) : {};
+    const {summary: brace, trample} = playerShape ? observeBrace(g, start, trackTrample, trackAngle) : {};
     if (playerShape) {
       assert.ok(mine.every(unit => formationOf(g, unit)?.kind === playerShape), 'the opening order keeps the selected shape');
     }
@@ -243,6 +285,7 @@ function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackT
       player: finish(g, mine, everRouted, rallied), rival: finish(g, theirs, everRouted, rallied),
       ...(orderMode ? {orderMode, issued, stillPresent, riderTrace} : {}),
       ...(brace ? {playerShape, aim: target, brace: {...brace, damageToSpears: rounded(brace.damageToSpears)}} : {}),
+      ...(trackAngle ? {chargeAngle, spearDeployment} : {}),
       ...(trample ? {deployment, trample: {
         ...trample, damageToSpears: rounded(trample.damageToSpears), damageToRiders: rounded(trample.damageToRiders),
       }} : {}),
@@ -253,7 +296,7 @@ function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackT
 }
 
 const {values} = parseArgs({
-  options: {out: {type: 'string'}, seeds: {type: 'string', default: '10'}, trial: {type: 'string'}, 'order-control': {type: 'boolean'}, 'brace-control': {type: 'boolean'}, 'hold-control': {type: 'boolean'}},
+  options: {out: {type: 'string'}, seeds: {type: 'string', default: '10'}, trial: {type: 'string'}, 'order-control': {type: 'boolean'}, 'brace-control': {type: 'boolean'}, 'hold-control': {type: 'boolean'}, 'angle-control': {type: 'boolean'}},
 });
 if (values.trial) {
   console.log(JSON.stringify(fight(...JSON.parse(values.trial))));
@@ -265,28 +308,31 @@ if (values.trial) {
   const orderControl = values['order-control'];
   const braceControl = values['brace-control'];
   const holdControl = values['hold-control'];
-  assert.ok([orderControl, braceControl, holdControl].filter(Boolean).length <= 1, 'choose one control mode');
-  const orientations = braceControl || holdControl ? ['player'] : ['player', 'rival'];
+  const angleControl = values['angle-control'];
+  assert.ok([orderControl, braceControl, holdControl, angleControl].filter(Boolean).length <= 1, 'choose one control mode');
+  const pairedPlayer = braceControl || holdControl || angleControl;
+  const orientations = pairedPlayer ? ['player'] : ['player', 'rival'];
   const seeds = orderControl ? orderSeeds : Array.from({length: seedCount}, (_, index) => index + 1);
-  const trialPairs = orderControl || braceControl || holdControl ? [pairs[0]] : pairs;
-  const variants = holdControl ? ['center', 'hold'].map(mode => ({mode, shape: 'line'})) :
-    braceControl ? braceShapes.map(shape => ({mode: 'center', shape})) :
-      (orderControl ? orderModes : [undefined]).map(mode => ({mode}));
+  const trialPairs = orderControl || pairedPlayer ? [pairs[0]] : pairs;
+  const variants = angleControl ? chargeAngles.map(angle => ({mode: 'hold', shape: 'line', angle})) :
+    holdControl ? ['center', 'hold'].map(mode => ({mode, shape: 'line'})) :
+      braceControl ? braceShapes.map(shape => ({mode: 'center', shape})) :
+        (orderControl ? orderModes : [undefined]).map(mode => ({mode}));
   const rows = [];
   for (const [favored, other] of trialPairs) {
-    for (const {mode, shape} of variants) {
+    for (const {mode, shape, angle} of variants) {
       const matching = [];
       for (const seed of seeds) {
         for (const side of orientations) {
           // Archery's shot sequence is module-wide. A fresh process keeps past
           // battles from changing the next trial's projectile rolls.
-          const trial = JSON.stringify([favored, other, seed, side, mode, shape, holdControl]);
+          const trial = JSON.stringify([favored, other, seed, side, mode, shape, holdControl || angleControl, angle]);
           const row = execFileSync(process.execPath, [...process.execArgv, path, '--trial', trial], {encoding: 'utf8'});
           matching.push(JSON.parse(row));
         }
       }
       rows.push(...matching);
-      console.log(favored, 'vs', other, (holdControl ? mode : shape ?? mode) ?? 'native', {
+      console.log(favored, 'vs', other, angleControl ? angle : (holdControl ? mode : shape ?? mode) ?? 'native', {
         playerOrientationWins: matching.filter(row => row.favoredSide === 'player' && row.verdict === 'player').length,
         rivalOrientationWins: matching.filter(row => row.favoredSide === 'rival' && row.verdict === 'rival').length,
         unresolved: matching.filter(row => row.verdict === 'unresolved').length,
@@ -301,6 +347,7 @@ if (values.trial) {
       seedCount: seeds.length, isolatedTrials: true, ...(orderControl ? {seeds, orderModes} : {}),
       ...(braceControl ? {playerShapes: braceShapes, orderModes: ['center']} : {}),
       ...(holdControl ? {playerShapes: ['line'], orderModes: ['center', 'hold']} : {}),
+      ...(angleControl ? {playerShapes: ['line'], orderModes: ['hold'], chargeAngles} : {}),
     };
     const header = JSON.stringify(config, null, 2).slice(0, -2);
     const trials = rows.map(row => '    ' + JSON.stringify(row)).join(',\n');
