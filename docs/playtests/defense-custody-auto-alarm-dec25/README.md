@@ -9,3 +9,15 @@ In the matched run the nearby defender repelled the distant raider while the tem
 Run with Node 22 and `NODE_OPTIONS=--experimental-strip-types node --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/post-defense-work.test.mjs scripts/post-defense-reload.test.mjs scripts/prisoner-guard-queries.test.mjs scripts/defense-horn.test.mjs`.
 
 Keep the original mature cooking checkpoint first when its disposable Mac copy is available. The read-only investigation identified two checks. Verify that a blow on the far side of the hall does not pull the same guard from custody through the separate damage alarm. Then repeat the far-side automatic call at a rival district and verify its actual post-release work. C00 remains open and acceptance is 37/98.
+
+## Damage alarm follow-up
+
+On `8ddf2f0d` the initial automatic call spared the assigned guard. A real combat damage event then injured the standing spearman 40 metres from that guard. With the raider still outside the nearby-threat radius, the separate damage alert nevertheless gave the guard an emergency and an attack order. The expanded replay uses the same assigned prisoner and checks physical custody immediately after the hit. The guard can still answer a nearby attacker or a blow that strikes the guard directly.
+
+Next, mirror the native rival district call with a standing spearman in sight of the attacker, one actual temporary loan, and a rival wood receipt. The read-only specialist identified `tickAutoDefence` as the rival entry point because the player hall horn does not cover it. Then add a direct-hit control on the guard alongside the existing nearby casualty replay.
+
+## Rival district replay
+
+On `56c3e5f4`, the shared village call borrowed one spear from a rival store. The woodcutter repelled the first raider. The controlled fixture positioned the guard away from storage so the custody assignment could arrive before the return. After the second raider appeared, the rival `tickAutoDefence` call rallied the nearer standing spearman and kept the actual guard with the remaining prisoner after the escort shortcut cleared. The version-2 flat fixture uses the rival planner opt-in for the call and drops that newer terrain option before checking the strict save. After Continue and the final release, the same woodcutter returned one spear at rival store 705 and delivered 28 timber by second 81.0. The player’s spear stock stayed constant. This is a new regression check for existing behaviour.
+
+The read-only review ranked a ranged direct hit beyond 35 metres as a distinct guard control. It exercises the hit victim’s right to respond when the bystander protection would otherwise apply. For C01, keep the old matrix as a historical comparison and run the equal-count mirrored cases through the current field loop, recording temporary rout, retreat, surrender and death separately. The original mature cooking replay remains first when the Mac checkpoint is available.
