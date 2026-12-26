@@ -464,6 +464,48 @@ scenario('a distant automatic alarm and subsequent blow keep the remaining priso
  assert.equal(u.militia,false);assert.equal(g.tribe(0).spears,1);assert.equal(troop.type,'spearman');
  console.log(JSON.stringify({woodAt:receipt().timeSeconds,wood:receipt().amount,spears:g.tribe(0).spears}));
 });
+scenario('a guard struck directly beyond the alarm radius responds, resumes custody and returns to work',()=>{
+ const {g:opening,u:resident,hall}=returningWoodcutter();
+ const troop=opening.spawnUnit('spearman',resident.x+1,resident.z+2,0);
+ const survivor=opening.spawnUnit('worker',troop.x+1,troop.z+1,1);
+ const other=opening.spawnUnit('worker',troop.x+2,troop.z+1,1);
+ troop.y=survivor.y=other.y=4;troop.order=survivor.order=other.order='hold';
+ for(const captive of [survivor,other])assert.equal(acceptPrisonerSurrender(opening,captive).accepted,true);
+ for(const captive of [survivor,other])assert.equal(opening.guardPrisoner(captive.id,resident.id).accepted,true);
+ assert.ok(step(opening,45,()=>[survivor,other].every(captive=>captive.prisoner?.phase==='custody')),info(opening,resident));
+ assert.equal(releasePrisoner(opening,other.id),true);
+ assert.equal(resident.escortId,undefined);
+ const gun=opening.spawnUnit('fieldGun',resident.x+38,resident.z,3);
+ troop.x=gun.x-4;troop.z=gun.z;opening.invalidateRoute(troop);
+ gun.y=4;gun.order='attack';gun.target=resident;opening.updateVision();
+ assert.ok(opening.attackDistance(gun,resident)<gun.range);
+ assert.ok(opening.visibleAt(gun.x,gun.z));
+ assert.equal(presentPrisonerGuard(opening,survivor)?.id,resident.id);
+ const hp=resident.hp;
+ opening.applyCombatDamage(gun.team,resident,1,gun.id);
+ assert.ok(resident.hp<hp);assert.ok(resident.emergency,info(opening,resident));
+ assert.equal(resident.target?.id,gun.id,info(opening,resident));assert.equal(survivor.prisoner.guardId,resident.id);
+
+ delete opening.state.fullAutonomy;
+ const snapshot=encodeGame(opening);validateGameSnapshotForWrite(snapshot);
+ const g=decodeGame(snapshot);g.state.paused=false;
+ g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.dayPhase=()=>.5;g.rebuildWalk();
+ const find=id=>g.state.units.find(person=>person.id===id);
+ const u=find(resident.id),prisoner=find(survivor.id),attacker=find(gun.id);
+ assert.ok(u.emergency);assert.equal(u.target?.id,attacker.id);assert.equal(g.tribe(0).spears,0);
+ // Remove the shooter from the vicinity to end this controlled attack.
+ Object.assign(attacker,{x:180,z:180,tx:190,tz:180,order:'move',target:null});
+ g.invalidateRoute(attacker);
+ assert.ok(step(g,29,()=>presentPrisonerGuard(g,prisoner)?.id===u.id),info(g,u));
+ assert.equal(prisoner.prisoner.phase,'custody');assert.equal(g.tribe(0).spears,0);
+ const resumedAt=g.state.time;
+ assert.equal(releasePrisoner(g,prisoner.id),true);
+ const receipt=()=>g.state.simulationEvents?.recent.find(row=>row.kind==='cargo_delivered'&&row.actorId===u.id&&row.resource==='wood');
+ assert.ok(step(g,175,()=>!!receipt()),info(g,u));
+ assert.equal(receipt().storeId,hall.id);assert.equal(u.job,'wood');assert.equal(u.jobLock,true);
+ assert.equal(u.militia,false);assert.equal(g.tribe(0).spears,1);
+ console.log(JSON.stringify({resumedAt,woodAt:receipt().timeSeconds,wood:receipt().amount,spears:g.tribe(0).spears}));
+});
 scenario('a rival guard keeps custody through a distant automatic alarm and resumes the saved work after Continue',()=>{
  const {g:opening,crew:[resident],hall,tribe,node}=village(1,{people:1,wood:0,stone:0});
  delete opening.state.fullAutonomy;
