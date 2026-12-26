@@ -2,7 +2,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import * as THREE from 'three';
 import {BUILDINGS} from '../src/game/constants.ts';
 import {carvedBuildingSpec,carvedVariantFor} from '../src/scene/buildingStyleMap.ts';
-import {specTriangles} from '../src/scene/buildingParts.ts';
+import {specTriangles,partTriangles} from '../src/scene/buildingParts.ts';
 import {buildCarvedMesh,impostorCard} from '../src/scene/carvedMesh.ts';
 import {groundPlanOf} from '../src/scene/groundPlan.ts';
 import {presetSkin} from '../src/scene/civSkin.ts';
@@ -56,3 +56,14 @@ test('a town of 340 buildings: at most four draws, one shadow draw, fewer triang
   l.sync(list.slice(0,20),cam);assert.ok(l.stats().triangles<st.triangles);l.dispose();assert.equal(s.children.filter(m=>m.isBatchedMesh).length,0);}
 });
 test('variant keys follow what the player can change',()=>{const k=o=>carvedVariantFor({worldSeed:7,type:'house',id:4,era:2,footprint:fp('house'),settlementSeed:1,skin:presetSkin('hanrei'),...o}).key,base=k({});for(const o of [{storeys:2},{condition:.2},{era:3},{progress:.4},{mourning:true},{prosperity:.9},{heraldry:villageHeraldry(7,2)}])assert.notEqual(k(o),base,JSON.stringify(o));});
+test('walls and gates: cells meet at their edges, a gate leaves three clear metres, one drawing per kind of joint',()=>{
+ for(const civ of CIV_IDS)for(const era of [0,1,2,3]){
+  const at=(type,join,o={})=>carvedBuildingSpec({worldSeed:7,type,id:3,era,footprint:{w:4,d:4},settlementSeed:1,skin:presetSkin(civ),join,...o});
+  for(const type of ['palisade','stonewall']){const v=[3,5,1,15].map(j=>at(type,j));for(const q of [0,1,2]){const b=v[0].tier(q);let x0=9,x1=-9;for(const p of b){x0=Math.min(x0,p.pos[0]-p.size[0]/2);x1=Math.max(x1,p.pos[0]+p.size[0]/2);}assert.ok(x0<=-1.99&&x0>=-2.1&&x1>=1.99&&x1<=2.1,`${civ} ${era} ${type} ${q}: ${x0} ${x1}`);}
+   const n=q=>v[0].tier(q).reduce((a,p)=>a+partTriangles(p),0);assert.ok(n(0)<=(type==='palisade'?420:520)&&n(1)<=130&&n(2)<=30,`${civ} ${era} ${type}: ${n(0)} ${n(1)} ${n(2)}`);}
+  for(const join of [0,3,12])for(const q of [0,1,2]){const s=at('gate',join,{gateOpen:true}),turn=join===12;for(const p of s.tier(q))for(let i=0;i<p.mesh.i.length;i+=3){const k=[0,1,2].map(j=>p.mesh.i[i+j]*3),X=k.map(j=>turn?p.mesh.p[j+2]+p.pos[2]:p.mesh.p[j]+p.pos[0]),Y=k.map(j=>p.mesh.p[j+1]+p.pos[1]);
+    if(Math.min(...Y)>=2.55)continue;assert.ok(Math.min(...X)>=1.49||Math.max(...X)<=-1.49,`${civ} ${era} gate ${join} ${q}: something stands in the way through at ${X} ${Y}`);}}
+ }
+ const key=(id,o={})=>carvedVariantFor({worldSeed:7,type:'palisade',id,era:1,footprint:{w:4,d:4},settlementSeed:1,skin:presetSkin('skoldar'),join:3,...o}).key;
+ assert.equal(key(1),key(99));assert.notEqual(key(1),key(1,{join:5}));
+});

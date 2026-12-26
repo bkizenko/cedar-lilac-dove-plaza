@@ -9,6 +9,8 @@ import type {People} from './peoples';
 import {cover,roundHouse,type Site} from './plans';
 import {MAKE,frameRoof,shelter,type Make} from './shelters';
 import {HALLS,barracks,stables,temple} from './halls';
+import {AGE_WORKS} from './ages';
+import {LAND} from './land';
 import {store,well,cistern,market,watchtower} from './civic';
 
 export type WorkCtx={b:Build;S:Site;civ:CivId;people:People;lit:boolean;open:boolean;join?:number;axis?:string;waterSide?:string;mourning:boolean};
@@ -88,5 +90,5 @@ function threshing(c:WorkCtx){const {b,S}=c,R=Math.min(S.w,S.d)/2-.35;door(c);b.
  b.step(.9,()=>{b.m('b.straw').lathe(-R*.1,.05,0,[[R*.52,0],[R*.4,.08],[R*.15,.2],[0,.23]],b.n(11,7,5));for(let i=0;i<b.n(6,3);i++){const a=2.4+i*.42;b.m('b.straw').lathe(Math.cos(a)*R*.78,.04,Math.sin(a)*R*.78,[[.2,0],[.09,.3],[.24,.8],[.1,.92]],b.n(7,5),{tone:.85+.1*wob(i,2,2)});}if(b.near){b.m('b.timber').log([R*.3,.1,R*.3],[R*.75,.12,-R*.1],.02,.02,5);b.m('b.timber').log([R*.3,.1,R*.3],[R*.12,.1,R*.48],.028,.028,5);}basket(b,[R*.55,-R*.35],.28,.26,'b.straw');if(S.era>=1&&b.small)put(b,R*.5,.05,R*.42,.5,m=>{m('b.plank').box(0,0,0,.7,.07,1.1);});});}
 
 export const WORKS:Record<string,(c:WorkCtx)=>void>={workshop,forge,kiln,potter,fibreWorkshop:weaver,tailor,tanner,butcher,dryrack,smokehouse,oven:bakery,hearth,grindingStone:mill,press,threshingFloor:threshing,
- townhall:c=>HALLS[c.civ](c),barracks,stables,temple,warehouse:store,well,cistern,greatCistern:cistern,market,watchtower};
+ townhall:c=>HALLS[c.civ](c),barracks,stables,temple,warehouse:store,well,cistern,greatCistern:cistern,market,watchtower,...AGE_WORKS,...LAND};
 void ((_:P2|V3)=>_);void [ladder,mortar,herbs,stones,frameRoof,roundHouse];

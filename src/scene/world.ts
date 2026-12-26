@@ -275,6 +275,7 @@ export const BLD_TYPES: BldType[] = [
 
 /** Types whose shipped look is terrain-laid or modular; Option H never replaces them. */
 /** Types still drawn by the current (non-carved) path: field/pen crop and fence layers, the lumber yard's stacks, terrain-carving earthworks and the pitched bridge. Everything else is carved. */
+const EARLY_LAND=new Set<string>(['lumber','snare','henhouse']);
 const CARVED_KEEP_CURRENT=new Set<string>(['farm','pen','trench','moat','bridge','lumber','snare','vineyard']);
 const NO_HALLS:{id:number;x:number;z:number;team:number}[]=[];
 const _m = new THREE.Matrix4();
@@ -2279,7 +2280,7 @@ export class WorldView {
             ...(inLine?{join:at?JOIN.px|JOIN.nx:join}:{}),...(at&&type!=='gate'?{stretch:at.length/LINE_CELL}:{}),...(type==='gate'&&b.gateOpen?{gateOpen:true}:{}),...(side?{waterSide:side}:{}),earned:this.earnedOf(game,b.team),...(lineSkin?{skin:lineSkin,heraldry:villageHeraldry(game.state.seed,b.team)}:{}),yaw:at?.yaw??gYaw,progress:ys,b});
           continue;
         }
-        if(this.renderStyle==='carved'&&!modular&&!b.bridge&&!fort&&carvedType(type)&&!CARVED_KEEP_CURRENT.has(type)){
+        if(this.renderStyle==='carved'&&!modular&&!b.bridge&&!fort&&(carvedType(type)&&!CARVED_KEEP_CURRENT.has(type)||this.earlyLand(game,b,type))){
           carvedList.push({...this.carvedInputFor(game,b,type,ys),...(b.stress&&game.state.forces!==undefined?{lean:buildingLean(b)}:{}),b});
           continue;
         }
@@ -2409,6 +2410,8 @@ export class WorldView {
   }
 
   /** The ONE place a roofed building becomes carved-generator input. The finished building (syncBuildings) and the placement ghost (setGhost) both call it, so the preview is the same model, skin, heraldry and facing as what gets built. */
+  /** Wood camp, snare and hen house of the first four ages: drawn with the houses (build3d/early/land.ts); later ages keep the classic kit. */
+  private earlyLand(game:Game,b:import("@/game/types").Building,type:BldType){return EARLY_LAND.has(type)&&this.skinsOn&&this.styleId==='village'&&(fabricContext(b)?.built.era??(game.tribe(b.team)?.age||0))<4&&!!skinOfTeam(game.state,b.team)?.grammar;}
   private carvedInputFor(game:Game,b:import("@/game/types").Building,type:BldType,ys:number):CarvedInstance{
     return {...this.carvedInputBase(game,b,type,ys),y:foundationProfile(game,b).level};
   }

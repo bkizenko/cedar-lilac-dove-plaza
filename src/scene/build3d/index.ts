@@ -10,22 +10,27 @@ import {CAMP,PEOPLES3D,type Drawn} from './early/peoples';
 import {yard} from './early/yard';
 import type {Site} from './early/plans';
 import {WORKS,type WorkCtx} from './early/works';
+import {LINES} from './early/lines';
 
 export type EarlyInput={type:string;civ:CivId;era:number;seed:number;footprint:{w:number;d:number};wealth:number;/** 0 sound .. 1 falling apart */wear:number;floors:number;faced?:boolean;palette?:CivMaterials;camp?:boolean;climate?:Ground;lit?:boolean;progress?:number;earned?:PaletteAllowance;marks?:{shape:number;trim:number;banner:number};gateOpen?:boolean;join?:number;axis?:string;waterSide?:string;mourning?:boolean};
 export const EARLY_HOMES=new Set(['hut','house']);
-export const isEarly=(type:string,era:number)=>era<=3&&(EARLY_HOMES.has(type)||type in WORKS);
+/** Cells that join into one line: all of a kind share one drawing per join. */
+export const isLine=(type:string)=>type in LINES;
+export const isEarly=(type:string,era:number)=>era<=3&&(EARLY_HOMES.has(type)||type in WORKS||type in LINES);
 
 /** Sheds and yards stand a little askew, as they were put up. */
 const TURNED=new Set(['workshop','forge','kiln','potter','fibreWorkshop','tailor','tanner','butcher','dryrack','smokehouse','oven','hearth','grindingStone','press','well']);
 function draw(i:EarlyInput,q:LodTier):Build{
  const b=new Build(i.seed,q,i.wear,i.progress??9),S:Site={w:i.footprint.w,d:i.footprint.d,era:i.era,wealth:i.wealth,floors:Math.max(1,i.floors)},p=PEOPLES3D[i.civ];
  b.marks=i.marks??null;b.dyed=!i.earned||wearsDye(i.earned);
+ if(i.type in LINES){LINES[i.type]({b,S,civ:i.civ,people:p,lit:true,open:!!i.gateOpen,join:i.join,axis:i.axis,mourning:!!i.mourning} as WorkCtx);return b;}
  if(i.progress!==undefined)b.step(0,()=>pegs(b,S),.32);
  if(EARLY_HOMES.has(i.type)){
   const list=i.camp?CAMP[i.climate??p.ground]:p[i.type as 'hut'|'house'][Math.min(3,Math.max(0,i.era))],S2=i.camp?{...S,floors:1}:S;
   const d:Drawn=b.choose('plan',list)(b,S2);
   yard(b,S,d,i.camp?['hide','wood','meat','basket','stones']:p.yard,p.ground,i.camp?2:2+Math.round(b.one('many')*1.4+i.wealth*1.2));
  }else b.frame(0,0,TURNED.has(i.type)?b.one('turn',-.07,.07):0,()=>WORKS[i.type]({b,S:i.type==='warehouse'?S:{...S,w:S.w*b.one('wide',.94,1),d:S.d*b.one('deep',.94,1)},civ:i.civ,people:p,lit:i.lit!==false,open:!!i.gateOpen,join:i.join,axis:i.axis,waterSide:i.waterSide,mourning:!!i.mourning} as WorkCtx));
+ if(!b.ground.polys.length&&!b.ground.piers.length){const x=S.w/2-.5,z=S.d/2-.5;b.ground.polys.push([{x:-x,z:-z},{x,z:-z},{x,z},{x:-x,z}]);}
  if(i.wear>.3&&i.progress===undefined)decay(b,S,i.wear);
  return b;
 }
@@ -36,8 +41,8 @@ function pegs(b:Build,S:Site){const w=S.w/2-.4,d=S.d/2-.4,c:[number,number][]=[[
 export function earlySpec(i:EarlyInput,key:string):BuildingSpec{
  const p=PEOPLES3D[i.civ],raw=matTable(i.climate??p.ground,i.palette??CIVS[i.civ].materials,i.seed,i.era,i.wealth,p.own,CIVS[i.civ].materials),materials={...(i.earned?earnTable(raw,i.earned):raw),[SOOT_MAT]:{hex:'#2f2a26',roughness:1}};
  // the far level is drawn at once: it gives the door, the footings and the far card, and is so small that it may stay in memory
- const probe=draw(i,2),k=probe.finish(i.footprint),e=probe.entry,g=probe.ground;
- const tier=(q:LodTier):Part[]=>{if(q===2&&probe.parts.length)return probe.parts;const b=draw(i,q);b.finish(i.footprint);if(!b.parts.length){const m=b.m('b.timber');m.box(0,0,0,.2,.2,.2);b.finish();}return b.parts;};
+ const probe=draw(i,2),fit=i.type in LINES?undefined:i.footprint,k=probe.finish(fit),e=probe.entry,g=probe.ground;
+ const tier=(q:LodTier):Part[]=>{if(q===2&&probe.parts.length)return probe.parts;const b=draw(i,q);b.finish(fit);if(!b.parts.length){const m=b.m('b.timber');m.box(0,0,0,.2,.2,.2);b.finish();}return b.parts;};
  const spec:BuildingSpec={family:'early:'+i.type,variantKey:key,footprint:i.footprint,materials,parts:[],tier,tex:{era:i.era,wear:.12+.7*i.wear},notes:{reference:`${CIVS[i.civ].name}: ${CIVS[i.civ].inspiration}`},
   ground:{polys:g.polys.map(o=>o.map(v=>({x:v.x*k,z:v.z*k}))),piers:g.piers.map(v=>({x:v.x*k,z:v.z*k,r:v.r})),raised:g.raised,round:g.round},
   ...(e?{entry:{x:e.x*k,z:Math.min(e.z*k,i.footprint.d/2),width:e.width}}:{})};
