@@ -403,10 +403,13 @@ export function pauseProductionProject(g:Game,id:number){const p=g.state.product
  * A failed retry can replace that string with a generic actor/route reason;
  * retain the proven interruption before attempting another transition. */
 export function interruptedProduction(p:ProductionProject){return p.pauseCause==='interrupted'||p.pauseCause===undefined&&/^(Direct order paused paid work|Maker lost;|Pickup paused; paid inputs|Pickup adult lost;|Pickup route blocked;|No route to the workshop;|Need an available adult to collect the paid batch|Need an available adult with a route to the parked batch and workplace|The loaded batch remains with its original carrier;)/.test(p.blockedReason);}
+/** Open on the walk grid, yet so close to a wall that a grown person is pushed off it: nobody ever gets there. */
+const tightSpot=(g:Game,at:{x:number;z:number})=>g.state.buildings.some(b=>Math.abs(b.x-at.x)<b.w*.4+PINCH&&Math.abs(b.z-at.z)<b.d*.4+PINCH&&g.solidBuilding(b));
+const PINCH=.65;
 /** A load parked where something was built since, or where nobody can stand, is dragged to the nearest open ground: goods are never lost for good behind a wall. */
 function dragAside(g:Game,p:ProductionProject,b:Building|undefined){
  const from=p.cacheAnchor??b??g.state.buildings.find(h=>h.team===p.team&&h.type==='townhall'&&h.hp>0);if(!from)return;const who=g.state.units.find(u=>u.team===p.team&&u.hp>0&&u.type==='worker'&&!u.boat&&g.walkable(u.x,u.z));
- for(let r=1;r<=24;r+=1.5)for(let i=0;i<12;i++){const a=i*Math.PI/6,x=from.x+Math.cos(a)*r,z=from.z+Math.sin(a)*r;if(g.walkable(x,z)&&(!who||g.workBoard.connected(g,who.x,who.z,x,z))){p.cacheAnchor={x,z,kind:'camp'};return;}}
+ for(let r=1;r<=24;r+=1.5)for(let i=0;i<12;i++){const a=i*Math.PI/6,x=from.x+Math.cos(a)*r,z=from.z+Math.sin(a)*r;if(g.walkable(x,z)&&!tightSpot(g,{x,z})&&(!who||g.workBoard.connected(g,who.x,who.z,x,z))){p.cacheAnchor={x,z,kind:'camp'};return;}}
 }
 export function resumeProduction(g:Game,id:number,unitId?:number):boolean{const p=g.state.production?.projects.find(p=>p.id===id&&(p.phase==='paused'||p.phase==='stored'));if(!p)return false;
  if(interruptedProduction(p))p.pauseCause='interrupted';
@@ -414,7 +417,7 @@ export function resumeProduction(g:Game,id:number,unitId?:number):boolean{const 
  const b=g.state.buildings.find(b=>b.id===p.workplace&&g.finished(b)&&b.team===p.team);if(!b&&!['returning','unloading'].includes(p.resumePhase)){p.blockedReason='The original workplace was destroyed or changed ownership';return false;}
  if(productionRecovery(p)&&!productionRecovery(p)!.waterPaid)return queueDairyVesselCleaning(g,id,unitId);
  if(p.resumePhase==='curing'){const next={...p,phase:'curing' as const};if(!claimProductionOwnership(g,next)){p.blockedReason=productionOwnershipReason(g,p);return false;}p.phase='curing';delete p.pauseCause;p.blockedReason='';return true;}
- if(p.phase==='stored'&&(!p.cacheAnchor||!g.walkable(p.cacheAnchor.x,p.cacheAnchor.z)))dragAside(g,p,b);
+ if(p.phase==='stored'&&(!p.cacheAnchor||!g.walkable(p.cacheAnchor.x,p.cacheAnchor.z)||tightSpot(g,p.cacheAnchor)))dragAside(g,p,b);
  const stored=p.phase==='stored',anchor=p.cacheAnchor;
  if(stored&&(!anchor||!g.walkable(anchor.x,anchor.z))){
   p.blockedReason='The parked paid batch is blocked; clear access to its saved cache location';return false;
@@ -488,6 +491,7 @@ export function productionAI(g:Game,u:Unit,dt:number){if(u.productionProjectId==
    }else{p.blockedReason=productionOwnershipReason(g,stored);u.workReason=p.blockedReason;}
    return true;
   }
+  if(!atParcel&&Math.hypot(u.x-anchor.x,u.z-anchor.z)<6&&tightSpot(g,anchor)){dragAside(g,p,b);g.invalidateRoute(u);return true;}
   u.tx=anchor.x;u.tz=anchor.z;u.workReason='Walking to collect the same paid inputs at their saved cache';
   if(!atParcel){g.steer(u,dt);return true;}
   p.phase='carrying';p.resumePhase='carrying';p.cacheAnchor=undefined;delete p.cacheExposure;p.blockedReason='';
