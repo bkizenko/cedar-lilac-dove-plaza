@@ -3,15 +3,17 @@ import {launchRiverboat} from './boats';
 import {isDependent} from './settlement';
 import type {Game} from './sim';
 import {receiveFood} from './pantry';
+import {labGoods,labTown} from './testTown';
 import {METHOD_DEFS} from './methods/defs';
 import {methodInWorld,methodsOn,ensureMethodRecord,stageWorks,pushProvenance} from './methods/state';
-export type TestAction='supplies'|'weapons'|'heal'|'cultivation'|'raid'|'finish'|'transport'|'ferry';
+export type TestAction='supplies'|'weapons'|'heal'|'cultivation'|'raid'|'finish'|'transport'|'ferry'|'town';
 /** Explicit testing commands operate only on the disposable test copy. */
 export function testAction(g:Game,action:TestAction,live=false){
  if(!g.testMode&&!live)return false;
  const t=g.tribe(0);
- if(action==='supplies'){receiveFood(g,0,500);t.wood+=500;t.stone+=300;t.copper+=100;t.iron+=100;t.seeds=(t.seeds||0)+100;}
- if(action==='weapons'){t.spears+=20;t.bows+=20;t.blades+=10;}
+ if(action==='town'){testSetAge(g,t.age,live);const r=labTown(g);g.state.walkDirty=true;g.workBoard.reset();g.banner(`${r.built.length} buildings and ${r.people} people`+(r.left.length?`. No fit ground for ${r.left.length}`:''),5);return true;}
+ if(action==='supplies'){labGoods(g,t.age);t.seeds=(t.seeds||0)+100;}
+ if(action==='weapons'){t.spears+=20;t.bows+=20;t.blades+=10;const i=(t.items??={}) as Record<string,number>,more=(o:Record<string,number>)=>{for(const [k,n] of Object.entries(o))i[k]=(i[k]??0)+n;};more({arrows:200});if(t.age>=4)more({gunpowder:120});if(t.age>=6)more({rifle:40,fieldGun:4});if(t.age>=7)more({shell:80,tank:4,motorFuel:80,aeroplane:3});if(t.age>=8)more({rocket:4});}
  if(action==='heal')for(const u of g.state.units.filter(u=>u.team===0)){u.hp=u.maxHp;u.fatigue=0;}
  if(action==='cultivation'){t.cultivated=['grain','pulses','tubers'];t.cropTrial=undefined;t.seeds=(t.seeds||0)+40;}
  if(action==='transport'){

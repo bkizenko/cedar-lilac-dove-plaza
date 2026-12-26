@@ -1,3 +1,4 @@
+import {landSkin} from './landSkin';
 import {raisedBy} from '@/game/raisedBy';
 import {strangeGround} from './strangeGround';
 import {GunSmokeLayer} from './gunSmokeLayer';
@@ -2292,7 +2293,7 @@ export class WorldView {
         const fort=["palisade","gate","stonewall","trench","moat"].includes(type);
         const modular=type==="warehouse"||expandedGrainWorkplace(b);
         if(this.renderStyle==='carved'&&!b.bridge&&carvedType(type)&&!CARVED_KEEP_CURRENT.has(type)&&(!modular||type==='warehouse')&&(fort||type==='warehouse'||['dock','aqueduct','quarry','cornerstone','cairn','grove'].includes(type))){
-          const lineSkin=this.skinsOn&&this.styleId==='village'?skinOfTeam(game.state,raisedBy(b)):null,lineEra=fabricContext(b)?.built.era??(game.tribe(raisedBy(b))?.age||0);
+          const lineSkin=this.skinsOn&&this.styleId==='village'?this.townSkin(game,b):null,lineEra=fabricContext(b)?.built.era??(game.tribe(raisedBy(b))?.age||0);
           if(type==='warehouse'){
             carvedList.push({...this.carvedInputFor(game,b,type,ys),yaw:0,b});
             continue;
@@ -2444,7 +2445,7 @@ export class WorldView {
   /** carvedInputFor without the floor level (which itself needs the ground plan of this very input). */
   private carvedInputBase(game:Game,b:import("@/game/types").Building,type:BldType,ys:number):CarvedInstance{
     const fab=fabricContext(b),mill=type==='watermill'||type==='windmill';
-    const skin=this.skinsOn&&this.styleId==='village'?skinOfTeam(game.state,raisedBy(b)):null,mourn=!!skin&&(this.mourning.get(b.team)?.until??0)>game.state.time;
+    const skin=this.skinsOn&&this.styleId==='village'?this.townSkin(game,b):null,mourn=!!skin&&(this.mourning.get(b.team)?.until??0)>game.state.time;
     const campShelter=type==='hut'&&(b.fabric?b.fabric.built.camp===true&&!b.fabric.upgrades.length:isStoneCamp(game.state,b.team));
     return {worldSeed:game.state.seed,type,id:b.id,...(game.state.away?{airless:true}:{}),campShelter,communal:b.type==='hut'&&!!b.tier,storeys:b.type==='house'?homeStoreys(b):b.type==='watchtower'||b.type==='keep'?1:b.storeys??1,...(b.faced?{faced:true}:{}),era:fab?.built.era??(game.tribe(raisedBy(b))?.age||0),footprint:{w:b.w,d:b.d},earned:this.earnedOf(game,raisedBy(b)),...this.standOf(game,b),
       settlementSeed:raisedBy(b),...(()=>{const h=game.world.ecology?habitatForProvince(provinceAt(game.world.ecology,b.x,b.z).kind):habitatForBaseKind(habitatKindAt(game,b.x,b.z));return h?{habitat:h}:{};})(),lit:type==='hearth'?hearthHeating(game,b.id):undefined,x:b.x,y:b.y,z:b.z,
@@ -2471,6 +2472,13 @@ export class WorldView {
       if(v)plan=keep(v.key+'|'+yaw,()=>({...groundPlanOf(variantSpec(v)),yaw}));
     }
     this.planCache.set(b,{t:game.state.time,plan});return plan;
+  }
+
+  /** How the people of this town build here: a whole town by the land round its hall, not house by house. */
+  private townSkin(game:Game,b:{x:number;z:number;team:number;raisedBy?:number}){
+    const skin=skinOfTeam(game.state,raisedBy(b)),grid=game.world.ecology;if(!skin||!grid||game.state.away)return skin;
+    let at:{x:number;z:number}=b,low=150*150;for(const h of this.styleHallsByTeam.get(b.team)??NO_HALLS){const d=(h.x-b.x)**2+(h.z-b.z)**2;if(d<low){low=d;at=h;}}
+    return landSkin(skin,provinceAt(grid,at.x,at.z).kind);
   }
 
   /** Quarter-turn yaw of a carved building. Dwellings the player did not turn explicitly swing their door toward the village's plaza (placementFacing.ts). */

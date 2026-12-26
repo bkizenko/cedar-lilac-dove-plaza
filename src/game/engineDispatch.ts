@@ -805,7 +805,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'mark-chop':{treeIds:v=>Array.isArray(v)&&v.length>=1&&v.length<=1024&&v.every(integer),clear:v=>v===undefined||bool(v)},
   'construction-queue-control':{unitId:id,action:v=>v==='pause'||v==='resume'||v==='up'||v==='down'||v==='remove',siteId:optionalId},
   'settlement-decision':{option:v=>typeof v==='string'&&v.length<128&&/^(settlements(-party)?:[0-9]+:[a-z-]+|era:[a-z]+:[0-9]+:[a-zA-Z0-9-]+)$/.test(v)},
-  'world-action':{action:v=>typeof v==='string'&&['supplies','weapons','heal','cultivation','raid','finish','transport','ferry'].includes(v)},
+  'world-action':{action:v=>typeof v==='string'&&['supplies','weapons','heal','cultivation','raid','finish','transport','ferry','town'].includes(v)},
   'world-weather':{weather:v=>typeof v==='string'&&['clear','rain','storm','mist','golden','frost','drought','flood'].includes(v)},
   'world-conflict':{conflict:v=>v==='quiet'||v==='balanced'||v==='dangerous'},
   'world-reveal':{enabled:v=>typeof v==='boolean'},

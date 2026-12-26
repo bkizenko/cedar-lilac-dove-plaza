@@ -187,3 +187,16 @@ Older requests: `claude/MASTER-LEDGER-2026-12-05.md` and the dated request files
 - Slavery and servitude are not built out: captives, servitude, and their attempts to rebel. For history's sake only; he is firmly against all of it. Show the cost and the resistance, never as a reward without a price.
 - Crime a bigger issue; prisons needed.
 - In later eras older buildings become obsolete.
+- 16:59: the test lab does not really work for ages after the ancient one; one should be able to try to capture people, as in life; the player can forbid slavery and set everybody free.
+- 17:00: what other history is missing; more markets and stocks; clothes, goods and food that change with the ages; spices that grow only in some lands and drive world trade; opium and other substances (he does not approve of them, it is for history); ideologies.
+
+**Boris, 26 Dec, 17:08:** "Remember all the mechanics and stufF of SIM, commanding the armoes and all that needs to he in the game w the fixes. Also in fame u should be able to raid storehouses at night of other tribes without declaring war but if caight could be imprisoned, killed, etc"
+- Night theft from other peoples' stores: no war declared; seen → chase, prison, death or a grudge. Same rule for every people.
+- Everything the battle page can do (orders, formations, commanding whole armies) has to be in the real game.
+
+**Boris, 26 Dec, 17:09:** "Or raiding other thinfs feom village. Want interiors to buildings as well in first person but that can be last. Ive give. U a lot to work on i wamt update in 2 hrs with whats done, left, master plan"
+- Night theft is not only food: animals, weapons, goods, coins.
+- Interiors in first person: last on the list.
+- Update at 19:09 with done / left / master plan.
+
+**Boris, 26 Dec, 17:11:** "Also ppl should he able to light buildings on fire and brung torches" (torches carried, buildings set alight on purpose; from the map and in first person).
