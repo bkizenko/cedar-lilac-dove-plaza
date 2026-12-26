@@ -25,7 +25,7 @@ import type {CivId} from './civStyles';
 import {generateFamily,getBuildingGrammar,type BuildMaterial,type Climate,type FamilyContext,type FamilyId,type Trade,type Tradition,type WallAxis} from './buildingFamilies';
 
 export type Habitat='plains'|'forest'|'hills'|'desert'|'tundra'|'wetland';
-export type CarvedBuildingInput={communal?:boolean;storeys?:number;/** Walls faced in dressed stone. */faced?:boolean;campShelter?:boolean;/** ERA-TRUE LOOK: the pigments and forms this building's society has earned (src/game/palette). Absent = unrestricted (galleries, previews, tests of the raw grammar). */earned?:PaletteAllowance;worldSeed:number;type:string;id:number;era:number;habitat?:Habitat;footprint:{w:number;d:number};
+export type CarvedBuildingInput={/** a world without air */airless?:boolean;communal?:boolean;storeys?:number;/** Walls faced in dressed stone. */faced?:boolean;campShelter?:boolean;/** ERA-TRUE LOOK: the pigments and forms this building's society has earned (src/game/palette). Absent = unrestricted (galleries, previews, tests of the raw grammar). */earned?:PaletteAllowance;worldSeed:number;type:string;id:number;era:number;habitat?:Habitat;footprint:{w:number;d:number};
  waterSide?:'+x'|'-x'|'+z'|'-z';wallAxis?:WallAxis;
  /** Tiled cells (walls, gate, trench, moat, canal, aqueduct): which of the four neighbours the cell touches (JOIN bits in buildingHelpers). Wins over wallAxis. */join?:number;
  /** Gate leaves swung open (the gate is unlocked and nothing hostile is near). */gateOpen?:boolean;

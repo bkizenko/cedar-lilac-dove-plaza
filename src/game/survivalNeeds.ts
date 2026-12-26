@@ -113,6 +113,7 @@ export function initializeSurvival(g:Game){
 }
 export function ambientTemperature(g:Game){
  // Match the game's displayed rounded ambient temperature, including night.
+ if(g.state.away?.warm!==undefined)return 12; // suits and sealed halls: the number on the clock is the ground outside
  const display=g.clockState().weather.match(/(-?\d+)°C/);return display?Number(display[1]):10;
 }
 export function localAirTemperature(g:Game,x:number,z:number,ambient=ambientTemperature(g)){

@@ -489,7 +489,7 @@ export class WorldView {
   hiddenUnitId:number|null=null;
   /** The body the player is in: how high it leaps, and what its hands do before the eye. */
   /** The colours of another world, while its map is open. */
-  private awayLook:{low:string;high:string;sky:string}|null=null;private awaySky=new THREE.Color();
+  private awayLook:{low:string;high:string;sky:string;clouds?:true}|null=null;private awaySky=new THREE.Color();
   walker:WalkerPose|null=null;private walkerHands:WalkerHands|null=null;
   previewUnitIds:ReadonlySet<number>|null=null;
   rings!: THREE.InstancedMesh;
@@ -1161,6 +1161,7 @@ export class WorldView {
       this.painterGround=new PainterGround(game as never,pos as THREE.BufferAttribute,landscape,biome,region);
     }
     yield 0.78;
+    {const l=game.state.away?.look;this.terrainSurface.away=l?{low:l.low,high:l.high,craters:l.craters,cracks:l.cracks,crack:l.crack,glow:l.glow,plates:l.plates,ripples:l.ripples,clouds:l.clouds}:null;}
     this.terrainSurface.bind(this.mats.ground,!!ecology,painterly,desert);
     geo.computeVertexNormals();
     if(painterly)smoothGridNormals(geo,game.world.segs,2);
@@ -1967,6 +1968,7 @@ export class WorldView {
     this.fill.intensity = painter?painter.fillIntensity:night ? 0.45 : ATMOSPHERE_RULES.daylightFill + elev * ATMOSPHERE_RULES.elevatedFill;
     this.bounce.intensity = night ? 0.22 : 0.12 + elev * 0.12;
     (this.scene.fog as THREE.FogExp2).color.copy(this.litFog);
+    if(this.awayLook?.clouds&&this.terrainSurface){let hall=game.state.buildings.find(b=>b.type==='townhall'&&b.team===0);if(hall){let r=30;for(const b of game.state.buildings)r=Math.max(r,Math.hypot(b.x-hall.x,b.z-hall.z)+Math.max(b.w,b.d)*.7+5);this.terrainSurface.awayDeck.value.set(hall.x,hall.z,r,0);}}
     if(this.awayLook)this.litFog.copy(this.awaySky.set(this.awayLook.sky)).multiplyScalar(.35+.65*Math.min(1,this.litSun/1.5));(this.scene.fog as THREE.FogExp2).color.copy(this.litFog);
     this.scene.background = this.litFog;
     (this.scene.fog as THREE.FogExp2).density = (painter?-this.litFogD:this.litFogD)*this.drawBandsNow.fogScale; // negative density opts into the painterly aerial haze (painterFog.ts)
@@ -2434,7 +2436,7 @@ export class WorldView {
     const fab=fabricContext(b),mill=type==='watermill'||type==='windmill';
     const skin=this.skinsOn&&this.styleId==='village'?skinOfTeam(game.state,b.team):null,mourn=!!skin&&(this.mourning.get(b.team)?.until??0)>game.state.time;
     const campShelter=type==='hut'&&(b.fabric?b.fabric.built.camp===true&&!b.fabric.upgrades.length:isStoneCamp(game.state,b.team));
-    return {worldSeed:game.state.seed,type,id:b.id,campShelter,communal:b.type==='hut'&&!!b.tier,storeys:b.type==='house'?homeStoreys(b):b.type==='watchtower'||b.type==='keep'?1:b.storeys??1,...(b.faced?{faced:true}:{}),era:fab?.built.era??(game.tribe(b.team)?.age||0),footprint:{w:b.w,d:b.d},earned:this.earnedOf(game,b.team),
+    return {worldSeed:game.state.seed,type,id:b.id,...(game.state.away?{airless:true}:{}),campShelter,communal:b.type==='hut'&&!!b.tier,storeys:b.type==='house'?homeStoreys(b):b.type==='watchtower'||b.type==='keep'?1:b.storeys??1,...(b.faced?{faced:true}:{}),era:fab?.built.era??(game.tribe(b.team)?.age||0),footprint:{w:b.w,d:b.d},earned:this.earnedOf(game,b.team),
       settlementSeed:b.team,...(()=>{const h=game.world.ecology?habitatForProvince(provinceAt(game.world.ecology,b.x,b.z).kind):habitatForBaseKind(habitatKindAt(game,b.x,b.z));return h?{habitat:h}:{};})(),lit:type==='hearth'?hearthHeating(game,b.id):undefined,x:b.x,y:b.y,z:b.z,
       ...(skin?{skin,heraldry:villageHeraldry(game.state.seed,b.team),...(mourn?{mourning:true}:{}),...(b.build>=1&&b.maxHp>0?{condition:b.hp/b.maxHp}:{})}:{}),yaw:type==='watermill'?this.millFacing(game,b):this.dwellingYaw(game,b),progress:ys,...(mill&&b.build>=1?{spin:this.millSpin(game,b)}:type==='windFarm'&&b.build>=1?{spin:1.6*windShare(game)}:{})};
   }

@@ -71,7 +71,7 @@ export class PeopleAdapter{
  }
  private build(game:Game):PeopleWorld{
   const g=game,identities=new Map<number,PeopleIdentity>();
-  return {time:g.state.time,timeScale:g.state.paused?1:Math.max(1,g.state.speed||1),mountOf:u=>this.seats?.get(u.id)??null,ageOf:team=>g.tribe(team)?.age??g.state.age??0,season:SEASONS[calendar(g).phase]??'summer',era:g.state.age||1,
+  return {time:g.state.time,airless:!!g.state.away,timeScale:g.state.paused?1:Math.max(1,g.state.speed||1),mountOf:u=>this.seats?.get(u.id)??null,ageOf:team=>g.tribe(team)?.age??g.state.age??0,season:SEASONS[calendar(g).phase]??'summer',era:g.state.age||1,
    identity:team=>{let id=identities.get(team);if(id)return id;const earned=societyPaletteCached(g,team),uniform=battleColours.get(g)?.[team];id={culture:this.culture(g,team),teamColor:uniform??earnedHex((TEAM_STYLE[team]||TEAM_STYLE[0]).unit,'cloth',earned),affiliation:uniform??armorAffiliationColor(g,team),...(uniform?{uniform}:{}),...(this.v1?{}:{look:earnLook(lookOfPeople(earnSkin(skinOfTeam(g.state,team),earned),civForTeam(g.state.seed,team)),earned)})};identities.set(team,id);return id;},
    roleOf:u=>{const unit=u as unknown as Unit;const recipe=this.projects.get(u.id)?.recipe;
     return roleOf({type:unit.type,bodyClass:bodyClassFor(u as unknown as UnitLike,g.state.time),farming:!!unit.farmTool,hunting:unit.searchJob==='hunt',recipe,scouting:!!unit.scoutProvisions,trading:unit.caravanRoute!==undefined||!!unit.tradeCargoPending});},

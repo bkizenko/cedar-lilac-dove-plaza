@@ -251,6 +251,7 @@ export class BiomeSceneLayer {
     soilAt:(x,z)=>{const geo=peekGeology(game.world as never),q=geo?geo.rockAt(x,z):null;return q?Math.max(0,Math.min(1,q.soil*(1-.7*q.scree))):null;},
     camps:game.world.camps??[],ecology:this.stands??undefined,baseFormAt:(id,x,z)=>toBaseForm(resourceTreeForm(id,profileAt(x,z),seed))});}
   else this.trees=new BiomeVegetation(scene,seed,profileAt,1,style);
+  if((game.state as {away?:unknown}).away)this.filler=null; // nothing grows without air
   this.dressing=new BiomeDressing(scene,style,treeSet);this.logs=new FellLogLayer(scene);
  }
  setTime(t:number){this.trees.setTime(t);this.dressing.setTime(t);}
@@ -281,7 +282,7 @@ export class BiomeSceneLayer {
     }else this.lastFiller=null;}
    this.logs.sync(game.state.trees,camera);treeReport=this.trees.sync(game.state.trees,context);this.treeIn=changedAgain?.0:quality==='high'?BIOME_SCENE_RULES.treeRefreshSeconds:BIOME_SCENE_RULES.treeRefreshSecondsLow;}
   if(this.dressingIn<=0||changed){let floor:{cover:(x:number,z:number)=>number;stand?:(x:number,z:number)=>{species:string;open:number}}|undefined;if(this.style==='painterly'&&this.treeSet!=='lobed'){this.canopy.update(game.state.trees);floor=this.stands?{cover:this.canopy.cover,stand:(x:number,z:number)=>({species:this.stands!.at(x,z).primary,open:openAt(game.state.seed,x,z)})}:this.canopy;}
-   /* zoomed far out the ground dressing is a pixel or two tall: none is built */const all=(view?.lift??0)>BIOME_SCENE_RULES.dressingMaxEyeMetres?[]:biomeDressingCandidates(game,this.grid,camera,quality,this.style,floor),points=quality==='high'?all:all.filter(pt=>!DETAILED_GRASS_KINDS.has(pt.kind as string));dressingCount=this.dressing.sync(points,context,(x,z)=>dressingGroundAllowed(game,x,z));this.dressingIn=BIOME_SCENE_RULES.dressingRefreshSeconds;}
+   /* zoomed far out the ground dressing is a pixel or two tall: none is built */const all=(game.state as {away?:unknown}).away||(view?.lift??0)>BIOME_SCENE_RULES.dressingMaxEyeMetres?[]:biomeDressingCandidates(game,this.grid,camera,quality,this.style,floor),points=quality==='high'?all:all.filter(pt=>!DETAILED_GRASS_KINDS.has(pt.kind as string));dressingCount=this.dressing.sync(points,context,(x,z)=>dressingGroundAllowed(game,x,z));this.dressingIn=BIOME_SCENE_RULES.dressingRefreshSeconds;}
   return {treeReport,dressingCount};
  }
  pickingSources(){return this.trees.pickingSources();}

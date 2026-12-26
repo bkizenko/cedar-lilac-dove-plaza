@@ -6,21 +6,23 @@ import type {MapPreset} from '../../mapgen/presets';
 export type WorldKind='dustMoon'|'iceMoon'|'fireMoon'|'redDesert'|'furnace'|'greenhouse'|'saltWorld'|'dwarf'|'frozenSea'|'hazeMoon'|'geyserMoon'|'gasGiant'|'iceGiant';
 export type OtherWorld={id:string;name:string;kind:WorldKind;/** what it circles, for the words */of:string;/** distance from the Sun, home = 1 */a:number;/** years a ship takes */trip:number;/** seconds a word takes, shortened to fit play */word:number;
  air:number;water:number;nitrogen:number;ice:string;afloat?:true;after?:'any'|'near'|'far';also?:Readonly<Record<string,number>>;/** pull of the ground, home = 1 */pull:number};
-type Kind={what:string;/** air, water, nitrogen one panel makes in a look */make:readonly [number,number,number];ice:string;pull:readonly [number,number];afloat?:true;/** the ground and the sky, and how much the ground keeps of its own */look:{low:string;high:string;sky:string;land:readonly MapPreset[]}};
+/** What the ground bears (src/scene/strangeGround.ts), 0..1 each. */
+export type GroundMarks={craters?:number;cracks?:number;crack?:string;glow?:number;plates?:number;ripples?:number;clouds?:true};
+type Kind={what:string;/** air, water, nitrogen one panel makes in a look */make:readonly [number,number,number];ice:string;pull:readonly [number,number];afloat?:true;/** the ground and the sky, and how much the ground keeps of its own */look:{low:string;high:string;sky:string;land:readonly MapPreset[]}&GroundMarks;/** degrees by day where people live */warm:number};
 export const KINDS:Readonly<Record<WorldKind,Kind>>={
- dustMoon:{what:'a grey moon of dust',make:[.14,.12,0],ice:'ice in the dark craters',pull:[.1,.2],look:{low:'#6f6d6a',high:'#b9b6b0',sky:'#07080c',land:['desert','steppe']}},
- iceMoon:{what:'a white moon of ice',make:[.15,.28,.01],ice:'ice for ground',pull:[.08,.18],look:{low:'#8fa9ba',high:'#eef5fa',sky:'#0a0f18',land:['highland','desert']}},
- fireMoon:{what:'a moon that burns inside',make:[.12,.06,.02],ice:'frost of sulphur, and little water',pull:[.12,.2],look:{low:'#5a3a22',high:'#d8b13c',sky:'#120b08',land:['highland','desert']}},
- redDesert:{what:'a cold red desert',make:[.24,.2,.02],ice:'ice under the ground',pull:[.3,.5],look:{low:'#7a3b22',high:'#c9794a',sky:'#c79a78',land:['desert','highland']}},
- furnace:{what:'a scorched world close to the Sun',make:[.14,.12,0],ice:'ice in the shadow at the poles',pull:[.3,.45],look:{low:'#3d3632',high:'#8d7a68',sky:'#0b0908',land:['desert','steppe']}},
- greenhouse:{what:'a world under crushing hot clouds',make:[.24,.07,.08],ice:'acid mist to wring water from',pull:[.8,1],afloat:true,look:{low:'#8a5a22',high:'#d9a24a',sky:'#e0b060',land:['desert']}},
- saltWorld:{what:'a world whose seas dried long ago',make:[.2,.16,.04],ice:'brine under the salt',pull:[.4,.8],look:{low:'#a58f86',high:'#f1e9e2',sky:'#a9b3c4',land:['steppe','desert']}},
- dwarf:{what:'a small dark world',make:[.16,.26,.02],ice:'ice wherever one digs',pull:[.02,.05],look:{low:'#35342f',high:'#7d7a70',sky:'#05060a',land:['highland','steppe']}},
- frozenSea:{what:'a moon with a sea under its ice',make:[.16,.3,.01],ice:'a whole sea under the ice',pull:[.12,.15],look:{low:'#9db4bd',high:'#f4efe6',sky:'#06080f',land:['steppe']}},
- hazeMoon:{what:'a moon in thick orange air',make:[.18,.24,.5],ice:'ice for ground and a thick air of nitrogen',pull:[.13,.16],look:{low:'#4b321c',high:'#a87432',sky:'#c98a3a',land:['desert','steppe']}},
- geyserMoon:{what:'a bright moon that throws ice into the sky',make:[.15,.32,.04],ice:'fresh snow from below',pull:[.01,.03],look:{low:'#b9d2dd',high:'#ffffff',sky:'#0a1220',land:['highland']}},
- gasGiant:{what:'a giant of gas',make:[.1,.05,.1],ice:'nothing to stand on, only clouds',pull:[1,2.5],afloat:true,look:{low:'#a7794f',high:'#e2c49a',sky:'#d9b688',land:['steppe']}},
- iceGiant:{what:'a blue giant of gas and ice',make:[.1,.12,.12],ice:'nothing to stand on, only cold clouds',pull:[.8,1.2],afloat:true,look:{low:'#3f7f9d',high:'#a8dbe6',sky:'#6fb4cc',land:['steppe']}},
+ dustMoon:{what:'a grey moon of dust',make:[.14,.12,0],ice:'ice in the dark craters',pull:[.1,.2],look:{low:'#6f6d6a',high:'#b9b6b0',sky:'#07080c',land:['desert','steppe'],craters:1},warm:105},
+ iceMoon:{what:'a white moon of ice',make:[.15,.28,.01],ice:'ice for ground',pull:[.08,.18],look:{low:'#8fa9ba',high:'#eef5fa',sky:'#0a0f18',land:['highland','desert'],craters:.55,cracks:.7,crack:'#5f8fb0'},warm:-140},
+ fireMoon:{what:'a moon that burns inside',make:[.12,.06,.02],ice:'frost of sulphur, and little water',pull:[.12,.2],look:{low:'#5a3a22',high:'#d8b13c',sky:'#120b08',land:['highland','desert'],craters:.25,cracks:1,crack:'#ff5a14',glow:1.5},warm:-110},
+ redDesert:{what:'a cold red desert',make:[.24,.2,.02],ice:'ice under the ground',pull:[.3,.5],look:{low:'#7a3b22',high:'#c9794a',sky:'#c79a78',land:['desert','highland'],craters:.45,ripples:1},warm:-55},
+ furnace:{what:'a scorched world close to the Sun',make:[.14,.12,0],ice:'ice in the shadow at the poles',pull:[.3,.45],look:{low:'#3d3632',high:'#8d7a68',sky:'#0b0908',land:['desert','steppe'],craters:.9,cracks:.35,crack:'#2a2320'},warm:420},
+ greenhouse:{what:'a world under crushing hot clouds',make:[.24,.07,.08],ice:'acid mist to wring water from',pull:[.8,1],afloat:true,look:{low:'#8a5a22',high:'#d9a24a',sky:'#e0b060',land:['desert'],clouds:true},warm:70},
+ saltWorld:{what:'a world whose seas dried long ago',make:[.2,.16,.04],ice:'brine under the salt',pull:[.4,.8],look:{low:'#a58f86',high:'#f1e9e2',sky:'#a9b3c4',land:['steppe','desert'],plates:1,ripples:.3},warm:-20},
+ dwarf:{what:'a small dark world',make:[.16,.26,.02],ice:'ice wherever one digs',pull:[.02,.05],look:{low:'#35342f',high:'#7d7a70',sky:'#05060a',land:['highland','steppe'],craters:1},warm:-120},
+ frozenSea:{what:'a moon with a sea under its ice',make:[.16,.3,.01],ice:'a whole sea under the ice',pull:[.12,.15],look:{low:'#9db4bd',high:'#f4efe6',sky:'#06080f',land:['steppe'],cracks:1,crack:'#9a5a3c',plates:.35},warm:-160},
+ hazeMoon:{what:'a moon in thick orange air',make:[.18,.24,.5],ice:'ice for ground and a thick air of nitrogen',pull:[.13,.16],look:{low:'#4b321c',high:'#a87432',sky:'#c98a3a',land:['desert','steppe'],ripples:1,plates:.3},warm:-179},
+ geyserMoon:{what:'a bright moon that throws ice into the sky',make:[.15,.32,.04],ice:'fresh snow from below',pull:[.01,.03],look:{low:'#b9d2dd',high:'#ffffff',sky:'#0a1220',land:['highland'],cracks:1,crack:'#4fa3c8',craters:.2},warm:-195},
+ gasGiant:{what:'a giant of gas',make:[.1,.05,.1],ice:'nothing to stand on, only clouds',pull:[1,2.5],afloat:true,look:{low:'#a7794f',high:'#e2c49a',sky:'#d9b688',land:['steppe'],clouds:true},warm:-20},
+ iceGiant:{what:'a blue giant of gas and ice',make:[.1,.12,.12],ice:'nothing to stand on, only cold clouds',pull:[.8,1.2],afloat:true,look:{low:'#3f7f9d',high:'#a8dbe6',sky:'#6fb4cc',land:['steppe'],clouds:true},warm:-60},
 };
 export const MAX_WORLDS=16;
 const A=['Ar','Bel','Cor','Dra','El','Fen','Ge','Hal','Is','Ke','Lu','Mor','Ny','Or','Pel','Quo','Ras','Sel','Tor','Ul','Vey','Wen','Yr','Zan'],B=['a','e','i','o','u','ae','ia','ou'],C=['dis','lon','mar','neth','ra','ris','sca','thun','ven','x','lis','gor','dara','mis'];

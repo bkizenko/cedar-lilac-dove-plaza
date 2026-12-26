@@ -13,27 +13,40 @@ import {lifeEvent} from '../../communities';
 import {registerCardNote,registerPeace} from '../hooks';
 import {registerChoices} from '../choices';
 import {itemsOf,standing,stock,type Colony} from '../future';
-import {isWorldId,KINDS,worldOf} from './system';
+import {isWorldId,KINDS,worldOf,type GroundMarks} from './system';
 import {COLONY as R,closed,type World} from './colony';
 
-export type Away={v:1;/** the colours of this ground and sky */look?:{low:string;high:string;sky:string};/** this town as the old world last knew it, kept true by what happens here */town:Colony;home:{/** where the old world is kept */id:string;name:string;time:number}};
+export type Away={v:1;/** the colours of this ground and sky */look?:{low:string;high:string;sky:string}&GroundMarks;/** degrees by day */warm?:number;/** this town as the old world last knew it, kept true by what happens here */town:Colony;home:{/** where the old world is kept */id:string;name:string;time:number}};
 export const AWAY={/** what one batch gives */air:12,water:60,/** what a batch teaches about keeping a thing going round */batch:.004,nitrogen:1.5,litres:.16,choke:.16,parts:3} as const;
 /** The ground of a world. The seed comes from the old world, so the same place is found again. */
 export const worldRequest=(home:Pick<GameState,'difficulty'|'yearLength'>&{seed?:number},world?:string):WorldRequest=>({...FULL_HEARTHWILD_FLAGS,stoneCampVersion:undefined,languagesVersion:0,civsVersion:0,questsVersion:0,neighboursVersion:undefined,megafaunaVersion:0,populationVersion:undefined,siegeVersion:0,shipsVersion:undefined,tideVersion:undefined,mindVersion:undefined,rulersVersion:0,victoryVersion:undefined,
  airless:1,preset:world===undefined?'desert':landOf(home.seed??0,world),size:1040,geologyVersion:1,mountainVersion:1,difficulty:home.difficulty,...(home.yearLength?{yearLength:home.yearLength}:{})} as WorldRequest);
 const landOf=(seed:number,id:string)=>{const l=KINDS[worldOf(seed,id).kind].look.land;return l[(seed>>>0)%l.length];};
 export const worldSeed=(seed:number,world:World,id:number)=>(Math.imul(seed^(world==='moon'?0x1d0c9:0x3a7b1+(world==='mars'?0:[...world].reduce((n,x)=>n*31+x.charCodeAt(0),7)%99991*3)),0x9e3779b1)+id*7919)|0;
+/** Laid out by the ship's own plan, where nobody has looked round yet: the nearest free place in rings about the hall. */
+function besideHall(g:Game,at:{x:number;z:number},type:BldType){
+ const d=g.makeBld(type,at.x,at.z,0);for(let r=16;r<=70;r+=4)for(let i=0;i<16;i++){const a=i*Math.PI/8+r*.13,x=at.x+Math.cos(a)*r,z=at.z+Math.sin(a)*r;if(g.withinWorld(x,z,8)&&Math.abs(g.height(x,z)-g.height(at.x,at.z))<5&&g.state.buildings.every(b=>Math.abs(b.x-x)>(b.w+d.w)/2+2.5||Math.abs(b.z-z)>(b.d+d.d)/2+2.5))return{x,z};}
+ return null;
+}
+/** Ships come down where it is flat and open: the most level ground within reach of the middle, away from cliffs. */
+function landingPlace(g:Game):{x:number;z:number}{
+ const from=g.campOf(0);let best={x:from.x,z:from.z},least=Infinity;
+ for(let r=0;r<=260;r+=26)for(let i=0;i<Math.max(1,Math.round(r/10));i++){const a=i/Math.max(1,Math.round(r/10))*Math.PI*2,x=from.x+Math.cos(a)*r,z=from.z+Math.sin(a)*r;if(!g.withinWorld(x,z,70))continue;
+  const y=g.height(x,z);let rough=0;for(const[d,k]of[[12,3],[26,2],[46,1],[70,.5]]as const)for(let j=0;j<8;j++){const b=j*Math.PI/4,h=g.height(x+Math.cos(b)*d,z+Math.sin(b)*d)-y;rough+=k*(Math.abs(h)+(h>0?h*.6:0));}
+  rough+=r*.05;if(rough<least&&g.walkable(x,z)){least=rough;best={x,z};}}
+ return best;
+}
 /** Empty the made world and set the landed people down in it with what they have. */
 export function land(g:Game,home:Pick<GameState,'tribes'|'agePicks'|'ageBenefits'|'methods'|'skins'|'time'|'age'>&{seed?:number},town:Colony,homeId:string){
- const s=g.state,from=home.tribes[0],camp=g.campOf(0);
+ const s=g.state,from=home.tribes[0],camp=landingPlace(g);
  for(const k of ['units','buildings','trees','forage','fish','wildlife','projectiles'] as const)(s as unknown as Record<string,unknown[]>)[k]=[];s.livestock=[];s.boats=[];
  s.lodes=(s.lodes??[]).filter(n=>['tin','silverLead','sand','alum','uranium','marble'].includes(n.kind));s.campSites=[{team:0,x:camp.x,z:camp.z}];
  for(const t of s.tribes)if(t.id!==0){t.alive=false;t.food=0;t.foodLots={};}
  const t=s.tribes[0];Object.assign(t,{name:from.name,short:from.short,color:from.color,leader:from.leader,age:from.age,alive:true,wood:0,stone:40,copper:20,iron:40,food:0,foodLots:{},items:{}});
  s.age=home.age;s.agePicks=[...home.agePicks];s.ageBenefits=structuredClone(home.ageBenefits);if(home.skins)s.skins=structuredClone(home.skins);
- s.away={v:1,look:KINDS[worldOf(home.seed??0,town.world).kind].look,town:{...structuredClone(town),mail:[]},home:{id:homeId,name:from.name,time:home.time}};
- const spot=(type:BldType)=>{const p=type==='townhall'?{x:camp.x,z:camp.z}:g.findOpenSpot(camp.x,camp.z,type,0);if(!p)return null;const b=g.makeBld(type,p.x,p.z,0);b.build=1;b.hp=b.maxHp;s.buildings.push(b);s.walkDirty=true;g.rebuildWalk();return b;};
- const hall=spot('townhall');for(let i=0;i<Math.max(1,Math.min(4,Math.ceil(town.people/8)-1));i++)spot('dome');for(const k of ['airWorks','solarField','iceWorks'] as const)spot(k);
+ s.away={v:1,look:KINDS[worldOf(home.seed??0,town.world).kind].look,warm:KINDS[worldOf(home.seed??0,town.world).kind].warm,town:{...structuredClone(town),mail:[]},home:{id:homeId,name:from.name,time:home.time}};
+ const spot=(type:BldType)=>{const p=type==='townhall'?{x:camp.x,z:camp.z}:g.findOpenSpot(camp.x,camp.z,type,0)??besideHall(g,camp,type);if(!p)return null;const b=g.makeBld(type,p.x,p.z,0);b.build=1;b.hp=b.maxHp;s.buildings.push(b);s.walkDirty=true;g.rebuildWalk();return b;};
+ const hall=spot('townhall');g.updateVision(0);for(let i=0;i<Math.max(1,Math.min(4,Math.ceil(town.people/8)-1));i++)spot('dome');for(const k of ['airWorks','solarField','iceWorks'] as const)spot(k);
  for(let i=0;i<Math.floor(town.people);i++){const u=g.spawnUnit('worker',camp.x-6+(i%6)*2,camp.z+8+Math.floor(i/6)*2,0);if(hall)u.homeHall=hall.id;}
  // what they knew at home they still know, in new hands
  if(home.methods&&s.methods){const mine=s.methods.teams['0']??={},hands=s.units.slice(0,6).map(u=>u.id);for(const[id,m]of Object.entries(home.methods.teams['0']??{}))mine[id]={...structuredClone(m),holders:['working','refined'].includes(m.stage)?hands:[],firstAt:0,lastPractisedAt:0,...(m.workingAt!==undefined?{workingAt:0}:{}),pending:undefined,orphanedAt:undefined};}

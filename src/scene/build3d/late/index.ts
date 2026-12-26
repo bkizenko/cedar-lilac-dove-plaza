@@ -13,8 +13,8 @@ import {battered,stageOf,underWork} from './work';
 import * as V from './civic';
 import * as I from './industry';
 import {LATE_STYLES,STYLE_OF_LAND,lookOfAge,type LateLook,type LateStyle} from './styles';
-export type LateInput={type:string;era:number;worldSeed:number;id:number;footprint:{w:number;d:number};skin?:CivSkin|null;habitat?:string;storeys?:number;communal?:boolean;prosperity?:number;condition?:number;lit?:boolean;earned?:PaletteAllowance;settlementSeed?:number;/** share of the building work done */progress?:number;/** docks: where the water lies */waterSide?:'+x'|'-x'|'+z'|'-z'};
-export type LateContext={k:Kit;s:LateStyle;look:LateLook;age:number;civ:CivId;w:number;d:number;floors:number;wealth:number;wear:number;lit:boolean};
+export type LateInput={type:string;era:number;worldSeed:number;id:number;footprint:{w:number;d:number};skin?:CivSkin|null;habitat?:string;storeys?:number;communal?:boolean;prosperity?:number;condition?:number;lit?:boolean;earned?:PaletteAllowance;settlementSeed?:number;/** a world without air */airless?:boolean;/** share of the building work done */progress?:number;/** docks: where the water lies */waterSide?:'+x'|'-x'|'+z'|'-z'};
+export type LateContext={k:Kit;s:LateStyle;look:LateLook;age:number;civ:CivId;w:number;d:number;floors:number;wealth:number;wear:number;lit:boolean;airless?:boolean};
 const mirror=(p:Part):Part=>({...p,pos:[-p.pos[0],p.pos[1],p.pos[2]],...(p.rot?{rot:[p.rot[0],-p.rot[1],-p.rot[2]]}:{}),...(p.ends?{ends:p.ends.map(e=>[-e[0],e[1],e[2]]) as unknown as Part['ends']}:{}),...(p.anim?{anim:{...p.anim,pivot:[-p.anim.pivot[0],p.anim.pivot[1],p.anim.pivot[2]]}}:{})});
 export type LateVariant={key:string;make:()=>BuildingSpec};
 type Maker=(c:LateContext)=>Made;
@@ -56,19 +56,21 @@ const OWN_AGE:Record<string,number>=Object.fromEntries([...Object.entries(AGE_BU
 /** Plain houses and shops, many of a kind: far away one shared stand-in draws them all. Halls, towers and works keep their outline. */
 const SOON=new Set(['hut','house','workshop','tailor','potter','tanner','butcher','fibreWorkshop','weavingHall','dyeHouse','printShop','armoury','tabletHouse','smithy','oven','smokehouse','inn','warehouse']);
 const isLarge=(c:{w:number})=>c.w>6.4;
+/** Where there is no air, the hall, stores and shops are rooms that hold their own. */
+const SEALED:Record<string,Maker>={townhall:c=>I.habitat(c,'hall'),warehouse:c=>I.habitat(c,'store'),workshop:c=>I.habitat(c,'shop'),library:c=>I.habitat(c,'shop'),observatory:c=>I.habitat(c,'shop')};
 export const LATE_TYPES=()=>Object.keys(MAKERS);
 export const hasLateModel=(type:string,era:number)=>{const m=MAKERS[type];return !!m&&era>=m.from;};
 export function lateVariant(i:LateInput):LateVariant|null{
- const m=MAKERS[i.type];if(!m||i.era<m.from)return null;
+ const own=MAKERS[i.type],m=own&&i.airless&&SEALED[i.type]?{...own,make:SEALED[i.type]}:own;if(!m||i.era<m.from)return null;
  const age=Math.max(4,OWN_AGE[i.type]??0,Math.min(10,Math.floor(i.era))),look=lookOfAge(age),civ:CivId=i.skin?.grammar??STYLE_OF_LAND[i.habitat??'plains']??'brythen',s=LATE_STYLES[civ][look];
  const count=m.count??OTHERS,index=hashSeed(i.worldSeed,'late',i.id)%count,wealth=i.prosperity===undefined?.35+.5*(index/Math.max(1,count-1)):i.prosperity<.34?.15:i.prosperity<.67?.5:.9;
  const wear=i.condition===undefined||i.condition>=.7?.1:i.condition>=.4?.4:.75,floors=Math.max(1,Math.min(10,Math.round(i.storeys??1))),w=Math.round(i.footprint.w*100)/100,d=Math.round(i.footprint.d*100)/100;
  const lookKey=look+(m===MAKERS.house||m===MAKERS.hut?'':age),skinKey=i.skin?.palette?i.skin.id+(i.skin.mode==='preset'?'':i.skin.palette.wall.hex+i.skin.palette.roof.hex+i.skin.palette.accent.hex+i.skin.palette.cloth.hex):'-';
- const base=['late',i.type,civ,lookKey,skinKey,i.settlementSeed??0,index,w,d].join('|'),stage=stageOf(i.progress),key=[base,wealth,wear,stage??'',i.type==='dock'?i.waterSide??'+z':'',floors,i.lit===false?'cold':'lit',i.earned?.key??''].join('|');
+ const base=['late',i.type,civ,lookKey,skinKey,i.settlementSeed??0,index,w,d].join('|'),stage=stageOf(i.progress),key=[base,wealth,wear,stage??'',i.type==='dock'?i.waterSide??'+z':'',floors,i.lit===false?'cold':'lit',i.airless?'sealed':'',i.earned?.key??''].join('|');
  return {key,make:()=>{
   // the seed leaves out floors, wealth and wear: a house that grows or ages stays the same house
   const turn=i.type==='dock'?{'+z':0,'+x':1,'-z':2,'-x':3}[i.waterSide??'+z']:0,bw=turn%2?d:w,bd=turn%2?w:d; // a quay is planned toward +z, then turned to its water
-  const seed=hashSeed(i.worldSeed,base),build=(sw:number,sd:number)=>{const k=new Kit(seededRandom(seed),s.frame);return {k,made:m.make({k,s,look,age,civ,w:bw*sw,d:bd*sd,floors,wealth,wear,lit:i.lit!==false})};};
+  const seed=hashSeed(i.worldSeed,base),build=(sw:number,sd:number)=>{const k=new Kit(seededRandom(seed),s.frame);return {k,made:m.make({k,s,look,age,civ,w:bw*sw,d:bd*sd,floors,wealth,wear,lit:i.lit!==false,airless:i.airless})};};
   // Eaves and balconies may reach past the plot: then the whole house is drawn a little smaller, never squeezed, so roofs keep their pitch.
   let sw=1,sd=1;if(count===OTHERS&&index>1){sw=.93;sd=.96;}let b=build(sw,sd);
   for(let n=0;n<4;n++){const q=specBounds({parts:b.k.parts} as BuildingSpec),fx=(bw/2-.05)/Math.max(-q.minX,q.maxX),fz=(bd/2-.05)/Math.max(-q.minZ,q.maxZ);if(fx>=1&&fz>=1)break;sw*=Math.min(1,fx*.995);sd*=Math.min(1,fz*.995);b=build(sw,sd);}

@@ -34,6 +34,7 @@ export function duneSandWeight(features:{kind:string;x:number;z:number;shape?:{r
  return weight;
 }
 import {emptyRouteTexture} from './routeField';
+import {AWAY_PARS,awayColor,type AwayGround} from './strangeGround';
 const EMPTY_CONTACT=new THREE.DataTexture(new Uint8Array([0]),1,1,THREE.RedFormat,THREE.UnsignedByteType);EMPTY_CONTACT.needsUpdate=true;
 const boundTo=new WeakMap<THREE.Material,object>();
 export class TerrainSurface {
@@ -42,6 +43,8 @@ export class TerrainSurface {
  readonly heights:THREE.DataTexture;
  readonly size:number;readonly segments:number;
  readonly snow={value:0};
+ /** another world's ground, and the round deck of a town that floats: middle x, z, radius */
+ away:AwayGround|null=null;readonly awayDeck={value:new THREE.Vector4(0,0,40,0)};
  /** Painterly map look: baked light field (AO, soft hill shadow, shore distance) shared by terrain, vegetation and props. */
  lightmap?:TerrainLightmap;
  readonly painter={terrainLight:{value:null as THREE.Texture|null},pCloud:{value:new THREE.Vector4(.2,0,0,0)},pSunDir:{value:new THREE.Vector3(.4,.7,.3)},pSunColor:{value:new THREE.Color('#fff0cf')},pWind:{value:new THREE.Vector2(.8,.6).normalize()},pSnowCfg:{value:new THREE.Vector4(34,-6,0,0)},pContactMap:{value:EMPTY_CONTACT},pContactStrength:{value:.9},pTrailMap:{value:emptyRouteTexture as THREE.Texture},pTrailCfg:{value:new THREE.Vector4(0,1,0,0)}};
@@ -65,8 +68,13 @@ export class TerrainSurface {
   // One ground material serves every land that is opened. What it was compiled with belongs to the last one (its hill shadows, its snow), so it starts afresh.
   if(boundTo.has(material)&&boundTo.get(material)!==this)material.dispose();boundTo.set(material,this);
   material.flatShading=false;
-  material.customProgramCacheKey=()=>`hearth-terrain-surface-v3-${biomes?'ecology':'legacy'}${painterly?'-painter-v4-grass':''}${desert?'-desert-river':''}${this.bankColors?`-banks-v19-${this.size}-${this.segments}`:''}`;
-  material.onBeforeCompile=shader=>{
+  material.customProgramCacheKey=()=>`hearth-terrain-surface-v3-${biomes?'ecology':'legacy'}${painterly?'-painter-v4-grass':''}${desert?'-desert-river':''}${this.away?'-away-'+JSON.stringify(this.away):''}${this.bankColors?`-banks-v19-${this.size}-${this.segments}`:''}`;
+  material.onBeforeCompile=shader=>{this.compile(shader,biomes,painterly,desert);const away=this.away;if(!away)return;shader.uniforms.awayDeck=this.awayDeck;
+   shader.fragmentShader=shader.fragmentShader.replace('void main() {',AWAY_PARS+'\nvoid main() {').replace('#include <roughnessmap_fragment>',awayColor(away)+'\n#include <roughnessmap_fragment>').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=awayGlow;');};
+  material.needsUpdate=true;
+ }
+ private compile(shader:THREE.WebGLProgramParametersWithUniforms,biomes:boolean,painterly:boolean,desert:boolean){
+  {
    if(this.bankColors){shader.uniforms.bankColors={value:this.bankColors};shader.vertexShader=`attribute float surfaceBank;uniform sampler2D bankColors;
 vec3 bankGroundColor(vec2 p){vec2 grid=clamp((p/${this.size.toFixed(1)}+.5)*${this.segments.toFixed(1)},vec2(0.),vec2(${this.segments.toFixed(1)}));vec2 cell=min(floor(grid),vec2(${(this.segments-1).toFixed(1)})),f=grid-cell,uv=(cell+.5)/${(this.segments+1).toFixed(1)},d=vec2(1./${(this.segments+1).toFixed(1)});vec3 a=texture2D(bankColors,uv).rgb,b=texture2D(bankColors,uv+vec2(d.x,0.)).rgb,c=texture2D(bankColors,uv+vec2(0.,d.y)).rgb,e=texture2D(bankColors,uv+d).rgb;return f.x+f.y<=1.?a+(b-a)*f.x+(c-a)*f.y:e+(c-e)*(1.-f.x)+(b-e)*(1.-f.y);}
 `+shader.vertexShader;if(!painterly)shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\n#ifdef USE_COLOR\nif(surfaceBank>.5)vColor.rgb=bankGroundColor(position.xz);\n#endif');}
@@ -137,8 +145,7 @@ vec3 bankGroundColor(vec2 p){vec2 grid=clamp((p/${this.size.toFixed(1)}+.5)*${th
    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
      normal=surfacePerturb(-vViewPosition,normal,surfaceHeight*mix(${SURFACE_RULES.normalStrength.toFixed(3)},${SURFACE_RULES.rockNormalStrength.toFixed(3)},rock)*(1.-surfaceSnow*.65)*${biomes?'mix(clamp(vBiomeMaterial.y/0.055,.2,2.5),1.,rock)':'1.'});`);
    }
-  };
-  material.needsUpdate=true;
+  }
  }
  dispose(){this.lightmap?.dispose();this.detail.dispose();this.heights.dispose();this.banks?.dispose();this.bankCuts?.dispose();this.bankColors?.dispose();}
 }

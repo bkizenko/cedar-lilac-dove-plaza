@@ -10,17 +10,27 @@ import {foodOutlook,foodPlanHint} from '@/game/foodPlan';
 import {suggestSite,siteTip} from '@/game/siteSuggest';
 import {yearSecondsOf} from '@/game/calendarPacing';
 
-export type FirstNeedKind='water'|'fire'|'shelter'|'food';
+export type FirstNeedKind='air'|'water'|'fire'|'shelter'|'food';
 export type FirstNeed={kind:FirstNeedKind;label:string;hint:string;at:{x:number;y:number;z:number}|null;met:boolean};
 /** Days of stock below which a supply counts as not yet secured. */
 export const FIRST_NEED_RULES={waterDays:2,foodDays:3,waterLitersWhenUnrated:20,foodOutlookYears:2};
 /** Needs that come back after being met (a season can empty the stores); the others retire for the session. */
-export const RECURRING_NEEDS:readonly FirstNeedKind[]=['food'];
+export const RECURRING_NEEDS:readonly FirstNeedKind[]=['food','air'];
 
 const done=(b:{build:number;hp:number;team:number})=>b.team===0&&b.hp>0&&b.build>=1;
 /** All four needs in fixed order, met ones included (callers filter). Old saves with no survival fields read water by litres. */
+/** Without air other things come first. */
+function awayNeeds(g:Game):FirstNeed[]{
+ const t=g.state.away!.town,people=Math.max(1,g.state.units.filter(u=>u.team===0&&u.hp>0).length),mine=g.state.buildings.filter(b=>b.team===0&&b.hp>0),at=(type:string)=>{const b=mine.find(b=>b.type===type)??mine.find(b=>b.type==='townhall'),h=b??g.campOf(0);return{x:h.x,y:g.height(h.x,h.z),z:h.z};},water=g.tribe(0).survival?.waterLiters??0,fd=foodDays(g);
+ return[
+  {kind:'air',label:'Air',met:t.air>=people*2,at:at('airWorks'),hint:'Air runs low. The air works needs current and somebody to work it.'},
+  {kind:'water',label:'Water',met:water>=people*3,at:at('iceWorks'),hint:'Water runs low. Melt ice at the ice works.'},
+  {kind:'food',label:'Food',met:fd===null?g.tribe(0).food>0:fd>=FIRST_NEED_RULES.foodDays,at:at('growHouse'),hint:'Food runs low. Grow greens under glass, or have some sent from home.'},
+ ];
+}
 export function firstNeeds(g:Game):FirstNeed[]{
  if(g.fieldOnly)return [];
+ if(g.state.away)return awayNeeds(g);
  const camp=isStoneCamp(g.state);
  const mine=g.state.buildings.filter(b=>b.team===0&&b.hp>0);
  const home=g.campOf(0),homeAt={x:home.x,y:g.height(home.x,home.z),z:home.z};

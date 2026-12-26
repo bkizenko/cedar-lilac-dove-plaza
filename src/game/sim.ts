@@ -7107,6 +7107,7 @@ export class Game {
       names.golden='Hot wind';
     }
     temp=Math.round(difficultyTemperature(this,temp));
+    if(this.state.away?.warm!==undefined)temp=Math.round(this.state.away.warm+(h<6||h>21?-60:Math.sin((h-6)/15*Math.PI)*18-18)); // no air, or too much of it: the ground's own cold and heat
     let weather = names[this.state.weather] || "Clear";
     if(snowing(this))weather=this.state.weather==="storm"?"Blizzard":"Snow";
     else if(sn.winter>.5&&this.state.weather==="mist")weather="Grey";

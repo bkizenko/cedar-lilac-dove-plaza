@@ -15,7 +15,7 @@ const temperatures=new WeakMap<Game,{world:Game['world'];bucket:number;weather:s
 function displayedTemperature(g:Game){
  const bucket=Math.floor(g.state.time/SUBSISTENCE_RULES.temperatureCacheSeconds),old=temperatures.get(g);
  if(old?.world===g.world&&old.bucket===bucket&&old.weather===g.state.weather)return old.temperature;
- const match=g.clockState().weather?.match(/(-?\d+(?:\.\d+)?)°C/),temperature=match?Number(match[1]):12;
+ const match=g.clockState().weather?.match(/(-?\d+(?:\.\d+)?)°C/),temperature=match&&g.state.away?.warm===undefined?Number(match[1]):12;
  temperatures.set(g,{world:g.world,bucket,weather:g.state.weather,temperature});return temperature;
 }
 export function outdoorWorkConditions(g:Game,x:number,z:number){

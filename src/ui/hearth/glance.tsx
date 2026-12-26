@@ -10,7 +10,7 @@ import type {Game} from '@/game/sim';
 import {settlementEconomy} from '@/game/settlements/economy';
 import {hearthLedger,type HallHearth} from '@/game/settlements/hearthCap';
 import {populationReadout} from './populationReadout';
-import {ArrowUp,ArrowDown,ArrowRight,Minus,Swords,Droplets,Wheat,Snowflake,Package,ClipboardList,Users,Flame,Home,BookOpen,Bell,X,Flag,Radar,Gem,Footprints,Hammer,Coins,TriangleAlert,Newspaper,Ellipsis} from 'lucide-react';
+import {ArrowUp,ArrowDown,ArrowRight,Minus,Swords,Droplets,Wheat,Snowflake,Package,ClipboardList,Users,Flame,Home,BookOpen,Bell,X,Flag,Radar,Gem,Footprints,Hammer,Coins,TriangleAlert,Newspaper,Ellipsis,Wind} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import type {HudSnapshot} from '@/game/types';
 import {watchTroubles} from '@/game/troubles';
@@ -217,7 +217,7 @@ export function PriorityStack({hud,engine,alerts,onOpen,hidden,extra}:{hud:HudSn
 
 
 /* ====================== first five minutes: the four starting needs ====================== */
-const NEED_ICON:Record<FirstNeedKind,(p:{size:number})=>ReactNode>={water:p=><Droplets {...p}/>,fire:p=><Flame {...p}/>,shelter:p=><Home {...p}/>,food:p=><Wheat {...p}/>};
+const NEED_ICON:Record<FirstNeedKind,(p:{size:number})=>ReactNode>={air:p=><Wind {...p}/>,water:p=><Droplets {...p}/>,fire:p=><Flame {...p}/>,shelter:p=><Home {...p}/>,food:p=><Wheat {...p}/>};
 /** Soft-priority strip for a new village: water, fire, shelter, food. Each chip has icon, word and a tooltip reason; a met need retires for the session. */
 export function FirstNeedsStrip({engine}:{engine:Engine|null}){
  const game=engine?.game,retired=useRef(new Set<FirstNeedKind>()),slow=Math.floor(performance.now()/1000);

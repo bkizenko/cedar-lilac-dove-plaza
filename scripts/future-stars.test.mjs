@@ -9,7 +9,7 @@ import {choicesFor,answerEraChoice} from '../src/game/eras/choices.ts';
 import {ensureVictoryState,reviewVictory,victoryView,dismissVictory} from '../src/game/victory.ts';
 import {specialityMul,ageGain} from '../src/game/settlements/speciality.ts';
 const RAW={steel:200,copperWire:120,glassPane:60,fertiliser:60,motorFuel:120,microchip:40,fuelRod:12,solarPanel:0,airTank:0,rocket:0,starship:0};
-for(const team of [0,1])test(`${team?'a rival':'the player'} builds a ship by work, lands on Mars and lives there`,()=>{
+{const team=0;test('the player builds a ship by work, lands on Mars and lives there',()=>{
  const f=town(team,10,44),{g,t}=f;f.power(4);f.add('spaceport');f.add('panelWorks');f.add('rocketBase');for(let i=0;i<4;i++)f.add('warehouse');Object.assign(t.items,RAW);receiveFood(g,t.id,2000,'provisions');
  const coal=()=>{t.items.coal=60;}; // as a colliery would bring
  for(let i=0;i<4;i++){coal();work(f,'buildRocket');}assert.ok(t.items.rocket>=4,`rockets ${t.items.rocket}`);for(let i=0;i<6;i++){coal();work(f,'makePanels');}for(let i=0;i<4;i++){coal();work(f,'fillAirTanks');}t.items.microchip=Math.max(t.items.microchip,20);
@@ -18,6 +18,13 @@ for(const team of [0,1])test(`${team?'a rival':'the player'} builds a ship by wo
  v.arrives=g.state.time+2;run(g,12,()=>coloniesOf(g,team).length===1);const c=coloniesOf(g,team)[0];assert.equal(c.world,'mars');
  for(let y=0;y<14&&!closed(c);y++)for(let i=0;i<90;i++){g.state.time+=COLONY.look;live(g,c);if(i===0){c.food+=80;c.parts+=14;c.nitrogen+=24;}}
  assert.ok(c.people>=6,`people on Mars ${c.people}`);assert.ok(c.loops.water>.5);
+});}
+test('a rival left alone builds its own rockets and ship, sails and lives on another world',()=>{
+ const f=town(1,10,44),{g,t}=f;f.power(4);f.add('spaceport');f.add('panelWorks');f.add('rocketBase');for(let i=0;i<4;i++)f.add('warehouse');Object.assign(t.items,RAW);
+ // mines, works and farms bring what this bare ground cannot; every rocket, panel, tank and ship is the rival's own work and its own idea
+ const bring=()=>{t.items.coal=60;for(const[k,n]of Object.entries({steel:120,motorFuel:60,microchip:20,copperWire:60,fertiliser:30,glassPane:30}))t.items[k]=Math.max(t.items[k]??0,n);if(t.food<2500)receiveFood(g,1,1500,'provisions');};
+ for(let i=0;i<60&&!coloniesOf(g,1).length;i++){bring();const end=g.state.time+60;for(let k=0;k<900&&g.state.time<end;k++){g.state.paused=false;g.step(.1);}assert.ok(g.state.time>=end);assert.deepEqual(g.simulationErrors,[]);} // meeting strangers stops the clock once: the player reads it and goes on
+ const c=coloniesOf(g,1)[0];assert.ok(c,'nobody told it to, and it lives on another world');assert.ok(c.people>=6,`people there ${c.people}`);
 });
 test('every game has a solar system of its own: one to three moons, rock near the Sun, gas far out, and nobody finds the same one twice',()=>{
  const seen=new Set(),moons=new Set();for(let seed=1;seed<=60;seed++){const l=solarSystem(seed*7919),home=l.filter(w=>w.of==='home'),gas=l.filter(w=>/Giant/.test(w.kind)),rock=l.filter(w=>w.of==='the Sun'&&!/Giant/.test(w.kind));
