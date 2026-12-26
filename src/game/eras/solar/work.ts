@@ -4,8 +4,12 @@ import {gridOf} from '../../ladder/power';
 import {GRID} from '../grid';
 import {heatOf} from '../information/index';
 import {coloniesOf,crewSize} from './colony';
+import {leavingWants} from '../../strategy/destiny';
 const n=(c:Look,k:string)=>c.it[k]??0,spare=(c:Look,kw:number)=>{const g=gridOf(c.g,c.team);return g.supply-g.demand>=kw;};
-const leaving=(c:Look)=>c.done('spaceport')&&c.pop>=crewSize(c.g,c.team)*4&&coloniesOf(c.g,c.team).filter(x=>!x.free).length<2;
+const leaving=(c:Look)=>c.done('spaceport')&&c.pop>=crewSize(c.g,c.team)*4&&coloniesOf(c.g,c.team).filter(x=>!x.free).length<leavingWants(c.g,c.team).towns;
+/** Ships still to be built: one for the next world, or all that the last journey takes. */
+const shipsShort=(c:Look)=>{const w=leavingWants(c.g,c.team);return(leaving(c)||w.ships>1)&&n(c,'starship')<w.ships;};
+export const rocketsForShips=(c:Look)=>shipsShort(c)?leavingWants(c.g,c.team).rockets+1:0;
 export const SOLAR_NEEDS={
  spaceport:c=>c.pop>=60&&n(c,'microchip')>=6&&n(c,'steel')>=16&&spare(c,2),
  solarField:c=>n(c,'solarPanel')>=GRID.panelsPerField*(c.has('solarField')+1),
@@ -16,7 +20,7 @@ export const SOLAR_NEEDS={
  airWorks:c=>!!c.g.state.away,iceWorks:c=>!!c.g.state.away,growHouse:c=>!!c.g.state.away,
 } satisfies Record<string,Need>;
 export const SOLAR_WORK={
- spaceport:[{recipe:'fillAirTanks',want:c=>n(c,'airTank')<8},{recipe:'buildShip',want:c=>leaving(c)&&n(c,'starship')<1}],
+ spaceport:[{recipe:'fillAirTanks',want:c=>n(c,'airTank')<leavingWants(c.g,c.team).tanks},{recipe:'buildShip',want:shipsShort}],
  solarField:[],batteryHouse:[],
  panelWorks:[{recipe:'makePanels',want:c=>n(c,'solarPanel')<GRID.panelsPerField*(c.has('solarField')+1)+(c.has('spaceport')?8:0)},{recipe:'makeBatteries',want:c=>c.has('solarField')+c.has('windFarm')>0&&n(c,'battery')<8}],
  closedGarden:[{recipe:'liveSealed',want:c=>n(c,'airTank')>=2}],

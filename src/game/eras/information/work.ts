@@ -1,4 +1,5 @@
 /** When a people wants the buildings of the Information Age, and what it does with them (read through eras/work.ts). */
+import {leavingWants} from '../../strategy/destiny';
 import type {Look,Batch,Need} from '../../ages/runtime';
 import {gridOf} from '../../ladder/power';
 import {peoples,standing} from '../future';
@@ -17,7 +18,7 @@ export const INFORMATION_NEEDS={
  soilWorks:c=>worn(c)&&n(c,'straw')>=6,
 } satisfies Record<string,Need>;
 export const INFORMATION_WORK={
- chipWorks:[{recipe:'drawChips',want:c=>n(c,'microchip')<16+(standing(c.g,c.team,'spaceport').length?16:0)+4*Math.max(0,peoples(c.g).length-1)}],
+ chipWorks:[{recipe:'drawChips',want:c=>n(c,'microchip')<16+(standing(c.g,c.team,'spaceport').length?16+leavingWants(c.g,c.team).chips:0)+4*Math.max(0,peoples(c.g).length-1)}],
  dataHall:[{recipe:'runMachines',want:()=>true}],
  cableHouse:[{recipe:'tendCable',want:()=>true}],
  newsroom:[{recipe:'checkNews',want:()=>true}],

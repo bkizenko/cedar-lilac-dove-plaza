@@ -889,6 +889,8 @@ export type GameState = {
   quests?: import("./quests/schema").QuestsState;
   /** V1 victory paths (src/game/victory.ts); new-game option victoryVersion 1; absent = off. Sanitized on load, never rejects a save. */
   victory?: import("./victory").VictoryState;
+  /** peoples that reached the end of their road, first first (strategy/destiny.ts) */
+  destiny?:import('./strategy/destiny').Reached[];
   /** FARM1 farming depth (src/game/farmDepth.ts); new-game option farmDepthVersion 1; absent = off. Sanitized on load, never rejects a save. */
   farmDepth?: import("./farmDepth").FarmDepthState;
   /** Iron, writing, steam and later ages (src/game/eras): iron-sown fields, hired bands, served terms. Made on first use; absent in old saves. Sanitized on load, never rejects a save. */

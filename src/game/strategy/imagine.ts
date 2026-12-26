@@ -13,8 +13,8 @@ export type People={id:number;/** persons */pop:number;/** stores, in half-years
  /** index of the people that rules them, or -1 */over:number;alive:boolean;/** 0..1 how ready to use force */bold:number;broken:number;/** 0 near .. 1 far, from the thinker */far:number;trust:number[];grudge:number[];pact:boolean[];met:boolean[];/** whose hall we could march on: seen, and no truce in the way */seat:boolean[];/** half-years before any host may be raised */quiet:number;
  /** 0..1 how willingly the people follow: it is what sets hands to work and what a ruler falls without */hold:number;/** times a ruler was thrown down */fallen:number;
  /** 0..1 safe storage against spoilage and bad years */store:number;/** 0..1 watered fields */water:number;/** 0..1 roads between its places */road:number;/** land under a crop grown to sell */cash:number;
- /** what this country can grow to sell, 0 none .. 1.5 prized; and whether fields can be watered */prized:number;river:boolean;tin:number;tinOre:number;/** the country its next settlers would go to, as its scouts describe it */site?:{land:number;wild:number;ore:number;tin:number;far:number};/** things these people have no means to do */cannot?:readonly Verb[]};
-export type Sketch={p:People[];/** A proposed truce between the thinker and one neighbour only. */truce?:{partner:number;until:number};/** good places nobody holds yet. Whoever settles first has one, and the rest do not */open?:number;/** half-years imagined so far */t?:number;/** what the thinker has lately tried and failed at, and the half-year until which it would not count on it */shut?:Record<string,number>};
+ /** what this country can grow to sell, 0 none .. 1.5 prized; and whether fields can be watered *//** 0..1 how far on the way to other worlds */reach?:number;prized:number;river:boolean;tin:number;tinOre:number;/** the country its next settlers would go to, as its scouts describe it */site?:{land:number;wild:number;ore:number;tin:number;far:number};/** things these people have no means to do */cannot?:readonly Verb[]};
+export type Sketch={p:People[];/** machines have made the last two roads thinkable */last?:true;/** A proposed truce between the thinker and one neighbour only. */truce?:{partner:number;until:number};/** good places nobody holds yet. Whoever settles first has one, and the rest do not */open?:number;/** half-years imagined so far */t?:number;/** what the thinker has lately tried and failed at, and the half-year until which it would not count on it */shut?:Record<string,number>};
 /** What this people has learned about its own hands: 1 is as expected. */
 export type Craft={till:number;dig:number;search:number;war:number;trade:number};
 export const PLAIN_CRAFT:Craft={till:1,dig:1,search:1,war:1,trade:1};
@@ -25,8 +25,9 @@ export type Act={v:Verb;to:number};
 /** What makes a future good to live in, for this ruler: weights over outcomes, never over acts. */
 export type Heart={free:number;safe:number;people:number;might:number;plenty:number;renown:number;honour:number;/** to go on ruling */rule:number;/** to win: how far along its chosen road, and how far ahead of everyone else on theirs */win:number;/** the road to winning it has chosen */star?:Star};
 /** The ways a people can win the age. All are open to all, and only one people gets there first.
- *  dominion: rule everyone. crossroads: be the friend and market of everyone. plenty: the greatest, best-fed and most loyal people. legacy: works nobody else can match. */
-export const STARS=['dominion','crossroads','plenty','legacy'] as const;
+ *  dominion: rule everyone. crossroads: be the friend and market of everyone. plenty: the greatest, best-fed and most loyal people. legacy: works nobody else can match. escape: leave this world and live on others (destiny.ts). */
+export const NEARER:readonly Star[]=['dominion','crossroads','plenty','legacy'],LAST:readonly Star[]=['dominion','escape'];
+export const STARS=['dominion','crossroads','plenty','legacy','escape'] as const;
 export type Star=typeof STARS[number];
 export type Mindset={/** futures imagined */futures:number;/** half-years looked ahead */ahead:number;/** 0..1 error in judging others */blur:number};
 
@@ -173,12 +174,13 @@ export function nearness(w:Sketch,i:number,star:Star):number{
  switch(star){
   case 'dominion':{let all=0,mine=q.pop;for(const o of w.p)if(o.alive){all+=o.pop;if(o!==q&&o.over===i)mine+=o.pop*.8;}const fair=1/w.p.length;return clamp01((.6*mine/Math.max(1,all)+.4*realmShare(w,i)-fair)/(1-fair))*.85+.15*q.pop/(q.pop+60);}
   case 'crossroads':{let n=0,f=0,rich=0,all=0;for(let j=0;j<w.p.length;j++){const o=w.p[j];if(!o.alive)continue;all+=o.wares+3*o.metal;if(j===i){rich=o.wares+3*o.metal;continue;}n++;f+=(o.pact[i]?.7:0)+.3*clamp01(o.trust[i]);}return n?(.55*f/n+.45*clamp01((rich/Math.max(1,all)-1/(n+1))*(n+1)/n))*(n/(n+1))*(.25+.75*q.pop/(q.pop+30)):0;}
+  case 'escape':return .5*(q.reach??0)+.5*(.35*q.tools+.35*clamp01((q.wares+3*q.metal)/(1.5*q.pop))+.3*q.pop/(q.pop+60))*(.5+.5*q.hold);
   case 'plenty':return q.pop/(q.pop+60)*(.5+.3*clamp01(q.food/(1.6*q.pop))+.2*q.hold);
   default:return q.renown/(q.renown+2.5)*(.3+.7*q.pop/(q.pop+30));
  }
 }
 /** The road each people seems to be on: whichever it is furthest along. */
-const lead=(w:Sketch,i:number)=>{let b=0;for(const s of STARS)b=Math.max(b,nearness(w,i,s));return b;};
+const lead=(w:Sketch,i:number)=>{let b=0;for(const s of w.last?LAST:NEARER)b=Math.max(b,nearness(w,i,s));return b;};
 /** The ground a people calls its own, and its share of all that is held: rulers measure themselves against each other, never against what would be enough. */
 const ground=(q:People)=>q.room+q.wild+6*q.towns;
 export const realmShare=(w:Sketch,i:number)=>{let all=0;for(const o of w.p)if(o.alive)all+=ground(o);let mine=ground(w.p[i]);for(const o of w.p)if(o.alive&&o.over===i)mine+=.7*ground(o);return mine/Math.max(1,all);};
@@ -207,7 +209,7 @@ export function senses(w:Sketch,me:number,h:Heart):number[]{
  const q=w.p[me],m=men(q);let n=0,dread=0,prey=0,subj=0,best=0;for(let j=0;j<w.p.length;j++){const o=w.p[j];if(j===me||!o.alive)continue;n++;if(o.over===me)subj++;const d=oddsOf(w,j,me)*(1-clamp01(o.trust[me]))*(o.pact[me]?.2:1);if(d>dread)dread=d;const a=oddsOf(w,me,j);if(a>prey)prey=a;best=Math.max(best,o.pop);}
  let t=0;for(const k of KEYS)t+=h[k];
  return [lg(q.pop)/4,q.food/(q.pop+1),(q.land+q.wild)/(q.pop+1),q.beds/(q.pop+1),lg(q.ore)/4,lg(q.metal)/3,q.wares/(q.pop+1),q.arms/(m+1),q.tools,q.walls,q.renown/(q.renown+1.5),lg(q.towns),+q.smith,+(q.over>=0),q.broken/(1+q.broken),Math.max(0,q.quiet)/4,q.hold,q.store,q.water,q.road,q.land/(q.room+1),q.prized,+q.river,lg(q.tin),lg(q.tinOre),n/4,dread,prey,subj/3,q.pop/(q.pop+best+1),+!!q.site,(q.site?.land??0)/10,(q.site?.wild??0)/10,lg(q.site?.ore??0)/4,q.site?.far??0,
-  ...KEYS.map(k=>4*h[k]/t),...STARS.map(s=>+(h.star===s))].slice(0,FEATURES.self+KEYS.length+STARS.length);
+  ...KEYS.map(k=>4*h[k]/t),...NEARER.map(s=>+(h.star===s))/* what the instinct was trained on */].slice(0,FEATURES.self+KEYS.length+NEARER.length);
 }
 export function regards(w:Sketch,me:number,a:Act):number[]{
  if(a.to<0)return NONE;const q=w.p[me],o=w.p[a.to];return [1,oddsOf(w,me,a.to),oddsOf(w,a.to,me),q.trust[a.to],o.trust[me],q.grudge[a.to],+q.pact[a.to],lg(o.pop)/4,lg(o.wares+3*o.metal)/4];
@@ -295,9 +297,9 @@ export function forecastOf(start:Sketch,me:number,steps:readonly Act[],craft:Cra
 }
 /** Which road can this people actually win by? Each is imagined well ahead with a seasoned ruler's instinct, against rivals running their own; a ruler leans to what it loves and does not change its mind for nothing. */
 export function chooseStar(start:Sketch,me:number,heart:Heart,craft:Craft,mind:Mindset,seed:number,now?:Star):{star:Star;hope:number;near:number}{
- const t=heart.might+heart.plenty+heart.honour+heart.people+heart.renown||1,love:Record<Star,number>={dominion:heart.might/t,crossroads:.5*(heart.plenty+heart.honour)/t,plenty:heart.people/t,legacy:heart.renown/t};
+ const t=heart.might+heart.plenty+heart.honour+heart.people+heart.renown||1,love:Record<Star,number>={dominion:heart.might/t,crossroads:.5*(heart.plenty+heart.honour)/t,plenty:heart.people/t,legacy:heart.renown/t,escape:.5*(heart.people+heart.renown+heart.honour)/t};
  let best={star:now??'plenty' as Star,hope:-1,near:0},top=-1;
- for(const star of STARS){const h={...heart,star},plan=instinct(start,me,h,12,luckOf(seed)),w=forecastOf(start,me,plan,craft,mind,seed,16,star).mean.win,near=nearness(start,me,star),v=w+.6*love[star]+(star===now?.05:0);if(v>top){top=v;best={star,hope:w,near};}}
+ for(const star of start.last?LAST:NEARER){const h={...heart,star},plan=instinct(start,me,h,12,luckOf(seed)),w=forecastOf(start,me,plan,craft,mind,seed,16,star).mean.win,near=nearness(start,me,star),v=w+.6*love[star]+(star===now?.05:0);if(v>top){top=v;best={star,hope:w,near};}}
  return best;
 }
 /** What a step is FOR: imagine the same line without it and see what is lost, and which later steps stop working. Nothing here is a stock phrase tied to a verb. */

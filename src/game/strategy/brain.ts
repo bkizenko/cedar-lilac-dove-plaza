@@ -25,7 +25,8 @@ import {registerInvasionModifier} from '../invasionModifiers';
 import type {Ambition} from '../rulerGenome';
 import type {MindFacts} from '../mind/core';
 import './instinct';
-import {chooseStar,nearness,type Star,PLAIN_CRAFT,can,keyOf,forecastOf,liking,might,oddsOf,outcome,purposes,thinker,type Act,type Craft,type Heart,type Mindset,type People,type Plan,type Purpose,type Sketch,type Verb} from './imagine';
+import {DESTINY,nearTo} from './destiny';
+import {LAST,chooseStar,nearness,type Star,PLAIN_CRAFT,can,keyOf,forecastOf,liking,might,oddsOf,outcome,purposes,thinker,type Act,type Craft,type Heart,type Mindset,type People,type Plan,type Purpose,type Sketch,type Verb} from './imagine';
 import {farmToolRequirement} from '../farmTools';
 import {unrestOf,expansionParty} from '../rulersRuntime';
 import {rivalStorageTarget} from '../rivalDevelopment';
@@ -113,7 +114,7 @@ function because(g:Game,L:Look,steps:readonly Act[],p:Purpose,metal:string):stri
 }
 
 /** Said as the ruler would say it. */
-export const aimWords=(s:Star|undefined)=>({dominion:'rule every people',crossroads:'be friend and market to every people',plenty:'be the greatest and best fed people',legacy:'raise works no one will forget'})[s??'plenty'];
+export const aimWords=(s:Star|undefined)=>({dominion:'rule every people',crossroads:'be friend and market to every people',plenty:'be the greatest and best fed people',legacy:'raise works no one will forget',escape:'leave this world and live on others'})[s??'plenty'];
 /** Which of the places our scouts have seen would serve us best? Each is lived in for some years in the imagination. Whether to go at all is weighed afterwards, against everything else. */
 function choosePlace(g:Game,team:number,L:Look,t:StrategyTeam){
  const me=L.w.p[0];delete t.place;delete me.site;if(!L.offers.length){me.cannot=[...(me.cannot??[]),'settle'];return;}
@@ -132,7 +133,8 @@ function begin(g:Game,team:number,L:Look,t:StrategyTeam,why:string,news=false){
  const r=rulerOf(g,team)?.ruler,past=r?clamp01(r.traits.tradition/100):.5,heir=!!t.star&&t.starBy!==t.rulerId;
  if(heir){const keeps=t.vow==='sworn'?.96:t.vow==='house'?.45+.5*past:.1+.3*past;if(makeRng(hash32('heir',g.state.seed,team,t.rulerId))()<keeps){t.starBy=t.rulerId;t.starAt=g.state.time;t.starFrom=t.near??0;tell(g,team,t,`took up the purpose of those before: to ${aimWords(t.star)}`);}}
  const hold=t.vow==='sworn'?Infinity:t.vow==='house'?held*4:held,ruin=t.vow==='sworn'?.12:t.vow==='house'?.3:.5;
- const stale=!t.star||t.starBy!==t.rulerId||g.state.time-(t.starAt??0)>hold&&(t.near??0)<=(t.starFrom??0)+.05||(t.near??0)<(t.starFrom??0)*ruin;
+ if(g.tribe(team).age>=DESTINY.age){L.w.last=true;L.w.p.forEach((q,i)=>{const id=L.ids[i];if(id!==undefined&&g.tribe(id))q.reach=nearTo(g,id,'leave');});}
+ const stale=!t.star||!!L.w.last&&!LAST.includes(t.star)||t.starBy!==t.rulerId||g.state.time-(t.starAt??0)>hold&&(t.near??0)<=(t.starFrom??0)+.05||(t.near??0)<(t.starFrom??0)*ruin;
  if(stale){const will=makeRng(hash32('vow',g.state.seed,team,t.rulerId,Math.floor(g.state.time)))(),deep=r?clamp01(.45*r.traits.ambition/100+.35*past+.2*r.traits.pride/100):.5;t.vow=will<.35*deep?'sworn':will<.35*deep+.7*deep?'house':'own';const pick=chooseStar(L.w,0,heartOf(g,team),t.craft,mind,hash32('star',g.state.seed,team,Math.floor(g.state.time)),t.starBy===t.rulerId?undefined:t.star);t.starAt=g.state.time;t.starBy=t.rulerId;t.starFrom=pick.near;
  if(pick.star!==t.star){tell(g,team,t,`${t.star?`gave up trying to ${aimWords(t.star)} and now means`:'means'} to ${aimWords(pick.star)}`);t.star=pick.star;t.told=0;}}
  choosePlace(g,team,L,t);
