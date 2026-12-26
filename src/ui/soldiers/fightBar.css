@@ -18,3 +18,6 @@
 @media(max-width:1180px){.fb:not(.fb-foe){flex-direction:column-reverse;align-items:center;gap:6px}}
 .fb .fb-do{align-content:center;gap:3px;height:56px;min-width:56px}
 .fb .fb-do small{font:600 11.5px/1 var(--font-sans,system-ui);white-space:nowrap}
+
+.fb-shape{height:44px;padding:0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.22);background:#1b1511;color:#fff;font:600 14px/1 inherit;font-family:inherit;cursor:pointer}
+.fb-shape{align-self:center}
