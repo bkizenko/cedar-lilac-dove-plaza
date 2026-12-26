@@ -138,6 +138,13 @@ export function mobilize(g:Game,u:Unit){
   u.shelterId=undefined;
 }
 
+/** The alarm interrupted an assigned post, and did not issue the weapon. */
+export function hasSavedDefensePost(u:Unit):boolean{
+  const alarm=u.emergency;
+  const post=alarm?.resume;
+  return !!alarm&&!alarm.autoArmed&&!u.demobilizing&&!!post?.station&&(post.order==='hold'||post.order==='move');
+}
+
 const able=(g:Game,u:Unit)=>!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction;
 const calm=new WeakMap<Unit,number>(),byHorn=new WeakSet<Unit>();
 /** Who is worth dropping the work for: raiders and anyone armed or striking. Not the herders, builders and wounded of a hostile village next door going about their day, nor its guards standing at their own hall. */
@@ -437,7 +444,7 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
       u.emergency.jobLock=false;
     }
     // Those the player had placed, or holds selected, stay under arms; others who came armed to the horn keep the weapon at home.
-    const placed=!!horn&&!u.emergency.autoArmed&&(!!u.emergency.resume?.station||!!u.selected);
+    const placed=hasSavedDefensePost(u)||!!horn&&!u.emergency.autoArmed&&!!u.selected;
     if(horn&&!placed&&!u.emergency.autoArmed&&canReturnAfterDefense(g,u))u.onCall=true;
     // Someone who keeps arms at home hangs them up again and goes back to the same work.
     if(u.onCall){const e=u.emergency;delete u.onCall;u.emergency=undefined;u.shelterId=undefined;u.target=null;standDownKeepArms(g,[u],true);u.job=e.job;u.jobLock=e.jobLock;return false;}

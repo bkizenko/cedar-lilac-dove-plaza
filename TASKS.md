@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 26 · Return to an ordered post after raids.** The native replay reproduced a posted spearman handing in the only spear after strict Continue. He now returns to Hold after both raids with the spear still in hand. Temporary responders without a post still return borrowed kit. C00 still needs the original two-town checkpoint. C02 still needs the contact-only pursuit check. [Native evidence](docs/playtests/combat-field-dec26/post-return.md)
+
 **Dec 26 · Bow defenses and the integrated cooking control.** A frontal shield and raised wall kept their effects on reloaded arrows after the shooter moved or switched weapons. After a second alarm and strict Continue, the controlled cook returned one spear and delivered four meals from the same batch. C00 still needs the original two-town checkpoint. [Native evidence](docs/playtests/combat-field-dec26/bow-cover.md)
 
 **Dec 26 · Arrows keep their bow attack after release.** On `b8b0c6b7` the same intercepted shot took 15.44 HP normally, 4.94 HP after a knife switch and 27.59 HP after the shooter was removed. All three fixed replays took 15.44 HP after strict reload. C00 still needs the original checkpoint. [Arrow source evidence](docs/playtests/combat-field-dec26/arrow-source.md)
