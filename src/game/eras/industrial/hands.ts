@@ -11,7 +11,7 @@ import {modernOf,modernTeam} from '../modern';
 import {setTerm,termOn} from '../state';
 import {steamKnown} from '../steam';
 export const HANDS={/** one steam load of cloth */loom:.12,loomFade:.012,loomCalm:10,breakAt:.8,/** one load at engine or pit */strain:.055,rest:.02,short:.35,shortPace:.85,strikeCalm:6,/** days before hunger sends them back */wait:12,after:.45,idleCalm:6,brokenCalm:7,armed:3,/** illness each engine house adds */smoke:.12} as const;
-const HARD=new Set(['millCotton','millWool','blowSteel','hewCoal','windDeepCoal']),CLOTH=new Set(['millCotton','millWool']);
+const HARD=new Set(['millCotton','millWool','blowSteel','hewCoal','hewIronstone','windDeepCoal']),CLOTH=new Set(['millCotton','millWool']);
 const count=(g:Game,team:number,types:string[])=>g.state.buildings.filter(b=>b.team===team&&b.hp>0&&types.includes(b.type)&&g.finished(b)).length;
 export const onStrike=(g:Game,team:number)=>modernOf(g.state,team).strikeAt!==undefined;
 export const strikeIssue=(g:Game,team:number)=>onStrike(g,team)?'The hands are on strike. Settle it at the workers\' hall, or wait them out':null;

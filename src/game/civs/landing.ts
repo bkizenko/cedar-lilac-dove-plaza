@@ -7,6 +7,7 @@
  * in from the map edge on that side. Seeded: every choice is hash32/makeRng over (seed, arrival id).
  */
 import {whileLanding} from '../autoScope';
+import {clearWildPlantStanding} from '../ecology';
 import type {Game} from '../sim';
 import type {ResKind,Tribe} from '../types';
 import type {ArrivalKind,Rumour,RumourSide} from './schema';
@@ -271,7 +272,7 @@ function comeAshore(g:Game,rumour:Rumour,strength?:Strength,peerSize=0,nearPlaye
   const a=i*2.39996,spot=g.findDryFoundation(type,site.x+Math.cos(a)*24,site.z+Math.sin(a)*24,60,(x,z)=>g.placementValid(type,x,z,team));if(spot)g.state.buildings.push(g.makeBld(type,spot.x,spot.z,team));
  }
  // what stood where they built was felled and picked up for it
- for(const b of g.state.buildings)if(b.team===team)for(const [list,into] of [[g.state.trees,'wood'],[g.state.stones,'stone'],[g.state.forage,null]] as const)for(const n of list)if(n.amount>0&&(n.kind==='tree'||n.kind==='stone'||n.kind==='forage')&&insidePreparationFootprint(b,n)){if(into)t[into]+=n.amount;n.amount=0;}
+ for(const b of g.state.buildings)if(b.team===team)for(const [list,into] of [[g.state.trees,'wood'],[g.state.stones,'stone'],[g.state.forage,null]] as const)for(const n of list)if(n.amount>0&&(n.kind==='tree'||n.kind==='stone'||n.kind==='forage')&&insidePreparationFootprint(b,n)){if(into){t[into]+=n.amount;n.amount=0;}else clearWildPlantStanding(g,n);}
  g.state.walkDirty=true;
  const byFoot=f.pangaea,people:number[]=[];
  const from=byFoot?{x:site.x+d.x*LANDING_RULES.walkInMetres,z:site.z+d.z*LANDING_RULES.walkInMetres}:site;

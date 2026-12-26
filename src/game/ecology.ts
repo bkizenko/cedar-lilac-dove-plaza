@@ -213,10 +213,10 @@ export function rebalanceWildPlantRecord(w:WildPlantState,amount:number){
  const d=wildImbalance(w,amount);if(d>0)w.lostTotal+=d;else if(d<0){const cut=Math.min(w.harvestedTotal,-d);w.harvestedTotal-=cut;w.grownTotal+=-d-cut;}
  const e=wildImbalance(w,amount);if(Math.abs(e)>0)w.lostTotal=Math.max(0,w.lostTotal+e);   // float residue
 }
-/** Removes a node's standing food (clearing a site or pen ground) and books it as lost, so the plant ledger stays balanced. Legacy / non-flow worlds keep the bare zeroing. */
+/** Removes a node's standing food (clearing a site or pen ground) and books it as lost, so the plant ledger stays balanced. */
 export function clearWildPlantStanding(g:Game,node:ResourceNode){
  const w=(node as SeasonalNode).wildPlant;
- if(w&&node.kind==='forage'&&wildPlantsEnabled(g)&&g.state.worldOptions?.flowFieldVersion===1&&node.amount>0)w.lostTotal+=node.amount;
+ if(w&&node.kind==='forage'&&node.amount>0)w.lostTotal+=node.amount;
  node.amount=0;
 }
 /** SAVE5: write-side repair of a SNAPSHOT state (copy-on-write: the live game and shared node objects are never mutated). Rebalances nodes whose ledger is off and rebuilds

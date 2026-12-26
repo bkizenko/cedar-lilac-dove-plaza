@@ -20,6 +20,7 @@ export const RENAISSANCE_RECIPE_SPECS={
  leachGuano:defineRecipe({name:'Make saltpetre from bird dung',workplace:'saltpetreWorks',inputs:{guano:6,charcoal:1},wood:4,water:10,workSeconds:70,outputs:{saltpetre:8},food:0}),
  spreadGuano:defineRecipe({name:'Mix bird dung into the heap for the fields',workplace:'saltpetreWorks',inputs:{guano:6},wood:0,water:4,workSeconds:40,outputs:{},food:0}),
  millPowder:defineRecipe({name:'Mill a load of powder',workplace:'powderMill',inputs:{saltpetre:12,sulphur:2,charcoal:2},wood:0,water:4,workSeconds:110,outputs:{gunpowder:20},food:0}),
+ hewIronstone:defineRecipe({name:'Hew the ironstone between the coal',workplace:'coalPit',inputs:{},wood:2,water:0,workSeconds:120,outputs:{ironOre:8},food:0}),
  hewCoal:defineRecipe({name:'Hew coal',workplace:'coalPit',inputs:{},wood:2,water:0,workSeconds:110,outputs:{coal:10},food:0}),
  bailPit:defineRecipe({name:'Bail the pit by hand',workplace:'coalPit',inputs:{},wood:0,water:0,workSeconds:90,outputs:{},food:0}),
  pumpPit:defineRecipe({name:'Pump the pit dry with steam',workplace:'coalPit',inputs:{coal:2},wood:0,water:0,workSeconds:30,outputs:{},food:0}),

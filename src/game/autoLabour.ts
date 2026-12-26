@@ -1,3 +1,4 @@
+import {wishOf} from './ages/metalWork';
 // AUTO5 (BT9-7): Auto work left wood and stone starved. BT9 seed 178642132: jobs were 24-30 food of 30-37, 0-6 wood, 0-2 stone from t2754 on, a lookout trial waited on 2 stone for 4000 s,
 // and in winter 15 of 37 were cold. The work board scores timber at 95 - 0.35 x stock and stone at 65 - 0.4 x stock against forage at 80+, so a village with a hundred logs and a few
 // stone never sends anyone. Here the player society's Auto work names a stock floor for each (a few logs per head, more as the cold season nears; a little stone) and, while the stock is
@@ -68,6 +69,7 @@ function plannedMaterials(g:Game,team:number){
   waits.wood||=logs;waits.stone||=rock;
  }
  const c=craftStuff.get(g)?.get(team);if(c&&t){if(c.wood>(t.wood||0)-needs.wood){needs.wood+=c.wood;waits.wood=true;}if(c.stone>(t.stone||0)-needs.stone){needs.stone+=c.stone;waits.stone=true;}}
+ const w=wishOf(g,team);if(w&&t){if(w.wood>(t.wood||0)-needs.wood){needs.wood+=w.wood;waits.wood=true;}if(w.stone>(t.stone||0)-needs.stone){needs.stone+=w.stone;waits.stone=true;}}
  return {needs,waits};
 }
 export function siteNeeds(g:Game,team=0){return plannedMaterials(g,team).needs;}

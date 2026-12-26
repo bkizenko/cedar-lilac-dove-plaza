@@ -1,4 +1,5 @@
 /** What a people that runs itself builds and works in the Renaissance: Auto and every rival by the same looks at the stores. */
+import {ironWanted} from '../../ages/metalWork';
 import type {Batch,Look,Need} from '../../ages/runtime';
 import type {RENAISSANCE_BUILDINGS} from './table';
 import {deposit} from '../../ladder/ground';
@@ -36,7 +37,7 @@ export const RENAISSANCE_WORK:Record<B,Batch[]>={
   {recipe:'workNitreBeds',want:c=>powderWanted(c)&&it(c,'saltpetre')<24&&(atWar(c)||(heapOf(c.g,c.team)??99)>=DUNG.bed*3)},
   {recipe:'digFloors',want:c=>atWar(c)&&powderWanted(c)&&it(c,'saltpetre')<12&&freshFloors(c.g,c.team)>0}],
  powderMill:[{recipe:'millPowder',want:powderWanted}],
- coalPit:[{recipe:'pumpPit',want:wet},{recipe:'bailPit',want:c=>wet(c)&&it(c,'coal')<20},{recipe:'hewCoal',want:c=>it(c,'coal')<30+c.pop/2}],
+ coalPit:[{recipe:'pumpPit',want:wet},{recipe:'bailPit',want:c=>wet(c)&&it(c,'coal')<20},{recipe:'hewIronstone',want:c=>it(c,'ironOre')<24&&it(c,'coal')>=20&&ironWanted(c)},{recipe:'hewCoal',want:c=>it(c,'coal')<30+c.pop/2}],
  mercuryWorks:[{recipe:'roastPaid',want:c=>it(c,'mercury')<2&&it(c,'coins')>=24},{recipe:'roastForced',want:c=>it(c,'mercury')<1&&it(c,'coins')<8&&atWar(c)}],
  silverYard:[{recipe:'mixSilver',want:c=>it(c,'silver')<12}],
  printShop:[{recipe:'holdDebate',want:c=>strifeOf(modern(c).split)>.3},{recipe:'printTeaching',want:c=>modern(c).split>.6&&modern(c).split<.95},{recipe:'burnBooks',want:c=>modern(c).split>.1&&modern(c).split<.25&&it(c,'book')>=6&&!serviceOn(c.g,c.team,'holdDebate')},{recipe:'printBooks',want:c=>it(c,'book')<16},{recipe:'pulpPaper',want:c=>it(c,'paper')<6&&it(c,'cloth')>=10}],
