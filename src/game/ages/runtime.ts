@@ -24,6 +24,7 @@ import {serviceOn,serviceSites} from './serving';
 import {wantsFacing} from '../betterWalls';
 import {eraNotes,eraPeace} from '../eras/hooks';
 import {MORE_ROWS} from './rows';
+import {METAL_WORK} from './metalWork';
 import {isFutureBuilding,type FutureBld} from '../eras/ages';
 import {fetch as fetchRaw} from '../methods/tinker';
 import {seamBy,wetPits} from '../eras/steam/index';
@@ -172,7 +173,7 @@ export function planAgeBuilding(g:Game,team:number):AgeBldType|null{
   // a rival saving for its next age spends no more than half of what it has put by
   if(next&&(['wood','stone'] as const).some(k=>(t[k]||0)-(cost[k]||0)<(next[k]||0)*.5))continue;
   const p=g.findOpenSpot((place??home).x,(place??home).z,type,team);if(!p||!g.placeBuilding(type,p.x,p.z,team))continue;
-  if(team===0)g.banner(`Auto work laid out a ${AGE_BUILDINGS[type].name.toLowerCase()}`,4);
+  if(team===0)g.banner(`Auto work laid out ${/^[AEIOU]/.test(AGE_BUILDINGS[type].name)?'an':'a'} ${AGE_BUILDINGS[type].name.toLowerCase()}`,4);
   return type;
  }
  return null;
@@ -181,7 +182,7 @@ export function planAgeBuilding(g:Game,team:number):AgeBldType|null{
 /* ---------------- work ---------------- */
 /** The recipes of older shops may be named too (eras/work.ts). */
 export type Batch={recipe:AgeRecipe|LadderWork;want:Need};
-type LadderWork='drawCopperWire'|'castDynamo'|'makeArcLamp';
+type LadderWork='drawCopperWire'|'castDynamo'|'makeArcLamp'|'smeltCopper'|'cokeCoal'|'consolidateIron'|'smeltIron'|'puddleIron'|'castSteamEngine'|'smeltPigIron'|'fireBricks'|'windDeepCoal';
 const bare=(c:Look,...tools:string[])=>tools.reduce((n,k)=>n+(c.it[k]??0),0);
 /** Nails and tools leave the last charcoal to an armoury that still has swords to forge. */
 const coalFree=(c:Look)=>!(c.has('armoury')&&swords(c)<soldiersWanted(c))||(c.it.charcoal??0)>=5;
@@ -233,7 +234,7 @@ function start(g:Game,recipe:ProductionRecipe,b:Building):boolean{
 /** Begin one batch, if any is wanted, its goods are in store and a hand can be spared. */
 export function workAgeBuildings(g:Game,team:number):ProductionRecipe|null{
  const t=g.tribe(team);if(!t?.alive||t.age<1||g.state.ended||!g.state.away&&reserveSeconds(g,team)<AGE_PLAN.workReserve)return null;
- const older=t.age>=7&&g.state.ladderG===1,plan=(b:Building):Batch[]=>workOf(b.type)??(older?MORE_ROWS.older[b.type]:undefined)??[],sites=g.state.buildings.filter(b=>b.team===team&&(isAgeBuilding(b.type)||older&&!!MORE_ROWS.older[b.type])&&b.hp>0&&g.finished(b));if(!sites.length)return null;
+ const older=t.age>=7&&g.state.ladderG===1,plan=(b:Building):Batch[]=>workOf(b.type)??[...(older?MORE_ROWS.older[b.type]??[]:[]),...(METAL_WORK[b.type]??[])],sites=g.state.buildings.filter(b=>b.team===team&&(isAgeBuilding(b.type)||!!METAL_WORK[b.type]||older&&!!MORE_ROWS.older[b.type])&&b.hp>0&&g.finished(b));if(!sites.length)return null;
  const c=look(g,team),jobs=live(g,team),short=(b:Building)=>plan(b).some(w=>isAgeService(w.recipe))?0:1;
  const last=new Map<number,number>();for(const p of g.state.production?.projects??[])if(p.team===team)last.set(p.workplace,Math.max(last.get(p.workplace)??0,p.id));
  sites.sort((a,b)=>short(a)-short(b)||(last.get(a.id)??0)-(last.get(b.id)??0)); // a half-minute's service for the whole town comes before a long batch; then whoever waited longest, so one busy shop never starves another of hands and iron
@@ -251,8 +252,8 @@ export function workAgeBuildings(g:Game,team:number):ProductionRecipe|null{
  }
  // scribes with nothing to write on: somebody fetches clay
  if(sites.some(b=>b.type==='tabletHouse')&&(c.it.clay??0)<3)fetchRaw(g,team,'clay');
- // a bloomery with ore and no fuel: burn a clamp of charcoal first
- if(sites.some(b=>b.type==='bloomery'||b.type==='blastForge')&&(c.it.ironOre??0)+(c.it.ironBloom??0)>=12&&(c.it.charcoal??0)<14&&(t.wood||0)>=CHARCOAL_RULES.woodLogs+AGE_PLAN.woodLeft&&!jobs.some(p=>p.recipe==='makeCharcoal'))
+ // a furnace with ore and no fuel: burn charcoal first, in as many clamps as a town of this size has need of
+ if((sites.some(b=>b.type==='bloomery'||b.type==='blastForge'||b.type==='forge')&&(c.it.ironOre??0)+(c.it.ironBloom??0)>=12&&c.iron<60+c.pop*2||sites.some(b=>b.type==='kiln')&&(c.it.copperOre??0)>=8&&(t.copper||0)<16)&&(c.it.charcoal??0)<14&&(t.wood||0)>=CHARCOAL_RULES.woodLogs+AGE_PLAN.woodLeft&&jobs.filter(p=>p.recipe==='makeCharcoal').length<1+Math.floor(c.pop/80))
   for(const h of g.state.buildings)if(h.team===team&&h.type==='hearth'&&h.hp>0&&g.finished(h)&&start(g,'makeCharcoal',h))return 'makeCharcoal';
  return null;
 }

@@ -12,6 +12,7 @@ export const INDUSTRY_RULES={version:1,
  cokeAge:5,
  cokeCoal:8,cokeOut:5,cokeSeconds:120,
  pigOre:6,pigCoke:4,pigOut:5,pigSeconds:150,
+ /** soft iron out of pig iron without charcoal (Cort, 1784) */puddlePig:8,puddleCoal:4,puddleOut:7,puddleSeconds:130,
  engineIron:6,engineSteel:2,engineBronze:2,engineCoke:2,engineOut:1,engineSeconds:220,
  rifleSteel:2,rifleCoke:1,rifleOut:2,rifleSeconds:130,
  /** Advance reserves: Industrial readiness is a working coke and iron trade, held in store and kept (like food reserves). */
@@ -44,6 +45,7 @@ const R=INDUSTRY_RULES;
 export const INDUSTRY_RECIPE_SPECS={
  cokeCoal:defineRecipe({name:'Bake coal into coke in a covered kiln',workplace:'kiln',inputs:{coal:R.cokeCoal},wood:0,water:0,workSeconds:R.cokeSeconds,outputs:{coke:R.cokeOut},food:0}),
  smeltPigIron:defineRecipe({name:'Smelt iron ore with coke in a blast furnace',workplace:'ironworks',inputs:{ironOre:R.pigOre,coke:R.pigCoke},wood:0,water:0,workSeconds:R.pigSeconds,outputs:{pigIron:R.pigOut},food:0}),
+ puddleIron:defineRecipe({name:'Stir pig iron over a coal fire until it is soft iron',workplace:'ironworks',inputs:{pigIron:R.puddlePig,coal:R.puddleCoal},wood:0,water:0,workSeconds:R.puddleSeconds,outputs:{ironMetal:R.puddleOut},food:0}),
  castSteamEngine:defineRecipe({name:'Cast and fit a steam engine',workplace:'ironworks',inputs:{pigIron:R.engineIron,steel:R.engineSteel,bronze:R.engineBronze,coke:R.engineCoke},wood:0,water:0,workSeconds:R.engineSeconds,outputs:{steamEngine:R.engineOut},food:0}),
  castFieldGun:defineRecipe({name:'Cast and bore a field gun',workplace:'ironworks',inputs:{pigIron:R.fieldGunIron,steel:R.fieldGunSteel,bronze:R.fieldGunBronze,coke:R.fieldGunCoke},wood:0,water:0,workSeconds:R.fieldGunSeconds,outputs:{fieldGun:R.fieldGunOut},food:0}),
  fireBricks:defineRecipe({name:'Fire clay and coal into bricks in a clamp kiln',workplace:'brickworks',inputs:{clay:R.brickClay,coal:R.brickCoal},wood:0,water:0,workSeconds:R.brickSeconds,outputs:{brick:R.brickOut},food:0}),
@@ -52,7 +54,7 @@ export const INDUSTRY_RECIPE_SPECS={
 };
 export const INDUSTRY_RECIPES=Object.keys(INDUSTRY_RECIPE_SPECS) as (keyof typeof INDUSTRY_RECIPE_SPECS)[];
 /** Age each ladder E recipe needs (legacy gate; a methods game asks the recipe's method instead). */
-export const INDUSTRY_RECIPE_AGE:Record<keyof typeof INDUSTRY_RECIPE_SPECS,number>={cokeCoal:R.cokeAge,smeltPigIron:R.cokeAge,castSteamEngine:R.industrialAge,boreRifles:R.industrialAge,castFieldGun:R.industrialAge,fireBricks:R.cokeAge,windDeepCoal:R.industrialAge};
+export const INDUSTRY_RECIPE_AGE:Record<keyof typeof INDUSTRY_RECIPE_SPECS,number>={cokeCoal:R.cokeAge,smeltPigIron:R.cokeAge,puddleIron:R.industrialAge,castSteamEngine:R.industrialAge,boreRifles:R.industrialAge,castFieldGun:R.industrialAge,fireBricks:R.cokeAge,windDeepCoal:R.industrialAge};
 /** Display names for every age index a world can reach: AGES plus the Industrial Age. */
 export const AGE_NAMES=['Stone','Bronze','Iron','Classical','Medieval','Renaissance','Industrial','Electric','Atomic','Information','Solar'] as const;
 export const lastWorldAge=(s:{ladderE?:number;ladderF?:number;ladderG?:number})=>s.ladderG===1?10:s.ladderF===1?7:s.ladderE===1?6:5;

@@ -88,7 +88,7 @@ export function prospectQuarry(g:Game,b:Building){
     const amount=kind==='gold'?4+hash%5:kind==='sulphur'?10+hash%7:40+hash%81;
     list.push({id:g.id(),kind,x:spot.x,z:spot.z,y:g.height(spot.x,spot.z),amount,maxAmt:amount,regenT:0,rich:d.quality,scale:1});
     d.prospected=(d.prospected||0)|bit;g.workBoard.reset();
-    if(b.team===0)g.banner(`Excavation exposed a ${isLodeKind(kind)?LODE_NAME[kind]:kind+' vein'}. Select the quarry to assign miners.`,5);
+    if(b.team===0)g.banner(`Excavation exposed ${kind==='iron'?'an':'a'} ${isLodeKind(kind)?LODE_NAME[kind]:kind+' vein'}. Select the quarry to assign miners.`,5);
   }
 }
 export function quarryAvailable(g:Game,b:Building){return (mountainDeposit(g,b)?.remaining||0)>0;}
