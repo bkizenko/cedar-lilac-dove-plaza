@@ -1,3 +1,5 @@
+import {canRob} from './nightRaid';
+import {takesTorch} from './forces/fire';
 import {gunNear,gunOf} from './guns';
 import {AIRCRAFT,airOrder,craftOf,pickedCraft,type Craft} from './air';
 import {isPacked,wholeCompanies} from './company/pack';
@@ -567,16 +569,16 @@ export class Engine {
   /** Of a packed company nobody is picked alone. */
   pickCompanies(){const us=this.game.selectedUnits().filter(playerCombatant);if(!us.some(u=>isPacked(this.game,u)))return;const ids=wholeCompanies(this.game,us).men.map(u=>u.id);if(ids.length>us.length)this.selectPlayerGroup(ids);}
   /** Warriors sent at a town: the player is asked once what they are to do there. */
-  townAttack:{hallId:number;town:string;unitIds:number[]}|null=null;
+  townAttack:{hallId:number;town:string;unitIds:number[];/** the house clicked, and whom to send there by night */house:{id:number;name:string;rob:boolean;burn:boolean};all:number[]}|null=null;
   /** The people whose peace terms are on the screen now. */
   peaceWith:number|null=null;
   openPeace(team:number){this.peaceWith=team;this.pushHud();}
   closePeace(){this.peaceWith=null;this.pushHud();}
   closeTownAttack(){this.townAttack=null;this.pushHud();}
-  private askTownGoal(target:{kind:string;team?:number}|null|undefined,ids:number[]):boolean{
-    if(!target||target.kind!=='building'||!target.team||target.team===3||!ids.length)return false;
-    const hall=hallOfTown(this.game,target as import('./types').Building);if(!hall)return false;
-    this.townAttack={hallId:hall.id,town:this.game.tribe(hall.team)?.name??'the town',unitIds:ids.slice(0,ORDER_LIMIT)};this.pushHud();return true;
+  private askTownGoal(target:{kind:string;team?:number}|null|undefined,ids:number[],all:number[]=ids):boolean{
+    if(!target||target.kind!=='building'||!target.team||target.team===3||!all.length||this.game.fieldOnly)return false;
+    const house=target as import('./types').Building,hall=hallOfTown(this.game,house),rob=canRob(house),burn=takesTorch(house);if(!hall&&!rob&&!burn||!ids.length&&!rob&&!burn)return false;
+    this.townAttack={house:{id:house.id,name:BUILDINGS[house.type]?.name.toLowerCase()??'house',rob,burn},all:all.slice(0,ORDER_LIMIT),hallId:hall?.id??-1,town:this.game.tribe(house.team)?.name??'the town',unitIds:ids.slice(0,ORDER_LIMIT)};this.pushHud();return true;
   }
   /** Break off and go home together; works on the fighters now selected. */
   fallBack(){
@@ -1668,7 +1670,7 @@ export class Engine {
     if(this.workerHost){
       const selected=this.game.selectedUnits(),target=this.view.pickEntity(cx,cy,this.game);
       if(target&&target.team!==0&&this.game.visibleAt(target.x,target.z)){
-        if(this.askTownGoal(target,selected.filter(playerCombatant).map(u=>u.id)))return;
+        if(this.askTownGoal(target,selected.filter(playerCombatant).map(u=>u.id),selected.map(u=>u.id)))return;
         if(selected.length)void this.dispatch({kind:'attack',unitIds:selected.map(u=>u.id),targetId:target.id,targetKind:target.kind}).catch(console.error);
         return;
       }
@@ -1709,7 +1711,7 @@ export class Engine {
       this.pushHud();return;
     }
     const ent = this.view.pickEntity(cx, cy, this.game) || this.game.entityAt(g.x, g.z);
-    if (ent && ent.team !== 0 && this.game.visibleAt(ent.x, ent.z)) {if(selected.length)this.game.issuePlayerAttack(ent);}
+    if (ent && ent.team !== 0 && this.game.visibleAt(ent.x, ent.z)) {if(this.askTownGoal(ent,selected.filter(playerCombatant).map(u=>u.id),selected.map(u=>u.id))){/* the card asks */}else if(selected.length)this.game.issuePlayerAttack(ent);}
     else if(ent?.kind==="building"&&ent.team===0&&(!this.game.finished(ent)||ent.expansion)){if(queue)this.game.queueConstruction(ent);else this.game.orderConstruction(ent);}
     else if(ent?.kind==="building"&&this.game.selectedUnits().length&&isWorkplaceTarget(this.game,ent)){orderWorkAtBuilding(this.game,ent,this.game.selectedUnits());this.pushHud();}
     else {

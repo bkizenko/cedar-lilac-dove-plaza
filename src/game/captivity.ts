@@ -121,7 +121,7 @@ export function captiveKnowledgeSnapshot(g:Game,u:Unit,origin:number):CaptiveKno
 }
 export type PrisonerCustody={methods?:CapturedMethodSnapshot;knows?:CaptiveKnowledge;rejoinedTeam?:number;rejoinedHandoverId?:number;originTeam:number;captorTeam:number;originHomeHall?:number;phase:'escorting'|'custody'|'released';guardId?:number;food:number;waterLiters:number;unguardedSeconds:number};
 export type PrisonerUnit=Unit&{prisoner?:PrisonerCustody};
-export const PRISONER_RULES={version:1,guardCapacity:3,surrenderRadiusMeters:6,defenderRadiusMeters:12,superiorityRatio:2,escortSurrenderHealth:.6,escortSeparationMeters:8,unguardedEscapeSeconds:30,localSupplyRadiusMeters:3,foodPerSecond:.036,waterLitersPerSecond:.008,foodGraceSeconds:60,foodFatalSeconds:160,waterGraceSeconds:180,waterFatalSeconds:1800} as const;
+export const PRISONER_RULES={version:1,/** a fighter hurt this badly can be taken by whoever stands over them */beatenHealth:.35,/** a guard is sent for when a thief is held */thiefGuardMeters:120,guardCapacity:3,surrenderRadiusMeters:6,defenderRadiusMeters:12,superiorityRatio:2,escortSurrenderHealth:.6,escortSeparationMeters:8,unguardedEscapeSeconds:30,localSupplyRadiusMeters:3,foodPerSecond:.036,waterLitersPerSecond:.008,foodGraceSeconds:60,foodFatalSeconds:160,waterGraceSeconds:180,waterFatalSeconds:1800} as const;
 export const prisonerIndependentNeeds=(u:Unit)=>!!(u as PrisonerUnit).prisoner&&(u as PrisonerUnit).prisoner!.phase!=='custody';
 const armedPrisonerGuard=(g:Game,u:Unit,team:number)=>u.team===team&&u.hp>0&&!isRouted(u)&&!isDependent(g,u)&&!(u as PrisonerUnit).prisoner&&u.enslavedFrom===undefined&&(u.militia||!['worker','leader'].includes(u.type));
 function guardLoad(g:Game,id:number){return g.state.units.filter(u=>u.hp>0&&(u as PrisonerUnit).prisoner?.phase!=='released'&&(u as PrisonerUnit).prisoner?.guardId===id).length;}
@@ -144,23 +144,23 @@ export function presentPrisonerGuard(g:Game,u:PrisonerUnit){const p=u.prisoner;i
 /** Called only after the surrender decision, with nearby actual captors. */
 /** An armed trader or escort that is outnumbered yields without a fight 95 times in 100; the same 5 in 100 always fight (fixed per person, no dice per tick). */
 export function escortYieldsWhenOutnumbered(u:{id:number}):boolean{return (Math.imul(u.id,2654435761)>>>0)%100<95;}
-export function acceptPrisonerSurrender(g:Game,target:Unit,captorTeam=0,/** the captors came for prisoners */taking=false){
+export function acceptPrisonerSurrender(g:Game,target:Unit,captorTeam=0,/** the captors came for prisoners */taking=false,/** a thief caught in the act: no war follows */thief=false){
  const u=target as PrisonerUnit;
  // A caravan escort carries a weapon on loan from its own stores: beaten (wounded) and outnumbered it may yield, and the weapon is taken with it.
  const escort=!!u.caravanArmed&&u.militia&&!u.boat&&(u.type==='spearman'||u.type==='archer'||u.type==='swordsman');
  // A fighter who has broken and run may lay down arms to whoever caught them. Riders and gun crews are not walked home this way.
- const broken=!escort&&isRouted(u)&&u.type!=='leader'&&u.type!=='cavalry'&&u.type!=='fieldGun'&&u.type!=='tank';
+ const broken=!escort&&(isRouted(u)||taking&&!thief&&u.hp<=u.maxHp*PRISONER_RULES.beatenHealth)&&u.type!=='leader'&&u.type!=='cavalry'&&u.type!=='fieldGun'&&u.type!=='tank';
  if(u.hp<=0||u.team===captorTeam||u.prisoner||u.enslavedFrom!==undefined||(u.type!=='worker'||u.militia)&&!escort&&!broken||u.boat||isDependent(g,u))return {accepted:false,reason:'Only a living unarmed adult can accept these surrender terms'};
  if(escort&&u.hp>u.maxHp*PRISONER_RULES.escortSurrenderHealth&&!escortYieldsWhenOutnumbered(u))return {accepted:false,reason:'This escort will not yield; it fights on until it is beaten'};
- const captors=g.state.units.filter(p=>armedPrisonerGuard(g,p,captorTeam)&&Math.hypot(p.x-u.x,p.z-u.z)<=PRISONER_RULES.surrenderRadiusMeters&&g.workBoard.connected(g,p.x,p.z,u.x,u.z));
- const defenders=g.state.units.filter(p=>armedPrisonerGuard(g,p,u.team)&&!capitulationYielded(g,p)&&Math.hypot(p.x-u.x,p.z-u.z)<=PRISONER_RULES.defenderRadiusMeters);
+ const captors=g.state.units.filter(p=>armedPrisonerGuard(g,p,captorTeam)&&Math.hypot(p.x-u.x,p.z-u.z)<=(thief?PRISONER_RULES.thiefGuardMeters:PRISONER_RULES.surrenderRadiusMeters)&&g.workBoard.connected(g,p.x,p.z,u.x,u.z));
+ const defenders=thief?[]:g.state.units.filter(p=>armedPrisonerGuard(g,p,u.team)&&!capitulationYielded(g,p)&&Math.hypot(p.x-u.x,p.z-u.z)<=PRISONER_RULES.defenderRadiusMeters);
  if(!captors.length||captors.length<defenders.length*PRISONER_RULES.superiorityRatio)return {accepted:false,reason:'Reach the person with enough local force to obtain surrender'};
- const guard=captors.filter(p=>guardLoad(g,p.id)<PRISONER_RULES.guardCapacity&&((p as Unit&{conflictIntent?:string}).conflictIntent==='capture'||(['idle','hold'].includes(p.order)||(broken&&p.target===u||taking&&p.townGoal==='prisoners')&&!p.societyMissionId&&!p.seaRaid)&&(!p.escortId||guardLoad(g,p.id)>0))&&(!p.carry||p.carryType==='food')&&!p.emergency&&!p.envoy&&!p.expedition&&!p.visit&&!p.trade&&!p.boat).sort((a,b)=>guardLoad(g,a.id)-guardLoad(g,b.id)||a.id-b.id)[0];
+ const guard=captors.filter(p=>guardLoad(g,p.id)<PRISONER_RULES.guardCapacity&&((p as Unit&{conflictIntent?:string}).conflictIntent==='capture'||thief&&!p.target||(['idle','hold'].includes(p.order)||(broken&&p.target===u||taking&&p.townGoal==='prisoners')&&!p.societyMissionId&&!p.seaRaid)&&(!p.escortId||guardLoad(g,p.id)>0))&&(!p.carry||p.carryType==='food')&&!p.emergency&&!p.envoy&&!p.expedition&&!p.visit&&!p.trade&&!p.boat).sort((a,b)=>guardLoad(g,a.id)-guardLoad(g,b.id)||a.id-b.id)[0];
  if(!guard)return {accepted:false,reason:'No nearby guard has capacity to escort another prisoner'};
  if(escort&&!seizeLoanWeapon(u,guard))return {accepted:false,reason:'No nearby guard can carry the escort\'s weapon'};
  if(broken){const d=UNITS.worker;Object.assign(u,{type:'worker',militia:false,range:d.range,dmg:d.dmg,rof:d.rof,r:d.r,speed:d.speed});delete u.fullWeaponKit;delete u.rout;delete u.nerve;delete u.withdraw;u.hp=Math.max(1,u.hp);}
  const methods=snapshotCapturedMethods(g.state,u);
- const origin=u.team,home=u.homeHall,tradeKnowledge=traderKnowledgeSnapshot(g,u,origin);if(captorTeam===0&&isRivalTeam(origin)){noteTraderIncident(g,u,'captured');g.makeHostile(origin);}interruptForTeamTransfer(g,u);if(guardLoad(g,guard.id)===0)interruptForCustody(g,guard);
+ const origin=u.team,home=u.homeHall,tradeKnowledge=traderKnowledgeSnapshot(g,u,origin);if(captorTeam===0&&isRivalTeam(origin)){if(!thief){noteTraderIncident(g,u,'captured');g.makeHostile(origin);}}interruptForTeamTransfer(g,u);if(guardLoad(g,guard.id)===0)interruptForCustody(g,guard);
  const knows=captiveKnowledgeSnapshot(g,u,origin);if(tradeKnowledge)knows.trade=tradeKnowledge;
  u.prisoner={originTeam:origin,captorTeam,originHomeHall:home,phase:'escorting',guardId:guard.id,food:0,waterLiters:0,unguardedSeconds:0,knows,methods};invalidatePrisonerGuardQueries(g);
  u.team=captorTeam;reconcilePenWater(g);reconcileWaterCargoEvidence(g);reconcileArmorHolders(g);u.selected=false;u.homeHall=undefined;u.target=null;u.node=null;u.job=null;u.jobLock=false;u.pillage=-1;u.order='hold';u.workReason='Surrendered — waiting for a guarded route to custody';

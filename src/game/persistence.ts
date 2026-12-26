@@ -8,6 +8,7 @@ import {validShield} from './arms/shields';
 import {validQuiver,validQuivers} from './arms/quiver';
 import {validFirearm} from './arms/firearms';
 import {isTownGoal} from './townGoal';
+import {validNightRaid} from './nightRaidState';
 import {validPlayerTactical} from './playerTactical';
 import {validBattleState} from './battleState';
 import {restoreReportedDeaths} from './deathCause';
@@ -1003,6 +1004,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     if(!validCalledUp(u))fail("invalid call to arms");
     if(!validShield(u.shield)||!validQuiver(u)||!validFirearm(u.firearm))fail("invalid shield or quiver");
     if(!validSoldierLife(u,HALF))fail("invalid kept arms or drill");
+    if(!validNightRaid(u))fail("invalid night raid");
     if(u.townGoal!==undefined&&!isTownGoal(u.townGoal))fail("invalid war goal");
     if (u.attackDestination != null) {
       if (!obj(u.attackDestination)) fail("!obj(u.attackDestination)");

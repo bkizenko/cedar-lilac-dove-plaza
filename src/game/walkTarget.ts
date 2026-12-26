@@ -7,12 +7,17 @@ import {carcassAvailable,type HuntableCritter} from './hunting';
 import {meetableIssue} from './firstPersonInteract';
 import {hasConstructionWork} from './constructionTargets';
 import {isDependent} from './settlement';
+import {PRISONER_RULES,acceptPrisonerSurrender} from './captivity';
+import {isRouted} from './battleState';
+import {TORCH,canRob,lootAt,loadWords,takeLoad,torchIt,lookRound} from './nightRaid';
+import {beginLootReturn} from './stolenCargo';
+import {isBurning,takesTorch} from './forces/fire';
 
 /** What the player's own person has before the eye, and the one plain thing E does with it. Every deed goes through the game's ordinary orders: same goods, tools, time and skill. */
 export const LOOK_RULES={/** arm's length and a step */reach:3.4,/** names are read from farther */names:22,/** a word needs no arm */talk:5.5,piece:.22,/** things on the ground need no exact eye */floor:1.5} as const;
 const R=LOOK_RULES;
 type P3={x:number;y:number;z:number};
-export type Deed='talk'|'chop'|'quarry'|'mine'|'gather'|'fish'|'work'|'build'|'store'|'butcher'|'arrows'|'name';
+export type Deed='talk'|'chop'|'quarry'|'mine'|'gather'|'fish'|'work'|'build'|'store'|'butcher'|'arrows'|'steal'|'fire'|'take'|'name';
 export type Seen={deed:Deed;/** what the words in the middle say */word:string;/** false: only a name, too far or nothing to do */can:boolean;id:number;unit?:Unit;node?:ResourceNode|Building|Critter};
 type Cast={deed:Deed;word:string;can:boolean;id:number;unit?:Unit;node?:ResourceNode|Building|Critter};
 const NODE:Partial<Record<string,[Deed,string]>>={tree:['chop','Chop'],stone:['quarry','Quarry'],flint:['quarry','Pick flint'],gold:['mine','Mine gold'],copper:['mine','Mine copper'],iron:['mine','Mine iron'],forage:['gather','Gather'],berry:['gather','Gather'],fish:['fish','Fish']};
@@ -25,7 +30,7 @@ export function lookedAt(g:Game,u:Unit,eye:P3,yaw:number,pitch:number):Seen|null
   return Infinity;
  };
  const put=(t:number,seen:()=>Cast|null)=>{if(t<at){const v=seen();if(v){at=t;best=v;}}};
- for(const o of s.units){if(o===u||o.hp<=0||o.shelterId||o.team!==0&&!g.visibleAt(o.x,o.z))continue;put(cross(o.x,o.z,o.y-.1,o.y+2,.5,.5,true,R.names),()=>personSeen(g,o,Math.hypot(o.x-u.x,o.z-u.z)));}
+ for(const o of s.units){if(o===u||o.hp<=0||o.shelterId||o.team!==0&&!g.visibleAt(o.x,o.z))continue;put(cross(o.x,o.z,o.y-.1,o.y+2,.5,.5,true,R.names),()=>personSeen(g,u,o,Math.hypot(o.x-u.x,o.z-u.z)));}
  const hands=u.type==='worker'&&!isDependent(g,u);
  for(const o of s.wildlife){if(o.hp>0||!carcassAvailable(g,o as HuntableCritter))continue;put(cross(o.x,o.z,o.y-.3,o.y+1.1,.95,.95,true,R.reach+.6),()=>hands?{deed:'butcher',word:'Cut up '+o.species,can:true,id:o.id,node:o}:null);}
  if(hands)for(const list of [s.trees,s.stones,s.copper,s.iron,s.forage,s.fish])for(const o of list??[]){
@@ -37,14 +42,18 @@ export function lookedAt(g:Game,u:Unit,eye:P3,yaw:number,pitch:number):Seen|null
  if(bowman(u)&&arrowsOf(u)<QUIVER_RULES.full&&(!best||!(best as Cast).can))for(const f of s.fallenArrows??[]){const d=Math.hypot(f.x-u.x,f.z-u.z);if(d<R.reach&&f.n>=1&&cross(f.x,f.z,g.height(f.x,f.z)-.3,g.height(f.x,f.z)+.9,R.floor*.6,R.floor*.6,true,R.reach+1)<Infinity){best={deed:'arrows',word:`Pick up ${Math.floor(f.n)} arrow${f.n<2?'':'s'}`,can:true,id:-1};break;}}
  return best;
 }
-function personSeen(g:Game,o:Unit,d:number):Cast{
+function personSeen(g:Game,u:Unit,o:Unit,d:number):Cast{
  const name=o.name||(o.team===0?'':g.tribe(o.team)?.name)||'Stranger';
+ if(o.team!==0&&g.isFoe(0,o.team)&&!o.prisoner&&d<=R.reach&&(u.militia||u.type!=='worker')&&(o.type==='worker'&&!o.militia&&!isDependent(g,o)||isRouted(o)||o.hp<=o.maxHp*PRISONER_RULES.beatenHealth)&&o.type!=='leader')return{deed:'take',word:'Take prisoner',can:true,id:o.id,unit:o};
  if(o.team===0||g.isFoe(0,o.team))return{deed:'name',word:o.team===0?name:g.tribe(o.team)?.name??'Enemy',can:false,id:o.id,unit:o};
  return{deed:'talk',word:'Talk to '+name,can:d<=R.talk&&meetableIssue(g,o)===null,id:o.id,unit:o};
 }
 function houseSeen(g:Game,u:Unit,b:Building,hands:boolean,d:number):Cast{
  const name=BUILDINGS[b.type]?.name??b.type,only:Cast={deed:'name',word:name,can:false,id:b.id,node:b};
+ if(d<=R.reach&&TORCH.has(u)&&takesTorch(b)&&g.finished(b)&&!isBurning(g,b.id))return{deed:'fire',word:'Set fire to the '+name.toLowerCase(),can:true,id:b.id,node:b};
+ if(b.team!==0&&d<=R.reach&&canRob(b)&&!u.carry&&!Object.values(u.itemCargo??{}).some(n=>(n??0)>0)){const l=lootAt(g,u,b);return l?{deed:'steal',word:'Steal '+loadWords(l),can:true,id:b.id,node:b}:only;}
  if(b.team!==0||!hands||d>R.reach)return only;
+ if(!u.carry&&Object.values(u.itemCargo??{}).some(n=>(n??0)>0)&&['warehouse','townhall'].includes(b.type))return{deed:'store',word:'Put down the goods',can:true,id:b.id,node:b};
  if(hasConstructionWork(b)&&!b.plannedCost)return{deed:'build',word:'Build '+name.toLowerCase(),can:true,id:b.id,node:b};
  if(u.carry>0&&u.carryType&&atSupplyDrop(g,u))return{deed:'store',word:`Put down ${Math.round(u.carry)} ${u.carryType}`,can:true,id:b.id,node:b};
  if(b.type==='farm'&&g.finished(b))return{deed:'work',word:b.crop?.ripened?'Reap':'Work the field',can:true,id:b.id,node:b};
@@ -57,7 +66,13 @@ export function doDeed(g:Game,u:Unit,seen:Seen,begin:()=>void):boolean{
   const f=(g.state.fallenArrows??[]).filter(f=>f.n>=1&&Math.hypot(f.x-u.x,f.z-u.z)<R.reach).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];if(!f)return false;
   const n=Math.min(Math.floor(f.n),QUIVER_RULES.full-arrowsOf(u));if(n<1)return false;giveArrows(u,n);f.n-=n;if(f.n<1)g.state.fallenArrows=g.state.fallenArrows!.filter(o=>o!==f);g.onSfx('drop',{x:u.x,z:u.z});return true;
  }
+ if(seen.deed==='take'){const o=seen.unit!,was=u.conflictIntent;u.conflictIntent='capture';const r=acceptPrisonerSurrender(g,o,u.team,true);if(was)u.conflictIntent=was;else delete u.conflictIntent;g.banner(r.accepted?`${o.name||'The prisoner'} walks with you. Lead them home`:r.reason,3);return r.accepted;}
  if(!seen.node)return false;
+ if(seen.deed==='steal'||seen.deed==='fire'){
+  const b=seen.node as Building;if(seen.deed==='fire'){const why=torchIt(g,b);if(why){g.banner(why,2);return false;}}else{const l=takeLoad(g,u,b);if(!l)return false;g.onSfx('drop',{x:u.x,z:u.z});}
+  if(b.team!==0){u.prowl={deed:seen.deed==='fire'?'burn':'steal',building:b.id,owner:b.team,phase:'home',t:0};lookRound(g,u,b.team,u.prowl.deed,4);}return true;
+ }
+ if(seen.deed==='store'&&!u.carry){begin();return beginLootReturn(g,u,0);}
  // Orders go to whoever is picked: that is this one person, for the length of the order.
  const picked=g.state.units.filter(o=>o.selected);for(const o of picked)o.selected=false;u.selected=true;
  try{

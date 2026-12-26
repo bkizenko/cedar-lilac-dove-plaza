@@ -178,6 +178,7 @@ import {carvedVariantFor,variantSpec,carvedBuildingSpec} from './buildingStyleMa
 import {buildingNight} from './buildingTextures';
 import {buildCarvedMesh} from './carvedMesh';
 import {buildingGroundSupports} from './buildingGrounding';
+import {TORCH} from '../game/nightRaid';
 import * as THREE from "three";
 import {BlowLayer,blowOn} from './blows';
 import {LooseHorses,type Mounted} from './looseHorses';
@@ -3143,7 +3144,7 @@ export class WorldView {
         let torches = 0;
         for (const u of game.state.units) {
           if (fi >= instCap(this.flames) || torches >= budget.personTorches) break;
-          if (!night && u.workReason !== 'Running with a torch' && u.workReason !== 'Setting the roof alight') continue;
+          if (!night && !TORCH.has(u) && u.workReason !== 'Running with a torch' && u.workReason !== 'Setting the roof alight') continue;
           if (u.hp <= 0 || u.shelterId || u.team!==0&&!game.visibleAt(u.x,u.z)||this.residency&&!this.residency.effect(u.x,u.y,u.z)) continue;
           const flicker = 0.7 + Math.sin(game.state.time * 14 + u.id) * 0.2;
           _p.set(u.x + Math.sin(u.facing) * 0.35, u.y + 1.15, u.z + Math.cos(u.facing) * 0.35);

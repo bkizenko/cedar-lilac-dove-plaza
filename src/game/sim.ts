@@ -297,6 +297,7 @@ import {attachBridgeTechnique,planTeamBridge,bridgeSpanIssue,bridgeRefusal,bridg
 import {resourceCaps,isCappedResource,resourceFull,RESOURCE_CAP_RULES} from "./storageCaps";
 import {quarryAvailable,quarryReport,quarryPlacementIssue,digStone,reviewStandingQuarries} from "./mining";
 import {tickDockStaffing,fishingGrounds,fishingBank,fishingReport,catchDockFish,renewFish,fishRecoveryEstimateSeconds,consumeFishStock} from "./fishing";
+import {nightRaidAI,tickNightRaids} from './nightRaid';
 import {combatLevel,type WeaponKind,combatDefence,beginWeaponWork,weaponWorkAI,raidLootAI,campLootAI,lootableCamp,combatPractice,spoilRuinSupplies} from "./warfare";
 import {tickCommunities,foundingJourneyAI,lifeEvent} from "./communities";
 import {beginExpedition,expeditionAI,routineRest} from "./journeys";
@@ -2477,7 +2478,7 @@ export class Game {
     cancelHenTrip(u,this.state.time);
     releaseArmorCollection(this,u);
     if(u.recruitingAt!==undefined){delete u.recruitingAt;u.jobLock=false;}
-    delete u.playerTactical;delete u.withdraw;delete u.townGoal;delete u.assault;delete u.disbanding;delete u.drilling;delete u.onCall;if(reason!=='defense-return')delete u.called;
+    delete u.playerTactical;delete u.withdraw;delete u.townGoal;delete u.prowl;delete u.nab;delete u.assault;delete u.disbanding;delete u.drilling;delete u.onCall;if(reason!=='defense-return')delete u.called;
     delete u.autoDefenseHunt;
     delete u.wildlifeStandDown;
     // A newer order supersedes the walk to the armoury, including an automatic call.
@@ -7397,6 +7398,7 @@ export class Game {
               cancelMethodRecordTrade(this,u,'Record purchase stopped — this resident is answering a local alarm');
               continue;
             }
+            if((u.prowl||u.nab)&&nightRaidAI(this,u,sdt))continue;
             if(methodRecordTradeAI(this,u,sdt))continue;
             if(methodRecordPickupAI(this,u,sdt))continue;
             if(navalWorkerCommitted(this,u))continue;
@@ -7536,7 +7538,7 @@ export class Game {
         this.tickRegen(sdt);
         this.tickPeople(sdt);
         tickSurvival(this,sdt);
-        tickCaptivity(this,sdt);
+        tickCaptivity(this,sdt);tickNightRaids(this);
         yield;phases?.mark('observation');
         this.updateVision(sdt);
         tickPrestigeEvidence(this,geographicInfluenceDiagnostics(this,0).paintReady);

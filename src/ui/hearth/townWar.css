@@ -17,3 +17,6 @@ button.hw-townwar-ok{min-width:180px;min-height:48px;margin-top:10px;font:700 17
 @media(max-width:760px){.hw-townwar-choices,.hw-townwar-choices.n3{grid-template-columns:repeat(2,1fr)}.hw-townwar-choices button{min-height:120px}}
 .hw-townwar-choices.n5{grid-template-columns:repeat(5,1fr)}.hw-townwar:has(.n5){width:min(960px,100%)}
 @media(max-width:760px){.hw-townwar-choices.n5{grid-template-columns:repeat(2,1fr)}}
+
+.hw-townwar-choices.n6{grid-template-columns:repeat(3,1fr)}.hw-townwar-choices.n1{grid-template-columns:1fr}
+@media(max-width:760px){.hw-townwar-choices.n6{grid-template-columns:repeat(2,1fr)}}

@@ -1,3 +1,4 @@
+import {TORCH} from './nightRaid';
 import type {Engine} from './engine';
 import type {Game} from './sim';
 import type {Unit} from './types';
@@ -20,14 +21,14 @@ import {doDeed,lookedAt,type Seen} from './walkTarget';
 
 /** The player in the body of one of the people: keys, mouse, eye and what the picture over the view shows. The rules are elsewhere: blows in fighterHands, walking in walkMove, deeds in walkTarget.
  * The same in a village and on a battle field, for fighters and for everybody else. Nothing here is saved. */
-export const WALK_KEYS={jump:'Space',crouch:'KeyC',shoulder:'KeyF',deed:'KeyE',/** a fresh magazine; with anything but a gun, the weapon away */reload:'KeyR',sheathe:'KeyX',orders:'KeyQ',leave:['KeyY','Escape'],/** still for the game itself */free:['KeyP','KeyM','KeyO','KeyU','Backquote','Tab','Equal','Minus','NumpadAdd','NumpadSubtract'] as readonly string[]} as const;
+export const WALK_KEYS={jump:'Space',crouch:'KeyC',shoulder:'KeyF',deed:'KeyE',/** a fresh magazine; with anything but a gun, the weapon away */reload:'KeyR',sheathe:'KeyX',torch:'KeyT',orders:'KeyQ',leave:['KeyY','Escape'],/** still for the game itself */free:['KeyP','KeyM','KeyO','KeyU','Backquote','Tab','Equal','Minus','NumpadAdd','NumpadSubtract'] as readonly string[]} as const;
 /** Run the realm on foot: the same pages as from above. */
 export const WALK_PANELS:readonly [string,'village'|'council'|'ages'|'wonders',string][]=[['KeyI','village','Village'],['KeyK','council','Council'],['KeyJ','ages','Ages']];
 export const WALK_PANEL_EVENT='hearthwild:walk-panel';
 const WALKS=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'];
 export type Place={x:number;z:number;name:string;kind:'home'|'town'|'foe'|'quest'};
 export type WalkView={name:string;type:Unit['type'];health:number;breath:number;run:boolean;guard:boolean;shield:boolean;far:boolean;ready:boolean;/** how far the bow is drawn or the heavy blow is wound up */drawn:number;swing:number;heavy:boolean;hit:string;order:CompanyOrder;company:number;leads:boolean;mark:boolean;
- seen:Seen|null;working:boolean;out:boolean;things:Held[];arrows:number|null;/** magazine, spare rounds and loading */gun:GunCount|null;scope:boolean;crouch:boolean;shoulder:boolean;hurt:number;/** -1 left, 1 right: where it came from */side:number;yaw:number;x:number;z:number;places:readonly Place[];wheel:{x:number;y:number;pick:number}|null;paused:boolean;load:string;moved:number};
+ seen:Seen|null;working:boolean;out:boolean;things:Held[];arrows:number|null;/** magazine, spare rounds and loading */gun:GunCount|null;scope:boolean;crouch:boolean;shoulder:boolean;hurt:number;/** -1 left, 1 right: where it came from */side:number;yaw:number;x:number;z:number;places:readonly Place[];wheel:{x:number;y:number;pick:number}|null;paused:boolean;torch:boolean;load:string;moved:number};
 type Host={/** the world as it stands, for looking and walking */world():Game;/** the same with no step left open, for orders */whole():Game;crossed:()=>void};
 /** What is seen in the hands during a piece of work. */
 const TOOL_FOR:Record<string,string>={chop:'axe',quarry:'pick',mine:'pick',work:'hoe',build:'hammer',butcher:'knife'};
@@ -87,6 +88,7 @@ export class WalkMode{
   if(c===K.jump){if(h.work)this.takeBack(g,u);leap(g,u);}
   else if(c===K.crouch){if(h.lift<=0)h.crouch=!h.crouch;}
   else if(c===K.sheathe)sheathe(u);
+  else if(c===K.torch){if(TORCH.has(u))TORCH.delete(u);else TORCH.add(u);}
   else if(c===K.reload){if(holdsGun(g,u)&&h.out){if(reloadGun(g,u)){h.aim=false;this.aimKept=false;this.e.audio.play('fight:misfire',{x:u.x,z:u.z});}}else sheathe(u);}
   else if(c===K.deed)this.use(g,u,h);
   this.host.crossed();return true;
@@ -102,7 +104,7 @@ export class WalkMode{
  /** Whether the piece of work the player began is over, or has turned into something the player did not ask for. */
  private over(u:Unit):boolean{
   const d=this.deed;if(!d)return true;
-  if(d.deed==='store')return u.carry<=0||u.order!=='return';
+  if(d.deed==='store')return u.carry<=0&&!Object.values(u.itemCargo??{}).some(n=>(n??0)>0)||u.order!=='return'&&u.order!=='move';
   if(d.deed==='build')return u.order!=='build'&&u.buildOrder===undefined&&u.sitePreparationId===undefined;
   return u.order!=='gather'||u.node!==d.node;
  }
@@ -111,9 +113,9 @@ export class WalkMode{
  frame(body:FirstPersonBody,input:{forward:number;strafe:number;turn:number;run:boolean},dt:number):FirstPersonBody|null{
   const b=this.band;let g=this.host.world();if(!b)return null;let u=b.leader;
   if(u.hp<=0||u.prisoner||u.rout||!g.state.units.includes(u)){
-   g=this.host.whole();const next=nextLeader(g,b);if(!next){g.banner('You are down',4);return null;}
+   const u0=u;TORCH.delete(u);g=this.host.whole();const next=nextLeader(g,b);if(!next){g.banner(u.prisoner?'You are taken prisoner':'You are down',4);return null;}
    b.ids.delete(next.id);b.leader=u=next;b.slots=null;takeHand(g,u);if(b.order==='follow'&&b.at>-1e8)orderCompany(g,b,'follow',body.yaw);this.deed=null;this.hp=u.hp;this.vx=this.vz=0;
-   this.host.crossed();g.banner(`You are struck down. You go on as ${u.name||'the next in line'}`,3);body={...body,x:u.x,z:u.z,y:g.travelHeight(u.x,u.z)};
+   this.host.crossed();g.banner(`${u0.prisoner?'You are taken prisoner':'You are struck down'}. You go on as ${u.name||'the next in line'}`,3);body={...body,x:u.x,z:u.z,y:g.travelHeight(u.x,u.z)};
   }
   let h=handOf(u);if(!h){g=this.host.whole();h=takeHand(g,u);h.yaw=body.yaw;}
   const now=performance.now(),still=g.state.paused||!!g.state.encounter,t=Math.min(dt,.12);h.at=g.state.time;
@@ -151,13 +153,13 @@ export class WalkMode{
   // ears, smoke and all that is drawn only round the place looked at go with the person
   v.look.set(u.x,u.y,u.z);v.yaw=body.yaw;v.dist=2;
   const busy=h.work&&this.deed&&Math.hypot(u.vx,u.vz)<.6;
-  v.walker={unit:u,lift:h.lift,hands:this.shoulder||h.aim&&this.zoom<22?null:{aim:h.aim&&!h.work,zoom:this.zoom,out:h.work?!!busy:h.out,guard:h.guard,drawn:drawnOf(g,u),swing:busy?g.state.time%1.2:g.state.time-h.swungAt,heavy:!h.work&&h.heavy,hold:h.heldAt>=0,item:h.work?TOOL_FOR[this.deed?.deed??'']??null:heldThings(g,u).find(t=>t.on)?.item??null,bow:drawsBow(u)&&!h.work,moved:Math.hypot(this.vx,this.vz),travelled:body.travelled,lift:h.lift,dip:this.dip,work:h.work&&!busy}};
+  v.walker={unit:u,lift:h.lift,hands:this.shoulder||h.aim&&this.zoom<22?null:{aim:h.aim&&!h.work,zoom:this.zoom,out:h.work?!!busy:h.out,guard:h.guard,drawn:drawnOf(g,u),swing:busy?g.state.time%1.2:g.state.time-h.swungAt,heavy:!h.work&&h.heavy,hold:h.heldAt>=0,item:TORCH.has(u)&&!h.aim?'torch':h.work?TOOL_FOR[this.deed?.deed??'']??null:heldThings(g,u).find(t=>t.on)?.item??null,bow:drawsBow(u)&&!h.work,moved:Math.hypot(this.vx,this.vz),travelled:body.travelled,lift:h.lift,dip:this.dip,work:h.work&&!busy}};
   return body;
  }
  view():WalkView|null{
   const b=this.band;if(!b||!this.e.firstPerson.active)return null;const g=this.host.world(),u=b.leader,h=handOf(u),t=g.state.time,far=handRange(u)>=8;
   return{name:u.name||'You',type:u.type,health:Math.max(0,u.hp/u.maxHp),breath:windOf(g,u),run:!!h?.run,guard:guarding(g,u),shield:hasShield(u),far,ready:u.cd<=0,drawn:drawnOf(g,u),swing:h?t-h.swungAt:9,heavy:!!h?.heavy,hit:h&&t-h.hitAt<.9&&h.said==='No arrows'?h.said:'',order:b.order,company:companyOf(g,b).length,leads:this.leads(u),
-   mark:!!h&&h.out&&!h.work&&!!markOf(g,u,this.e.firstPerson.body.yaw),seen:this.seen,working:!!h?.work,out:!!h?.out,things:heldThings(g,u),arrows:drawsBow(u)||u.bowAside&&!u.firearm?arrowsOf(u):null,gun:h?.out&&!h.work&&holdsGun(g,u)?gunCount(g,u):null,scope:!!h?.aim&&!h.work&&this.zoom<30&&!!firearmOf(g,u)?.scope,crouch:!!h?.crouch,shoulder:this.shoulder,hurt:Math.max(0,1-(performance.now()-this.hurtAt)/900),side:this.feel.side,yaw:this.e.firstPerson.body.yaw,x:u.x,z:u.z,places:this.places,wheel:this.wheel,paused:g.state.paused,load:u.carry>0&&u.carryType?`${Math.round(u.carry)} ${u.carryType}`:'',moved:h?.moved??0};
+   mark:!!h&&h.out&&!h.work&&!!markOf(g,u,this.e.firstPerson.body.yaw),seen:this.seen,working:!!h?.work,out:!!h?.out,things:heldThings(g,u),arrows:drawsBow(u)||u.bowAside&&!u.firearm?arrowsOf(u):null,gun:h?.out&&!h.work&&holdsGun(g,u)?gunCount(g,u):null,scope:!!h?.aim&&!h.work&&this.zoom<30&&!!firearmOf(g,u)?.scope,crouch:!!h?.crouch,shoulder:this.shoulder,hurt:Math.max(0,1-(performance.now()-this.hurtAt)/900),side:this.feel.side,yaw:this.e.firstPerson.body.yaw,x:u.x,z:u.z,places:this.places,wheel:this.wheel,paused:g.state.paused,torch:TORCH.has(u),load:u.carry>0&&u.carryType?`${Math.round(u.carry)} ${u.carryType}`:'',moved:h?.moved??0};
  }
 }
 /** What the compass points to: home, the towns he knows, and the enemy he sees. */

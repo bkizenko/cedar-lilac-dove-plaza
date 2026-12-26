@@ -317,6 +317,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   /** 0..1: how well this person keeps rank and answers an order, won by drill and slowly lost */discipline?:number;
   /** What this fighter was sent at a town to do. */
   townGoal?:import("./townGoal").TownGoal;
+  /** Out to steal or to burn, unseen if it can be; and those who run after such a one. */
+  prowl?:import("./nightRaid").Prowl;nab?:import("./nightRaid").Nab;
   /** Falling back in good order. */
   withdraw?:import("./battleState").Withdrawal;
   tx: number;

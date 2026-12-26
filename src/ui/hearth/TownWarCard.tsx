@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {Swords,Package,Crown,Flame,Users,Flag,Shield,Handshake,X} from 'lucide-react';
+import {Swords,Package,Crown,Flame,Users,Flag,Shield,Handshake,Moon,X} from 'lucide-react';
 import type {Engine} from '../../game/engine';
 import type {TownGoal} from '../../game/townGoal';
 import type {TownWarModel} from '../../game/townWar';
@@ -13,6 +13,9 @@ export const GOALS:(TownChoice&{id:TownGoal})[]=[
  {id:'prisoners',label:'Take prisoners',line:'Beat the fighters, bring people back.',icon:<Users size={30}/>},
  {id:'conquer',label:'Conquer',line:'Hold the hall. The town stays whole.',icon:<Crown size={30}/>},
  {id:'burn',label:'Burn down',line:'Torch every house. Nothing is left.',icon:<Flame size={30}/>,harsh:true}];
+const BY_NIGHT:TownChoice[]=[
+ {id:'steal',label:'Steal at night',line:'No war. If caught: prison or death.',icon:<Moon size={30}/>},
+ {id:'torch',label:'Set one fire',line:'Burn this house by night, no war.',icon:<Flame size={30}/>}];
 const OFFER:TownChoice[]=[
  {id:'annex',label:'Annex',line:'The town and its people become yours.',icon:<Crown size={30}/>},
  {id:'puppet',label:'Puppet',line:'Own ruler. Pays tribute, joins your wars.',icon:<Handshake size={30}/>},
@@ -57,8 +60,8 @@ export function TownWarCard({engine,blocked}:{engine:Engine;blocked:boolean}){
   else if(beaten)card=<WarSheet icon={<Flag size={54}/>} title="Your town is beaten" line={`${beaten.by} holds the ground. ${beaten.why}.`} choices={DEFEAT} note={note} onClose={()=>put('b'+beaten.frontId+':'+Math.floor(engine.game.state.time/90))} onPick={id=>send({kind:'answer-defeat',frontId:beaten.frontId,answer:id as 'yield'|'pay'|'fight'},()=>{})}/>;
   else if(offer)card=<WarSheet icon={<Flag size={54}/>} title={`${offer.town} surrenders`} line={`${offer.why[0].toUpperCase()}${offer.why.slice(1)}. Keep your fighters there.`} choices={OFFER} note={note} onClose={()=>put('o'+offer.frontId)}
    onPick={id=>send(id==='annex'?{kind:'accept-conquest',frontId:offer.frontId,choice:'annex',people:'integrate'}:{kind:'accept-capitulation',frontId:offer.frontId,outcome:id as 'puppet'|'captives'|'loot'|'raze'},()=>put('o'+offer.frontId))}/>;
-  else if(ask)card=<WarSheet icon={<Swords size={54}/>} title={`Attack ${ask.town}`} line={`${ask.unitIds.length} ${ask.unitIds.length===1?'fighter':'fighters'}. What should they do?`} choices={GOALS} note={note} closeLabel="Do not attack" onClose={()=>engine.closeTownAttack()}
-   onPick={id=>send({kind:'attack-town',unitIds:ask.unitIds,hallId:ask.hallId,goal:id as TownGoal},()=>engine.closeTownAttack())}/>;
+  else if(ask)card=<WarSheet icon={<Swords size={54}/>} title={ask.town} line={`${ask.all.length} ${ask.all.length===1?'person':'people'}, at the ${ask.house.name}. What should they do?`} choices={[...(ask.unitIds.length&&ask.hallId>=0?GOALS:[]),...(ask.house.rob?[BY_NIGHT[0]]:[]),...(ask.house.burn?[BY_NIGHT[1]]:[])]} note={note} closeLabel="Leave them alone" onClose={()=>engine.closeTownAttack()}
+   onPick={id=>id==='steal'||id==='torch'?send({kind:'night-raid',unitIds:ask.all,buildingId:ask.house.id,deed:id==='torch'?'burn':'steal'},()=>engine.closeTownAttack()):send({kind:'attack-town',unitIds:ask.unitIds,hallId:ask.hallId,goal:id as TownGoal},()=>engine.closeTownAttack())}/>;
  }
  return <>{!blocked&&!card&&!!war?.sieges.length&&<SiegeSigns engine={engine} sieges={war.sieges}/>}{card}</>;
 }
