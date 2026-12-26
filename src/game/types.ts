@@ -446,6 +446,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
 export type QueueItem = { unit: UnitType; t: number; max: number; recruit?:{adultId:number|null;horseId?:number} };
 
 export type Building = {
+  /** put up by this people, though another owns it now (raisedBy.ts) */
+  raisedBy?:number;
   continuousMining?: import("./mining").MineKind[];
   /** Deliberately dismantled structures do not become intact archaeological ruins. */
   dismantled?:true;

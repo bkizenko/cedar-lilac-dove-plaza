@@ -1,3 +1,4 @@
+import {raisedBy} from '../game/raisedBy';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import type {Game} from '../game/sim';
@@ -19,7 +20,7 @@ export class FibreWorkLayer{
  sync(g:Game,camera:THREE.Vector3,shadows=false){if(this.disposed)return;if(this.world!==g.world||this.state!==g.state){this.world=g.world;this.state=g.state;this.next=-Infinity;}for(const m of[this.bundles,this.weaving])m.castShadow=shadows;if(g.state.time<this.next&&g.state.time>=this.next-FIBRE_WORK_ART.refreshSeconds&&Math.hypot(camera.x-this.cameraX,camera.z-this.cameraZ)<16)return;this.cameraX=camera.x;this.cameraZ=camera.z;this.next=g.state.time+FIBRE_WORK_ART.refreshSeconds;this.bundles.count=this.weaving.count=0;
  if(!g.state.production?.projects.length){this.bundles.visible=this.weaving.visible=false;return;}
  const sites=new Map<number,Building>();for(const b of g.state.buildings)if(b.hp>0&&g.finished(b)&&Math.hypot(b.x-camera.x,b.z-camera.z)<FIBRE_WORK_ART.maximumDistanceMetres&&(b.team===0||g.visibleAt(b.x,b.z)))sites.set(b.id,b);
- for(const p of g.state.production?.projects||[]){const work=paidFibreWork(p),b=sites.get(p.workplace);if(!work||!b||this.bundles.count>=FIBRE_WORK_ART.capacity)continue;const st=TEAM_STYLE[b.team]||TEAM_STYLE[0];this.position.set(b.x,foundationProfile(g,b).level,b.z);this.quaternion.setFromAxisAngle(this.axis,st.yaw);this.scale.set(st.sx,st.sy,st.sz);this.base.compose(this.position,this.quaternion,this.scale);
+ for(const p of g.state.production?.projects||[]){const work=paidFibreWork(p),b=sites.get(p.workplace);if(!work||!b||this.bundles.count>=FIBRE_WORK_ART.capacity)continue;const st=TEAM_STYLE[raisedBy(b)]||TEAM_STYLE[0];this.position.set(b.x,foundationProfile(g,b).level,b.z);this.quaternion.setFromAxisAngle(this.axis,st.yaw);this.scale.set(st.sx,st.sy,st.sz);this.base.compose(this.position,this.quaternion,this.scale);
  this.position.set(b.type==='fibreWorkshop'?1:0,b.type==='fibreWorkshop'?.94:.3,0);this.quaternion.identity();this.scale.set(1,1,1);this.local.compose(this.position,this.quaternion,this.scale);this.matrix.multiplyMatrices(this.base,this.local);this.bundles.setMatrixAt(this.bundles.count++,this.matrix);
  if(work.weaving&&b.type==='fibreWorkshop'&&this.weaving.count<FIBRE_WORK_ART.capacity){this.position.set(-.67,.55,.65);this.scale.set(1,work.growth,1);this.local.compose(this.position,this.quaternion,this.scale);this.matrix.multiplyMatrices(this.base,this.local);this.weaving.setMatrixAt(this.weaving.count++,this.matrix);}
  }for(const m of[this.bundles,this.weaving]){m.visible=m.count>0;m.instanceMatrix.needsUpdate=true;}

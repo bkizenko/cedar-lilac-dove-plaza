@@ -1,3 +1,4 @@
+import {raisedBy} from '../game/raisedBy';
 import {expandedGrainWorkplace} from '../game/plots';
 import{buildingGroundContacts,groundEntryFor,type GroundContact}from'./groundContacts';
 import{foundationLevel,FOUNDATION_RULES}from'../game/siteFoundation';
@@ -23,7 +24,7 @@ export function foundationProfile(g:Game,b:Building){
  const terrainRevision=g.terrainRevision?.()??g.state?.excavations?.length??0;
  const contacts=plan||b.type==='watchtower'&&b.towerPlatform?undefined:buildingGroundContacts(b);
  const old=cache.get(b);if(old&&old.plan===plan&&old.contacts===contacts&&old.world===g.world&&old.banks===g.world.bankTerrain&&old.height===g.height&&old.terrainRevision===terrainRevision&&old.team===b.team&&old.heights===g.world.heights&&old.w===b.w&&old.d===b.d&&old.x===b.x&&old.z===b.z&&old.axisAligned===axisAligned&&old.foundation===b.site?.foundation)return old.profile;
- const st=TEAM_STYLE[b.team]||TEAM_STYLE[0],yaw=plan?plan.yaw:axisAligned?0:st.yaw,co=Math.cos(yaw),si=Math.sin(yaw);
+ const st=TEAM_STYLE[raisedBy(b)]||TEAM_STYLE[0],yaw=plan?plan.yaw:axisAligned?0:st.yaw,co=Math.cos(yaw),si=Math.sin(yaw);
  const sx=plan||axisAligned?1:st.sx,sz=plan||axisAligned?1:st.sz;
  let top=-Infinity,bottom=Infinity,sum=0,count=0;
  const take=(x:number,z:number)=>{const h=g.height(b.x+co*x*sx+si*z*sz,b.z-si*x*sx+co*z*sz);top=Math.max(top,h);bottom=Math.min(bottom,h);sum+=h;count++;};

@@ -1,3 +1,4 @@
+import {raisedBy} from '@/game/raisedBy';
 import {strangeGround} from './strangeGround';
 import {GunSmokeLayer} from './gunSmokeLayer';
 import {BattleDust} from './battleDust';
@@ -2291,7 +2292,7 @@ export class WorldView {
         const fort=["palisade","gate","stonewall","trench","moat"].includes(type);
         const modular=type==="warehouse"||expandedGrainWorkplace(b);
         if(this.renderStyle==='carved'&&!b.bridge&&carvedType(type)&&!CARVED_KEEP_CURRENT.has(type)&&(!modular||type==='warehouse')&&(fort||type==='warehouse'||['dock','aqueduct','quarry','cornerstone','cairn','grove'].includes(type))){
-          const lineSkin=this.skinsOn&&this.styleId==='village'?skinOfTeam(game.state,b.team):null,lineEra=fabricContext(b)?.built.era??(game.tribe(b.team)?.age||0);
+          const lineSkin=this.skinsOn&&this.styleId==='village'?skinOfTeam(game.state,raisedBy(b)):null,lineEra=fabricContext(b)?.built.era??(game.tribe(raisedBy(b))?.age||0);
           if(type==='warehouse'){
             carvedList.push({...this.carvedInputFor(game,b,type,ys),yaw:0,b});
             continue;
@@ -2299,15 +2300,15 @@ export class WorldView {
           const inLine=!!LINE_OF_TYPE[type],join=inLine?joinMaskFor(lineIdx,b):0,gYaw=type==='gate'&&!join?gateOrientation(b.gateFacing).yawRadians:0;
           const side=type==='dock'?waterSideFor(b.x,b.z,(x,z)=>game.height(x,z)<game.waterAt(x,z)+.1):undefined;
           const pieces=LINE_OF_TYPE[type]==='wall'?curveOf(b.team).get(b.id):undefined; // a wall follows its own line, not the grid it stands on
-          for(const at of pieces?.length?pieces:[null])carvedList.push({worldSeed:game.state.seed,type,id:b.id,era:lineEra,footprint:{w:b.w,d:b.d},settlementSeed:b.team,x:at?.x??b.x,y:foundationProfile(game,b).level,z:at?.z??b.z,
-            ...(inLine?{join:at?JOIN.px|JOIN.nx:join}:{}),...(at&&type!=='gate'?{stretch:at.length/LINE_CELL}:{}),...(type==='gate'&&b.gateOpen?{gateOpen:true}:{}),...(side?{waterSide:side}:{}),earned:this.earnedOf(game,b.team),...(lineSkin?{skin:lineSkin,heraldry:villageHeraldry(game.state.seed,b.team)}:{}),yaw:at?.yaw??gYaw,progress:ys,b});
+          for(const at of pieces?.length?pieces:[null])carvedList.push({worldSeed:game.state.seed,type,id:b.id,era:lineEra,footprint:{w:b.w,d:b.d},settlementSeed:raisedBy(b),x:at?.x??b.x,y:foundationProfile(game,b).level,z:at?.z??b.z,
+            ...(inLine?{join:at?JOIN.px|JOIN.nx:join}:{}),...(at&&type!=='gate'?{stretch:at.length/LINE_CELL}:{}),...(type==='gate'&&b.gateOpen?{gateOpen:true}:{}),...(side?{waterSide:side}:{}),earned:this.earnedOf(game,raisedBy(b)),...(lineSkin?{skin:lineSkin,heraldry:villageHeraldry(game.state.seed,b.team)}:{}),yaw:at?.yaw??gYaw,progress:ys,b});
           continue;
         }
         if(this.renderStyle==='carved'&&!modular&&!b.bridge&&!fort&&(carvedType(type)&&!CARVED_KEEP_CURRENT.has(type)||this.earlyLand(game,b,type))){
           carvedList.push({...this.carvedInputFor(game,b,type,ys),...(b.stress&&game.state.forces!==undefined?{lean:buildingLean(b)}:{}),b});
           continue;
         }
-        const st=TEAM_STYLE[b.team]||TEAM_STYLE[0],identity=this.villageStyle(game,b.team,b),character=buildingCharacter(game.state.seed,b.id),artisan=hasBuildingCraftsmanship(type)?buildingCraftsmanship(game.state.seed,b.id,type):null;
+        const st=TEAM_STYLE[raisedBy(b)]||TEAM_STYLE[0],identity=this.villageStyle(game,raisedBy(b),b),character=buildingCharacter(game.state.seed,b.id),artisan=hasBuildingCraftsmanship(type)?buildingCraftsmanship(game.state.seed,b.id,type):null;
         const scalable=type==="farm"||modular;
         const floors=homeStoreys(b);
         const write=(part:'timber'|'roof'|'extra',x:number,z:number,sx:number,sz:number,pg=1,lift=0)=>{
@@ -2343,7 +2344,7 @@ export class WorldView {
           if(mesh.instanceColor){
             if(!civicPartColor(type,part,part==='timber'?identity.timber:identity.roof,_c))_c.set(part==='timber'?(b.plannedCost?"#87b7cb":type==="moat"?"#49787e":type==="trench"?"#493b27":type==="stonewall"?"#aaa494":type==="farm"?"#ffffff":identity.timber):type==="cornerstone"?game.tribe(b.team).color:type==="trainingGround"?"#e6cd8c":identity.roof);
             if(type==="farm"&&part==="extra")_c.set(b.crop?.ripened&&b.crop.remaining>0?"#f1d16b":b.crop?.planted?"#b1df70":"#887453");
-            if(type!=="farm"&&type!=="moat"&&!(type==="trainingGround"&&part==="roof")&&!b.plannedCost)_c.set(earnedHex('#'+_c.getHexString(),'paint',this.earnedOf(game,b.team))); // rule 5: the classic kit's team roofs and timbers also show only earned colour
+            if(type!=="farm"&&type!=="moat"&&!(type==="trainingGround"&&part==="roof")&&!b.plannedCost)_c.set(earnedHex('#'+_c.getHexString(),'paint',this.earnedOf(game,raisedBy(b)))); // rule 5: the classic kit's team roofs and timbers also show only earned colour
             if(type!=="farm"&&!fort)_c.multiplyScalar(character.tint);
             mesh.setColorAt(i,_c);
           }
@@ -2383,7 +2384,7 @@ export class WorldView {
     if(game.state.forces&&(this.roadLayer||routeCorridors(game).some(c=>c.surface)))(this.roadLayer??=new RoadLayer(this.scene)).sync(game);
     if(this.renderStyle==='carved'&&game.state.wealth)(this.streets??=new StreetLayer(this.scene)).sync(game,this.look,this.quality==='low',b=>this.dwellingYaw(game,b),b=>b.team===0||game.exploredAt(b.x,b.z));
     (this.ways??=new WaysLayer(this.scene)).sync(game);
-    this.contourFields?.sync(game,this.camera.position,b=>{const st=this.villageStyle(game,b.team,b);return{era:st.era,variant:st.variant};},{quality:this.quality,admit:b=>!this.residency||this.residency.structure({...b,y:game.height(b.x,b.z)})});
+    this.contourFields?.sync(game,this.camera.position,b=>{const st=this.villageStyle(game,raisedBy(b),b);return{era:st.era,variant:st.variant};},{quality:this.quality,admit:b=>!this.residency||this.residency.structure({...b,y:game.height(b.x,b.z)})});
     const fields=this.bldMeshes.get('farm')?.timber;
     if(fields?.count)for(const name of ['fieldRows','fieldEdges','fieldLook','fieldSoil','fieldMask']){
       const a=fields.geometry.getAttribute(name) as THREE.InstancedBufferAttribute|undefined;
@@ -2436,17 +2437,17 @@ export class WorldView {
 
   /** The ONE place a roofed building becomes carved-generator input. The finished building (syncBuildings) and the placement ghost (setGhost) both call it, so the preview is the same model, skin, heraldry and facing as what gets built. */
   /** Wood camp, snare and hen house of the first four ages: drawn with the houses (build3d/early/land.ts); later ages keep the classic kit. */
-  private earlyLand(game:Game,b:import("@/game/types").Building,type:BldType){return EARLY_LAND.has(type)&&this.skinsOn&&this.styleId==='village'&&(fabricContext(b)?.built.era??(game.tribe(b.team)?.age||0))<4&&!!skinOfTeam(game.state,b.team)?.grammar;}
+  private earlyLand(game:Game,b:import("@/game/types").Building,type:BldType){return EARLY_LAND.has(type)&&this.skinsOn&&this.styleId==='village'&&(fabricContext(b)?.built.era??(game.tribe(raisedBy(b))?.age||0))<4&&!!skinOfTeam(game.state,raisedBy(b))?.grammar;}
   private carvedInputFor(game:Game,b:import("@/game/types").Building,type:BldType,ys:number):CarvedInstance{
     return {...this.carvedInputBase(game,b,type,ys),y:foundationProfile(game,b).level};
   }
   /** carvedInputFor without the floor level (which itself needs the ground plan of this very input). */
   private carvedInputBase(game:Game,b:import("@/game/types").Building,type:BldType,ys:number):CarvedInstance{
     const fab=fabricContext(b),mill=type==='watermill'||type==='windmill';
-    const skin=this.skinsOn&&this.styleId==='village'?skinOfTeam(game.state,b.team):null,mourn=!!skin&&(this.mourning.get(b.team)?.until??0)>game.state.time;
+    const skin=this.skinsOn&&this.styleId==='village'?skinOfTeam(game.state,raisedBy(b)):null,mourn=!!skin&&(this.mourning.get(b.team)?.until??0)>game.state.time;
     const campShelter=type==='hut'&&(b.fabric?b.fabric.built.camp===true&&!b.fabric.upgrades.length:isStoneCamp(game.state,b.team));
-    return {worldSeed:game.state.seed,type,id:b.id,...(game.state.away?{airless:true}:{}),campShelter,communal:b.type==='hut'&&!!b.tier,storeys:b.type==='house'?homeStoreys(b):b.type==='watchtower'||b.type==='keep'?1:b.storeys??1,...(b.faced?{faced:true}:{}),era:fab?.built.era??(game.tribe(b.team)?.age||0),footprint:{w:b.w,d:b.d},earned:this.earnedOf(game,b.team),...this.standOf(game,b),
-      settlementSeed:b.team,...(()=>{const h=game.world.ecology?habitatForProvince(provinceAt(game.world.ecology,b.x,b.z).kind):habitatForBaseKind(habitatKindAt(game,b.x,b.z));return h?{habitat:h}:{};})(),lit:type==='hearth'?hearthHeating(game,b.id):undefined,x:b.x,y:b.y,z:b.z,
+    return {worldSeed:game.state.seed,type,id:b.id,...(game.state.away?{airless:true}:{}),campShelter,communal:b.type==='hut'&&!!b.tier,storeys:b.type==='house'?homeStoreys(b):b.type==='watchtower'||b.type==='keep'?1:b.storeys??1,...(b.faced?{faced:true}:{}),era:fab?.built.era??(game.tribe(raisedBy(b))?.age||0),footprint:{w:b.w,d:b.d},earned:this.earnedOf(game,raisedBy(b)),...this.standOf(game,b),
+      settlementSeed:raisedBy(b),...(()=>{const h=game.world.ecology?habitatForProvince(provinceAt(game.world.ecology,b.x,b.z).kind):habitatForBaseKind(habitatKindAt(game,b.x,b.z));return h?{habitat:h}:{};})(),lit:type==='hearth'?hearthHeating(game,b.id):undefined,x:b.x,y:b.y,z:b.z,
       ...(skin?{skin,heraldry:villageHeraldry(game.state.seed,b.team),...(mourn?{mourning:true}:{}),...(b.build>=1&&b.maxHp>0?{condition:b.hp/b.maxHp}:{})}:{}),yaw:type==='watermill'?this.millFacing(game,b):this.dwellingYaw(game,b),progress:ys,...(mill&&b.build>=1?{spin:this.millSpin(game,b)}:type==='windFarm'&&b.build>=1?{spin:1.6*windShare(game)}:{})};
   }
 
@@ -2501,8 +2502,8 @@ export class WorldView {
       if(n>80||b.team!==0&&!game.exploredAt(b.x,b.z)||
         ['warehouse','farm','pen','dock','bridge','lumber','quarry','cornerstone','palisade','gate','stonewall','trench','moat','cairn','grove'].includes(b.type))continue;
       if(!['forge','stables','keep'].includes(b.type)||this.renderStyle==='carved'&&carvedType(b.type)&&!CARVED_KEEP_CURRENT.has(b.type))continue;
-      const identity=this.villageStyle(game,b.team,b),era=identity.era;if(era===0)continue;
-      const st=TEAM_STYLE[b.team]||TEAM_STYLE[0],yaw=st.yaw,co=Math.cos(yaw),si=Math.sin(yaw);
+      const identity=this.villageStyle(game,raisedBy(b),b),era=identity.era;if(era===0)continue;
+      const st=TEAM_STYLE[raisedBy(b)]||TEAM_STYLE[0],yaw=st.yaw,co=Math.cos(yaw),si=Math.sin(yaw);
       const width=Math.max(2,b.w*.85),depth=Math.max(2,b.d*.85);
       const roof=this.bldMeshes.get(b.type)?.roof.geometry;
       if(roof&&!roof.boundingBox)roof.computeBoundingBox();
@@ -3383,7 +3384,7 @@ export class WorldView {
       this.composer = new EffectComposer(this.renderer, new THREE.WebGLRenderTarget(Math.max(1, Math.floor(w * pr)), Math.max(1, Math.floor(h * pr)), { type: THREE.HalfFloatType, samples }));
       this.composer.addPass(new RenderPass(this.scene, this.camera));
       const glow = new GlowPass(new THREE.Vector2(w, h), 0.14, 0.28, 0.92), painterly = this.mapStyle === 'painterly';
-      this.bloom = glow;
+      this.bloom = glow;glow.share=.5;
       glow.needsSwap = false;
       this.composer.addPass(glow);
       // Glow, grade, grain and the same display colour conversion as the direct renderer, in one pass straight to the screen.

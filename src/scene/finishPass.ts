@@ -9,6 +9,9 @@ const ACROSS=new THREE.Vector2(1,0),DOWN=new THREE.Vector2(0,1);
 /** The bloom of three.js, left in its own half-size picture instead of being added to the whole one. */
 export class GlowPass extends UnrealBloomPass{
  private shade=new THREE.Color();
+ /** The glow is soft: worked out at half the size it costs a quarter, and hardly anybody sees the difference. 1 is the full size. */
+ share=1;
+ override setSize(w:number,h:number){const k=this.share??1;super.setSize(Math.max(2,Math.round(w*k)),Math.max(2,Math.round(h*k)));}
  get glow(){return this.renderTargetsHorizontal[0].texture;}
  override render(renderer:THREE.WebGLRenderer,_write:THREE.WebGLRenderTarget,read:THREE.WebGLRenderTarget){
   const quad=(this as unknown as {_fsQuad:FullScreenQuad})._fsQuad;

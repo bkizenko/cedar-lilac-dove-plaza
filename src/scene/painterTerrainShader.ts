@@ -1,9 +1,18 @@
 /** GLSL for the painterly terrain surface. Injected by TerrainSurface.bind into MeshStandardMaterial's fragment shader (same attributes and
  * uniforms as the classic surface, plus the baked terrain light field). Nothing here moves a vertex. */
+import * as THREE from 'three';
 import {rockPaletteGLSL} from './painterGeology';
+let noise:THREE.DataTexture|null=null;
+/** 256 by 256 chance values, the same in every world, repeated without a seam. */
+export function noiseMap():THREE.DataTexture{
+ if(noise)return noise;const n=256,d=new Uint8Array(n*n);let h=0x9e3779b9;for(let i=0;i<d.length;i++){h=Math.imul(h^(h>>>15),0x2c1b3c6d)+i|0;h^=h>>>13;d[i]=(Math.imul(h,0x297a2d39)>>>24)&255;}
+ noise=new THREE.DataTexture(d,n,n,THREE.RedFormat,THREE.UnsignedByteType);noise.wrapS=noise.wrapT=THREE.RepeatWrapping;noise.minFilter=noise.magFilter=THREE.LinearFilter;noise.generateMipmaps=false;noise.needsUpdate=true;return noise;
+}
 export const PAINTER_NOISE_GLSL=`
+ uniform sampler2D pNoiseMap;
  float pHash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
- float pNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(pHash(i),pHash(i+vec2(1.,0.)),f.x),mix(pHash(i+vec2(0.,1.)),pHash(i+vec2(1.)),f.x),f.y);}
+ // The same soft noise as four hashes mixed by hand, but the graphics chip does the mixing: one look into a square of chance values (noiseMap) instead of some forty steps, dozens of times for every dot of ground.
+ float pNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return texture2D(pNoiseMap,(i+f+.5)/256.).r;}
  float pFbm(vec2 p){return pNoise(p)*.55+pNoise(p*2.07+vec2(5.2,1.3))*.3+pNoise(p*4.3+vec2(1.7,9.2))*.15;}
 `;
 export const PAINTER_FRAGMENT_PARS=`

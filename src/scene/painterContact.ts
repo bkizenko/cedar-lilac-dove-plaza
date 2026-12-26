@@ -1,3 +1,4 @@
+import {raisedBy} from '../game/raisedBy';
 import * as THREE from 'three';
 import {BUILDINGS,TEAM_STYLE} from '../game/constants';
 /** Soft contact shadows where walls meet the ground (painterly look). One low-resolution coverage map of building footprints, read by the
@@ -22,7 +23,7 @@ export class ContactShadowMap{
   const {res,size,data}=this,texel=size/res,fade=CONTACT_RULES.fadeMetres;data.fill(0);
   for(const b of list){
    if(b.hp<=0||b.build<.15||SKIP.has(b.type))continue;
-   const st=TEAM_STYLE[b.team]||TEAM_STYLE[0],warehouse=b.type==='warehouse';
+   const st=TEAM_STYLE[raisedBy(b)]||TEAM_STYLE[0],warehouse=b.type==='warehouse';
    // Warehouses are multiple independently roofed bays, not a solid rectangular slab.
    // Only shade under each module, with short falloff, to avoid a huge dark halo
    // enveloping the gaps and paths when a storehouse is expanded.

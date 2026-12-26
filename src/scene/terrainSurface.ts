@@ -4,7 +4,7 @@ import {ExcavationSurface} from './excavationSurface';
 import type {BankTerrain} from '../game/bankTerrain';
 import * as THREE from 'three';
 import {TerrainLightmap} from './terrainLight';
-import {PAINTER_FRAGMENT_PARS,painterColor,painterLight,painterRoughness,painterNormal} from './painterTerrainShader';
+import {PAINTER_FRAGMENT_PARS,noiseMap,painterColor,painterLight,painterRoughness,painterNormal} from './painterTerrainShader';
 /** Original seamless packed surface texture. Channels encode mineral grain,
  * fracture edges, fine ground cover and roughness; never changes collision. */
 export const SURFACE_RULES={textureSize:128,detailMetres:9,provinceMetres:42,normalStrength:.055,rockNormalStrength:.15,fadeStartMetres:70,fadeEndMetres:240} as const;
@@ -47,7 +47,7 @@ export class TerrainSurface {
  away:AwayGround|null=null;readonly awayDeck={value:new THREE.Vector4(0,0,40,0)};
  /** Painterly map look: baked light field (AO, soft hill shadow, shore distance) shared by terrain, vegetation and props. */
  lightmap?:TerrainLightmap;
- readonly painter={terrainLight:{value:null as THREE.Texture|null},pCloud:{value:new THREE.Vector4(.2,0,0,0)},pSunDir:{value:new THREE.Vector3(.4,.7,.3)},pSunColor:{value:new THREE.Color('#fff0cf')},pWind:{value:new THREE.Vector2(.8,.6).normalize()},pSnowCfg:{value:new THREE.Vector4(34,-6,0,0)},pContactMap:{value:EMPTY_CONTACT},pContactStrength:{value:.9},pTrailMap:{value:emptyRouteTexture as THREE.Texture},pTrailCfg:{value:new THREE.Vector4(0,1,0,0)}};
+ readonly painter={pNoiseMap:{value:noiseMap()},terrainLight:{value:null as THREE.Texture|null},pCloud:{value:new THREE.Vector4(.2,0,0,0)},pSunDir:{value:new THREE.Vector3(.4,.7,.3)},pSunColor:{value:new THREE.Color('#fff0cf')},pWind:{value:new THREE.Vector2(.8,.6).normalize()},pSnowCfg:{value:new THREE.Vector4(34,-6,0,0)},pContactMap:{value:EMPTY_CONTACT},pContactStrength:{value:.9},pTrailMap:{value:emptyRouteTexture as THREE.Texture},pTrailCfg:{value:new THREE.Vector4(0,1,0,0)}};
  constructor(heights:Float32Array,size:number,seed:number,banks?:BankTerrain,colors?:Float32Array){
   if(banks){this.banks=new BankSurface(size);this.banks.update(banks);this.bankCuts=new ExcavationSurface(size);if(colors){this.bankColors=new THREE.DataTexture(colors,Math.round(Math.sqrt(heights.length)),Math.round(Math.sqrt(heights.length)),THREE.RGBFormat,THREE.FloatType);this.bankColors.minFilter=this.bankColors.magFilter=THREE.NearestFilter;this.bankColors.generateMipmaps=false;this.bankColors.needsUpdate=true;}}
   this.size=size;this.segments=Math.round(Math.sqrt(heights.length))-1;
@@ -68,7 +68,7 @@ export class TerrainSurface {
   // One ground material serves every land that is opened. What it was compiled with belongs to the last one (its hill shadows, its snow), so it starts afresh.
   if(boundTo.has(material)&&boundTo.get(material)!==this)material.dispose();boundTo.set(material,this);
   material.flatShading=false;
-  material.customProgramCacheKey=()=>`hearth-terrain-surface-v3-${biomes?'ecology':'legacy'}${painterly?'-painter-v4-grass':''}${desert?'-desert-river':''}${this.away?'-away-'+JSON.stringify(this.away):''}${this.bankColors?`-banks-v19-${this.size}-${this.segments}`:''}`;
+  material.customProgramCacheKey=()=>`hearth-terrain-surface-v3-${biomes?'ecology':'legacy'}${painterly?'-painter-v5-noise':''}${desert?'-desert-river':''}${this.away?'-away-'+JSON.stringify(this.away):''}${this.bankColors?`-banks-v19-${this.size}-${this.segments}`:''}`;
   material.onBeforeCompile=shader=>{this.compile(shader,biomes,painterly,desert);const away=this.away;if(!away)return;shader.uniforms.awayDeck=this.awayDeck;
    shader.fragmentShader=shader.fragmentShader.replace('void main() {',AWAY_PARS+'\nvoid main() {').replace('#include <roughnessmap_fragment>',awayColor(away)+'\n#include <roughnessmap_fragment>').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=awayGlow;');};
   material.needsUpdate=true;

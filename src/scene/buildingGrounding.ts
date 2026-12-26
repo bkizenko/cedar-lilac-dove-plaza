@@ -1,3 +1,4 @@
+import {raisedBy} from '../game/raisedBy';
 import {expandedGrainWorkplace} from '../game/plots';
 import * as T from 'three';import type{Game}from'../game/sim';import type{Building}from'../game/types';import{TEAM_STYLE,BUILDINGS}from'../game/constants';import{foundationProfile,terrainLaidWorkplace,groundPlanFor,type DrawnGroundPlan}from'./foundations';import{levellingPlinth}from'../game/siteSlope';import{foundationBoxes,type FoundationBoxKind}from'../game/siteFoundation';import{buildingGroundContacts,groundEntryFor,groundContactVersion,GROUNDING_RULES as R,type GroundContact}from'./groundContacts';
 const excluded=new Set(['farm','pen','dock','bridge','grove','cairn','cornerstone','palisade','gate','stonewall','trench','moat']);
@@ -9,7 +10,7 @@ export function earthFoundationFor(type:Building['type']):boolean{const d=BUILDI
 export const EARTH_PAD_THINNING=.55;
 export function buildingGroundSupports(g:Game,b:Building):readonly GroundSupport[]{
  const fieldStrips=b.type==='farm'&&b.site?.foundation==='strips';if(terrainLaidWorkplace(b.type)||excluded.has(b.type)&&!fieldStrips||b.type==='watchtower'&&b.towerPlatform)return[];const plan=groundPlanFor(g,b),contacts=plan?undefined:buildingGroundContacts(b);if(!plan&&!contacts?.length&&!fieldStrips)return[];const revision=g.terrainRevision(),old=cache.get(b);if(old&&old.plan===plan&&old.world===g.world&&old.state===g.state&&old.height===g.height&&old.heights===g.world.heights&&old.revision===revision&&old.team===b.team&&old.x===b.x&&old.y===b.y&&old.z===b.z&&old.w===b.w&&old.d===b.d&&old.contacts===contacts&&old.site===b.site)return old.supports;
- const f=foundationProfile(g,b),st=TEAM_STYLE[b.team]||TEAM_STYLE[0],axisAligned=b.type==='warehouse'||expandedGrainWorkplace(b),yaw=plan?plan.yaw:axisAligned?0:st.yaw,c=Math.cos(yaw),s=Math.sin(yaw),supports:GroundSupport[]=[],sx=plan||axisAligned?1:st.sx,sz=plan||axisAligned?1:st.sz;
+ const f=foundationProfile(g,b),st=TEAM_STYLE[raisedBy(b)]||TEAM_STYLE[0],axisAligned=b.type==='warehouse'||expandedGrainWorkplace(b),yaw=plan?plan.yaw:axisAligned?0:st.yaw,c=Math.cos(yaw),s=Math.sin(yaw),supports:GroundSupport[]=[],sx=plan||axisAligned?1:st.sx,sz=plan||axisAligned?1:st.sz;
  const world=(x:number,z:number)=>({x:b.x+c*x*sx+s*z*sz,z:b.z-s*x*sx+c*z*sz});
 
  const fk=b.site?.foundation,slopeDown=(()=>{const hx=g.height(b.x+b.w/2,b.z)-g.height(b.x-b.w/2,b.z),hz=g.height(b.x,b.z+b.d/2)-g.height(b.x,b.z-b.d/2),l=Math.hypot(hx,hz);return l>1e-6?{x:-hx/l,z:-hz/l}:{x:0,z:1};})();

@@ -1,3 +1,4 @@
+import {raisedBy} from './raisedBy';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {AGE_STAT,TEAM_STYLE,UNITS} from './constants';
@@ -76,7 +77,7 @@ export function startDrill(g:Game,units:readonly Unit[],seconds?:number,levy=fal
  const near=(type:'trainingGround'|'barracks',reach:number)=>g.state.buildings.filter(b=>b.team===team&&b.type===type&&b.hp>0&&!b.plannedCost&&g.finished(b)&&Math.hypot(b.x-x,b.z-z)<reach).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z));
  let best:{x:number;z:number;facing:number;ground?:number}={x,z,facing:0},room=-1;
  // A training ground of our own, its butts at the far end. One group on it at a time.
- for(const b of near('trainingGround',R.groundMeters)){const facing=Math.PI+(TEAM_STYLE[b.team]?.yaw??0)+buildingQuarterTurns(b)*Math.PI/2,sx=b.x-Math.sin(facing)*3.5,sz=b.z-Math.cos(facing)*3.5;
+ for(const b of near('trainingGround',R.groundMeters)){const facing=Math.PI+(TEAM_STYLE[raisedBy(b)]?.yaw??0)+buildingQuarterTurns(b)*Math.PI/2,sx=b.x-Math.sin(facing)*3.5,sz=b.z-Math.cos(facing)*3.5;
   if(crowded(sx,sz)||!g.workBoard.connected(g,list[0].x,list[0].z,b.x,b.z))continue;best={x:sx,z:sz,facing,ground:b.id};room=1;break;}
  if(best.ground===undefined){const from=near('trainingGround',R.groundMeters)[0]??near('barracks',90)[0]??{x,z};
   for(const r of [0,12,18,26])for(let i=0;i<(r?12:1);i++){const a=i*Math.PI/6,cx=from.x+Math.cos(a)*r,cz=from.z+Math.sin(a)*r;if(crowded(cx,cz))continue;
