@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 26 · Paid armor in a native mounted strike.** One sewn piece cut the first matched hit from 6.77 to 5.28 HP. The same asset returned to its cache and reequipped with 97.91% condition after strict reloads. C01 terrain and ranged armor remain open. C00 still needs the original checkpoint. [Paid armor evidence](docs/playtests/combat-field-dec26/paid-armor.md)
+
 **Dec 26 · Explicit Retreat and spear frontage.** [Six paired native fights](docs/playtests/combat-field-dec26/retreat-frontage.md) reproduced and cleared a front-line slot assigned to a spear already home. Four held slots reappeared in 6/6 baseline runs and 0/6 fixed runs. Natural wound and rout traces still matched. C01 stays open for paid armor and terrain. C00 remains first when the original checkpoint is accessible.
 
 **Dec 26 · Spear frontage after wounds and rout.** [Six four-on-four traces](docs/playtests/combat-field-dec26/frontage-loss.md) lost physical slots at three eligible spears. One actual regular hit still braced at zero slots. Compare explicit withdrawal with wounds and rout before deciding how the two brace rules should interact.
