@@ -6,7 +6,7 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 
 ## Master plan, 25 Dec evening
 
-1. **Battle page.** Guns in first person; the enemy goes wrong when the river is crossed; an army without orders still loses about three fights in four; more formations; the four extra grounds (team-siege).
+1. **Battle page.** Done: guns and cannon in first person; the enemy at the river. Open: an army without orders still loses about three fights in four; more formations; the four extra grounds (team-siege).
 2. **Join the lanes that are built but not in the game.** team-ui (farming found, new ways), team-allegiance, team-build3d, team-build3d-late, team-jams, team-brain2, team-worldlife.
 3. **Speed** on an 8 GB Mac: village at 1x and 16x, battle page.
 4. **Main game play-through** with neighbours: trade screen seen working with a real partner, wars and trade often enough, hard levels.
@@ -23,7 +23,7 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 5. `next` Ages: play every age through. Iron to Solar have content; nobody has reached Classical or later in a natural game.
 6. `main` Space as the end of the game: every game has its own solar system (1 to 3 moons, rock near the Sun, gas giants with moons far out), 13 kinds of world. Towns there can be visited. The last deed is a town sent to another star: a win, and the game goes on. A test plays it from raw goods to a living town. `next`: seen on screen, a launch to watch, more that is different to do on each kind of world.
 6b. `main` A specialised town gains by what history shows: workshops several times over from the Industrial Age, farms far less (Adam Smith's pin makers).
-6b2. `main` Farm machines free hands: reaper (Industrial, beasts), tractor with thresher (Electric, motor fuel), robots driving them (Information). In a test one tractor and driver brought a harvest home in 15 seconds of work instead of 130. No machine or fuel, no gain. `next`: how many people still farm at each age in a long game; a tractor to see on the field.
+6b2. `main` Farm machines free hands: reaper (Industrial, beasts), tractor with thresher (Electric, motor fuel), robots driving them (Information). In a test one tractor and driver brought a harvest home in 15 seconds of work instead of 130. No machine or fuel, no gain. Measured over a year in one town of 40 on Auto: field work took 8.1% of everybody's time by hand, 1.7% with tractors, 1.2% with robots; at the height of harvest 97% of people against 31%. `next`: a tractor to see on the field.
 6c. `main` Riding, guns, cannon, bare hands are skills beside bow, spear, blade, shield; pilots get better by flying. Drill stops at half mastery; a real fight teaches about two and a half times more than before.
 6d. `main` Own models for 124 of 137 buildings. Without: trench, moat, training ground, vineyard, farm, bridge, pen, ink house, watermill, windmill, aqueduct, fishpond, canal (some are drawn by an older way).
 7. `main` From the battle page into the game: ranks that hold together, panic man by man, trampling, faster horses, shouting, small standards. Still only on the battle page: braver soldiers, one-key orders in first person.
