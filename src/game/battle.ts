@@ -22,7 +22,7 @@ import {warUnderWay} from './warLead';
 import {toolArm,BARE_HANDS} from './toolWeapons';
 import {frontierClan} from './frontierRaids';
 import {isLeaving,isRouted} from './battleState';
-import {newAdvanceTactic} from './playerTactical';
+import {newPostTactic} from './playerTactical';
 import {tuningOf} from './combatTuning';
 import {noticeMeters} from './ranks';
 import {placeOf} from './heldRanks';
@@ -107,7 +107,7 @@ export function answerFromPost(g:Game,u:Unit):boolean{
   let near:number=g.fieldOnly?13:R.stepUpMeters;eachNear(g,u.x,u.z,near,(e,d)=>{if(d<near&&e.team!==u.team&&e.order==='attack'&&fighter(e)&&!isLeaving(e)&&g.isFoe(u.team,e.team)){near=d;foe=e;}});
  }
  if(!foe||foe.hp<=0||foe.prisoner||isLeaving(foe)||!g.isFoe(u.team,foe.team)||!g.visibleAt(foe.x,foe.z)||dist(u,foe)>(g.fieldOnly?Math.max(13,u.range):Math.max(R.holdAnswerMeters,u.range)))return false; // on the battle page nobody goes looking for a fight before he is told, but all stand up to one that reaches them
- const t=newAdvanceTactic(g,{x:u.x,z:u.z},{x:0,z:0},u.id%16);t.anchor={x:foe.x,z:foe.z};
+ const t=newPostTactic(g,u,foe);
  u.playerTactical=t;u.attackDestination={...t.rally};u.target=foe;u.order='attack';u.workReason='Answering an attack, then back to the post';g.invalidateRoute(u);return true;
 }
 

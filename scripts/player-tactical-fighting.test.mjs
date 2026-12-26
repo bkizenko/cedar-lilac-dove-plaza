@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
-import {encodeGame,decodeGame} from '../src/game/persistence.ts';
+import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 import {applyEngineCommand} from '../src/game/engineDispatch.ts';
 import {validPlayerTactical,PLAYER_TACTICS} from '../src/game/playerTactical.ts';
+import {mulberry32} from '../src/game/rng.ts';
 
 function battlefield(count=10,flat=true){
  const g=new Game();g.reset(42,10,{size:1040,layout:'pangaea'});g.enterIsland();
@@ -85,6 +86,91 @@ test('focus attack ending in a kill neither raids nearby buildings nor takes a s
  const store=g.makeBld('warehouse',39,34,3);g.state.buildings.push(store);g.rebuildWalk();
  orderAttack(g,[a],target);target.hp=0;ticks(g,[a]);
  assert.equal(a.pillage,-1);assert.equal(a.order,'move');assert.equal(a.target,null);assert.equal(nearby.hp,nearby.maxHp);assert.equal(store.hp,store.maxHp);
+});
+
+test('posted self-defense returns past a passive enemy after Continue and answers the next hit',t=>{
+ const random=Math.random;
+ t.after(()=>{Math.random=random;});
+ Math.random=mulberry32(57);
+ const {g,A,B}=battlefield(1,false), opening=A[0];
+ g.state.units=g.state.units.filter(u=>u!==B[0]);
+ g.makeHostile(2);
+ const post={x:opening.x,z:opening.z};
+ opening.stationOnArrival=true;
+ const spawn=(type,x,z)=>{
+  assert.ok(g.walkable(x,z),'generated terrain must be dry');
+  const u=g.spawnUnit(type,x,z,2);
+  u.order='hold';u.cd=90;
+  return u;
+ };
+ const first=spawn('archer',post.x+8,post.z);
+ const passing=spawn('spearman',post.x+3,post.z+8);
+ const hurt=(game,source,actor)=>{
+  const hp=actor.hp;
+  game.applyCombatDamage(source.team,actor,3,source.id);
+  assert.ok(actor.hp<hp);
+  assert.equal(actor.emergency,undefined);
+ };
+ const tick=game=>{game.step(.1);assert.deepEqual(game.simulationErrors,[]);};
+ const until=(game,limit,done)=>{
+  for(let i=0;i<limit&&!done();i++)tick(game);
+  assert.ok(done(),'simulation did not reach the expected order or destination');
+ };
+ const reload=game=>{
+  const snapshot=encodeGame(game);
+  validateGameSnapshotForWrite(snapshot);
+  const loaded=decodeGame(snapshot);
+  loaded.state.paused=false;
+  return loaded;
+ };
+ const find=(game,unit)=>game.state.units.find(u=>u.id===unit.id);
+ const distance=u=>Math.hypot(u.x-post.x,u.z-post.z);
+ hurt(g,first,opening);
+ until(g,30,()=>opening.target===first&&opening.order==='attack');
+ until(g,40,()=>distance(opening)>2);
+ let game=reload(g), actor=find(game,opening), source=find(game,first), bystander=find(game,passing);
+ assert.equal(actor.target,source);
+ assert.equal(actor.playerTactical.mode,'post');
+ assert.deepEqual(actor.playerTactical.rally,post);
+
+ // A rival withdrawing under orders also ends contact before the distance leash.
+ const withdrawal=reload(game), pursuer=find(withdrawal,opening), leaving=find(withdrawal,first);
+ leaving.order='move';leaving.target=null;
+ leaving.withdraw={x:leaving.x+6,z:leaving.z,since:withdrawal.state.time,by:'order'};
+ withdrawal.state.time+=5;
+ tick(withdrawal);
+ assert.equal(pursuer.order,'move');
+ assert.equal(pursuer.target,null);
+ assert.deepEqual(dst(pursuer),[post.x,post.z]);
+
+ // Move the original attacker just beyond the pursuit limit while the other stays put.
+ source.x+=PLAYER_TACTICS.pursuitMeters+2;
+ source.y=game.travelHeight(source.x,source.z);
+ tick(game);
+ assert.equal(actor.target,null);
+ game=reload(game);actor=find(game,opening);bystander=find(game,passing);
+ assert.equal(actor.order,'move');
+ assert.equal(actor.attackDestination,null);
+ assert.deepEqual(actor.playerTactical.rally,post);
+
+ const redirected=reload(game), ordered=find(redirected,opening), destination={x:post.x-7,z:post.z-3};
+ assert.ok(redirected.walkable(destination.x,destination.z));
+ const result=applyEngineCommand(redirected,{kind:'move',unitIds:[ordered.id],...destination,attackMove:false});
+ assert.equal(result.accepted,true,result.reason);
+ assert.equal(ordered.playerTactical,undefined);
+ until(redirected,120,()=>ordered.order==='hold'&&Math.hypot(ordered.x-destination.x,ordered.z-destination.z)<1);
+
+ const hp=bystander.hp, away=distance(actor);
+ tick(game);
+ console.log(JSON.stringify({returnOrder:actor.order,acquired:actor.target?.id,passive:bystander.id,away}));
+ assert.equal(actor.target,null,'an unrelated enemy must not redirect the return');
+ until(game,100,()=>actor.order==='hold'&&distance(actor)<1);
+ assert.ok(away-distance(actor)>1);
+ assert.equal(bystander.hp,hp);
+ assert.equal(actor.playerTactical,undefined);
+ hurt(game,bystander,actor);
+ until(game,20,()=>actor.order==='attack'&&actor.target===bystander);
+ console.log(JSON.stringify({heldAt:distance(actor),answeredRenewedHit:true}));
 });
 
 test('new tactical state rejects malformed data and applies no player behavior to a rival order',()=>{

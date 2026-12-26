@@ -6367,7 +6367,10 @@ export class Game {
         return;
       }
       let d = this.attackDistance(u,t);
-      if(t.kind==='unit'&&tooFarToChase(this,u,t)){u.target=null;if(u.attackDestination){u.tx=u.attackDestination.x;u.tz=u.attackDestination.z;u.order='attackmove';}else u.order='idle';return;}
+      if(t.kind==='unit'&&tooFarToChase(this,u,t)){
+        if(tactic?.mode==='post'){finishTacticalContact(this,u,tactic,t.id);return;}
+        u.target=null;if(u.attackDestination){u.tx=u.attackDestination.x;u.tz=u.attackDestination.z;u.order='attackmove';}else u.order='idle';return;
+      }
       // A clicked foe stays the mark; otherwise take a better one close at hand instead of pushing through the press.
       if(t.kind==='unit'&&tactic?.mode!=='focus'&&u.contactAttackTargetId===undefined&&fighter(u)&&d>u.range+t.r+.35&&shouldLookAgain(this,u)){
         const other=this.acquireTarget(u,Math.min(PLAYER_TACTICS.acquireMeters,Math.max(u.range+3,Math.min(d,9))),tactic?.ignoredTarget);
