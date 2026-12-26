@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import {ARMOR_RULES, armorMovementMultiplier, wornArmor} from '../src/game/armor.ts';
+import {arrowsOf} from '../src/game/arms/quiver.ts';
+import {COUNTER_RULES} from '../src/game/combatCounters.ts';
 import {blowWatch, enableCombatDoctrine, formationOf} from '../src/game/combatDoctrine.ts';
 import {applyEngineCommand} from '../src/game/engineDispatch.ts';
 import {decodeGame, encodeGame} from '../src/game/persistence.ts';
@@ -27,7 +32,21 @@ function stepUntil(game, seconds, done) {
   assert.ok(done(), 'the native simulation reached the expected event');
 }
 
-function prepareFight() {
+let paidSnapshot;
+
+function prepareArmor() {
+  if (paidSnapshot) return paidSnapshot;
+  const random = Math.random;
+  Math.random = mulberry32(42);
+  try {
+    paidSnapshot = craftArmor();
+    return paidSnapshot;
+  } finally {
+    Math.random = random;
+  }
+}
+
+function craftArmor() {
   const fixture = nativeDairyVillage();
   const game = decodeGame(fixture.save);
   const maker = game.state.units.find(unit => unit.id === fixture.worker);
@@ -63,25 +82,32 @@ function prepareFight() {
   assert.equal(asset.condition, 1);
   assert.deepEqual(inventory(game), paid);
 
+  return {start: encodeGame(game), makerId: maker.id, armor: identity(asset), paid,
+    productionSeconds: asset.createdAt - started, progress: project.progress};
+}
+
+function prepareFight(attackerType = 'cavalry', distance = 5) {
+  const crafted = prepareArmor();
+  const game = decodeGame(structuredClone(crafted.start));
+  const maker = game.state.units.find(unit => unit.id === crafted.makerId);
   // Authored opponents only. The maker and the delivered armor stay where work ended.
   const spear = game.spawnUnit('spearman', maker.x, maker.z, 0);
   const from = Array.from({length: 16}, (_, i) => {
     const angle = i * Math.PI / 8;
-    return {x: spear.x + 5 * Math.sin(angle), z: spear.z + 5 * Math.cos(angle), angle};
+    return {x: spear.x + distance * Math.sin(angle), z: spear.z + distance * Math.cos(angle), angle};
   }).find(point => game.walkable(point.x, point.z) &&
     game.workBoard.connected(game, spear.x, spear.z, point.x, point.z));
-  assert.ok(from, 'a rider can approach on the same dry ground');
-  const rider = game.spawnUnit('cavalry', from.x, from.z, 1);
+  assert.ok(from, 'the attacker starts on connected dry ground');
+  const attacker = game.spawnUnit(attackerType, from.x, from.z, 1);
   spear.facing = from.angle;
-  rider.facing = from.angle + Math.PI;
+  attacker.facing = from.angle + Math.PI;
   spear.jobLock = true;
   spear.order = 'hold';
-  rider.order = 'hold';
+  attacker.order = 'hold';
   enableCombatDoctrine(game);
   game.makeHostile(1);
   game.state.paused = true;
-  return {start: encodeGame(game), spearId: spear.id, riderId: rider.id, armor: identity(asset), paid,
-    productionSeconds: asset.createdAt - started, progress: project.progress};
+  return {...crafted, start: encodeGame(game), spearId: spear.id, attackerId: attacker.id};
 }
 
 function firstHit(fixture, equip) {
@@ -90,7 +116,7 @@ function firstHit(fixture, equip) {
   if (equip) command(game, {kind: 'equip-armor', unitId: fixture.spearId, armorId: fixture.armor.id});
   game = reload(game);
   const spear = game.state.units.find(unit => unit.id === fixture.spearId);
-  const rider = game.state.units.find(unit => unit.id === fixture.riderId);
+  const rider = game.state.units.find(unit => unit.id === fixture.attackerId);
   const [asset] = game.state.armor.assets;
   assert.deepEqual(identity(asset), fixture.armor);
   assert.equal(asset.condition, 1);
@@ -144,7 +170,7 @@ function firstHit(fixture, equip) {
   return {game, record};
 }
 
-test('one paid armor asset changes a matched native mounted strike and retains wear after strict reload', t => {
+if (process.argv[2] !== '--arrow-witness') test('one paid armor asset changes a matched native mounted strike and retains wear after strict reload', t => {
   const random = Math.random;
   Math.random = mulberry32(42);
   try {
@@ -189,3 +215,136 @@ test('one paid armor asset changes a matched native mounted strike and retains w
     Math.random = random;
   }
 });
+
+function arrowWitness(fixture, equip) {
+  Math.random = mulberry32(17);
+  let game = decodeGame(fixture.start);
+  if (equip) command(game, {kind: 'equip-armor', unitId: fixture.spearId, armorId: fixture.armor.id});
+  game = reload(game);
+  const spear = game.state.units.find(unit => unit.id === fixture.spearId);
+  const archer = game.state.units.find(unit => unit.id === fixture.attackerId);
+  assert.deepEqual(identity(game.state.armor.assets[0]), fixture.armor);
+  assert.equal(wornArmor(game, spear)?.id, equip ? fixture.armor.id : undefined);
+  const start = {spear: position(spear), archer: position(archer), spearHp: spear.hp, arrows: arrowsOf(archer)};
+  const clock = game.state.time;
+  const releases = [];
+  let matchup, launchRecord, inFlight = false, impact;
+  blowWatch.set(game, (team, applied) => {
+    if (team === archer.team) matchup = applied;
+  });
+  const fire = game.fireArrow.bind(game);
+  game.fireArrow = (from, target, ...args) => {
+    if (from !== archer || target !== spear) return fire(from, target, ...args);
+    const arrows = arrowsOf(archer);
+    matchup = undefined;
+    const result = fire(from, target, ...args);
+    const projectile = game.state.projectiles.at(-1);
+    if (arrowsOf(archer) === arrows) return result;
+    assert.equal(arrowsOf(archer), arrows - 1);
+    assert.equal(projectile.attackerId, archer.id);
+    assert.equal(projectile.target, spear);
+    assert.equal(projectile.meant, matchup.multiplier);
+    launchRecord = {projectile, index: releases.length};
+    releases.push({seconds: game.state.time - clock, arrows: arrowsOf(archer), matchup,
+      position: position(projectile), velocity: [projectile.vx, projectile.vy, projectile.vz],
+      damage: projectile.dmg});
+    return result;
+  };
+  const advance = game.updateProjectiles.bind(game);
+  game.updateProjectiles = (...args) => {
+    inFlight = true;
+    try {
+      return advance(...args);
+    } finally {
+      inFlight = false;
+    }
+  };
+  const apply = game.applyCombatDamage.bind(game);
+  game.applyCombatDamage = (team, target, damage, sourceId, ...args) => {
+    const hp = target.hp;
+    const result = apply(team, target, damage, sourceId, ...args);
+    if (sourceId === archer.id && target === spear && spear.hp < hp) {
+      assert.ok(inFlight, 'this damage came from an actual arrow collision');
+      assert.equal(damage, launchRecord.projectile.dmg, 'the arrow reached its intended target');
+      impact ??= {index: launchRecord.index, seconds: game.state.time - clock, damage, loss: hp - spear.hp};
+    }
+    return result;
+  };
+  // Run the ordinary Battle Field step so the nearby village militia does not
+  // intercept the controlled shot before it reaches the posted spear.
+  game.fieldOnly = true;
+  game.fieldQuiet = true;
+  archer.order = 'attack';
+  archer.target = spear;
+  game.state.paused = false;
+  for (let i = 0; i < 240 && !impact; i++) game.step(.05);
+  assert.ok(impact, JSON.stringify({releases, start, now: {archer: position(archer), order: archer.order,
+    target: archer.target?.id, reason: archer.workReason, hp: archer.hp, ammo: arrowsOf(archer), spear: position(spear),
+    spearHp: spear.hp, spearOrder: spear.order, spearReason: spear.workReason}, errors: game.simulationErrors}));
+  assert.ok(impact.seconds > releases[impact.index].seconds, 'the arrow was in flight before impact');
+  assert.deepEqual(game.simulationErrors, []);
+  assert.ok(spear.hp > 0 && spear.hp < start.spearHp);
+  const state = game.state.armor;
+  const snapshot = {hp: spear.hp, holder: state.assets[0].holder, arrows: arrowsOf(archer),
+    condition: state.assets[0].condition, prevented: state.metrics.damagePrevented};
+  game = reload(game);
+  const saved = game.state.armor;
+  assert.equal(saved.assets.length, 1);
+  assert.deepEqual(identity(saved.assets[0]), fixture.armor);
+  assert.deepEqual(saved.assets[0].holder, snapshot.holder);
+  assert.equal(saved.assets[0].condition, snapshot.condition);
+  assert.equal(saved.metrics.damagePrevented, snapshot.prevented);
+  assert.equal(saved.metrics.crafted, 1);
+  assert.deepEqual(inventory(game), fixture.paid);
+  assert.equal(game.state.units.find(unit => unit.id === spear.id).hp, snapshot.hp);
+  assert.equal(arrowsOf(game.state.units.find(unit => unit.id === archer.id)), snapshot.arrows);
+  return {start, releases, impact, ...snapshot};
+}
+
+if (process.argv[2] === '--arrow-witness') {
+  const fixture = JSON.parse(readFileSync(0, 'utf8'));
+  const record = arrowWitness(fixture, process.argv[3] === 'worn');
+  console.log(JSON.stringify(record));
+} else {
+  test('one paid armor asset changes a matched native arrow at release and at collision', t => {
+    const priorRandom = Math.random;
+    let fixture;
+    Math.random = mulberry32(42);
+    try {
+      fixture = prepareFight('archer', 7);
+    } finally {
+      Math.random = priorRandom;
+    }
+    const path = fileURLToPath(import.meta.url);
+    // A fresh process resets archery's module-level shot sequence for each branch.
+    const trial = holder => JSON.parse(execFileSync(process.execPath,
+      [...process.execArgv, path, '--arrow-witness', holder],
+      {input: JSON.stringify(fixture), encoding: 'utf8', timeout: 30000}));
+    const cached = trial('cached');
+    const worn = trial('worn');
+    assert.deepEqual(cached.start, worn.start);
+    assert.equal(cached.releases.length, worn.releases.length);
+    assert.equal(cached.impact.index, worn.impact.index);
+    for (const [i, normal] of cached.releases.entries()) {
+      const armored = worn.releases[i];
+      assert.equal(normal.matchup.multiplier, COUNTER_RULES.rangedVsUnarmoured);
+      assert.equal(armored.matchup.multiplier, COUNTER_RULES.rangedVsArmoured);
+      assert.equal(armored.seconds, normal.seconds);
+      assert.equal(armored.arrows, normal.arrows);
+      assert.deepEqual(armored.position, normal.position);
+      assert.deepEqual(armored.velocity, normal.velocity);
+      assert.equal(armored.damage / normal.damage, COUNTER_RULES.rangedVsArmoured / COUNTER_RULES.rangedVsUnarmoured);
+    }
+    assert.equal(worn.impact.seconds, cached.impact.seconds);
+    const ratio = worn.impact.damage / cached.impact.damage;
+    assert.ok(Math.abs(worn.impact.loss / cached.impact.loss - ratio * (1 - ARMOR_RULES.protection)) < 1e-8);
+    assert.equal(cached.prevented, 0);
+    assert.equal(cached.condition, 1);
+    assert.ok(worn.prevented > 0 && worn.condition < 1);
+    assert.ok(Math.abs(worn.condition - (1 - worn.prevented / ARMOR_RULES.protection *
+      ARMOR_RULES.conditionLossPerIncomingDamage)) < 1e-8);
+    assert.equal(cached.holder.kind, 'cache');
+    assert.equal(worn.holder.id, fixture.spearId);
+    t.diagnostic(JSON.stringify({asset: fixture.armor, paidStock: fixture.paid, cached, worn}));
+  });
+}
