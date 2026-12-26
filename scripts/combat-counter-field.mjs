@@ -12,6 +12,7 @@ import {applyEngineCommand} from '../src/game/engineDispatch.ts';
 import {blowWatch, formationOf, setPreferredFormation} from '../src/game/combatDoctrine.ts';
 import {bracedFront} from '../src/game/combatSpacing.ts';
 import {doneFighting, fledFrom, leavingField} from '../src/game/fieldStep.ts';
+import {pressOf} from '../src/game/fieldPress.ts';
 import {mulberry32} from '../src/game/rng.ts';
 import {braced as heldBrace} from '../src/game/heldRanks.ts';
 import {moments, strikeSide} from '../src/game/strike.ts';
@@ -243,7 +244,7 @@ function finish(g, units, everRouted, rallied) {
   };
 }
 
-function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackTrample, chargeAngle, terrainGrade) {
+function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackTrample, chargeAngle, terrainGrade, trackPressure) {
   const priorRandom = Math.random;
   Math.random = mulberry32(seed);
   try {
@@ -322,9 +323,15 @@ function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackT
     const units = [...mine, ...theirs];
     let result = null;
     let steps = 0;
+    const pressure = {storm: null, spread: null};
     while (!result && steps < limit / dt) {
       g.step(dt);
       steps++;
+      if (trackPressure) {
+        const state = pressOf(g);
+        if (state?.stormed) pressure.storm ??= rounded(g.state.time - start);
+        if (state?.ended) pressure.spread ??= rounded(g.state.time - start);
+      }
       if (!firstHit) approach?.sample();
       for (const unit of units) {
         if (unit.rout) everRouted.add(unit);
@@ -339,6 +346,7 @@ function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackT
     assert.ok(Math.abs(g.state.time - start - steps * dt) < 1e-7, 'field clock advances on every step');
     assert.deepEqual(g.simulationErrors, [], 'field runs without simulation errors');
     assert.ok(firstHit || !result, 'a terminal result requires combat');
+    if (trackPressure && orderMode === 'both-assault') assert.deepEqual(pressure, {storm: null, spread: null});
     const stillPresent = rosters.map(side => side.filter(unit => !outOfIt(g, unit)).length);
     // The native verdict also considers wounds. Track physical field exits
     // independently instead of requiring every defeated fighter to leave.
@@ -350,6 +358,7 @@ function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackT
       formedAtOrder, firstHit: firstHit ?? null, hits, leadingFactors: [telling(g, 0), telling(g, 1)],
       player: finish(g, mine, everRouted, rallied), rival: finish(g, theirs, everRouted, rallied),
       ...(orderMode ? {orderMode, issued, stillPresent, riderTrace} : {}),
+      ...(trackPressure ? {pressure} : {}),
       ...(brace ? {playerShape, aim: target, brace: {...brace, damageToSpears: rounded(brace.damageToSpears)}} : {}),
       ...(trackAngle ? {chargeAngle, spearDeployment} : {}),
       ...(trackTerrain ? {terrain: {grade: terrainGrade, entry, approach: approach.result(), heightReasons}} : {}),
@@ -363,7 +372,7 @@ function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackT
 }
 
 const {values} = parseArgs({
-  options: {out: {type: 'string'}, seeds: {type: 'string', default: '10'}, trial: {type: 'string'}, 'order-control': {type: 'boolean'}, 'brace-control': {type: 'boolean'}, 'hold-control': {type: 'boolean'}, 'angle-control': {type: 'boolean'}, 'terrain-control': {type: 'boolean'}},
+  options: {out: {type: 'string'}, seeds: {type: 'string', default: '10'}, trial: {type: 'string'}, 'order-control': {type: 'boolean'}, 'brace-control': {type: 'boolean'}, 'hold-control': {type: 'boolean'}, 'angle-control': {type: 'boolean'}, 'terrain-control': {type: 'boolean'}, 'policy-matrix': {type: 'boolean'}},
 });
 if (values.trial) {
   console.log(JSON.stringify(fight(...JSON.parse(values.trial))));
@@ -377,7 +386,8 @@ if (values.trial) {
   const holdControl = values['hold-control'];
   const angleControl = values['angle-control'];
   const terrainControl = values['terrain-control'];
-  assert.ok([orderControl, braceControl, holdControl, angleControl, terrainControl].filter(Boolean).length <= 1, 'choose one control mode');
+  const policyMatrix = values['policy-matrix'];
+  assert.ok([orderControl, braceControl, holdControl, angleControl, terrainControl, policyMatrix].filter(Boolean).length <= 1, 'choose one control mode');
   const pairedPlayer = braceControl || holdControl || angleControl || terrainControl;
   const orientations = pairedPlayer ? ['player'] : ['player', 'rival'];
   const seeds = orderControl ? orderSeeds : Array.from({length: seedCount}, (_, index) => index + 1);
@@ -386,7 +396,7 @@ if (values.trial) {
     angleControl ? chargeAngles.map(angle => ({mode: 'hold', shape: 'line', angle})) :
     holdControl ? ['center', 'hold'].map(mode => ({mode, shape: 'line'})) :
       braceControl ? braceShapes.map(shape => ({mode: 'center', shape})) :
-        (orderControl ? orderModes : [undefined]).map(mode => ({mode}));
+        (orderControl ? orderModes : policyMatrix ? ['native', 'both-assault'] : [undefined]).map(mode => ({mode}));
   const rows = [];
   for (const [favored, other] of trialPairs) {
     for (const {mode, shape, angle, grade} of variants) {
@@ -395,7 +405,7 @@ if (values.trial) {
         for (const side of orientations) {
           // Archery's shot sequence is module-wide. A fresh process keeps past
           // battles from changing the next trial's projectile rolls.
-          const trial = JSON.stringify([favored, other, seed, side, mode, shape, holdControl || angleControl || terrainControl, angle, grade]);
+          const trial = JSON.stringify([favored, other, seed, side, mode, shape, holdControl || angleControl || terrainControl, angle, grade, policyMatrix]);
           const row = execFileSync(process.execPath, [...process.execArgv, path, '--trial', trial], {encoding: 'utf8'});
           matching.push(JSON.parse(row));
         }
@@ -422,6 +432,7 @@ if (values.trial) {
       ...(holdControl ? {playerShapes: ['line'], orderModes: ['center', 'hold']} : {}),
       ...(angleControl ? {playerShapes: ['line'], orderModes: ['hold'], chargeAngles} : {}),
       ...(terrainControl ? {playerShapes: ['line'], orderModes: ['hold'], terrainGrades} : {}),
+      ...(policyMatrix ? {orderModes: ['native', 'both-assault']} : {}),
     };
     const header = JSON.stringify(config, null, 2).slice(0, -2);
     const trials = rows.map(row => '    ' + JSON.stringify(row)).join(',\n');
