@@ -18,7 +18,7 @@ import {PRODUCTION_RECIPES} from '../production';
 import {matchesWorkplace} from '../workplaceTypes';
 import {knownSettlementSite} from '../barter';
 import {villagePersonality} from '../villagePersonality';
-import {mayLeave} from '../autoWorth';
+import {mayLeave,mealsFor} from '../autoWorth';
 import {yearSecondsOf} from '../calendarPacing';
 import {soughtAmount} from '../strategy/sought';
 import {VOYAGES_MOST,loadOf,holdLoads} from '../shipHold';
@@ -126,11 +126,12 @@ export function bargains(g:Game,from:number,to:number,o:Options={},most=1):Barga
  /** The ways the goods could go: so many people on foot, or a ship in so many voyages. */
  type Mode={n:number;seconds:number;work:number;risk:number;cap:(k:GoodKind)=>number;/** in want, a few may still go for food */hungry?:true;voyages?:number};
  const modes:Mode[]=[],spareHands=A.adults-TRADE_NEEDS_RULES.minimumHomeAdults;
- if(foot){const top=Math.min(Math.round(C.strangers+(C.friends-C.strangers)*bond),Math.max(1,Math.floor(A.adults*C.away)),spareHands),all=[1,2,3,5,8,12].filter(n=>n<=top),free=all.filter(n=>mayLeave(g,from,240,n,trip!.seconds));
+ if(foot){const top=Math.min(Math.round(C.strangers+(C.friends-C.strangers)*bond),Math.max(1,Math.floor(A.adults*C.away)),spareHands),all=[1,2,3,5,8,12].filter(n=>n<=top),free=all.filter(n=>mayLeave(g,from,mealsFor(g,240),n,trip!.seconds));
   for(const n of free.length?free:all.filter(n=>n<=3))modes.push({n,seconds:trip!.seconds,work:(n+guards)*trip!.seconds,risk,cap:k=>crewCaps(g,A,k,n),...(free.length?{}:{hungry:true as const})});}
  // one ship may go short-handed; when there are several the cargo is shared among them and home the sooner
  const crew=sail?Math.min(sail.crew,spareHands):0;
- if(sail&&crew>0&&(o.hull||mayLeave(g,from,240,crew,sail.once)))for(const v of [1,2,4,8,VOYAGES_MOST]){const known=1-C.known*bond;modes.push({n:crew,seconds:(sail.once*Math.ceil(v/ships.length)+C.handling)*known,work:crew*(sail.once*v+C.handling)*known,risk:sail.risk,voyages:v,cap:k=>Math.floor(sail.room*v*loadOf(k))});}
+ const fed=!!sail&&(!!o.hull||mayLeave(g,from,mealsFor(g,240),crew,sail.once));
+ if(sail&&crew>0)for(const v of [1,2,4,8,VOYAGES_MOST]){const known=1-C.known*bond;modes.push({n:crew,seconds:(sail.once*Math.ceil(v/ships.length)+C.handling)*known,work:crew*(sail.once*v+C.handling)*known,risk:sail.risk,voyages:v,cap:k=>Math.floor(sail.room*v*loadOf(k)),...(fed?{}:{hungry:true as const})});}
  if(!modes.length)return[];
  type Ware={k:GoodKind;dish?:FoodKind;spare:number};
  const wares=(s:Sheet,d:Sheet):Ware[]=>{const out:Ware[]=[];for(const [k,r] of s.rows){const lot=TRADE_GOODS[k].lot;if(r.spare<lot)continue;const want=d.rows.get(k);if(!want||want.room<lot&&!(o.firm&&d===A&&k===o.get))continue;out.push({k,spare:r.spare});

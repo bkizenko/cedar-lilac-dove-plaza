@@ -11,7 +11,7 @@ import type {Game} from './sim';
 import type {BldType} from './types';
 import {reserveSeconds,foodDemand,calendar,isDependent} from './settlement';
 import {penGain} from './herds/auto';
-import {yearSecondsOf,seasonSecondsOf,DEFAULT_YEAR_SECONDS} from './calendarPacing';
+import {yearSecondsOf,seasonSecondsOf,yearScaleOf,DEFAULT_YEAR_SECONDS} from './calendarPacing';
 import {foodSpoilage,foodInventory,cooksFirst} from './pantry';
 import {clothedPeople,clothingBare,readyGarments} from './clothingDemand';
 import {exposureHarm} from './difficulty';
@@ -100,5 +100,7 @@ export function saveFor(g:Game,team:number,type:BldType|null,slack=0){
 /** The same, for goods named outright: what the first work of the plan still lacks (mind/ahead.ts). */
 export function putBy(g:Game,team:number,type:BldType,wood:number,stone:number){let m=aims.get(g.state);if(!m)aims.set(g.state,m=new Map());m.set(team,{type,wood,stone,until:g.state.time+45});}
 /** The two questions as every planner asks them. In older worlds only the fixed store counts, as before. */
+/** So many seconds of meals in a year of the usual length; in a shorter year the next harvest is nearer and less is enough. */
+export const mealsFor=(g:Game,store:number)=>Math.max(90,store*Math.min(1,yearScaleOf(g.state)));
 export const mayLeave=(g:Game,team:number,store:number,hands=1,seconds=60)=>reserveSeconds(g,team)>=store||sharedAuto(g,team)&&spares(g,team,hands,seconds);
 export const seasonSafe=(g:Game,team:number,store:number)=>reserveSeconds(g,team)>=store||sharedAuto(g,team)&&settled(g,team,store);
