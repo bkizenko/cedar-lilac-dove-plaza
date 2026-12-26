@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 25 · Distant automatic alarms during custody.** [Near and far raid replays](docs/playtests/defense-custody-auto-alarm-dec25/README.md). An alarm elsewhere in the village keeps a temporary guard with their remaining prisoner. A nearby raid can still call them to fight. The mature cooking replay and Mac verification remain open.
+
 **Dec 25 · Hall horn during partial prisoner integration.** [Native custody and Continue replay](docs/playtests/defense-custody-integration-dec25/README.md). A quiet horn now keeps a temporary guard on duty while a prisoner is still assigned. After the final integration, the former guard can return the spear and resume the saved job. The mature cooking replay and Mac verification remain open.
 
 **Dec 25 · Prisoner death in transit.** [Native raid, casualty and Continue replay](docs/playtests/defense-custody-transit-dec25/README.md). The last captive’s death no longer leaves a temporary guard armed on hold. The former guard returned one spear and delivered 28 timber from the saved job. The original mature cooking replay and Mac verification remain open.

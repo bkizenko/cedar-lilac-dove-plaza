@@ -8,6 +8,15 @@ const indexes=new WeakMap<Game,{units:Unit[];length:number;guards:Set<number>}>(
 export function beginPrisonerGuardQueries(g:Game){indexes.delete(g);active.add(g);}
 export function endPrisonerGuardQueries(g:Game){active.delete(g);indexes.delete(g);}
 export function invalidatePrisonerGuardQueries(g:Game){indexes.delete(g);}
+/** Collect live custody assignments once for a village-wide alarm. */
+export function livePrisonerGuardIds(units:readonly Unit[]):Set<number>{
+ const guards=new Set<number>();
+ for(const person of units){
+  const custody=person.prisoner;
+  if(person.hp>0&&custody?.guardId!==undefined&&custody.phase!=='released')guards.add(custody.guardId);
+ }
+ return guards;
+}
 export function hasPrisonerGuardDuty(g:Game,id:number){
  return mayGuardPrisoner(g,id)&&g.state.units.some(person=>person.hp>0&&person.prisoner?.guardId===id&&person.prisoner.phase!=='released');
 }
