@@ -75,3 +75,29 @@ What it rests on:
 - Perchlorate salts in Mars soil are poison to people and bad for plants ([Crop Science Society of America, 2022](https://www.sciencesocieties.org/publications/csa-news/2022/february/what-will-it-take-to-grow-food-on-mars)).
 - Quakes, acid, weight and bones: [UNVERIFIED - general knowledge; to be sourced].
 - Times and amounts are game units, shortened to fit play.
+
+## Going to look
+
+**BLUF:** every world has three or four places worth a walk (`finds.ts`). The town hall says how far and which way the nearest is. The ruler can send somebody or go in person; under Auto somebody goes now and then. On worlds of cloud a probe falls instead.
+
+| Find | What it gives |
+|---|---|
+| Old, clean ice | The ice works give a third more water each time |
+| A lava tunnel | Homes safe from rays, heat and cold |
+| Iron from the sky | 70 iron and 4 parts |
+| Trapped gas | Nitrogen for the soil |
+| Patterns in old mud | The gardeners lose less |
+| Warm ground | Homes safe from the cold |
+| Ore that gives off heat | Two fuel rods |
+
+Lava tubes as shelter, ice in dark craters, iron from the sky and warm vents under ice are known or proposed for real worlds [UNVERIFIED - general knowledge; to be sourced].
+
+## Ships from the old world
+
+A town on another world may send for goods. The old world pays: a rocket, 4 motor fuel and the load leave its stores, as counted on the day its people left. The first ship follows the settlers. One flies at a time, and the way takes 300 to 1200 seconds by distance. The load has parts, nitrogen, chips and food; stone and iron for worlds of cloud; iron where the ground has none; fuel rods where the Sun is far.
+
+Where the air holds carbon, the air works can also make plates from it, so a town in the clouds can build without ships.
+
+## Towns kept by numbers
+
+Rivals' towns, and the player's while nobody is there, meet the same troubles (`TOLL` in `colony.ts`). They spend spare parts on them, one at a time, never the last eight. What was overcome on the ground stays overcome in the numbers, and the other way round.

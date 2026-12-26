@@ -4,10 +4,12 @@
  */
 import type {Game} from '../sim';
 import {readCounter} from '../methods/insight';
-import {coloniesOf,starShipOf,starsProgress,STARS} from '../eras/solar/colony';
+import {closed,coloniesOf,starShipOf,starsProgress,STARS} from '../eras/solar/colony';
+import {bedless,hardOf,trialsOf} from '../eras/solar/trials';
+import {findsOf,placesOf} from '../eras/solar/finds';
 import type {Quest} from './schema';
 
-export type AgeGoal={/** kept in saves: never renumber */id:number;age:number;title:string;text:string;need:number;/** counters added together: any of these ways will do */ways?:readonly string[];count?:(g:Game)=>number;glory:string;mult:number};
+export type AgeGoal={/** kept in saves: never renumber */id:number;age:number;title:string;text:string;need:number;/** counters added together: any of these ways will do */ways?:readonly string[];count?:(g:Game)=>number;glory:string;mult:number;/** only on another world */away?:true};
 const by=(id:number,age:number,title:string,need:number,ways:readonly string[],text:string,glory='surplusMilestone',mult=1):AgeGoal=>({id,age,title,need,ways,text,glory,mult});
 export const AGE_GOALS:readonly AgeGoal[]=[
  by(1,0,'Fire your first pots',3,['practice:fireClay','practice:fireClayHand'],'A fired pot holds water and keeps mice out of the grain. Shape clay, let it dry, then fire it.','artPatronage'),
@@ -36,6 +38,13 @@ export const AGE_GOALS:readonly AgeGoal[]=[
  {id:101,age:10,title:'A town that needs nothing from home',need:1,count:g=>starsProgress(g,0).closed,text:'Its air, water and soil must go round and round without loss. Then it can live if the ships stop.',glory:'settleCity',mult:2},
  {id:102,age:10,title:`Live on ${STARS.worlds} worlds`,need:STARS.worlds,count:g=>starsProgress(g,0).worlds,text:'No two worlds are alike: one bakes, one freezes, and on some you live above the clouds.',glory:'settleCity',mult:3},
  {id:103,age:10,title:'Leave for another star',need:1,count:g=>starShipOf(g,0)?1:0,text:'Join the ships at the spaceport into one. Those who leave will not arrive; their children\'s children will.',glory:'wonderComplete',mult:2},
+ {id:110,age:0,away:true,title:'A roof for everyone',need:1,count:g=>+(bedless(g)===0&&g.popNow(0)>=12),text:'Whoever has no bed under a dome sleeps outside in a suit. Build domes until twelve or more all have one.',glory:'surplusMilestone',mult:1},
+ {id:111,age:0,away:true,title:'Eat what you grow',need:6,ways:['practice:growGreens'],text:'Nothing grows in the open here. Work the growing house, and keep nitrogen for its soil.',glory:'surplusMilestone',mult:1},
+ {id:112,age:0,away:true,title:'See what is out there',need:1,count:g=>findsOf(g)?.seen.length??0,text:'Some places near the town are worth a walk. The town hall says where the nearest is. You can go yourself.',glory:'scholarHosted',mult:1},
+ {id:113,age:0,away:true,title:'Be at home here',need:1,count:g=>{const h=hardOf(g.state);return +trialsOf(g.state).every(t=>t==='dust'||h.done[t]);},text:'This world wears people down in its own way. The town hall shows how, and what can be done about it.',glory:'surplusMilestone',mult:2},
+ {id:114,age:0,away:true,title:'Know this ground',need:3,count:g=>Math.min(3,(findsOf(g)?.seen.length??0)+Math.max(0,3-placesOf(g).length)),text:'See three of the places worth a look. Ice, metal, a tunnel to live in: each makes life easier.',glory:'scholarHosted',mult:2},
+ {id:115,age:0,away:true,title:'Twenty people',need:20,count:g=>g.popNow(0),text:'Children born here have never seen the old world. Give them homes, air and bread.',glory:'settleCity',mult:1},
+ {id:116,age:0,away:true,title:'Need nothing from home',need:1,count:g=>+(!!g.state.away&&closed(g.state.away.town)),text:'Every batch of air, water and bread teaches people to lose less of it. When all three go round, the ships may stop.',glory:'settleCity',mult:3},
 ];
 const goal=(id:number)=>AGE_GOALS.find(x=>x.id===id);
 export function goalCount(g:Game,a:AgeGoal){return a.count?a.count(g):(a.ways??[]).reduce((n,c)=>n+readCounter(g,0,c),0);}
@@ -43,9 +52,9 @@ export function goalCount(g:Game,a:AgeGoal){return a.count?a.count(g):(a.ways??[
 export function goalProgress(g:Game,q:Pick<Quest,'kind'|'target'>):string|undefined{const a=q.kind==='ageGoal'?goal(q.target):undefined;return a&&`${Math.min(a.need,Math.floor(goalCount(g,a)))}/${a.need}`;}
 /** Done when the work is done. Left behind only when the people are two ages further on. */
 export function goalOutcome(g:Game,q:Pick<Quest,'target'>):'done'|'lapsed'|undefined{
- const a=goal(q.target);if(!a)return 'lapsed';if(goalCount(g,a)>=a.need)return 'done';return (g.tribe(0)?.age??0)>a.age+1?'lapsed':undefined;
+ const a=goal(q.target);if(!a||!!a.away!==!!g.state.away)return 'lapsed';if(goalCount(g,a)>=a.need)return 'done';return !a.away&&(g.tribe(0)?.age??0)>a.age+1?'lapsed':undefined;
 }
 /** The first unmet goal of the age they are in. The road into space goes on in order, whatever the age is called. */
 export function nextGoal(g:Game,skip:(id:number)=>boolean):AgeGoal|undefined{
- const age=g.tribe(0)?.age??0;return AGE_GOALS.find(a=>(a.age===age||a.id>=100&&a.age<=age)&&!skip(a.id)&&goalCount(g,a)<a.need);
+ const age=g.tribe(0)?.age??0,away=!!g.state.away;return AGE_GOALS.find(a=>!!a.away===away&&(away||a.age===age||a.id>=100&&a.age<=age)&&!skip(a.id)&&goalCount(g,a)<a.need);
 }

@@ -1,3 +1,4 @@
+import {noTimber} from './eras/solar/airless';
 import{commandIssued,commandOwnerBefore}from'./commandExecution';
 import {pendingSitePreparation,assignSitePreparation,sitePreparationStatus} from './sitePreparation';
 import{housingStatus}from'./housing';
@@ -31,7 +32,7 @@ export function buildingCost(type:BldType,g?:Game,team=0,size?:PlotSize,span?:Br
   }
   if(size){const area=plotArea({type,...size});for(const key of Object.keys(cost) as (keyof Cost)[])cost[key]=Math.ceil((cost[key]||0)*area);}
   if(type==='pen'&&size)cost.wood=penFenceWood(size);
-  return cost;
+  return g?noTimber(g.state,cost):cost;
 }
 /** Rebalance unpaid drawings only; never refund already-used construction materials. */
 export function discountTownhallPlans(g:Game){

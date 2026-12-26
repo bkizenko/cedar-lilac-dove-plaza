@@ -1,3 +1,4 @@
+import {noTimber} from './eras/solar/airless';
 import {handsOn} from './eras/farmMachines';
 import {callAway,tickCalledUp,workOf} from './calledUp';
 import {dayStretch} from './eras/solar/trials';
@@ -2064,12 +2065,13 @@ export class Game {
     }
     const crossing=type==="bridge"?attachBridgeTechnique(this,team,span??planTeamBridge(this,team,x,z)):undefined;
     if(crossing)span=crossing;
-    const cost = founding ? {} : tierCost(buildingCost(type,this,team,size,crossing??undefined),tier&&validSizeTier(type,tier)?tier:'small');
+    let cost = founding ? {} : tierCost(buildingCost(type,this,team,size,crossing??undefined),tier&&validSizeTier(type,tier)?tier:'small');
     // Graded slope model: levelling, terraces or posts are real goods and labour added to this bill (never for the free founding hall).
     const dims=size??(tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):d),siteInfo=buildsAlike(this,team)&&!founding&&!crossing&&!size?.shape&&this.state.slopeModel==='graded'?this.siteAssessment(type,x,z,dims.w,dims.d):null;
     if(siteInfo?.ok&&(siteInfo.tier!=='level'||siteInfo.bearing)){const c=cost as Record<string,number>;c.wood=(c.wood||0)+siteInfo.extraWood;c.stone=(c.stone||0)+siteInfo.extraStone;}
     const aisle=!founding&&!crossing?aisleQuote(this,type,dims.w,dims.d,team):null; // wide hall: interior posts are real wood for every society
     if(aisle)(cost as Record<string,number>).wood=((cost as Record<string,number>).wood||0)+aisle.wood;
+    cost=noTimber(this.state,cost as {wood?:number;stone?:number;iron?:number}) as typeof cost;
     const planned=type!=="farm"&&team===0&&!founding&&(!this.canAfford(team,cost)||this.state.weather==="storm");
     if(!planned&&!this.canAfford(team,cost)){if(type==="farm"&&team===0)this.banner(fieldSeedIssue(tribe.seeds||0,cost.seeds||0)!,4);return false;}
     if(planned&&!this.exploredAt(x,z)){this.banner("Explore the site before laying out a plan",3);return false;}

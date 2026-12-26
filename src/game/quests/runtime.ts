@@ -138,7 +138,7 @@ export function reviewQuests(g:Game,force=false){
  for(const q of [...st.open]){const o=questOutcome(g,q);if(o){close(g,st,q,o);out.closed.push(q);}}
  creditHalls(g,st);
  if(g.state.tutorial?.active||now<R.firstOfferSeconds)return out;
- const goal=offerGoal(g,st,now);if(goal)out.offered.push(goal);
+ const goal=offerGoal(g,st,now);if(goal)out.offered.push(goal);if(g.state.away)return out; // no strangers there
  if(st.open.filter(q=>q.kind!=='ageGoal').length>=R.maxOpen||(now>=st.lastOfferAt&&now-st.lastOfferAt<R.offerGapSeconds))return out;
  const o=nextOffer(g,st);if(o)out.offered.push(open(g,st,o));
  return out;

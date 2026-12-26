@@ -212,6 +212,7 @@ export function ensurePeer(g:Game){
 export const FEWEST_PEOPLES=3;
 /** The tick hook body. */
 export function tickCivs(g:Game,dt:number){
+ if(g.state.away)return; // no strangers come to another world
  const c=g.state.civs??(g.state.time>300?(g.state.civs=emptyCivsState()):undefined);if(!c)return;
  const t=g.state.time,prev=t-Math.max(0,dt),W=CIVS_RUNTIME.reviewWindowSeconds,S=seasonLook(g);
  if(Math.floor(t/45)!==Math.floor(prev/45)){

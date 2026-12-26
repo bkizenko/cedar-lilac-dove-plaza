@@ -314,7 +314,7 @@ function reviewRivals(g:Game,st:SiteState){
 
 // ------------------------------------------------------------------------------------------------------------- the review
 export function reviewSites(g:Game,force=false){
- const q=g.state.quests;if(!q)return;
+ const q=g.state.quests;if(!q||g.state.away)return;
  const st=ensureSites(g)!,now=g.state.time;
  if(!force&&now>=st.lastReviewAt&&now-st.lastReviewAt<R.reviewSeconds)return;
  st.lastReviewAt=now;

@@ -6,7 +6,7 @@
  * Sources: NASA (Mars radio delay; 98% water recovery; MOXIE), Earth Magazine on Biosphere 2 (docs/eras/solar.md). Amounts are game units. */
 import type {Game} from '../../sim';
 import type {Building,Unit} from '../../types';
-import {registerTickHook} from '../../extensions';
+import {registerStateSanitizer,registerTickHook} from '../../extensions';
 import {yearSecondsOf} from '../../calendarPacing';
 import {hasTaskCommitment} from '../../workCommitments';
 import {isDependent} from '../../settlement';
@@ -19,6 +19,7 @@ import {choiceId} from '../choices';
 import {FUTURE_CAPS,futureState,type WorldId,gain,nameOf,nextId,pay,put,stock,type Colony,type Voyage} from '../future';
 import {running} from '../grid';
 import {KINDS,whereIs,worldOf,type OtherWorld} from './system';
+import {OF_KIND,TRIALS,type TrialId} from './trials';
 
 export type World=WorldId;
 /** Towns of older saves, from before each game had worlds of its own. */
@@ -37,6 +38,10 @@ export function stepIssue(g:Game,team:number,W:OtherWorld):string|null{
  if(!W.after)return null;const live=coloniesOf(g,team).filter(c=>c.people>=1).map(c=>worldOf(g.state.seed,c.world));
  return W.after==='any'?live.length?null:'First a living town on another world':W.after==='near'?live.some(w=>w.of!=='home')?null:'First a living town beyond our own moons':live.some(w=>w.a>2.4||w.of!=='home'&&w.of!=='the Sun')?null:'First a living town far from the Sun';
 }
+/** The same troubles as on the ground (trials.ts), for towns that are kept by numbers: what each takes until it is dealt with. Dealing with it costs spare parts, and never the last of them. */
+export const TOLL={/** share of the current */dust:.35,cold:.2,heat:.15,/** share of the food */poison:.4,/** times the wear */acid:1.2,/** share of the births */rays:.7,weight:.4,bones:.5,/** chance in a look, and what it breaks */quake:.01,breaks:2,air:.2,/** parts it costs, and for each home; parts always kept back; chance in a look that they get to it */cost:4,home:1,keep:8,gets:.12} as const;
+export const troublesOf=(c:Colony):readonly TrialId[]=>c.kind?(OF_KIND[c.kind]??[]).filter(t=>!c.beat?.[t]):[];
+const takes=(c:Colony,...l:(keyof typeof TOLL&TrialId)[])=>{const now=troublesOf(c);return l.reduce((n,t)=>n*(now.includes(t)?1-TOLL[t]:1),1);};
 export const people=(c:Colony)=>Math.floor(c.people);
 
 /* ---------- going ---------- */
@@ -66,7 +71,7 @@ export function supply(g:Game,team:number,c:Colony):Voyage|null{
 }
 function unload(c:Colony,goods:Readonly<Record<string,number>>){c.nitrogen+=(goods.airTank??0)*4;c.food+=goods.food??0;c.parts+=(goods.steel??0)+(goods.microchip??0)*4;c.panels+=goods.solarPanel??0;}
 export function found(g:Game,team:number,world:World,people:number,goods:Readonly<Record<string,number>>,taught:number):Colony{
- const f=futureState(g.state),n=f.colonies.filter(c=>c.world===world).length,W=worldIn(g,world),start=Math.min(.35,R.taught*taught),c:Colony={id:nextId(f),team,world,name:`${W.name} ${FIRST[((g.state.seed>>>0)+n*3+world.length+W.name.charCodeAt(1))%FIRST.length]}`,ways:{air:W.air,water:W.water,nitrogen:W.nitrogen},people,air:people*4,water:people*4,nitrogen:0,food:0,parts:0,panels:0,homes:1,loops:{air:.2+start,water:.35+start,soil:.05+start},mood:.7,at:g.state.time,taught,asked:0,mail:[]};
+ const f=futureState(g.state),n=f.colonies.filter(c=>c.world===world).length,W=worldIn(g,world),start=Math.min(.35,R.taught*taught),c:Colony={id:nextId(f),kind:W.kind,beat:{},team,world,name:`${W.name} ${FIRST[((g.state.seed>>>0)+n*3+world.length+W.name.charCodeAt(1))%FIRST.length]}`,ways:{air:W.air,water:W.water,nitrogen:W.nitrogen},people,air:people*4,water:people*4,nitrogen:0,food:0,parts:0,panels:0,homes:1,loops:{air:.2+start,water:.35+start,soil:.05+start},mood:.7,at:g.state.time,taught,asked:0,mail:[]};
  unload(c,goods);return put(f.colonies,c,FUTURE_CAPS.colonies);
 }
 
@@ -96,9 +101,9 @@ export type Short='air'|'water'|'nitrogen'|'food'|'parts';
 export function runsOut(c:Colony):{what:Short|null;looks:number}{const d=daily(c);let what:Short|null=null,looks=Infinity;for(const k of ['air','water','nitrogen','food','parts'] as const)if(d[k]<-1e-6){const n=c[k]/-d[k];if(n<looks){looks=n;what=k;}}return{what,looks};}
 /** Everything that comes and goes in one look. Current is shared between air and water; plants need nitrogen for their soil. */
 export function daily(c:Colony):Record<Short,number>&{fed:number}{
- const W=c.ways??PLAIN[c.world==='moon'?'moon':'mars'],n=c.people,working=c.panels*Math.min(1,.25+c.parts/Math.max(1,n+c.homes)),needAir=n*R.use*(1-c.loops.air),needWater=n*R.use*(1-c.loops.water),share=needAir+needWater>0?needAir/W.air/(needAir/W.air+needWater/W.water):.5;
- const soil=Math.min(1,c.nitrogen/Math.max(1,R.hold*(n+4*c.homes))),grown=n*R.grow*c.loops.soil*soil;
- return{air:Math.min(needAir*1.4+.05,working*share*W.air)-needAir,water:Math.min(needWater*1.4+.05,working*(1-share)*W.water)-needWater,nitrogen:working*W.nitrogen-R.leak*(n+4*c.homes)*(1-c.loops.soil),food:grown-n*R.food,parts:(n>=R.makers&&closed(c)?R.wear*(n+4*c.homes)*1.2:0)-R.wear*(n+4*c.homes),fed:grown/Math.max(1,n)};
+ const W=c.ways??PLAIN[c.world==='moon'?'moon':'mars'],n=c.people,acid=troublesOf(c).includes('acid')?1+TOLL.acid:1,working=c.panels*Math.min(1,.25+c.parts/Math.max(1,n+c.homes))*takes(c,'dust','cold','heat'),needAir=n*R.use*(1-c.loops.air),needWater=n*R.use*(1-c.loops.water),share=needAir+needWater>0?needAir/W.air/(needAir/W.air+needWater/W.water):.5;
+ const soil=Math.min(1,c.nitrogen/Math.max(1,R.hold*(n+4*c.homes))),grown=n*R.grow*c.loops.soil*soil*takes(c,'poison');
+ return{air:Math.min(needAir*1.4+.05,working*share*W.air)-needAir,water:Math.min(needWater*1.4+.05,working*(1-share)*W.water)-needWater,nitrogen:working*W.nitrogen-R.leak*(n+4*c.homes)*(1-c.loops.soil),food:grown-n*R.food,parts:(n>=R.makers&&closed(c)?R.wear*(n+4*c.homes)*1.2:0)-R.wear*(n+4*c.homes)*acid,fed:grown/Math.max(1,n)};
 }
 const rnd=(g:Game,c:Colony,k:number)=>{let h=(g.state.seed^Math.imul(c.id*97+k,0x9e3779b1)^Math.imul(Math.floor(g.state.time/R.look),0x85ebca6b))>>>0;h=Math.imul(h^(h>>>15),0x2c1b3c6d)>>>0;return((h^(h>>>13))>>>0)/4294967296;};
 export function live(g:Game,c:Colony){
@@ -106,10 +111,13 @@ export function live(g:Game,c:Colony){
  for(const k of ['air','water','nitrogen','food','parts'] as const)c[k]=Math.max(0,c[k]+d[k]);
  // they learn by living it, faster while parts last and many hands share it
  const pace=R.learn*(.6+Math.min(1,n/40))*(c.parts>1?1:.25)*(1+.5*Math.min(1,c.taught/4));for(const k of ['air','water','soil'] as const)c.loops[k]=Math.min(R.ceiling,c.loops[k]+pace*(k==='soil'?.8:1)*(1.05-c.loops[k])*4*(k==='soil'&&c.nitrogen<1?.1:1));
+ // the troubles of their world, and what they do about them
+ const hard=troublesOf(c);if(hard.includes('quakes')&&rnd(g,c,2)<TOLL.quake){c.parts=Math.max(0,c.parts-TOLL.breaks);c.air*=1-TOLL.air;write(g,c,`The ground shook at ${c.name}, and a wall cracked`);}
+ if(hard.length){const cost=TOLL.cost+TOLL.home*c.homes;if(c.parts>cost+TOLL.keep&&rnd(g,c,3)<TOLL.gets){c.parts-=cost;(c.beat??={})[hard[0]]=true;write(g,c,`${c.name}: ${TRIALS[hard[0]].way.label.replace(/^./,x=>x.toLowerCase())}. It is done`);}}
  // a seal goes where no part is left to mend it
  if(c.parts<1&&rnd(g,c,1)<R.leakChance){c.air*=1-R.airLost;c.nitrogen*=1-R.airLost;write(g,c,`A seal broke at ${c.name} and air was lost. We have no part to mend it`);}
  const bad=(['air','water','food'] as const).filter(k=>c[k]<=0&&d[k]<0);if(bad.length){c.people=Math.max(0,c.people-Math.max(.4,c.people*R.dies*(bad.includes('air')?1:.35)));c.mood=Math.max(0,c.mood-.08);}
- else{c.mood=Math.max(0,Math.min(1,c.mood+.004-R.squeeze*c.asked*4));if(c.food>n&&c.air>n*.5&&c.water>n*.5)c.people+=c.people*R.born*(c.people<c.homes*R.perHome?1:.1);if(c.people>c.homes*R.perHome*.9&&c.parts>14){c.parts-=8;c.homes++;}if(c.parts>20&&c.panels<c.people*.7&&closed(c)){c.parts-=6;c.panels+=1;}}
+ else{c.mood=Math.max(0,Math.min(1,c.mood+.004-R.squeeze*c.asked*4));if(c.food>n&&c.air>n*.5&&c.water>n*.5)c.people+=c.people*R.born*takes(c,'rays','weight','bones')*(c.people<c.homes*R.perHome?1:.1);if(c.people>c.homes*R.perHome*.9&&c.parts>14){c.parts-=8;c.homes++;}if(c.parts>20&&c.panels<c.people*.7&&closed(c)){c.parts-=6;c.panels+=1;}}
  if(people(c)<before){if(people(c)<1)write(g,c,`Nobody answers from ${c.name} any more`);else if(bad.length)write(g,c,`${before-people(c)} died at ${c.name}: there is no ${bad.join(' and no ')} left`);}
  else{const r=runsOut(c);if(r.looks<12&&r.what&&!c.mail.length&&!(g.state.future?.voyages??[]).some(v=>v.colony===c.id))write(g,c,`${c.name} is running out of ${r.what==='parts'?'spare parts':r.what}`);}
  if(!c.free&&closed(c)&&c.people>=R.makers){c.free='asked';c.at=g.state.time;write(g,c,`${c.name} breathes its own air, drinks its own water and eats its own bread. They ask to govern themselves`,true);}
@@ -139,3 +147,4 @@ registerTickHook('solar:colonies',g=>{
 });
 /** Kin on other worlds are remembered by those who sent them, and by the rest. */
 export const worldsPrestige=(g:Game,team:number)=>coloniesOf(g,team).reduce((n,c)=>n+(c.free==='broke'?8:20)+Math.min(20,Math.floor(c.people/4)),0);
+registerStateSanitizer('solar:beat',s=>{for(const c of [...(s.future?.colonies??[]),...(s.away?.town?[s.away.town]:[])]){if(c.kind!==undefined&&!KINDS[c.kind]){delete c.kind;delete c.beat;}if(c.beat!==undefined){const b=c.beat as unknown;c.beat=b&&typeof b==='object'?Object.fromEntries(Object.keys(b).filter(k=>k in TRIALS).map(k=>[k,true])):{};}}});

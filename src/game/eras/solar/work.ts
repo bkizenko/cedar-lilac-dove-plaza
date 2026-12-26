@@ -26,7 +26,7 @@ export const SOLAR_WORK={
  panelWorks:[{recipe:'makePanels',want:c=>n(c,'solarPanel')<GRID.panelsPerField*(c.has('solarField')+1)+(c.has('spaceport')?8:0)},{recipe:'makeBatteries',want:c=>c.has('solarField')+c.has('windFarm')>0&&n(c,'battery')<8}],
  closedGarden:[{recipe:'liveSealed',want:c=>n(c,'airTank')>=2}],
  dome:[],
- airWorks:[{recipe:'makeAir',want:c=>(c.g.state.away?.town.air??0)<c.pop*8}],
+ airWorks:[{recipe:'makeAir',want:c=>(c.g.state.away?.town.air??0)<c.pop*8},{recipe:'bindCarbon',want:c=>['greenhouse','gasGiant','iceGiant'].includes(c.g.state.away?.kind??'')&&((c.g.tribe(c.team).stone||0)<140||(c.g.tribe(c.team).iron||0)<50)}],
  iceWorks:[{recipe:'meltIce',want:c=>(c.g.tribe(c.team).survival?.waterLiters??0)<60+c.pop*8}],
  growHouse:[{recipe:'growGreens',want:c=>(c.g.tribe(c.team).food||0)<c.g.stockCap(c.team)*.8}],
 } satisfies Record<string,Batch[]>;

@@ -1090,7 +1090,7 @@ export class Engine {
       const home=JSON.parse(JSON.stringify(parseStoredSave(saved.checkpoint.serialized))) as {state:Game['state']},kept=home.state.future?.colonies.find(c=>c.id===colonyId);if(!kept)return 'Nobody is there.';
       const shelf=await archiveWorld(saved.checkpoint.serialized,'campaign',`Old world, left for ${name}`,undefined,true);
       let game:Game;const known=kept.map&&savedWorlds().some(w=>w.id===kept.map)?await openSavedWorld(kept.map):null;
-      if(known){game=openGame(known);if(!resumeTown(game,kept))return 'That world could not be opened.';game.state.away!.home={id:shelf.id,name:game.state.away!.home.name,time:home.state.time};}
+      if(known){game=openGame(known);if(!resumeTown(game,kept,home.state))return 'That world could not be opened.';game.state.away!.home={id:shelf.id,name:game.state.away!.home.name,time:home.state.time};}
       else{game=new Game();const made=await runSliced(game.resetSteps(worldSeed(home.state.seed,kept.world,kept.id),21,worldRequest(home.state,kept.world)),{onProgress:f=>loadProgress.advance(f),cancelled:()=>!this.currentLifecycle(t)});if(made===undefined&&!this.currentLifecycle(t))return 'The voyage was broken off.';land(game,home.state,kept,shelf.id);}
       raw=encodeGame(game);
     }catch(error){return error instanceof Error?error.message:'The voyage was broken off.';}finally{this.finishLifecycle(t);}
@@ -1103,7 +1103,7 @@ export class Engine {
     try{
       const saved=await this.checkpointService.save('export',true);if(!this.currentLifecycle(t)||saved.status!=='committed'||!saved.checkpoint)return 'This world could not be kept safe first.';
       const town=report(t.game),from=t.game.state.away;if(!town||!from)return 'This is home.';const shelf=await archiveWorld(saved.checkpoint.serialized,'campaign',town.name,undefined,true);
-      const home=JSON.parse(JSON.stringify(await openSavedWorld(from.home.id))) as {state:Game['state']};if(!takeReport(home.state,town,shelf.id))return 'The old world does not know this town.';raw=home;
+      const home=JSON.parse(JSON.stringify(await openSavedWorld(from.home.id))) as {state:Game['state']};if(!takeReport(home.state,town,shelf.id,from.home.spent))return 'The old world does not know this town.';raw=home;
     }catch(error){return error instanceof Error?error.message:'The way home was lost.';}finally{this.finishLifecycle(t);}
     const done=await this.importVillage(new File([JSON.stringify(raw)],'world.json',{type:'application/json'}),true);return done.applied?'You are home. No time has passed here.':done.message;
   }

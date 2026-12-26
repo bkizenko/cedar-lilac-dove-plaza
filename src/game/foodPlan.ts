@@ -149,6 +149,7 @@ export function canStartReliefField(g:Game){
 export const planPlayerFoodField=(g:Game)=>planFoodField(g,0);
 /** The same field planner for every people: it counts mouths, beds and last year's lean days, and lays what is missing while it can still ripen. */
 export function planFoodField(g:Game,team:number){
+ if(g.state.away)return false; // nothing grows in the open there
  if((team===0?g.state.autoWorkEnabled===false:!sharedAuto(g,team))||g.state.ended||!g.tribe(team)?.alive)return false;
  if(team===0)learnFromTheYear(g);
  let due=reviews.get(g.state);if(!due)reviews.set(g.state,due=new Map());
