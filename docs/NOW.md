@@ -178,3 +178,12 @@ Older requests: `claude/MASTER-LEDGER-2026-12-05.md` and the dated request files
 - Bar and rail grow with the window.
 - Next, asked 26 Dec: weapon switching and pick-up (weapons, flag) in the village; live as raiders; 60 frames in the main game; an annexed town keeps its buildings and only flies the new flag; commanders with real plans (Cannae, Gaugamela, Leuctra, Austerlitz); tanks, rocket launchers and more troops for every era; much more detailed late houses; new-world peoples far ahead or behind.
 - Known: scripts/battle-field-retreat.test.mjs 1-3 rest on the exact course of an old fight and need a new fixture; battle.test 8 (posted guard goes back) fails in the full file, passes alone.
+
+## 26 Dec, 16:57: Boris's next asks
+- New buildings in an annexed town are in the style of the town that took it (so it is: only what already stood keeps `raisedBy`).
+- Building materials and structure should differ by biome. He has asked before; to him it all looks the same now.
+- City grandeur after historical examples; later eras build much taller; bigger and deeper works, above all ports deep enough for big ships.
+- Information age: a robot uprising as a possible threat to fight.
+- Slavery and servitude are not built out: captives, servitude, and their attempts to rebel. For history's sake only; he is firmly against all of it. Show the cost and the resistance, never as a reward without a price.
+- Crime a bigger issue; prisons needed.
+- In later eras older buildings become obsolete.
