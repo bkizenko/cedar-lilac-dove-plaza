@@ -1,3 +1,4 @@
+import {makeReach} from './meleeKinds';
 import type {Game} from './sim';
 import type {Unit} from './types';
 import {SKILL_SPECS,skillAgeYears,skillPerformance,levelWord,type SkillId,type SkillRecord} from './skills';
@@ -35,7 +36,7 @@ export function armsLevel(u:Unit,s:ArmsSkill):number{
 export const learnArms=(g:Game,u:Unit,s:ArmsSkill,seconds:number)=>recordPractice(g,u,s,seconds);
 export const armsBlow=(u:Unit)=>{const s=armsSkillOf(u);return(1+(s==='bow'||s==='gunnery'?R.bowBlow:R.blowBonus)*armsLevel(u,s))*(unitCombatRole(u)==='mounted'?.9+.3*performance(u,'riding'):1);};
 /** How far this person can strike or shoot. */
-export const reachOf=(u:Unit)=>u.range>=8?u.range*(1+R.bowReach*(armsSkillOf(u)==='bow'?armsLevel(u,'bow'):.5*armsLevel(u,armsSkillOf(u)))):u.range;
+export const reachOf=(u:Unit)=>u.range>=8?u.range*(1+R.bowReach*(armsSkillOf(u)==='bow'?armsLevel(u,'bow'):.5*armsLevel(u,armsSkillOf(u)))):u.range+makeReach(u);
 /** A practised shield turns a blow from the front. */
 export function shieldTurns(g:Game,u:Unit,frontal:boolean,arrow=false,heavy=false):number{
  if(!frontal||!hasShield(u))return 1;

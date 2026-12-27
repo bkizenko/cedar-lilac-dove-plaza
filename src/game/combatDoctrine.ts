@@ -13,7 +13,7 @@ import {dressing,facingOfRanks,placeOf,tickRanks} from './heldRanks';
 import {companySize} from './combatTuning';
 import {combinedMatchup,roleOfType,type CombatFacts,type Matchup,type StrikeFacts} from './combatCounters';
 import {auraOver,commanderMatchup,commanderOf,commanderPace} from './commanders';
-import {HORSE_ROOM,FORMATION_PROFILES,FORMATION_RULES,companySlots,formationSlots,rotateSlot,validFormationKind,type FormationKind,type Slot} from './formations';
+import {PRACTICE,practiceIn,keepsShape,HORSE_ROOM,FORMATION_PROFILES,FORMATION_RULES,companySlots,formationSlots,rotateSlot,validFormationKind,type FormationKind,type Slot} from './formations';
 /** Combat doctrine switch plus formation groups. Absent state means the legacy combat rules, so old saves are unchanged. */
 export type CombatDoctrine={version:1;counters:boolean;formations:boolean;guardDuty:boolean;raidReports:boolean;transit:boolean;preferred:FormationKind;/** reason -> hits, bounded, so the interface can say why fights went as they did */tally:Record<string,number>};
 export type FormationGroup={id:number;team:number;kind:FormationKind;memberIds:number[];commanderId?:number;facing:number;cohesion:number;morale:number;casualties:number;createdAt:number;/** told to look this way whatever the way there */front?:number};
@@ -60,6 +60,7 @@ export function mayFormUp(g:Game,units:readonly Unit[],raiding=false,cx?:number,
 export function suitedFormation(mine:readonly Unit[],foes:readonly Unit[],odds=1):FormationKind{
  const share=(list:readonly Unit[],...roles:string[])=>list.length?list.filter(u=>roles.includes(unitCombatRole(u))).length/list.length:0;
  if(share(foes,'artillery')>0||share(foes,'gun')>=.25)return 'loose';
+ if(share(foes,'archer')<.34&&share(mine,'spear')>=.6&&mine.reduce((n,u)=>n+practiceIn(u,'phalanx'),0)>=.3*mine.length)return 'phalanx';
  if(share(foes,'archer')>=.34||share(foes,'mounted')>=.34)return 'shieldWall';
  if(share(mine,'mounted')>=.5||odds>=1.8)return 'wedge';
  return share(mine,'archer','gun')>=.34||odds>=1?'line':'shieldWall';
@@ -78,7 +79,7 @@ export function assignFormation(g:Game,units:Unit[],x:number,z:number,raiding=fa
  const team=units[0].team;if(units.some(u=>u.team!==team||u.hp<=0))return undefined;
  let cx=0,cz=0;for(const u of units){cx+=u.x;cz+=u.z;}cx/=units.length;cz/=units.length;
  if(!reform&&!mayFormUp(g,units,raiding,cx,cz))return undefined;
- const facing=front??Math.atan2(x-cx,z-cz),asked=tactic??shapeOf(g,units),kind:FormationKind=tactic===undefined&&(asked==='line'||asked==='shieldWall')&&units.every(u=>unitCombatRole(u)==='mounted')?'wedge':asked; // riders have no shield wall: their line is a wedge
+ const facing=front??Math.atan2(x-cx,z-cz),asked=tactic??shapeOf(g,units),kind:FormationKind=tactic===undefined&&(asked==='line'||asked==='shieldWall'||asked==='phalanx')&&units.every(u=>unitCombatRole(u)==='mounted')?'wedge':asked; // riders have no shield wall: their line is a wedge
 
  // Front rank first: heavy foot, spears, riders, then shooters and the commander at the back.
  const order=units.map((u,i)=>({u,i})).sort((a,b)=>(isCommander(a.u)?6:PRIORITY[unitCombatRole(a.u)]??5)-(isCommander(b.u)?6:PRIORITY[unitCombatRole(b.u)]??5)||a.u.id-b.u.id);
@@ -87,7 +88,7 @@ export function assignFormation(g:Game,units:Unit[],x:number,z:number,raiding=fa
  // left-to-right. Within each troop class keep neighbours in lateral order.
  // Otherwise an intact front loses cohesion merely because of unit IDs.
  const lateral=(u:Unit)=>(u.x-cx)*Math.cos(facing)-(u.z-cz)*Math.sin(facing);
- for(let start=0;start<order.length&&(kind==='line'||kind==='shieldWall');){
+ for(let start=0;start<order.length&&(kind==='line'||kind==='shieldWall'||kind==='phalanx');){
   let end=start+1;
   while(end<order.length&&unitCombatRole(order[end].u)===unitCombatRole(order[start].u))end++;
   const section=order.slice(start,end).sort((a,b)=>lateral(a.u)-lateral(b.u)||a.u.id-b.u.id);
@@ -160,7 +161,7 @@ export function disbandFormation(g:Game,id:number){const s=st(g);const n=s.forma
 /** how well a group keeps rank from drill, 0..1 */
 const drilled=(units:readonly Unit[])=>units.reduce((n,u)=>n+(u.discipline??0),0)/Math.max(1,units.length);
 /** Drilled people in unbroken ranks cover one another: a blow finds less of them. */
-export function ranksCover(g:Game,u:Unit){if(!u.discipline)return 1;const gr=formationOf(g,u);return !gr||gr.kind==='loose'||u.rout?1:1/(1+.2*u.discipline*gr.cohesion);}
+export function ranksCover(g:Game,u:Unit){const gr=formationOf(g,u);return !gr||gr.kind==='loose'||u.rout?1:1/(1+.2*Math.max(u.discipline??0,practiceIn(u,gr.kind))*gr.cohesion);}
 const accumulators=new WeakMap<Game,number>();
 /** A leader of companies among them, if there is one: the most tried first. */
 const leaderAmong=(g:Game,members:readonly Unit[])=>{let best:Unit|undefined,top=-1;for(const u of members){const c=commanderOf(g,u.id);if(c&&c.unitId===u.id&&c.xp>top){top=c.xp;best=u;}}return best;};
@@ -199,6 +200,7 @@ export function tickFormations(g:Game,dt:number){
   const led=leaderAmong(g,alive),raw=dressing(gr)??1-sum/alive.length,commander=led??commanderFor(g,gr,alive,cx,cz);
   if(commander)gr.commanderId=commander.id;
   const bonus=commander?(led||isCommander(commander)?FORMATION_RULES.commanderCohesion:FORMATION_RULES.veteranCohesion):0;
+  {const by=FORMATION_RULES.tickSeconds*gr.cohesion/PRACTICE.seconds;if(gr.cohesion>.4)for(const u of alive){const r=u.ranks??={},was=r[gr.kind]??0;if(was<1)r[gr.kind]=Math.min(1,was+by*(u.drilling||u.order==='attack'?PRACTICE.hard:1));}}
   const target=Math.max(p.floor,Math.min(1,raw+bonus));
   gr.cohesion=Math.max(0,Math.min(1,gr.cohesion+(target-gr.cohesion)*(.35+.3*drilled(alive)+(led?.15:0))));
   gr.morale=Math.max(0,Math.min(1,gr.morale+(.01+.03*gr.cohesion+(commander?.02:0))*FORMATION_RULES.tickSeconds));
@@ -260,7 +262,7 @@ function marchOf(g:Game,gr:FormationGroup):March|undefined{
 }
 export function factsFor(g:Game,u:Unit,ranged:boolean):CombatFacts{
  const gr=formationOf(g,u),a=wornArmor(g,u);
- return {role:unitCombatRole(u),speed:u.speed,armoured:!!a&&a.condition>0,ranged,formation:gr?.kind,cohesion:gr?.cohesion??0,morale:u.nerve??gr?.morale??1,advancing:u.order==='attackmove'||u.order==='attack',shield:hasShield(u),longReach:u.range>=3.4&&u.range<8,routed:isRouted(u),bite:toolBite(u)};
+ return {role:unitCombatRole(u),speed:u.speed,armoured:!!a&&a.condition>0,ranged,formation:gr?.kind,cohesion:gr?gr.cohesion*keepsShape(u,gr.kind):0,morale:u.nerve??gr?.morale??1,advancing:u.order==='attackmove'||u.order==='attack',shield:hasShield(u),longReach:u.range>=3.4&&u.range<8||u.make==='long'&&u.range<8,routed:isRouted(u),bite:toolBite(u)};
 }
 /** One call per hit. Returns 1 with no reasons when the doctrine switch is off or either side is not a person. */
 export function combatMatchup(g:Game,attacker:Unit|{kind:string},target:Unit|{kind:string},strike?:StrikeFacts):Matchup{

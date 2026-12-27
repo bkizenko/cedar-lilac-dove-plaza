@@ -13,7 +13,7 @@ import type {ItemReq} from './itemKit';
 
 /** The character rig's held-item ids (characterRig.ItemId) and the model each draws. */
 export const RIG_ITEM_MODEL:Readonly<Record<string,string>>=Object.freeze({
- spear:'spear',bow:'bow',blade:'bladeSword',axe:'handAxe',pick:'pickaxe',mallet:'mallet',hoe:'hoe',rod:'fishingRod',standard:'standard',shield:'shield',hammer:'hammer',staff:'staff',
+ spear:'spear',pike:'pike',bow:'bow',blade:'bladeSword',axe:'handAxe',pick:'pickaxe',mallet:'mallet',hoe:'hoe',rod:'fishingRod',standard:'standard',shield:'shield',hammer:'hammer',staff:'staff',
  sickle:'sickle',torch:'torch',knife:'skinningKnife',scraper:'scraper',net:'fishNet',spade:'spade',flail:'flail',oar:'oar',
 });
 /** Weapon cargo kinds (wq14 weaponCargo.ts) and goods whose stacks have a model. */

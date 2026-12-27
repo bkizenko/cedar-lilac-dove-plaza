@@ -1,6 +1,6 @@
 import {buildingLook} from '../../game/ages/table';
 import type {ReactNode} from 'react';
-import {Egg,Home,Wheat,TreePine,Mountain,Users,Hammer,Warehouse,Shield,Landmark,GraduationCap,Castle,Church,Store,Pickaxe,Axe,Eye,PawPrint,Flame,Scissors,CookingPot,Package,Layers,Fish,Compass,Coins,Droplets,Gem,Sprout,Swords,Heart,Handshake,Flag,Baby,Tent,Scale,Route,AlignJustify,Triangle,Grip,User} from 'lucide-react';
+import {Columns4,Egg,Home,Wheat,TreePine,Mountain,Users,Hammer,Warehouse,Shield,Landmark,GraduationCap,Castle,Church,Store,Pickaxe,Axe,Eye,PawPrint,Flame,Scissors,CookingPot,Package,Layers,Fish,Compass,Coins,Droplets,Gem,Sprout,Swords,Heart,Handshake,Flag,Baby,Tent,Scale,Route,AlignJustify,Triangle,Grip,User} from 'lucide-react';
 /** Hearth icon vocabulary: one small, consistent set so every number has the same picture everywhere. */
 export type IconProps={size?:number;className?:string};
 const mk=(C:(p:{size?:number;strokeWidth?:number;className?:string;'aria-hidden'?:boolean})=>ReactNode)=>({size=24,className}:IconProps)=>C({size,strokeWidth:2,className,'aria-hidden':true});
@@ -18,7 +18,7 @@ export const POSTURE_ICON:Record<string,(p:any)=>ReactNode>={develop:p=><Hammer 
 export const POSTURE_NAME:Record<string,string>={develop:'Develop',defend:'Defend',recover:'Recover',raid:'Raid'};
 export const AGREEMENT_ICON:Record<string,(p:any)=>ReactNode>={pact:p=><Handshake {...p}/>,truce:p=><Flag {...p}/>,marriage:p=><Heart {...p}/>,tribute:p=><Coins {...p}/>,fosterage:p=><Baby {...p}/>};
 export const AGREEMENT_NAME:Record<string,string>={pact:'Pact',truce:'Truce',marriage:'Marriage',tribute:'Tribute',fosterage:'Fostering'};
-export const FORMATION_ICON:Record<string,(p:any)=>ReactNode>={line:p=><AlignJustify {...p}/>,wedge:p=><Triangle {...p}/>,shieldWall:p=><Shield {...p}/>,loose:p=><Grip {...p}/>};
+export const FORMATION_ICON:Record<string,(p:any)=>ReactNode>={line:p=><AlignJustify {...p}/>,wedge:p=><Triangle {...p}/>,shieldWall:p=><Shield {...p}/>,phalanx:p=><Columns4 {...p}/>,loose:p=><Grip {...p}/>};
 export const ROUTE_ICON=(p:any)=><Route {...p}/>;
 export const PERSON_ICON=(p:any)=><User {...p}/>;
 /** Game seconds as a short age: now, 5m, 2h. */

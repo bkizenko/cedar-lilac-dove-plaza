@@ -317,6 +317,7 @@ import {tickLadders} from './wallTop';
 import {nightRaidAI,tickNightRaids} from './nightRaid';
 import {storeLootAI} from "./storeLoot";
 import {intoTheEnemy} from "./intoTheEnemy";
+import {makeBlow} from "./meleeKinds";
 import {strikeTogether} from "./strikeTogether";
 import {keepToOrder,release as releaseOrder,standOrder} from "./standingOrder";
 import {breakRustlingAtContact,releaseRustledAnimal,rustlerAI} from "./rustling";
@@ -6128,7 +6129,7 @@ export class Game {
     // A ball that goes wide is still fired: the eye is trained, nobody is hurt. A cannon is laid on the whole crowd.
     if(!sure&&attacker.kind==='unit'&&attacker.range>=8){learnArms(this,attacker,armsSkillOf(attacker),ARMS_RULES.arrow);if(unitCombatRole(attacker)!=='artillery'&&strayPoint(this,attacker,target))return;}
     const skill=attacker.kind==="unit"?combatPractice(attacker)*armsBlow(attacker):1;
-    const dmg = ("dmg" in attacker ? attacker.dmg * predisposition(attacker).fighting * predisposition(attacker).strength * skill : 8) * this.dmgMul(attacker.team,attacker.x,attacker.z);
+    const dmg = ("dmg" in attacker ? attacker.dmg * predisposition(attacker).fighting * predisposition(attacker).strength * skill * makeBlow(this,attacker,target) : 8) * this.dmgMul(attacker.team,attacker.x,attacker.z);
     // Without a weapon, the tool in the hand decides the blow, and pays for it.
     const tool=attacker.kind==='unit'&&attacker.type==='worker'?toolBlow(this,attacker):1;if(tool!==1)wearToolArm(this,attacker as Unit,wearFarmTool);
     if(attacker.kind==="unit"){attacker.combatXP=Math.min(150,(attacker.combatXP||0)+.2);if(attacker.range<8)learnArms(this,attacker,armsSkillOf(attacker),ARMS_RULES.blow);if(attacker.type==='cavalry')recordPractice(this,attacker,'riding',ARMS_RULES.ride);}

@@ -230,7 +230,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   id: number;
   kind: "unit";
   type: UnitType;
-  /** what kind of horseman: none is an ordinary rider */horse?:HorseKind;
+  /** what kind of horseman: none is an ordinary rider */horse?:HorseKind;/** how well each shape is known, 0..1 (formations.ts) */ranks?:Partial<Record<import('./formations').FormationKind,number>>;/** a long spear or a curved blade (meleeKinds.ts) */make?:'long'|'curved';
   team: number;
   x: number;
   y: number;

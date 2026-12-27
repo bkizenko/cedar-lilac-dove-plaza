@@ -1,8 +1,8 @@
 import {ageOfKind,type Army,type FieldKind} from './battleField';
 /** The troops each time offers on the battle page, and how many stand ready. Ships and planes are kinds like the rest. */
 export const TIMES:{name:string;kinds:FieldKind[];ready:number[];/** the people are of this age, whatever they carry */age?:number}[]=[
- {name:'Ancient',kinds:['spearman','swordsman','archer','lightHorse','stoneThrower','ram'],ready:[40,20,20,12,2,1]},
- {name:'Medieval',kinds:['pikeman','swordsman','archer','lancer','trebuchet','ram'],ready:[30,20,25,20,1,1]},
+ {name:'Ancient',kinds:['spearman','longSpear','swordsman','curvedSword','archer','lightHorse','stoneThrower','ram'],ready:[25,15,15,5,20,12,2,1]},
+ {name:'Medieval',kinds:['pikeman','swordsman','curvedSword','archer','lancer','trebuchet','ram'],ready:[30,15,5,25,20,1,1]},
  {name:'Gunpowder',kinds:['pikeman','swordsman','matchlock','cavalry','cannon'],ready:[25,10,40,15,3]},
  {name:'Industrial',kinds:['rifledMusket','repeater','cavalry','howitzer','balloon'],ready:[50,10,12,3,1]},
  {name:'Modern',kinds:['boltRifle','machineGun','submachineGun','shotgun','sniperRifle','cavalry','quickGun','heavyHowitzer','airGun','biplane','biplaneBomber','tank'],ready:[50,4,10,0,3,0,2,0,2,3,1,2]},

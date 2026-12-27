@@ -37,7 +37,7 @@ test('a big battle stays under the ceiling, merges, and still lets the horn and 
 test('few blows are never merged, and far ones are duller and quieter',()=>{
  const m=new FightMixer(rng(2));for(let i=0;i<10;i++)assert.ok(m.plan('fight:hit',{},near,i).every(v=>v.clip!=='scrap'));
  const a=new FightMixer(rng(2)).plan('fight:hit',{},near,1)[0],b=new FightMixer(rng(2)).plan('fight:hit',{},{gain:.2,pan:.5,dist:120},1)[0];assert.ok(b.cut<a.cut/2&&b.gain<a.gain&&b.delay>a.delay);
- for(const c of Object.values(FIGHT_CAP))assert.ok(c<=5);
+ for(const c of Object.values(FIGHT_CAP))assert.ok(c<=8);
 });
 test('the player loads the file once, plays from it in place, and drops it after a long peace',async()=>{
  class N{constructor(k){this.k=k;this.out=[];for(const p of['gain','frequency','detune','playbackRate','Q','pan'])this[p]={value:1,setTargetAtTime(v){this.value=v;},setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}};}connect(n){this.out.push(n);return n;}disconnect(){}start(...a){this.a=a;}stop(){}}

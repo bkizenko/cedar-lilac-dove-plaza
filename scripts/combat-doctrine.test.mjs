@@ -135,7 +135,7 @@ test('invalid doctrine and formation saves are rejected, optional fields stay op
  const {g,units}=army();enableCombatDoctrine(g);g.issueMove(90,50);
  const s=JSON.parse(JSON.stringify(g.state));assert.equal(validCombatDoctrine(s),true);
  const bad=(fn)=>{const c=JSON.parse(JSON.stringify(s));fn(c);return validCombatDoctrine(c);};
- assert.equal(bad(c=>{c.formations[0].kind='phalanx';}),false);assert.equal(bad(c=>{c.formations[0].morale=2;}),false);
+ assert.equal(bad(c=>{c.formations[0].kind='turtle';}),false);assert.equal(bad(c=>{c.formations[0].morale=2;}),false);
  assert.equal(bad(c=>{c.formations[0].memberIds.push(c.formations[0].memberIds[0]);}),false);assert.equal(bad(c=>{delete c.combatDoctrine;}),false);
  assert.equal(bad(c=>{c.combatDoctrine.preferred='x';}),false);assert.equal(bad(c=>{c.combatDoctrine.tally={x:-1};}),false);
  assert.equal(bad(c=>{delete c.formations;}),true);

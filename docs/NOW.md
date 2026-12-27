@@ -5,6 +5,13 @@
 Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he asks for is added here, and leaves only when he has seen it in the running game.
 
 
+
+## Tenth update (27 Dec)
+- Long spears (every second spearman once a people knows the hoplite's trade) and curved swords (steppan, sandrill, vedara peoples): src/game/meleeKinds.ts. Pikemen carry a pike that is seen.
+- Phalanx as a shape; every shape is learnt by standing in it (Unit.ranks, formations.ts practiceIn). 14 battles of 42 spears each: line won 0, shields 9, phalanx unpractised 9, practised 11 with nearly twice as many left.
+- Louder fights: more voices and blows at once. Tests changed on purpose: sound caps 5 to 8, five shapes instead of four, 'phalanx' is no longer the example of an invalid shape.
+- The Mac disk filled up with my old builds; keep only the current one and the one before.
+
 ## Eighth and ninth update (27 Dec)
 - Orders to attack stand until the town is taken, burnt, given up or empty, or he gives a new one.
 - Battle page: an army sent among the enemy goes in fighting (it walked in with its back to the spears before, which is why nobody got over the bridges). An enemy that holds its ground comes out when shot at, when somebody is near, or after 40 seconds. No village horn in open country.
@@ -333,3 +340,4 @@ also needs to be more strategy. playing the battle sim rn. people cant een cross
 - One-man realms: when a ruler dies, far towns without law or governors waver; if raiders keep coming a rival's realm breaks into its towns.
 - White patches on people's backs were a colour tag; now a narrow band.
 - Building hints, crafts page and ledger cut to a line each.
+- 27 Dec 17:50 (Boris): "Yes y can dekete files"

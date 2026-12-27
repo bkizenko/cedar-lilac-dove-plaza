@@ -64,7 +64,7 @@ export function disbandSoldiers(g:Game,units:readonly Unit[]){
 }
 
 // -- drill ------------------------------------------------------------------------------------------------------------------
-const PHASES:readonly ('line'|'march'|'back'|'spar'|FormationKind)[]=['line','spar','march','wedge','shieldWall','back','loose','spar']; // arms are practised at home, where the marks stand
+const PHASES:readonly ('line'|'march'|'back'|'spar'|FormationKind)[]=['line','spar','march','wedge','shieldWall','phalanx','back','loose','spar']; // arms are practised at home, where the marks stand
 /** Take a group to the nearest training ground, or to open ground, and practise by day until told to stop. */
 export function startDrill(g:Game,units:readonly Unit[],seconds?:number,levy=false):{started:number;reason:string}{
  const list=units.filter(u=>(soldier(u)||levy&&u.hp>0&&!u.prisoner&&!u.boat&&u.type==='worker')&&!isDependent(g,u)&&!isLeaving(u)&&!u.emergency&&u.carry===0).slice(0,FORMATION_RULES.maximumMembers);

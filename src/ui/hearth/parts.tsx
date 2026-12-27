@@ -282,7 +282,7 @@ function SquadRow({engine,send}:{engine:Engine;send:(c:Parameters<Engine['dispat
    <span className="hw-chip">{squads.length} {squads.length===1?'squad':'squads'} · {squads.reduce((n,q)=>n+q.memberIds.length,0)} soldiers</span></>}
  </div>;
 }
-const FORMATION_TIP:Record<string,string>={line:'Wide front. Good all round.',wedge:'Hits hardest. Open to blows in return.',shieldWall:'Slow and tight. Turns arrows.',loose:'Spread out. Quick, safe from cannon.'};
+const FORMATION_TIP:Record<string,string>={line:'Wide front. Good all round.',wedge:'Hits hardest. Open to blows in return.',shieldWall:'Slow and tight. Turns arrows.',phalanx:'Spears four deep. Strong in front, helpless from behind. Needs practice.',loose:'Spread out. Quick, safe from cannon.'};
 /** Kept outside the panel: made inside it, every refresh would replace the button and swallow a click under way. */
 const Order=({label,tip,icon,on,onClick,className}:{label:string;tip:string;icon:ReactNode;on?:boolean;onClick:()=>void;className?:string})=><button type="button" className={cx('hw-order',on&&'is-on',className)} aria-pressed={!!on} title={tip} onClick={onClick}>{icon}<span>{label}</span></button>;
 /** What the picked fighters carry: arrows left, shields on arms. */

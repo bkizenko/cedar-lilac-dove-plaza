@@ -11,7 +11,7 @@ export const SHIELD_RULES:Record<ShieldKind,{name:string;melee:number;stops:numb
 export type Shield={kind:ShieldKind;condition:number};
 /** These need both hands for their weapon, or the reins. */
 const BOTH_HANDS:ReadonlySet<string>=new Set(['archer','ranger','pikeman','arquebusier','rifleman','fieldGun','tank','cavalry','leader']);
-export const mayCarryShield=(u:Pick<Unit,'type'|'militia'>)=>!BOTH_HANDS.has(u.type)&&(!!u.militia||u.type!=='worker');
+export const mayCarryShield=(u:Pick<Unit,'type'|'militia'>)=>!BOTH_HANDS.has(u.type)&&(u as {make?:string}).make!=='long'&&(!!u.militia||u.type!=='worker');
 type Holder=Pick<Unit,'type'|'militia'>&{shield?:Shield};
 /** On the arm and still whole enough to matter. */
 export const hasShield=(u:Holder)=>!!u.shield&&u.shield.condition>0&&mayCarryShield(u);

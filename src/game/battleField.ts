@@ -16,6 +16,7 @@ import {putPile} from './arms/piles';
 import {pressOn} from './fieldPress';
 import {tuneCombat,type CombatTuning} from './combatTuning';
 import {FORMATION_RULES} from './formations';
+import {MELEE,MELEE_KINDS,isMeleeKind,type MeleeFieldKind} from './meleeKinds';
 import {HORSES,HORSE_KINDS,isHorseKind,type HorseFieldKind} from './horseKinds';
 import {AIRCRAFT,AIR_KINDS,craftOf,isAirKind,launchCraft,type AirKind,type Craft} from './air';
 import {GUNS,GUN_KINDS,isGunKind,placeGun,type Gun,type GunKind} from './guns';
@@ -31,7 +32,7 @@ import type {BldType,ResourceNode,Unit,UnitType} from './types';
 export const FIELD={size:1040,segs:512,land:150,water:.42,/** most on one side */most:500,rival:1,raiders:3} as const;
 export const PLACES=[['field','Open field'],['ford','River ford'],['hill','Take the hill'],['attack','Attack the walls'],['defend','Hold the walls'],['land','Raiders by land'],['boat','Raiders by boat'],['forest','Forest ambush'],['pass','Mountain pass'],['bridge','The bridges'],['beach','Beach landing'],['desert','Escort in the desert'],['street','Village streets'],['night','Night rescue']] as const;
 export type Place=typeof PLACES[number][0];
-export const FIELD_KINDS=['spearman','archer','swordsman',...HORSE_KINDS,'cavalry','hoplite','pikeman','arquebusier','rifleman','tank',...FIREARM_KINDS] as const satisfies readonly (UnitType|FirearmKind|HorseFieldKind)[];
+export const FIELD_KINDS=['spearman','archer','swordsman',...MELEE_KINDS,...HORSE_KINDS,'cavalry','hoplite','pikeman','arquebusier','rifleman','tank',...FIREARM_KINDS] as const satisfies readonly (UnitType|FirearmKind|HorseFieldKind|MeleeFieldKind)[];
 /** People by the head, artillery by the piece: each comes with its whole crew. */
 export type FieldKind=typeof FIELD_KINDS[number]|GunKind|AirKind;
 /** From stone to the age of rifles and tanks; later ones bring no new arms for people on foot. */
@@ -58,10 +59,10 @@ export const fairArmies=(place:Place):[Army,Army]=>{
  return[some(more[0]),some(more[1])];
 };
 /** Every hand gun is a kind of its own here. */
-export const bodyOf=(k:Exclude<FieldKind,GunKind|AirKind>):UnitType=>isHorseKind(k)?'cavalry':isFirearm(k)?FIREARMS[k].body:k;
-export const kindSays=(k:FieldKind)=>isAirKind(k)?AIRCRAFT[k].line:isGunKind(k)?GUNS[k].line:isFirearm(k)?FIREARMS[k].says:isHorseKind(k)?HORSES[k].says:k==='tank'?'Bullets do nothing to it. Rockets, guns and mines do':'';
+export const bodyOf=(k:Exclude<FieldKind,GunKind|AirKind>):UnitType=>isHorseKind(k)?'cavalry':isMeleeKind(k)?MELEE[k].body:isFirearm(k)?FIREARMS[k].body:k;
+export const kindSays=(k:FieldKind)=>isAirKind(k)?AIRCRAFT[k].line:isGunKind(k)?GUNS[k].line:isFirearm(k)?FIREARMS[k].says:isHorseKind(k)?HORSES[k].says:isMeleeKind(k)?MELEE[k].says:k==='tank'?'Bullets do nothing to it. Rockets, guns and mines do':'';
 /** The first age that has it. The old names for gunners still open a shared battle, but are not offered: they mean the usual gun of the age. */
-export const ageOfKind=(k:FieldKind)=>isAirKind(k)?AIRCRAFT[k].age:isGunKind(k)?GUNS[k].age:isFirearm(k)?FIREARMS[k].age:isHorseKind(k)?HORSES[k].age:UNITS[k].age;
+export const ageOfKind=(k:FieldKind)=>isAirKind(k)?AIRCRAFT[k].age:isGunKind(k)?GUNS[k].age:isFirearm(k)?FIREARMS[k].age:isHorseKind(k)?HORSES[k].age:isMeleeKind(k)?MELEE[k].age:UNITS[k].age;
 /** How many people one of this kind brings. */
 const heads=(k:FieldKind)=>isGunKind(k)?GUNS[k].crew:1;
 /** Everybody, the gun crews too. */
@@ -71,7 +72,7 @@ export const mostCraft=8;
 export const mostGuns=12;
 export const kindsAt=(age:number):FieldKind[]=>[...FIELD_KINDS.filter(k=>k!=='arquebusier'&&k!=='rifleman'&&ageOfKind(k)<=Math.max(1,age)),...GUN_KINDS.filter(k=>GUNS[k].age<=age&&age<=GUNS[k].until),...AIR_KINDS.filter(k=>AIRCRAFT[k].age<=age&&age<=AIRCRAFT[k].until)];
 /** For the setup: what it is called, by how many the buttons count, and what it becomes in another age. */
-export const kindName=(k:FieldKind)=>isAirKind(k)?AIRCRAFT[k].name:isGunKind(k)?GUNS[k].name:isFirearm(k)?FIREARMS[k].name:isHorseKind(k)?HORSES[k].name:UNITS[k].name;
+export const kindName=(k:FieldKind)=>isAirKind(k)?AIRCRAFT[k].name:isGunKind(k)?GUNS[k].name:isFirearm(k)?FIREARMS[k].name:isHorseKind(k)?HORSES[k].name:isMeleeKind(k)?MELEE[k].name:UNITS[k].name;
 export const kindStep=(k:FieldKind)=>isGunKind(k)||isAirKind(k)||k==='tank'?1:5;
 export const kindIn=(k:FieldKind,age:number):FieldKind=>{const all=kindsAt(age);if(all.includes(k))return k;if(isAirKind(k)){const c=all.filter(isAirKind);if(c.length)return c.find(o=>!!AIRCRAFT[o].bombs===!!AIRCRAFT[k].bombs)??c[0];}const guns=all.filter(isGunKind);return isGunKind(k)&&guns.length?guns.find(c=>GUNS[c].lay===GUNS[k].lay)??guns[0]:'spearman';};
 
@@ -165,7 +166,7 @@ export function applyTune(g:Game,tune:Tune){
  }
 }
 function raise(g:Game,kind:Exclude<FieldKind,GunKind|AirKind>|'gunner',team:number,x:number,z:number,skill:number,age:number){
- const type:UnitType=kind==='gunner'?kind:bodyOf(kind),u=g.spawnUnit(type,x,z,team),ride=isHorseKind(kind)?HORSES[kind]:undefined,d=ride??UNITS[type];if(ride)u.horse=ride.horse;
+ const type:UnitType=kind==='gunner'?kind:bodyOf(kind),u=g.spawnUnit(type,x,z,team),ride=isHorseKind(kind)?HORSES[kind]:undefined,d=ride??UNITS[type];if(ride)u.horse=ride.horse;if(isMeleeKind(kind))u.make=MELEE[kind].make;
  // The peoples of a village game start with small gifts of their own. Here the same arms are worth the same on both sides.
  u.hp=u.maxHp=Math.round(d.hp*AGE_STAT[age]);u.dmg=d.dmg*AGE_STAT[age];u.range=d.range;u.speed=d.speed;u.rof=d.rof;
  if(type==='arquebusier'||type==='rifleman')takeGun(u,isFirearm(kind)?kind:gunOfAge(type,age),age);
@@ -344,6 +345,7 @@ export function reinforce(g:Game,set:FieldSettings,side:0|1,type:FieldKind,count
 export function kindOfUnit(g:Game,u:Unit):FieldKind|undefined{
  if(u.gunId!==undefined)return g.state.guns?.list.find(q=>q.id===u.gunId)?.kind;
  if(u.type==='cavalry')return u.horse==='light'?'lightHorse':u.horse==='lancer'?'lancer':'cavalry';
+ if(u.make&&(u.type==='spearman'||u.type==='swordsman'))return u.make==='long'?'longSpear':'curvedSword';
  return u.firearm??((FIELD_KINDS as readonly string[]).includes(u.type)?u.type as FieldKind:undefined);
 }
 /** Send some of a kind off the field, the worst hurt first. Returns how many went. */

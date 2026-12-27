@@ -35,13 +35,13 @@ export function fightParts(e:FightEvent,d:FightDetail={}):FightPart[]{
   case 'fight:whiz':return [part('arrowFly',d.heavy?1.1:1.5,0,d.heavy?1.7:1.12)];
  }
 }
-export const FIGHT_MIX={/** recordings that may sound together */voices:12,windowSeconds:.5,/** blows in the window before each one gets softer, and before the crowd takes over */softAfter:3,crowdAfter:7,scrapEvery:1.6,
- /** loudness (dB A, before the effects slider) that everything together stays under. The music sits at about -13.5 on the same scale. */ceiling:-14,trim:1.9,nearMetres:14,farMetres:150} as const;
+export const FIGHT_MIX={/** recordings that may sound together */voices:22,windowSeconds:.5,/** blows in the window before each one gets softer, and before the crowd takes over */softAfter:5,crowdAfter:12,scrapEvery:.9,
+ /** loudness (dB A, before the effects slider) that everything together stays under. The music sits at about -13.5 on the same scale. */ceiling:-11.5,trim:1.9,nearMetres:14,farMetres:150} as const;
 const M=FIGHT_MIX;
 /** Voices, blows and arrows each keep their own count; a horn and a charge are never crowded out. */
 const GROUP:Record<FightClip,'blow'|'shot'|'voice'|'feet'|'call'>={swingLight:'blow',swingHeavy:'blow',wood:'blow',hide:'blow',flesh:'blow',cut:'blow',bone:'blow',metal:'blow',stone:'blow',shield:'blow',bow:'shot',arrowFly:'shot',arrowWood:'shot',arrowGround:'shot',arrowFlesh:'shot',cry:'voice',hurt:'voice',fall:'voice',run:'feet',hooves:'feet',roar:'call',horn:'call',scrap:'feet'};
-const GAP:Record<FightClip,number>={swingLight:.07,swingHeavy:.07,wood:.035,hide:.035,flesh:.035,cut:.035,bone:.035,metal:.06,stone:.05,shield:.04,bow:.05,arrowFly:.09,arrowWood:.05,arrowGround:.06,arrowFlesh:.05,cry:.28,hurt:.22,fall:.12,run:.45,hooves:.45,roar:1.2,horn:2.5,scrap:1.4};
-export const FIGHT_CAP:Record<'blow'|'shot'|'voice'|'feet'|'call',number>={blow:5,shot:4,voice:3,feet:3,call:2};
+const GAP:Record<FightClip,number>={swingLight:.07,swingHeavy:.07,wood:.035,hide:.035,flesh:.035,cut:.035,bone:.035,metal:.06,stone:.05,shield:.04,bow:.05,arrowFly:.09,arrowWood:.05,arrowGround:.06,arrowFlesh:.05,cry:.13,hurt:.22,fall:.12,run:.45,hooves:.45,roar:1.2,horn:2.5,scrap:1.4};
+export const FIGHT_CAP:Record<'blow'|'shot'|'voice'|'feet'|'call',number>={blow:8,shot:6,voice:6,feet:4,call:2};
 export type FightVoice={clip:FightClip;take:number;start:number;length:number;gain:number;pan:number;rate:number;delay:number;/** Hz: far fights lose their edge */cut:number};
 type Live={until:number;power:number;group:string};
 /** Decides what is really played. Give it every event; it returns the few recordings to start now. */

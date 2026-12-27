@@ -44,7 +44,7 @@ function wants(g:Game,u:Unit):boolean{
  if(u.rout)return true;
  if(u.withdraw)return true;
  if(rollicking(g,u))return true;
- const t=u.target,d=t?Math.hypot(t.x-u.x,t.z-u.z):Infinity,gr=formationOf(g,u),ranks=!!gr&&gr.kind!=='loose'&&gr.cohesion>.35&&!u.emergency,close=gr?.kind==='shieldWall'?R.wallMeters:R.ranksMeters;
+ const t=u.target,d=t?Math.hypot(t.x-u.x,t.z-u.z):Infinity,gr=formationOf(g,u),ranks=!!gr&&gr.kind!=='loose'&&gr.cohesion>.35&&!u.emergency,close=gr?.kind==='shieldWall'||gr?.kind==='phalanx'?R.wallMeters:R.ranksMeters;
  if(hurried(g,u))return true;
  if((u.order==='attack'||u.order==='attackmove')&&u.range<8&&stageOf(u)!=='steady')return false; // a wavering company does not charge
  if(u.order==='attack'&&t?.kind==='unit'&&t.team!==u.team){

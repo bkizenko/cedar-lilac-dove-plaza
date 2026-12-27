@@ -1,3 +1,4 @@
+import {makePace} from './meleeKinds';
 import type {Game} from './sim';
 import type {Unit,Building} from './types';
 import {formationOf,unitCombatRole} from './combatDoctrine';
@@ -9,14 +10,14 @@ import {stepPace} from './walkSlope';
 export function bracedFront(g:Game,spear:Unit,rider:Unit){
  if(!g.state.combatDoctrine?.counters||unitCombatRole(rider)!=='mounted'||unitCombatRole(spear)!=='spear')return false;
  const line=formationOf(g,spear);
- if(!line||line.team!==spear.team||spear.prisoner||spear.boat||spear.hp<=0||(line.kind!=='line'&&line.kind!=='shieldWall')||line.cohesion<.5||line.morale<=FORMATION_RULES.wavering)return false;
+ if(!line||line.team!==spear.team||spear.prisoner||spear.boat||spear.hp<=0||(line.kind!=='line'&&line.kind!=='shieldWall'&&line.kind!=='phalanx')||line.cohesion<.5||line.morale<=FORMATION_RULES.wavering)return false;
  if(spear.order!=='attack'&&spear.order!=='hold'&&spear.order!=='attackmove')return false;
  const dx=rider.x-spear.x,dz=rider.z-spear.z;
  return dx*Math.sin(line.facing)+dz*Math.cos(line.facing)>.5*Math.hypot(dx,dz);
 }
 
 export function strikeRecovery(g:Game,u:Unit,t:Unit|Building){
- return t.kind==='unit'&&bracedFront(g,t,u)?2*u.rof:u.rof;
+ return t.kind==='unit'&&bracedFront(g,t,u)?2*u.rof*makePace(u):u.rof*makePace(u);
 }
 
 /** bowmen give ground only when the foe is this near; farther off they stand and shoot */

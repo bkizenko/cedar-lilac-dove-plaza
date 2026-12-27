@@ -8,7 +8,7 @@ test('combat-doctrine read model and its commands: formation pick, guard duty, m
  assert.ok(isEngineDispatchCommand({kind:'set-formation',formation:'wedge'}));assert.equal(isEngineDispatchCommand({kind:'set-formation',formation:'circle'}),false);
  const g=new Game();g.reset(5,10,{rulersVersion:2});g.enterIsland();
  enableCombatDoctrine(g);
- const on=applyEngineReadQuery(g,{kind:'combat-doctrine'}).combat;assert.equal(on.enabled,true);assert.equal(on.formations.length,4);assert.equal(on.preferred,'line');
+ const on=applyEngineReadQuery(g,{kind:'combat-doctrine'}).combat;assert.equal(on.enabled,true);assert.equal(on.formations.length,5);assert.equal(on.preferred,'line');
  assert.equal(applyEngineCommand(g,{kind:'set-formation',formation:'shieldWall'}).accepted,true);
  assert.equal(applyEngineReadQuery(g,{kind:'combat-doctrine'}).combat.preferred,'shieldWall');
  const m=applyEngineReadQuery(g,{kind:'combat-matchup',attackerId:999999,targetId:999998});assert.equal(m.multiplier,1);

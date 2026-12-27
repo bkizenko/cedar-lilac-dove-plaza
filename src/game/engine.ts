@@ -1667,7 +1667,7 @@ export class Engine {
 
   /** A ring over the ground answers every click. */
   private clickMark(cx:number,cy:number,order:boolean){
-    if(this.firstPerson.active||this.game.state.placing||order&&!this.game.selectedUnits().length)return;const on=this.view.pickEntity(cx,cy,this.game),p=on??this.view.groundAt(cx,cy);if(!p||!order&&!on)return;
+    if(this.firstPerson?.active||this.game.state.placing||order&&!this.game.selectedUnits().length)return;const on=this.view.pickEntity(cx,cy,this.game),p=on??this.view.groundAt(cx,cy);if(!p||!order&&!on)return;
     this.view.ripple?.(p.x,p.z,order?on&&on.team!==0&&this.game.isFoe(0,on.team)?'foe':'go':'pick');
   }
   rightClick(cx: number, cy: number,queue=false) {

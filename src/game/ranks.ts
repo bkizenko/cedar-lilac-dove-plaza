@@ -37,5 +37,5 @@ export function waitsBehind(g:Game,u:Unit,t:Unit,d:number):boolean{
  if(!blocked)return false;
  const now=g.state.time,w=waiting.get(u);
  if(!w||now-w.at>1){waiting.set(u,{since:now,at:now});return true;}
- w.at=now;return now-w.since<(formationOf(g,u)?.kind==='shieldWall'?R.wallPatience:R.patience);
+ w.at=now;return now-w.since<(formationOf(g,u)?.kind==='shieldWall'||formationOf(g,u)?.kind==='phalanx'?R.wallPatience:R.patience);
 }

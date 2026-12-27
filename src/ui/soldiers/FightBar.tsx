@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {AlignJustify,ChevronsRight,Ellipsis,Flame,Footprints,Hammer,Sword,Grip,Hand,PencilLine,Shield,Swords,Triangle,Undo2,Users} from 'lucide-react';
+import {Columns4,AlignJustify,ChevronsRight,Ellipsis,Flame,Footprints,Hammer,Sword,Grip,Hand,PencilLine,Shield,Swords,Triangle,Undo2,Users} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import type {Unit} from '@/game/types';
 import {nerveOf} from '@/game/battle';
@@ -41,7 +41,7 @@ export function Troops({army,pick}:{army:Army;pick:(kind?:FieldKind)=>void}){
  </div>;
 }
 type Orders={flying:number;picked:number;run:boolean;attack:boolean;back:boolean;guard:boolean;patrol:boolean;drill:boolean;/** villagers are picked too: their card stays */mixed:boolean;shape:string;/** guns among the picked: may they shoot */fire:boolean|null;groups:{n:number;count:number;on:boolean}[];saved:boolean};
-const SHAPES:[FormationKind,string,typeof Shield][]=[['line','Line · steady',AlignJustify],['wedge','Wedge · hits hardest',Triangle],['shieldWall','Shields · slow',Shield],['loose','Loose · fast',Grip]];
+const SHAPES:[FormationKind,string,typeof Shield][]=[['line','Line · steady',AlignJustify],['wedge','Wedge · hits hardest',Triangle],['shieldWall','Shields · slow',Shield],['phalanx','Phalanx · needs practice',Columns4],['loose','Loose · fast',Grip]];
 const dutyOf=(g:Engine['game'],id:number)=>g.state.guardDuties?.find(d=>d.team===0&&d.unitId===id)?.kind;
 function ordersNow(engine:Engine):Orders{
  const g=engine.game,shapes=new Set<string>(),sel=new Set<number>();let attack=0,back=0,guard=0,patrol=0,drill=0;
