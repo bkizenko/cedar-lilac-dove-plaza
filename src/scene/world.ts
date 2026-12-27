@@ -246,7 +246,7 @@ const UNIT_TYPES: UnitType[] = [
   "gunner",
 ];
 export const BLD_TYPES: BldType[] = [
-  "trainingGround","threshingFloor","fibreWorkshop","potter","kiln","smokehouse","grindingStone","oven","hearth","butcher","dryrack","tanner","tailor","snare","henhouse","vineyard","press",
+  "trainingGround","threshingFloor","fibreWorkshop","potter","kiln","smokehouse","grindingStone","oven","hearth","butcher","dryrack","tanner","tailor","snare","stakePit","graves","henhouse","vineyard","press",
   "palisade", "gate", "stonewall", "trench", "moat",
   "townhall",
   "cornerstone",

@@ -160,7 +160,7 @@ import { yearSecondsOf } from "@/game/calendarPacing";
 
 export const BLD_ICON: Record<string, ReactNode> = {
   hearth: <Flame className="size-4" />, butcher: <Scissors className="size-4" />,
-  dryrack: <Layers className="size-4" />, snare: <Layers className="size-4" />, henhouse: <Egg className="size-4" />, vineyard: <Layers className="size-4" />, press: <Layers className="size-4" />, tanner: <Layers className="size-4" />, tailor: <Scissors className="size-4" />,
+  dryrack: <Layers className="size-4" />, snare: <Layers className="size-4" />, stakePit: <Layers className="size-4" />, graves: <Landmark className="size-4" />, henhouse: <Egg className="size-4" />, vineyard: <Layers className="size-4" />, press: <Layers className="size-4" />, tanner: <Layers className="size-4" />, tailor: <Scissors className="size-4" />,
   potter: <CookingPot className="size-4" />, kiln: <Flame className="size-4" />, fibreWorkshop: <Package className="size-4" />,
   hut: <Home className="size-4" />, house: <Home className="size-4" />,
   cornerstone: <Compass className="size-4" />,

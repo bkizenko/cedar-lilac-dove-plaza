@@ -174,6 +174,7 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  // AGE6C: once the human has taken the age-up, a kiln and then a forge for the copper chain (never at age 0).
  if(every){const b=bronzeBuildWanted(g,team);if(b)out.push(b);}
  if(every&&henhouseWanted(g,team))out.push('henhouse');
+ if(pop>=18&&every&&sharedAuto(g,team)&&!g.state.buildings.some(b=>b.team===team&&b.hp>0&&b.type==='graves'))out.push('graves');
  if(!seasonSafe(g,team,R.minReserve))return [...new Set(out)];
  // CLOTH1: bare residents and hides in the stores earn a sewing shelter (shared-routes worlds, Auto work on, ready reserve at the birth gate).
 

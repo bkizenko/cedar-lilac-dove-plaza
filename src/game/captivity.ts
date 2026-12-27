@@ -213,6 +213,7 @@ export function prisonerAI(g:Game,person:Unit,dt:number){
    assigned=true;if(custody.phase==='escorting'){traveling=p;break;}
   }
   if(!assigned)return false;
+  if(!traveling&&(u.seaRaidReturn||u.seaRaid?.phase==='retreat'))return false; // the captive is in; whoever brought him still has to come home himself
   if(!traveling){u.order='hold';u.node=null;u.target=null;u.workReason='Guarding prisoners in custody';return true;}
   if(Math.hypot(u.x-traveling.x,u.z-traveling.z)>PRISONER_RULES.escortSeparationMeters){u.tx=traveling.x;u.tz=traveling.z;u.order='move';g.steer(u,dt);u.workReason='Regrouping with prisoner before continuing';return true;}
   const drop=g.nearestDrop(u.x,u.z,u.team),spot=drop?supplyApproach(g,u,drop):null;

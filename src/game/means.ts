@@ -10,7 +10,7 @@ import {buildingCost} from './construction';
 
 export const MEANS={/** extras for each grown person */each:.4,/** and for each age reached */age:1.5,/** no extras below this many seconds of food */larder:420,/** walls: people, food and sections for each grown person */walls:{people:14,larder:600,each:1.2},
  /** above this many grown people only the larder counts */town:36,hearth:12} as const;
-const NEEDS=new Set<BldType>(['hut','house','farm','townhall','dryrack','smokehouse','dock','threshingFloor','grindingStone','oven','bridge','cornerstone','fishpond' as BldType]);
+const NEEDS=new Set<BldType>(['hut','house','farm','townhall','dryrack','smokehouse','dock','threshingFloor','grindingStone','oven','bridge','cornerstone','stakePit','graves','fishpond' as BldType]);
 const ONE=new Set<BldType>(['warehouse','well','pen','lumber','workshop','tailor']);
 const WALLS=new Set<BldType>(['palisade','stonewall','gate','watchtower','trench']);
 export function beyondMeans(g:Game,team:number,type:BldType):boolean{

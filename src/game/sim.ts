@@ -131,6 +131,7 @@ import {enableRivalCompetence,rivalMultipliers} from './rivalCompetence';
 import {tickRivalConquest} from './rivalConquest';
 import {beyondMeans} from './means';
 import './townMove';
+import {layToRest,pitHolds} from './stakePits';
 import {RAID_MEMORY,struckAtHome,wrath} from './raidMemory';
 import {ownsBirthClock,tickRivalBirths,developRivalThreshing} from './rivalGrowth';
 import {tickRivalHerding} from './rivalHerding';
@@ -1455,7 +1456,7 @@ export class Game {
   }
 
   solidBuilding(b: Building) {
-    return b.hp > 0 && !pendingSitePreparation(b) && !b.plannedCost && !(b.type === "gate" && b.gateOpen) && !b.crossing && !["trainingGround", "threshingFloor", "trench", "moat", "farm", "pen", "quarry", "dock", "bridge", "lumber", "grove", "cairn", "cornerstone", "snare", "vineyard"].includes(b.type);
+    return b.hp > 0 && !pendingSitePreparation(b) && !b.plannedCost && !(b.type === "gate" && b.gateOpen) && !b.crossing && !["trainingGround", "threshingFloor", "trench", "moat", "farm", "pen", "quarry", "dock", "bridge", "lumber", "grove", "cairn", "cornerstone", "snare", "stakePit", "graves", "vineyard"].includes(b.type);
   }
 
   /** The terrain-only walk raster for rows iz0..iz1-1 into `out`, at the current sea level, cuts and decks (buildings are rasterized afterwards). Shared by rebuildWalk and the tide warm-up. */
@@ -1751,7 +1752,7 @@ export class Game {
     const touch=Math.max(d.w,d.d)/2+2;
     if(anyNear(this,x,z,touch,b=>b.id!==ignoreId&&b.hp>0&&b.renovation?.mode==='extend'&&rectanglesOverlap({x,z,w:d.w,d:d.d},reservedBuildingFootprint(b),.5)))return 'A paid building wing reserves that full footprint';
     const alike=buildsAlike(this,_team),knows=alike&&_team!==0?knownTo(this,_team):(px:number,pz:number)=>this.exploredAt(px,pz);
-    const prep=alike&&ignoreId===undefined&&!['bridge','quarry','trench','moat','snare','vineyard'].includes(type)?sitePreparationSurvey(this,{x,z,w:d.w,d:d.d,team:_team} as Building):undefined;
+    const prep=alike&&ignoreId===undefined&&!['bridge','quarry','trench','moat','snare','stakePit','graves','vineyard'].includes(type)?sitePreparationSurvey(this,{x,z,w:d.w,d:d.d,team:_team} as Building):undefined;
     if(prep?.issue)return prep.issue;
     if(prep&&plotSurveyPoints({x,z,w:d.w,d:d.d}).some(p=>!knows(p.x,p.z)))return 'Explore the whole site first';
     const excavation=type==='trench'?excavationIssue(this,{id:ignoreId??-1,team:_team,x,z,w:d.w,d:d.d}):excavationConstructionIssue(this,type,x,z,d.w,d.d);
@@ -1854,7 +1855,7 @@ export class Game {
    * hearth keeps its distance from other hearths), for every society; fences may touch one another and gates sit in walls. Reads only footprints. */
   walkwayIssue(type: BldType, x: number, z: number, d: {w:number;d:number}, team: number, ignoreId?: number): string | null {
     if (this.state.worldOptions?.flowFieldVersion !== 1) return null;
-    const open = ["trainingGround", "threshingFloor", "trench", "moat", "farm", "pen", "quarry", "dock", "bridge", "lumber", "grove", "cairn", "cornerstone", "snare", "vineyard", "aqueduct", "canal", "gate", "cistern", "greatCistern"];
+    const open = ["trainingGround", "threshingFloor", "trench", "moat", "farm", "pen", "quarry", "dock", "bridge", "lumber", "grove", "cairn", "cornerstone", "snare", "stakePit", "graves", "vineyard", "aqueduct", "canal", "gate", "cistern", "greatCistern"];
     const fence = ["palisade", "stonewall"];
     if (open.includes(type)) return null;
     if (type === "hearth" && this.state.buildings.some(o => o.type === "hearth" && o.team === team && o.hp > 0 && o.id !== ignoreId && Math.hypot(o.x - x, o.z - z) < HEARTH_SPACING)) return "Too close to another hearth: cooks need room, keep hearths 8 m apart";
@@ -5100,6 +5101,7 @@ export class Game {
   }
 
   travelSpeed(u: Unit) {
+    if(pitHolds(this,u))return .05;
     return cartPace(this,u)*(u.team===3&&withdrawingRaider(u)?u.carry>0?.78:.88:1)/* beaten, winded, and laden if they got anything */*battlePace(u)*breakingAway(this,u)*runningPace(this,u)*runPace(this,u)*mobPace(u)*ridingPace(this,u)*siegeRamMovementMultiplier(this,u)*armorMovementMultiplier(this,u)*formationPace(this,u)*repairPacketSpeed(this,u)*(u.haulage==="canoe"?(this.height(u.x,u.z)<this.waterAt(u.x,u.z)+.3?u.speed*(u.boat?.phase==='aboard'?BOAT_STRIDE:1.65):u.speed*.8):u.speed) * earthworkPace(this,u.x,u.z) * (u.boat?.phase==='aboard'?riverboatLoadSpeed(this,u.boat.id):this.state.forces?forcesHaulPace(this,u):loadedHaulSpeed(u)) * predisposition(u).speed * pregnancySpeed(this,u) * (this.state.forces&&carrierOf(u)?1:pathPace(this,u.x,u.z)) * (1-(u.fatigue||0)*0.12) * (u.visit || u.order === "trade" || (u.order === "return" && u.tradeTeam !== 0) ? 0.75 : 1) * Math.max(0.75,1-(u.hunger||0)/440) *
         (u.team === 0 && hasTradition(this, "pathfinders") ? (u.order === "explore" ? 1.25 : u.order === "trade" || (u.order === "return" && u.carry > 0) ? 1.15 : 1) : 1) *
         (u.team === 0 &&
@@ -7613,7 +7615,7 @@ export class Game {
           if(u.hp>0)return true;
           // Reconciliation itself may have killed someone since the earlier
           // pass; the saved once-only witness also protects retained bodies.
-          recordSettlementDeath(this,u);
+          recordSettlementDeath(this,u);layToRest(this,u);
           return wildBodyMustRemain(u)||cargoBodyMustRemain(u)||farmToolBodyMustRemain(u)||!!u.weaponCargo;
         });
         observeSettlementDemographics(this,this.state.time-sdt);

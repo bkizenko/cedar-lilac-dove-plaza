@@ -22,6 +22,7 @@ import {warUnderWay} from './warLead';
 import {toolArm,BARE_HANDS} from './toolWeapons';
 import {frontierClan} from './frontierRaids';
 import {RAID_MEMORY,wrath} from './raidMemory';
+import {GRAVES,amongTheirDead} from './stakePits';
 import {isLeaving,isRouted} from './battleState';
 import {newPostTactic} from './playerTactical';
 import {tuningOf} from './combatTuning';
@@ -176,7 +177,7 @@ function reviewNerve(g:Game,dt:number){
   if(u.withdraw?.by==='order')fear*=.4; // called back, not beaten
   if(leads(g,u))fear*=R.leader;else if(u.type==='worker')fear*=R.levy;
   if(!homes.has(u.team))homes.set(u.team,ownHomes(g,u.team));
-  if(homes.get(u.team)!.some(h=>dist(h,u)<45))fear*=R.homeGround;
+  if(homes.get(u.team)!.some(h=>dist(h,u)<45))fear*=R.homeGround*(amongTheirDead(g,u)?1-GRAVES.heart:1);
   if(u.target&&u.target.kind==='unit'){const w=wrath(g,u.team,u.target.team);if(w>0){fear*=1-RAID_MEMORY.heart*w;heart+=.02*w*dt;}} // these are the ones who came to our homes
   fear/=tuningOf(g,u.team).nerve;
   if(g.fieldOnly)fear*=.5*(1-.72*clamp(u.discipline??0,0,1)); // what drill and old wars are for

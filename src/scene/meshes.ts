@@ -337,6 +337,8 @@ export function buildingGeos(): Record<BldType, BldGeo> {
       timber: merge([box(3.6, 0.9, 1.8, 0, 0, 0), box(0.25, 1.9, 0.25, -1.5, 0, 0), box(0.25, 1.9, 0.25, 1.5, 0, 0), box(3.4, 0.25, 0.3, 0, 1.9, 0)]),
       roof: merge([box(0.1, 0.1, 0.1, 0, 0, 0)]),
     },
+    stakePit: {timber: merge([cyl(0.01, 0.05, 0.45, -0.4, 0, 0, 4), cyl(0.01, 0.05, 0.45, 0.4, 0, 0.2, 4)]), roof: merge([box(1.6, 0.06, 1.6, 0, 0, 0)]), roofMat: 'dirt'},
+    graves: {timber: merge([-2.4, -0.8, 0.8, 2.4].map(x => box(0.4, 0.8, 0.14, x, 0, -1))), roof: merge([-2.4, -0.8, 0.8, 2.4].map(x => box(1, 0.3, 1.6, x, 0, 0))), roofMat: 'dirt'},
     snare: {
       timber: merge([
         cyl(0.05, 0.06, 1.1, -0.6, 0, 0, 5),

@@ -96,6 +96,7 @@ export function familyForType(type:string,era:number,climate:Climate,waterSide?:
   case 'university':return {family:'college'};
   case 'quarry':return {family:'quarry'};
   case 'cairn':return {family:'cairn'};
+  case 'stakePit':case 'graves':return {family:'cairn'};
   case 'grove':return {family:'grove'};
   case 'cornerstone':return {family:'outpost'};
   case 'trainingGround':return null;
@@ -112,7 +113,7 @@ export function familyForType(type:string,era:number,climate:Climate,waterSide?:
   default:return null;
  }
 }
-export const CARVED_TYPES=['hut','house','townhall','barracks','warehouse','grindingStone','workshop','forge','kiln','potter','fibreWorkshop','tailor','tanner','butcher','dryrack','lumber','smokehouse','oven','palisade','gate','watchtower','temple','market','hearth','farm','pen','dock','bridge','keep','stables','university','quarry','cairn','grove','cornerstone','threshingFloor','snare','vineyard','press','stonewall','trench','moat','well','cistern','greatCistern','watermill','windmill','aqueduct','canal',...AGE_TYPES] as const;
+export const CARVED_TYPES=['hut','house','townhall','barracks','warehouse','grindingStone','workshop','forge','kiln','potter','fibreWorkshop','tailor','tanner','butcher','dryrack','lumber','smokehouse','oven','palisade','gate','watchtower','temple','market','hearth','farm','pen','dock','bridge','keep','stables','university','quarry','cairn','grove','cornerstone','threshingFloor','snare','stakePit','graves','vineyard','press','stonewall','trench','moat','well','cistern','greatCistern','watermill','windmill','aqueduct','canal',...AGE_TYPES] as const;
 
 /** Industrial and electrical sites: drawn only by the later ages' models (build3d/late), at every age. */
 export const LATE_ONLY_TYPES=['ironworks','brickworks','colliery','powerStation','machineShop','telegraphOffice'] as const;

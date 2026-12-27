@@ -16,11 +16,14 @@ export type EarlyInput={type:string;civ:CivId;era:number;seed:number;footprint:{
 export const EARLY_HOMES=new Set(['hut','house']);
 /** Cells that join into one line: all of a kind share one drawing per join. */
 export const isLine=(type:string)=>type in LINES;
-export const isEarly=(type:string,era:number)=>era<=3&&(EARLY_HOMES.has(type)||type in WORKS||type in LINES);
+/** Dug in the ground the same way in every age. */
+const EVERY_AGE=new Set(['stakePit','graves']);
+export const isEarly=(type:string,era:number)=>EVERY_AGE.has(type)||era<=3&&(EARLY_HOMES.has(type)||type in WORKS||type in LINES);
 
 /** Sheds and yards stand a little askew, as they were put up. */
 const TURNED=new Set(['workshop','forge','kiln','potter','fibreWorkshop','tailor','tanner','butcher','dryrack','smokehouse','oven','hearth','grindingStone','press','well']);
 function draw(i:EarlyInput,q:LodTier):Build{
+ if(i.era>3)i={...i,era:3};
  const b=new Build(i.seed,q,i.wear,i.progress??9),S:Site={w:i.footprint.w,d:i.footprint.d,era:i.era,wealth:i.wealth,floors:Math.max(1,i.floors)},p=PEOPLES3D[i.civ];
  b.marks=i.marks??null;b.dyed=!i.earned||wearsDye(i.earned);
  if(i.type in LINES){LINES[i.type]({b,S,civ:i.civ,people:p,lit:true,open:!!i.gateOpen,join:i.join,axis:i.axis,mourning:!!i.mourning} as WorkCtx);return b;}
@@ -39,6 +42,7 @@ function decay(b:Build,S:Site,wear:number){if(!b.small)return;const n=Math.round
 /** The plan marked out on the ground before anything stands: pegs and a line. */
 function pegs(b:Build,S:Site){const w=S.w/2-.4,d=S.d/2-.4,c:[number,number][]=[[-w,d],[w,d],[w,-d],[-w,-d]];c.forEach(([x,z],i)=>{const [u,v]=c[(i+1)%4];b.m('b.timber').log([x,0,z],[x,.5,z],.045,.035,b.n(5,4));b.m('b.pale').log([x,.36,z],[u,.36,v],.014,.014,3,{cap:false});});b.m('b.timber').log([-w*.4,.12,-d*.3],[w*.5,.12,-d*.2],.12,.1,b.n(6,4));b.m('b.timber').log([-w*.42,.12,-d*.02],[w*.48,.12,.05],.11,.1,b.n(6,4));}
 export function earlySpec(i:EarlyInput,key:string):BuildingSpec{
+ if(i.era>3)i={...i,era:3};
  const p=PEOPLES3D[i.civ],raw=matTable(i.climate??p.ground,i.palette??CIVS[i.civ].materials,i.seed,i.era,i.wealth,p.own,CIVS[i.civ].materials),materials={...(i.earned?earnTable(raw,i.earned):raw),[SOOT_MAT]:{hex:'#2f2a26',roughness:1}};
  // the far level is drawn at once: it gives the door, the footings and the far card, and is so small that it may stay in memory
  const probe=draw(i,2),fit=i.type in LINES?undefined:i.footprint,k=probe.finish(fit),e=probe.entry,g=probe.ground;

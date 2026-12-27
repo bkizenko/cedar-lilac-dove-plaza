@@ -11,7 +11,7 @@ export type UnitType =
   "worker" | "spearman" | "archer" | "swordsman" | "cavalry" | "leader" | "warden" | "ranger" | "hoplite" | "pikeman" | "arquebusier" | "rifleman" | "fieldGun" | "tank" | "gunner";
 
 export type BldType =
-  | "trainingGround" | "threshingFloor" | "fibreWorkshop" | "potter" | "kiln" | "smokehouse" | "grindingStone" | "oven" | "hearth" | "butcher" | "dryrack" | "tanner" | "tailor" | "snare" | "henhouse" | "vineyard" | "press"
+  | "trainingGround" | "threshingFloor" | "fibreWorkshop" | "potter" | "kiln" | "smokehouse" | "grindingStone" | "oven" | "hearth" | "butcher" | "dryrack" | "tanner" | "tailor" | "snare" | "stakePit" | "graves" | "henhouse" | "vineyard" | "press"
   | "townhall"
   | "cornerstone"
   | "hut"
@@ -491,6 +491,7 @@ export type Building = {
   repair?:import('./buildingMaintenance').BuildingRepair;
   /** Snare structures only: held catches and the last roll window (absent on every other building and on old saves). */
   snare?:import('./snares').SnareState;
+  /** a stake pit: how many have gone through, and when last */pit?:{n:number;at:number};/** a burial ground: how many lie here */buried?:number;
   hen?:import('./hens').HenState;
   /** Vineyards only: establishment and ripening record (absent elsewhere and on old saves). */
   vine?:import('./vineyards').VineState;

@@ -7,7 +7,7 @@ import {WALL_TYPES} from './wallRing';
 type P={x:number;z:number};
 export const AROUND=Object.freeze({/** open lane between a house and the wall, metres */lane:3.5,/** buildings this near to each other belong to one town */reach:46,/** gaps narrower than this many sections are closed rather than followed */close:3,brush:9,maximumCells:240});
 /** Ground worked or walked outside a wall: never what a wall is drawn round. */
-const OUTSIDE=new Set<string>(['farm','pen','dock','bridge','quarry','lumber','grove','snare','vineyard','trench','moat','canal','aqueduct','cairn','cornerstone','watermill','colliery','lighthouse']);
+const OUTSIDE=new Set<string>(['farm','pen','dock','bridge','quarry','lumber','grove','snare','stakePit','graves','vineyard','trench','moat','canal','aqueduct','cairn','cornerstone','watermill','colliery','lighthouse']);
 const C=RING_CELL,key=(i:number,j:number)=>i*4096+j,at=(k:number)=>({i:Math.round(k/4096),j:k-Math.round(k/4096)*4096});
 export type AroundEdit={/** ground taken in or given up by hand, as wall cells */add:Set<number>;cut:Set<number>;gates:P[]};
 export const newAround=():AroundEdit=>({add:new Set(),cut:new Set(),gates:[]});
