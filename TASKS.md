@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 27 · Nearby stores count regardless of list order.** A distant first warehouse previously blocked recovery beside a working hall. Both orders now deliver 20 wood to the same hall. The remaining paid food had no eligible owner within 70 m across 165 dispatches after berry delivery. [Recovery evidence](docs/playtests/cargo-cache-range-dec27.md)
+
 **Dec 27 · Reachable workers recover cargo across split terrain.** A closer adult across water previously blocked automatic pickup. The connected adult now physically delivered 20 wood to the hall. Paid fish and tubers remained unclaimed in the extended replay. C00 still needs the original two-town checkpoint. [Recovery evidence](docs/playtests/cargo-reachable-recovery-dec27.md)
 
 **Dec 27 · A paid food recovery now skips a rounding remainder.** The same eligible resident who previously fetched about 4 × 10⁻¹⁵ provisions instead brought 15.79 berries to warehouse 2335. Continue preserved the real load and receipt. Fish, tubers and the original C00 checkpoint remain open. [Paid cargo replay](docs/playtests/paid-cargo-recovery-dec27.md)
