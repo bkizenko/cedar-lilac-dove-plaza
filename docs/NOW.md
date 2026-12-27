@@ -4,6 +4,15 @@
 
 Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he asks for is added here, and leaves only when he has seen it in the running game.
 
+
+## Eighth and ninth update (27 Dec)
+- Orders to attack stand until the town is taken, burnt, given up or empty, or he gives a new one.
+- Battle page: an army sent among the enemy goes in fighting (it walked in with its back to the spears before, which is why nobody got over the bridges). An enemy that holds its ground comes out when shot at, when somebody is near, or after 40 seconds. No village horn in open country.
+- Loading is seen: ramming a charge, changing a magazine. Bodies turn instead of jumping round.
+- Houses can be entered; ring on the ground where he clicks; follow distance 8 m; leading from the front; people use a breach; torch hint; tribute in food.
+- Honest numbers, living from raids alone (gathering blocked): one seed of three grew (24 to 47), two shrank to 4 and 2. Untrained villages died out. Not solved.
+- Known: battle test 8 (posted fighter back to 'hold') fails in the bare test loop since a merge on 27 Dec; not looked into.
+
 ## Master plan, 25 Dec evening
 
 1. **Battle page.** Done: guns and cannon in first person; the enemy at the river. Open: an army without orders still loses about three fights in four; more formations; the four extra grounds (team-siege).

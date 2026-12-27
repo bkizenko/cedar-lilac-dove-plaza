@@ -1560,7 +1560,7 @@ export class Engine {
   pickCraft(kind:string){const l=craftOf(this.game,0).filter(c=>c.kind===kind),all=l.length>0&&l.every(c=>c.picked);if(all){this.lookAt(l[0].x,l[0].z);return;}this.game.clearSelect();for(const c of l)c.picked=true;this.pushHud();}
   tellCraft(o:'free'|'stop'){airOrder(this.game,pickedCraft(this.game),o==='free'?{free:true}:{stop:true});this.pushHud();}
   leftClick(cx: number, cy: number, additive: boolean) {
-    this.clickMark(cx,cy,false);
+    this.clickMark?.(cx,cy,false);
     if(this.sandbox&&this.fieldClick){const p=this.view.groundAt(cx,cy);if(p&&this.fieldClick(p)){this.pushHud();return;}}
     if(this.airClick(cx,cy,additive))return;
     if(this.attackMoveArmed&&(this.game.state.placing||this.loggingMode||this.firebreakMode||this.waterDraft||this.moveMode))this.attackMoveArmed=false;
@@ -1672,7 +1672,7 @@ export class Engine {
   }
   rightClick(cx: number, cy: number,queue=false) {
     if(this.airClick(cx,cy,false,true))return;
-    this.clickMark(cx,cy,true);this.orderAt(cx,cy,queue);if(this.runOrders)this.tellRun();
+    this.clickMark?.(cx,cy,true);this.orderAt(cx,cy,queue);if(this.runOrders)this.tellRun();
   }
   /** Soldiers sent to a wall of ours go up on it; in a battle, to a wall of theirs with ladders. */
   private ontoWall(cx:number,cy:number):boolean{
