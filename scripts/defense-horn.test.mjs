@@ -76,7 +76,7 @@ test('18 healthy adults against five spearmen at a flat camp',()=>{
  // Owner, 24 December 13:16: five raiders do not empty the village; about two to one answer, more if it goes badly. (Was: all 18.)
  assert.deepEqual(g.simulationErrors,[]);assert.ok(defending>=8&&defending<=18,'answered '+defending);assert.ok(armed>0);assert.ok(alive>0);assert.ok(band.every(r=>r.hp<=0||r.seaRaid?.phase==='retreat'));
 });
-test('armed adults on local posts join a raid without a horn',()=>{
+test('armed adults on local posts join a raid without a horn, as many as it takes',()=>{
  const g=fixture();g.state.autoWorkEnabled=true;
  const guards=Array.from({length:18},(_,i)=>{
   const u=g.spawnUnit('spearman',-15+i%6,26+Math.floor(i/6)*2,0);
@@ -84,5 +84,5 @@ test('armed adults on local posts join a raid without a horn',()=>{
  });
  const enemy=g.spawnUnit('spearman',46,30,3);enemy.order='hold';enemy.y=4;
  tickVillageDefense(g);g.step(.1);
- assert.ok(guards.every(u=>u.emergency?.defending&&u.target===enemy&&u.order==='attack'),detail(g));
+ const gone=guards.filter(u=>u.emergency?.defending&&u.target===enemy&&u.order==='attack').length;assert.ok(gone>=3&&gone<=6,`owner 26 Dec: as many as it takes, not all eighteen against one: ${gone} `+detail(g));
 });

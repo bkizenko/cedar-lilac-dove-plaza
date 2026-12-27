@@ -9,8 +9,8 @@ import {DEFENSE_RULES,protectedDefenseDuty,threatens,villageCenters} from './def
 /** The automatic alarm calls as many as the danger needs and leaves the rest at their work, for every people alike.
  * Trained and armed people come first, then the nearest hands that feed nobody. If the fight goes badly, more are called.
  * The player's horn does not pass through here: that calls everyone. */
-export const MUSTER_RULES={/** our strength against theirs */strength:2,/** and never more heads than this for each of theirs, while it goes well */heads:2,least:4,
- badly:1.6,desperate:2.4,bandMetres:40,callMetres:90,/** those not called still answer an enemy this near */reachMetres:10,reviewSeconds:.5,levelWorth:.1} as const;
+export const MUSTER_RULES={/** our strength against theirs */strength:1.5,/** and never more heads than this for each of theirs, while it goes well */heads:2,least:4,
+ badly:1.6,desperate:2.4,bandMetres:40,callMetres:90,/** those not called still answer an enemy this near */reachMetres:10,/** and people already under arms one this near */armedMetres:16,/** soldiers sent for each enemy */soldiers:2.5,reviewSeconds:.5,levelWorth:.1} as const;
 const R=MUSTER_RULES;
 /** What a person counts for in a fight: body, weapon, health and practice. */
 export const fightingWorth=(u:Unit)=>strength(u.reserve?{...u,...u.reserve}:u)*(1+R.levelWorth*combatLevel(u));
@@ -44,9 +44,13 @@ function review(g:Game,team:number,old?:Muster):Muster{
  }
  return {at:now,bands};
 }
+/** How many people under arms stand nearer to the enemy than this one. */
+const nearerArmed=(g:Game,u:Unit,foes:readonly Unit[])=>{const d=(p:Unit)=>foes.reduce((n,e)=>Math.min(n,dist(p,e)),Infinity),mine=d(u);let n=0;for(const p of g.state.units)if(p!==u&&p.team===u.team&&p.hp>0&&!p.prisoner&&!p.boat&&(p.militia||p.type!=='worker')){const q=d(p);if(q<mine||q===mine&&p.id<u.id)n++;}return n;};
 /** Is this person wanted against these enemies, or may they keep to their work? */
 export function calledToFight(g:Game,u:Unit,foes:readonly Unit[]):boolean{
- if(!foes.length||u.type!=='worker'||u.militia||u.standingGuard)return true; // people under arms have no other work
+ if(!foes.length||u.standingGuard)return true;
+ // Soldiers too: as many as it takes. The rest hold their places unless the enemy comes to them.
+ if((u.type!=='worker'||u.militia)&&(!!u.emergency||foes.some(e=>e.target===u||dist(u,e)<=R.armedMetres)||nearerArmed(g,u,foes)<Math.max(4,Math.ceil(foes.length*R.soldiers))))return true;
  let teams=musters.get(g);if(!teams)musters.set(g,teams=new Map());
  let m=teams.get(u.team);const now=g.state.time;if(!m||now<m.at||now-m.at>=R.reviewSeconds)teams.set(u.team,m=review(g,u.team,m&&now>=m.at&&now-m.at<20?m:undefined));
  // Enemies in no band are leaving, or no threat to a village at work.

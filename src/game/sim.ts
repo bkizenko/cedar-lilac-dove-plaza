@@ -145,6 +145,9 @@ import {tickNewcomers} from './newcomers';
 import {tickHallPlans} from './hallPlans';
 import {tickAutoTrade} from './autoTrade';
 import {tickBackToWork} from './backToWork';
+import './pursuit';
+import {chaseHook} from './pursuitHook';
+import {withdrawingRaider} from './demobilization';
 import {familiesMove} from './settlements/families';
 import {tickRivalWool} from './rivalWool';
 import {RIVAL_FIRST_HARVEST_SECONDS,difficultyId,difficultyTemperature,difficultyGrievance,initializeDifficultyOpening,rivalDifficulty,rivalHousingLead} from './difficulty';
@@ -466,6 +469,8 @@ import {waterLevelY,lakeContains,type LocalWaterBody,type Waterfall} from './loc
 // Navigation and physical steps must agree about dry ground. Different margins
 // made usable fords disappear from the work graph while people could cross them.
 const WALK_CLEARANCE = 0.12;
+/** People wade where the water stands no higher than their thighs (owner, 26 Dec). Old and test worlds without the full rules keep dry feet. */
+export const WADE={depth:.55} as const;
 const MAX_STEP_HEIGHT = 2.55;
 // Day length is constant for every year length (a longer year holds more days), so the clock rate is independent of state.yearLength.
 const DAY_RATE = 86400 / simulationDaySeconds;
@@ -1459,8 +1464,11 @@ export class Game {
     for(let row=0;row<WALK;row+=rows){this.rasterTerrainWalk(grid,row,Math.min(WALK,row+rows));yield row/WALK;}
     terrainWalkBase(this,()=>grid);
   }
+  /** How far the ground must stand above the water to be walked on; below nought where people wade. */
+  get wades(){return this.state?.worldOptions?.flowFieldVersion===1&&!this.fieldOnly;}
+  private get dryBy(){return this.wades?-WADE.depth:WALK_CLEARANCE;}
   rasterTerrainWalk(out:Uint8Array,iz0:number,iz1:number,bounds?:{higher?:Uint8Array;lower?:Uint8Array}){
-    const WALK = walkCells(this.world.size), cell = ((this.world.size/2) * 2) / WALK;
+    const clear=this.dryBy,WALK = walkCells(this.world.size), cell = ((this.world.size/2) * 2) / WALK;
     // Custom worlds can supply stateful samplers. Keep their full sequence of
     // height and water calls, including the original centre and failed edges.
     const nativeSamplers=this.travelHeight===Game.prototype.travelHeight&&this.height===Game.prototype.height&&
@@ -1489,7 +1497,7 @@ export class Game {
           if(bounds.lower?.[i]===0){out[i]=0;continue;}
         }
         const h = ground?this.height(x,z):this.travelHeight(x,z);
-        let ok = h >= this.waterAt(x,z) + WALK_CLEARANCE && this.withinWorld(x, z, 1.5);
+        let ok = h >= this.waterAt(x,z) + clear && this.withinWorld(x, z, 1.5);
         // A finished deck cell is judged by the deck alone: its cross-axis neighbour is river bed, not a cliff to step down.
         if (ok && (ground||!(this.bridges.length&&this.bridges.some(b=>onBridge(b.bridge!,x,z))))) {
           const hE = ground?this.height(x+cell,z):this.travelHeight(x+cell,z);
@@ -1501,7 +1509,7 @@ export class Game {
             footprint: for(const dz of offsets)for(const dx of offsets){
               if(nativeSamplers&&dx===0&&dz===0)continue;
               const px=x+dx*cell,pz=z+dz*cell;
-              if((ground?this.height(px,pz):this.travelHeight(px,pz))<this.waterAt(px,pz)+WALK_CLEARANCE){
+              if((ground?this.height(px,pz):this.travelHeight(px,pz))<this.waterAt(px,pz)+clear){
                 ok=false;
                 if(nativeSamplers)break footprint;
                 break;
@@ -1592,7 +1600,7 @@ export class Game {
 
   /** PERF1: walkable() for callers that already hold travelHeight(x,z) and waterAt(x,z) and have checked withinWorld(x,z,1.2). */
   walkableFrom(x: number, z: number, th: number, wa: number) {
-    if (th < wa + WALK_CLEARANCE) return false;
+    if (th < wa + this.dryBy) return false;
     // A deck edge can share a coarse cell with water; physical deck points remain safe.
     if(this.bridges.some(b=>this.finished(b)&&b.bridge&&onBridge(b.bridge,x,z)))return true;
     const WALK = this.walkW;
@@ -1607,7 +1615,7 @@ export class Game {
     if(this.state.forces&&this.bridges.length&&bridgeStepRefused(this,u,x,z))return false; // F1: closed or under-rated bridge deck
     const h = u.hullRecovery?recoverySurfaceHeight(this,x,z):canoeHeight(this,u,x,z);
     if(u.boat?.phase==='aboard'&&this.height(x,z)>=this.waterAt(x,z)+.3)return false;
-    if ((!u.hullRecovery&&u.haulage!=="canoe"&&h < this.waterAt(x,z) + WALK_CLEARANCE) || Math.abs(h - u.y) > MAX_STEP_HEIGHT) return false;
+    if ((!u.hullRecovery&&u.haulage!=="canoe"&&h < this.waterAt(x,z) + this.dryBy) || Math.abs(h - u.y) > MAX_STEP_HEIGHT) return false;
     for (const b of nearbyStepBuildings(this,x,z,u.r,this.navRevision)) {
       const w = b.w * 0.4 + u.r,
         d = b.d * 0.4 + u.r;
@@ -5083,7 +5091,7 @@ export class Game {
   }
 
   travelSpeed(u: Unit) {
-    return cartPace(this,u)*battlePace(u)*breakingAway(this,u)*runningPace(this,u)*runPace(this,u)*mobPace(u)*ridingPace(this,u)*siegeRamMovementMultiplier(this,u)*armorMovementMultiplier(this,u)*formationPace(this,u)*repairPacketSpeed(this,u)*(u.haulage==="canoe"?(this.height(u.x,u.z)<this.waterAt(u.x,u.z)+.3?u.speed*(u.boat?.phase==='aboard'?BOAT_STRIDE:1.65):u.speed*.8):u.speed) * earthworkPace(this,u.x,u.z) * (u.boat?.phase==='aboard'?riverboatLoadSpeed(this,u.boat.id):this.state.forces?forcesHaulPace(this,u):loadedHaulSpeed(u)) * predisposition(u).speed * pregnancySpeed(this,u) * (this.state.forces&&carrierOf(u)?1:pathPace(this,u.x,u.z)) * (1-(u.fatigue||0)*0.12) * (u.visit || u.order === "trade" || (u.order === "return" && u.tradeTeam !== 0) ? 0.75 : 1) * Math.max(0.75,1-(u.hunger||0)/440) *
+    return cartPace(this,u)*(u.team===3&&withdrawingRaider(u)?u.carry>0?.78:.88:1)/* beaten, winded, and laden if they got anything */*battlePace(u)*breakingAway(this,u)*runningPace(this,u)*runPace(this,u)*mobPace(u)*ridingPace(this,u)*siegeRamMovementMultiplier(this,u)*armorMovementMultiplier(this,u)*formationPace(this,u)*repairPacketSpeed(this,u)*(u.haulage==="canoe"?(this.height(u.x,u.z)<this.waterAt(u.x,u.z)+.3?u.speed*(u.boat?.phase==='aboard'?BOAT_STRIDE:1.65):u.speed*.8):u.speed) * earthworkPace(this,u.x,u.z) * (u.boat?.phase==='aboard'?riverboatLoadSpeed(this,u.boat.id):this.state.forces?forcesHaulPace(this,u):loadedHaulSpeed(u)) * predisposition(u).speed * pregnancySpeed(this,u) * (this.state.forces&&carrierOf(u)?1:pathPace(this,u.x,u.z)) * (1-(u.fatigue||0)*0.12) * (u.visit || u.order === "trade" || (u.order === "return" && u.tradeTeam !== 0) ? 0.75 : 1) * Math.max(0.75,1-(u.hunger||0)/440) *
         (u.team === 0 && hasTradition(this, "pathfinders") ? (u.order === "explore" ? 1.25 : u.order === "trade" || (u.order === "return" && u.carry > 0) ? 1.15 : 1) : 1) *
         (u.team === 0 &&
         ageHas(this.state,4,'econ') &&
@@ -6365,7 +6373,8 @@ export class Game {
         !t ||
         t.hp <= 0 ||
         !this.isFoe(u.team, t.team) ||
-        (u.team === 0 && !this.visibleAt(t.x, t.z))
+        // whoever is at a raider's heels does not lose him behind the first tree
+        (u.team === 0 && !this.visibleAt(t.x, t.z) && !(chaseHook.of(this,u)===t.id&&Math.hypot(t.x-u.x,t.z-u.z)<60))
       ) {
         if(tactic){finishTacticalContact(this,u,tactic,u.target?.id);return;}
         u.target = null;
@@ -6391,7 +6400,7 @@ export class Game {
         return;
       }
       let d = this.attackDistance(u,t);
-      if(t.kind==='unit'&&tooFarToChase(this,u,t)){
+      if(t.kind==='unit'&&chaseHook.of(this,u)!==t.id&&tooFarToChase(this,u,t)){
         if(tactic?.mode==='post'){finishTacticalContact(this,u,tactic,t.id);return;}
         u.target=null;if(u.attackDestination){u.tx=u.attackDestination.x;u.tz=u.attackDestination.z;u.order='attackmove';}else u.order='idle';return;
       }

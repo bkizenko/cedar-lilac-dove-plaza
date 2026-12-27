@@ -24,6 +24,7 @@ import {queueStandDown,withdrawingRaider,canReturnAfterDefense} from './demobili
 import {deferConstructionForDefense} from './constructionQueue';
 import {assignFormation,formationOf} from './combatDoctrine';
 import {isLeaving} from './battleState';
+import {chaseHook} from './pursuitHook';
 import {standsAndFights} from './fightOrFlight';
 import {toolArm} from './toolWeapons';
 import {equipWorkTool} from './workTools';
@@ -34,6 +35,7 @@ export const DEFENSE_RULES={localMobilizationMetres:70,/** closer than this even
  * land pursuit; it neither grants recovery nor extends the village's leash. */
 export function retreatingLootCarrier(e:Unit){return withdrawingRaider(e)&&!e.prisoner&&e.carry>0&&!!e.carryType&&(e.seaRaid?.plan?.metrics.lootTaken??0)>0;}
 export function localLootPursuit(g:Game,u:Unit,e:Unit){
+ if(chaseHook.of(g,u)===e.id)return true;
  if(!retreatingLootCarrier(e)||u.team!==0||u.hp<=0||u.prisoner||u.recalled||u.demobilizing||protectedDefenseDuty(u)||u.boat||e.boat||e.haulage==='canoe'||u.shelterId||e.shelterId||!g.isFoe(u.team,e.team)||!g.visibleAt(e.x,e.z)||Math.hypot(u.x-e.x,u.z-e.z)>=65)return false;
  if(!(u.emergency?.defending||u.militia||!['worker','leader'].includes(u.type))||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction)return false;
  if(!villageCenters(g,u.team).some(c=>Math.hypot(u.x-c.x,u.z-c.z)<=DEFENSE_RULES.localMobilizationMetres&&Math.hypot(e.x-c.x,e.z-c.z)<=DEFENSE_RULES.localMobilizationMetres))return false;

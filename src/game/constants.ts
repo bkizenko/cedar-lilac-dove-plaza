@@ -73,7 +73,7 @@ export const BUILDINGS: Record<
   gate: {name:"Timber gate",w:4,d:4,food:0,wood:12,stone:0,pop:0,hp:350,age:0,hint:"Open in peacetime; automatically closes when an enemy approaches. Select to lock or open. Anyone can pass an open gate."},
   stonewall: {name:"Stone wall",w:4,d:4,food:0,wood:0,stone:12,pop:0,hp:1000,age:2,hint:"Strong 4m defensive section. Raiders must break through or find a gap."},
   trench: {name:"Defensive trench",w:4,d:4,food:0,wood:0,stone:0,pop:0,hp:300,age:0,hint:"Dig an earthwork: crossing takes twice as long for everyone. Leave clear approaches for workers."},
-  moat: {name:"Flooded moat",w:4,d:4,food:0,wood:4,stone:4,pop:0,hp:500,age:4,hint:"Medieval water-fed earthwork near a shore or river. Crossing is four times slower. Leave a dry gate approach."},
+  moat: {name:"Flooded moat",w:4,d:4,food:0,wood:4,stone:4,pop:0,hp:500,age:1,hint:"Water-fed earthwork near a shore or river. Crossing is four times slower. Leave a dry gate approach."},
   fibreWorkshop:{name:"Clothing shelter",w:4,d:4,food:0,wood:8,stone:2,pop:0,hp:200,age:0,hint:"Sew a tunic from 2 raw hides or 4 plant fibre. Spin yarn, weave cloth and baskets, twist cordage and work wool. Two shared work slots."},
   potter:{name:"Pottery shelter",w:4,d:4,food:0,wood:8,stone:2,pop:0,hp:200,age:0,hint:"Two shared shaping/drying slots. Shape four clay with two water in 30s instead of90 at a hearth. Covered clay drying resists rain; real pickup required."},
   kiln:{name:"Pottery kiln",w:4,d:4,food:0,wood:8,stone:8,pop:0,hp:260,age:0,hint:"Two firing slots: actual dried ware and two logs,45s instead of90s/four logs at a hearth. Fired vessels can equip water carriers; failed ware is recorded."},
@@ -206,7 +206,7 @@ export const BUILDINGS: Record<
     stone: 50,
     pop: 0,
     hp: 420,
-    age: 1,
+    age: 0,
     hint: "Fires on enemies in range.",
   },
   temple: {

@@ -34,6 +34,8 @@ function groundSlopeGrid(g:Game,width:number):Uint8Array{
   const gx=(at(ix+1,iz)-at(ix-1,iz))/(2*cell),gz=(at(ix,iz+1)-at(ix,iz-1))/(2*cell);
   const t=Math.hypot(gx,gz);tan[iz*width+ix]=t;
   grid[iz*width+ix]=walkSlopeClass(Math.atan(t)*180/Math.PI);
+  // through the water only where the dry way round is long
+  if(g.wades){const y=at(ix,iz),x=-half+(ix+.5)*cell,z=-half+(iz+.5)*cell;if(y<g.world.baseWaterY+40&&y<g.waterAt(x,z)+.05&&grid[iz*width+ix]<3)grid[iz*width+ix]=3;}
  }
  // A central difference across a narrow deck samples the riverbed and can
  // mark a level crossing as impassably steep for wheels. Use only deck grade.
@@ -71,7 +73,10 @@ export function stepGrade(g:Game,x:number,z:number,nx:number,nz:number){const ru
 /** Pace multiplier for a walking step (climbPace, slopeTiers.ts): uphill is slower, more so with a load; a gentle descent is quicker, a steep one careful. Level = 1.
  *  F4: with the forces layer on and a unit given, a sled, pack animal or cart uses its carryPace grade term (forces/load gradeTerm);
  *  above a wheel grade limit the cart crawls at FORCES.minimumPace (routing already steers it round; it never stalls). */
-export function stepPace(g:Game,x:number,z:number,tx:number,tz:number,u?:Unit){if(g.onFinishedBridge(x,z))return 1;const d=Math.hypot(tx-x,tz-z);if(d<1e-6)return 1;const k=1.5/d,gr=stepGrade(g,x,z,x+(tx-x)*k,z+(tz-z)*k);
+/** Slower with every hand of water round the legs. */
+const wadePace=(g:Game,x:number,z:number)=>{if(!g.wades)return 1;const d=g.waterAt(x,z)-g.height(x,z);return d<=.05?1:Math.max(.4,1-d);};
+export function stepPace(g:Game,x:number,z:number,tx:number,tz:number,u?:Unit){return g.onFinishedBridge(x,z)?1:dryPace(g,x,z,tx,tz,u)*wadePace(g,x,z);}
+function dryPace(g:Game,x:number,z:number,tx:number,tz:number,u?:Unit){const d=Math.hypot(tx-x,tz-z);if(d<1e-6)return 1;const k=1.5/d,gr=stepGrade(g,x,z,x+(tx-x)*k,z+(tz-z)*k);
  const c=u&&g.state.forces?carrierOf(u):null;const cut=Math.abs(gr)>.04&&routeSurfaceAt(g,x,z).paved;if(c&&c!=='person'){const w=Math.max(FORCES.minimumPace,gradeTerm(c,gr));return cut?onCut(w):w;}const p=u&&u.carry>0&&u.carryType&&gr>0?Math.max(CLIMB_RULES.minimumPace,climbPace(gr)*loadedClimb(gr,u.carry/GATHER[u.carryType].carry)):climbPace(gr);
  return cut?onCut(p):p<1?onPath(p,trailWearAt(g,x,z)):p;}
 /** How steep a line lies: extra digging for a road there (1 on the level), and the seconds a walker saves on each metre once it is cut, up and down averaged. */
