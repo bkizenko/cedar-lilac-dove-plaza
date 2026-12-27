@@ -8,6 +8,7 @@ import {ELECTRIC_ERA_SERVICES} from '../eras/electric/table';
 import {ATOMIC_SERVICES} from '../eras/atomic/table';
 import {INFORMATION_SERVICES} from '../eras/information/table';
 import {SOLAR_SERVICES} from '../eras/solar/table';
+import {CROP_BUILDINGS} from '../eras/society/crops';
 import {RENAISSANCE_BUILDINGS,RENAISSANCE_SERVICES} from '../eras/renaissance/table';
 import {INDUSTRIAL_BUILDINGS,INDUSTRIAL_SERVICES} from '../eras/industrial/table';
 export const AGE_BUILDINGS={
@@ -46,6 +47,7 @@ export const AGE_BUILDINGS={
  armoury:D('Armoury',{wood:80,stone:90,iron:4},480,4,30,'workshop','Defense',1,'workshop','Forges swords six at a time, in iron or steel. Arms a whole company in one season.'),
  // Electric to Solar, one folder to an age (src/game/eras)
  ...FUTURE_BUILDINGS,
+ ...CROP_BUILDINGS,
  ...RENAISSANCE_BUILDINGS,
  ...INDUSTRIAL_BUILDINGS,
 } as const satisfies Record<string,AgeBuildingDef>;

@@ -18,6 +18,18 @@ Read = the page was read for this note. Known = general knowledge, not checked a
 | Industrial | Königgrätz, 1866: one army held the enemy in front while a second came in on the flank; breech-loading rifles, accurate to about 300 yards. [Wagner, The Campaign of Königgrätz](https://www.gutenberg.org/files/50554/50554-h/50554-h.htm), first part only | `secondArmy` | Read in part |
 | Industrial | That quick-loading rifles broke bayonet columns | `neverCharge` | Known; the part of Wagner that was read stops before it |
 
+## Whole plans (`src/game/battlePlans.ts`)
+
+A general may set out with one of these, if his age knows it and his arms allow; otherwise he goes at them in the ordinary way. Each was fought six times against a plain attack of equal strength: none did worse than having no plan, none is a sure win.
+
+| Plan | After | What the source says |
+|---|---|---|
+| Strong wing first, the rest hang back | Leuctra, 371 BC | About fifty shields deep on the left, the allies on the right told to advance more slowly and slantwise ([EBSCO](https://www.ebsco.com/research-starters/military-history-and-science/battle-leuctra)) |
+| The middle gives way, the wings close | Cannae, 216 BC | The centre fell back in good order while the flanks held; the horse, having beaten the Roman horse, shut the way out ([Hoover Institution](https://www.hoover.org/research/cannae)) |
+| Ride in where their line opens | Gaugamela, 331 BC | Darius sent his reserve horse to stop Alexander's right, which left a hole in his middle; the Companions went in as a wedge ([World History Encyclopedia](https://www.worldhistory.org/article/108/the-battle-of-gaugamela/)) |
+| A flight that is not one | Steppe armies; perhaps Hastings | Used by many armies in the Middle Ages; whether at Hastings is disputed ([Cambridge](https://cambridge.org/core/books/deception-in-medieval-warfare/feigned-flight/B13C4AD6E53673E1D717CE16A7F43232)) |
+| A weak side as bait | Austerlitz, 1805 | Allies drawn on to a thin French right, then struck in the middle and rear ([Fondation Napoleon](https://www.napoleon.org/en/history-of-the-two-empires/articles/the-battle-of-austerlitz-and-the-principles-of)) |
+
 ## What two other games teach about the feel of a fight
 
 Principles only; nothing is copied.

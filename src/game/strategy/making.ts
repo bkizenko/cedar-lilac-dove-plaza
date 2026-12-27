@@ -11,6 +11,9 @@ import {PRODUCTION_RECIPES,productionIssue,beginProduction,equipClothing,type Pr
 import {TRADE_GOODS,TRADE_SELECTABLE_KINDS,tradeKindsFor,tradeNeed,tradeSurplus,observedPartnerStock,proposeTradeOffer,proposeBargain,type GoodKind} from '../tradeNeeds';
 import {knownSettlementSite} from '../barter';
 import {holdsTinLode} from '../bronze';
+import {isCropItem} from '../eras/society/crops';
+import {nativeCrop} from '../eras/society/tastes';
+import {erasHome} from '../eras/seams';
 import {craftReputation,mastersEdge} from '../craftReputation';
 import {adoptCopperMetallurgy,copperOreEnabled} from '../copperMetallurgy';
 import {bargains} from '../commerce/worth';
@@ -96,7 +99,7 @@ export function wayTo(g:Game,team:number,good:string,deep:number=MAKING.deep,see
  if(good==='plantFibre')best={work:MAKING.fibre,first:{do:'fetch',raw:'plantFibre'},uses:{}};else if(good==='clay')best=clayGroundFrozen(g)?null:{work:MAKING.clay,first:{do:'fetch',raw:'clay'},uses:{}};
  else if(good==='flint'&&nearestFlint(g,team))best={work:MAKING.clay,first:{do:'fetch',raw:'flint'},uses:{}};
  for(const r of makers().get(good)??[]){
-  if(r==='knapFlint'&&flintWorld(g))continue;
+  if(r==='knapFlint'&&flintWorld(g)||isCropItem(good)&&nativeCrop(g,team)!==good)continue;
   const q=PRODUCTION_RECIPES[r],out=(q.outputs as Record<string,number>)[good];let work=(q.workSeconds+(q.exposureSeconds??0)*.1+(q.wood+q.water)*2)/out,first:Step={do:'make',recipe:r},ok=true,dream=false;const uses:Sought={};
   for(const [k,n] of Object.entries(q.inputs)){uses[METAL[k]??k]=(uses[METAL[k]??k]??0)+n;const lack=n-onHand(t,k);if(lack<=0)continue;const w=wayTo(g,team,k,deep-1,[...seen,good],memo,lack);if(!w){ok=false;break;}work+=w.work*lack/out;dream||=!!w.dream;for(const [x,m] of Object.entries(w.uses))uses[x]=Math.max(uses[x]??0,m);if(first.do==='make'&&first.recipe===r)first=w.first;}
   // stuff that lies in the open store, not on the shelf: have it, or know somebody who sells it
@@ -124,7 +127,7 @@ function begin(g:Game,team:number,s:Step,hands:Unit[]):boolean{
  if(s.do==='make'&&s.recipe==='smeltCopper'&&!copperOreEnabled(g,team))adoptCopperMetallurgy(g,team);
  const by=(p:{x:number;z:number})=>hands.slice().sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z)).slice(0,6);
  if(s.do==='make'){for(const b of g.state.buildings)if(b.team===team&&b.hp>0&&matchesWorkplace(b.type,PRODUCTION_RECIPES[s.recipe].workplace)&&g.finished(b))for(const u of by(b))if(!productionIssue(g,s.recipe,b.id,u.id)&&beginProduction(g,s.recipe,b.id,u.id))return true;return false;}
- if(s.do==='place'){if(g.state.buildings.some(b=>b.team===team&&b.hp>0&&!g.finished(b)&&b.type!=='hut'&&b.type!=='house'&&b.type!=='farm'))return false;const h=g.campOf(team),p=g.findOpenSpot(h.x,h.z,s.type,team);return !!p&&!!g.placeBuilding(s.type,p.x,p.z,team);}
+ if(s.do==='place'){if(g.state.buildings.some(b=>b.team===team&&b.hp>0&&!g.finished(b)&&b.type!=='hut'&&b.type!=='house'&&b.type!=='farm'))return false;const own=erasHome(g,team,s.type),h=own??g.campOf(team),p=own===null?null:g.findOpenSpot(h.x,h.z,s.type,team);return !!p&&!!g.placeBuilding(s.type,p.x,p.z,team);}
  const knows=rivalKnowsFn(g,team),home=g.campOf(team),near=(p:{x:number;z:number})=>Math.hypot(p.x-home.x,p.z-home.z)<=MAKING.reach;
  if(s.raw==='flint')return fetchFlint(g,team,hands);
  if(s.raw==='plantFibre'){const look=()=>(g.state.fibre?.patches??[]).filter(p=>p.knownTeams.includes(team)&&p.remaining>=FIBRE_RULES.batch&&near(p)).sort((a,b)=>Math.hypot(a.x-home.x,a.z-home.z)-Math.hypot(b.x-home.x,b.z-home.z)).slice(0,5);

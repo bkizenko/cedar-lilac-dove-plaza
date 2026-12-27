@@ -8,12 +8,13 @@ export type BreadRight={on?:boolean;chosen?:boolean;/** 0..1: how much people ta
 export type FeverRecord={/** strangers wait outside */shut?:boolean;chosen?:boolean;/** last word about it, for the card */news?:string;at?:number;dead:number};
 export type Office={unit:number;since:number;/** kept back from the common store, and lying in the official's own barn */food:number;/** a mission sent to count the store */auditor?:number;auditAt?:number;checked?:number;/** paid to stay loyal until then */bought?:number;/** he has shut his gate against his own ruler, since */defies?:number};
 export type LawRecord={strangers:'apart'|'citizens';chosen?:boolean;at:number};
+export type TasteRecord={/** 0..1: how used this people is to each */habit:Partial<Record<string,number>>;/** for how many years they had to do without */lack:Partial<Record<string,number>>;ban?:Partial<Record<string,true>>;chosen?:boolean};
 export type BondageRecord={rule:'allowed'|'forbidden';chosen?:boolean;at:number};
 export type MillRecord={rule?:'free'|'ruler'|'town';chosen?:boolean;/** 0..100 */anger:number;taken:number;brokenAt?:number};
 export type HandsRecord={peak:number;/** 0..1 share of hands missing */short:number;answer?:'pay'|'bind';chosen?:boolean;lost:number;leftAt?:number;/** the wage people have grown used to */wage:number;paid?:boolean};
 export type FairRecord={on?:boolean;chosen?:boolean;held:number;/** year of the last one, and when the present one closes */year?:number;until?:number;dues:number;loan?:{from:number;n:number;at:number};burnt?:number[]};
 export type FieldsRecord={three?:boolean;chosen?:boolean;/** heavy ploughs' wear, in fields ploughed */wear:number;year?:number};
-export type TeamWays={coin?:CoinRecord;bread?:BreadRight;fever?:FeverRecord;offices?:Record<string,Office>;law?:LawRecord;bondage?:BondageRecord;mill?:MillRecord;hands?:HandsRecord;fair?:FairRecord;fields?:FieldsRecord;guild?:{rule?:'open'|'closed';chosen?:boolean};/** monasteries standing at the last look */books?:{houses:number}};
+export type TeamWays={coin?:CoinRecord;bread?:BreadRight;fever?:FeverRecord;offices?:Record<string,Office>;law?:LawRecord;bondage?:BondageRecord;tastes?:TasteRecord;/** shares of a people's working hours */living?:{fields:number;mines:number;shops:number;trade:number};livingTold?:string;mill?:MillRecord;hands?:HandsRecord;fair?:FairRecord;fields?:FieldsRecord;guild?:{rule?:'open'|'closed';chosen?:boolean};/** monasteries standing at the last look */books?:{houses:number}};
 export type WaysState={v:1;teams:Record<string,TeamWays>};
 type S={ways?:WaysState};
 export const waysOf=(g:Game,team:number):TeamWays|undefined=>(g.state as S).ways?.teams[team];
@@ -67,6 +68,9 @@ export function sanitizeWays(s:object){
   if(is(r.fever))t.fever=clean({shut:flag(r.fever.shut),chosen:flag(r.fever.chosen),news:typeof r.fever.news==='string'?r.fever.news.slice(0,200):undefined,at:num(r.fever.at),dead:num(r.fever.dead)??0});
   if(is(r.offices)){t.offices={};for(const [h,o] of Object.entries(r.offices).slice(0,64))if(/^\d+$/.test(h)&&is(o)&&num(o.unit)!==undefined)t.offices[h]=clean({unit:num(o.unit)!,since:num(o.since)??0,food:num(o.food)??0,auditor:num(o.auditor),auditAt:num(o.auditAt),checked:num(o.checked),bought:num(o.bought),defies:num(o.defies)});}
   if(is(r.law))t.law=clean({strangers:one(r.law.strangers,['apart','citizens'])??'apart',chosen:flag(r.law.chosen),at:num(r.law.at)??0});
+  if(is(r.living)){const f=(k:string)=>num((r.living as Record<string,unknown>)[k],0,1);const l={fields:f('fields'),mines:f('mines'),shops:f('shops'),trade:f('trade')};if(Object.values(l).every(v=>v!==undefined))t.living=l as NonNullable<typeof t.living>;}
+  if(typeof r.livingTold==='string'&&['fields','mines','shops','trade'].includes(r.livingTold))t.livingTold=r.livingTold;
+  if(is(r.tastes)){const part=(o:unknown,b:number)=>is(o)?Object.fromEntries(Object.entries(o).filter(([k,v])=>/^[a-z]{2,12}$/.test(k)&&num(v,0,b)!==undefined).slice(0,12).map(([k,v])=>[k,num(v,0,b)!])):{};t.tastes=clean({habit:part(r.tastes.habit,1),lack:part(r.tastes.lack,50),ban:is(r.tastes.ban)?Object.fromEntries(Object.keys(r.tastes.ban).filter(k=>/^[a-z]{2,12}$/.test(k)).slice(0,12).map(k=>[k,true as const])):undefined,chosen:flag(r.tastes.chosen)});}
   if(is(r.bondage))t.bondage=clean({rule:one(r.bondage.rule,['allowed','forbidden'])??'allowed',chosen:flag(r.bondage.chosen),at:num(r.bondage.at)??0});
   if(is(r.mill))t.mill=clean({rule:one(r.mill.rule,['free','ruler','town']),chosen:flag(r.mill.chosen),anger:num(r.mill.anger,0,100)??0,taken:num(r.mill.taken)??0,brokenAt:num(r.mill.brokenAt)});
   if(is(r.hands))t.hands=clean({peak:num(r.hands.peak)??0,short:num(r.hands.short,0,1)??0,answer:one(r.hands.answer,['pay','bind']),chosen:flag(r.hands.chosen),lost:num(r.hands.lost)??0,leftAt:num(r.hands.leftAt),wage:num(r.hands.wage,0,4)??0,paid:flag(r.hands.paid)});

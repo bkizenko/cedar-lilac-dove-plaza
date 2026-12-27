@@ -13,6 +13,8 @@ import {KEEPING_FOOD} from '../foodKinds';
 import {saltNeed} from '../ladder/saltUses';
 import {foodDemand,calendar,isDependent} from '../settlement';
 import {rivalMaterialReserve} from '../rivalDevelopment';
+import {isCropItem} from '../eras/society/crops';
+import {nativeCrop} from '../eras/society/tastes';
 import {craftReputation,mastersEdge} from '../craftReputation';
 import {PRODUCTION_RECIPES} from '../production';
 import {matchesWorkplace} from '../workplaceTypes';
@@ -37,7 +39,7 @@ export const COMMERCE={
  /** talk before two strangers trust the measure, seconds for each side */talk:90,/** what a known way and a bed at the other end save an old customer */known:.3,/** a finished road */road:.2,
  /** strangers send this many at first; more go as trust grows */strangers:3,friends:12,/** of the grown people at home, no more than this share walks away at once */away:.25,
  /** nothing smaller than this gain is worth the talk, for either side: seconds, and share of the trip */least:60,share:.12,/** nobody carries home more than this many times a comfortable store */enough:1.6,/** seconds of food nobody sells */larder:150,
- /** without the ground or the shop for it */cannot:1.7,/** how long a reckoning of the stores is good for, seconds */fresh:8} as const;
+ /** without the ground or the shop for it */cannot:1.7,/** it will never grow here */foreign:2.6,/** how long a reckoning of the stores is good for, seconds */fresh:8} as const;
 /** Worked food that is asked for by name: it keeps, it feeds better, or it is good company. */
 export const DISHES:readonly FoodKind[]=['driedFish','smokedFish','driedMeat','smokedMeat','cheese','bread','beer','jam'];
 /** What a unit of this food is worth beside plain food. */
@@ -60,6 +62,7 @@ function shopsFor(k:string){if(!shops){shops=new Map();for(const r of Object.val
 export function ownWork(g:Game,team:number,k:GoodKind):number{
  const base=TRADE_GOODS[k].worth*COMMERCE.work;
  if(TRADE_GOODS[k].cat==='resource')return base*ground(g,team,k as ResKind);
+ if(isCropItem(k)&&nativeCrop(g,team)!==k)return base*COMMERCE.foreign;
  const at=shopsFor(k),have=!!at&&g.state.buildings.some(b=>b.team===team&&b.hp>0&&g.finished(b)&&[...at].some(w=>matchesWorkplace(b.type,w)));
  return base*(have?1/(1+mastersEdge(g.tribe(team).age)*craftReputation(g,team,k)):COMMERCE.cannot);
 }

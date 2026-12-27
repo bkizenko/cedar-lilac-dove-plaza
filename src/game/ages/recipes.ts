@@ -1,15 +1,17 @@
 /** Batches worked in the buildings of ages/table.ts. Same spec as every other recipe. */
 import {defineRecipe} from '../recipeDefine';
+import {CROP_ITEMS,CROP_ITEM_NAMES,CROP_RECIPE_SPECS} from '../eras/society/crops';
 import {FUTURE_RECIPES} from '../eras/ages';
 import {ELECTRIC_ERA_ITEMS,ELECTRIC_ERA_ITEM_NAMES} from '../eras/electric/table';
 import {ATOMIC_ITEMS,ATOMIC_ITEM_NAMES} from '../eras/atomic/table';
 import {INFORMATION_ITEMS,INFORMATION_ITEM_NAMES} from '../eras/information/table';
 import {SOLAR_ITEMS,SOLAR_ITEM_NAMES} from '../eras/solar/table';
-export const AGE_ITEMS=['nails','tablet','heavyPlough',...RENAISSANCE_ITEMS,...INDUSTRIAL_ITEMS,...ELECTRIC_ERA_ITEMS,...ATOMIC_ITEMS,...INFORMATION_ITEMS,...SOLAR_ITEMS] as const;
-export const AGE_ITEM_NAMES={nails:'iron nails',tablet:'written tablets',heavyPlough:'heavy ploughs',...RENAISSANCE_ITEM_NAMES,...INDUSTRIAL_ITEM_NAMES,...ELECTRIC_ERA_ITEM_NAMES,...ATOMIC_ITEM_NAMES,...INFORMATION_ITEM_NAMES,...SOLAR_ITEM_NAMES} as const;
+export const AGE_ITEMS=['nails','tablet','heavyPlough',...RENAISSANCE_ITEMS,...INDUSTRIAL_ITEMS,...ELECTRIC_ERA_ITEMS,...ATOMIC_ITEMS,...INFORMATION_ITEMS,...SOLAR_ITEMS,...CROP_ITEMS] as const;
+export const AGE_ITEM_NAMES={nails:'iron nails',tablet:'written tablets',heavyPlough:'heavy ploughs',...RENAISSANCE_ITEM_NAMES,...INDUSTRIAL_ITEM_NAMES,...ELECTRIC_ERA_ITEM_NAMES,...ATOMIC_ITEM_NAMES,...INFORMATION_ITEM_NAMES,...SOLAR_ITEM_NAMES,...CROP_ITEM_NAMES} as const;
 import {RENAISSANCE_ITEMS,RENAISSANCE_ITEM_NAMES,RENAISSANCE_RECIPE_SPECS} from '../eras/renaissance/table';
 import {INDUSTRIAL_ITEMS,INDUSTRIAL_ITEM_NAMES,INDUSTRIAL_RECIPE_SPECS} from '../eras/industrial/table';
 export const AGE_RECIPE_SPECS={
+ ...CROP_RECIPE_SPECS,
  keepAccounts:defineRecipe({name:'Count and list the stores',workplace:'tabletHouse',inputs:{clay:1},wood:0,water:0,workSeconds:60,outputs:{},food:0}),
  writeLetters:defineRecipe({name:'Write letters to the towns',workplace:'tabletHouse',inputs:{clay:1},wood:0,water:0,workSeconds:60,outputs:{},food:0}),
  copyTablet:defineRecipe({name:'Set a craft down on tablets',workplace:'tabletHouse',inputs:{clay:3},wood:2,water:0,workSeconds:120,outputs:{tablet:1},food:0}),

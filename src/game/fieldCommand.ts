@@ -6,6 +6,7 @@ import {isLeaving} from './battleState';
 import {formationOf,unitCombatRole} from './combatDoctrine';
 import {fighter,nerveOf,strength} from './battle';
 import {craftOf,type HostArms} from './battleCraft';
+import {planFor,widestGap,type PlanName} from './battlePlans';
 
 /** How a leader fights a battle, for every people that leads itself: let the bows work while they win, pin the front, send a wing round,
  * keep some back and send them where it hurts, go all in, gather again. He knows only what stands in sight. What each single fighter does
@@ -17,11 +18,13 @@ export const COMMAND_RULES={sight:62,/** fewer than this just fight */least:8,/*
 const R=COMMAND_RULES;
 const armsOf=(l:readonly Unit[]):HostArms=>{const a={foot:0,bows:0,riders:0,guns:0};for(const u of l){const r=unitCombatRole(u);if(r==='mounted')a.riders++;else if(r==='gun'||r==='artillery')a.guns++;else if(u.range>=8)a.bows++;else a.foot++;}return a;};
 type Point={x:number;z:number};
-type Task={kind:'round'|'back'|'wait';x:number;z:number};
-type Plan={host:string;phase:'close'|'shoot'|'all';since:number;wing:Set<number>;reserve:Set<number>;side:1|-1;goal:Point|null;wingAt:number;met:number;started:number;at:number;/** has looked at their whole host and decided whom to keep back */sorted?:boolean};
+type Task={kind:'round'|'back'|'wait'|'yield';x:number;z:number};
+type Plan={host:string;phase:'close'|'shoot'|'all';since:number;wing:Set<number>;reserve:Set<number>;side:1|-1;goal:Point|null;wingAt:number;met:number;started:number;at:number;/** has looked at their whole host and decided whom to keep back */sorted?:boolean;/** what he set out to do; done once it is sprung */way:PlanName|null;first:Set<number>;stage:number;stageAt:number;from:Point|null};
 const plans=new WeakMap<Game,Map<string,Plan>>(),tasks=new WeakMap<Unit,Task&{at:number}>();
 const mean=(l:readonly Point[]):Point=>{let x=0,z=0;for(const p of l){x+=p.x;z+=p.z;}return{x:x/(l.length||1),z:z/(l.length||1)};};
 const power=(l:readonly Unit[])=>l.reduce((n,u)=>n+strength(u),0);
+/** For the bench and the tests: this host is given a plan, or (null) none. */
+export const planForced=new WeakMap<Game,(host:string,team:number)=>PlanName|null|undefined>();
 /** What the leader of this host is about, for the panels and the tests. */
 export const planOf=(g:Game,host:string)=>plans.get(g)?.get(host);
 export const taskOf=(u:Unit)=>tasks.get(u);
@@ -38,11 +41,12 @@ export function commandHost(g:Game,host:string,here:readonly Unit[],odds:number,
  const C=craftOf(g.tribe(here[0].team)?.age??0,armsOf(here),armsOf(foes),bold);
  const far=(u:Unit)=>u.range>=8,rider=(u:Unit)=>unitCombatRole(u)==='mounted',foot=here.filter(u=>!far(u)&&!rider(u)),bows=here.filter(far),riders=here.filter(rider);
  let p=all.get(host);
- if(!p){p={host,phase:'close',since:now,wing:new Set(),reserve:new Set(),side:1,goal:null,wingAt:now,met:Infinity,started:now,at:now};all.set(host,p);if(near>10)divide();}
+ if(!p){p={host,phase:'close',since:now,wing:new Set(),reserve:new Set(),side:1,goal:null,wingAt:now,met:Infinity,started:now,at:now,way:null,first:new Set(),stage:0,stageAt:now,from:null};all.set(host,p);if(near>10){choose();divide();}}
  p.at=now;if(near<4&&p.met===Infinity)p.met=now;
  if(!p.sorted&&near<42){p.sorted=true;if(near>10)keepBack();}
 
  let aims:Map<Unit,Point>|undefined;
+ if(p.way&&p.phase!=='all'&&carryOut())return;
  // The front: shoot while it pays, pin until the wing is round, then go in together.
  const wing=here.filter(u=>p!.wing.has(u.id)),front=foot.filter(u=>!p!.wing.has(u.id)&&!p!.reserve.has(u.id)),reach=Math.max(12,...bows.map(u=>u.range));
  const struck=here.some(u=>{const m=moments.get(u);return !!m&&!p!.wing.has(u.id)&&now-m.hurtAt<2&&near<C.close;}),round=wing.length>0&&p.goal!==null&&now-p.wingAt<R.wingSeconds;
@@ -86,6 +90,56 @@ export function commandHost(g:Game,host:string,here:readonly Unit[],odds:number,
   if(now-p.met>R.reserveSeconds||p.met<Infinity&&(nerve<R.shaken||odds>1.6)||kept.some(u=>foes.some(f=>Math.hypot(f.x-u.x,f.z-u.z)<7))){for(const u of kept){tasks.delete(u);send(u);}p.reserve.clear();}
   else kept.forEach((u,i)=>set(u,'back',line.x-fx*R.reserveBack+fz*(i-(kept.length-1)/2)*1.8,line.z-fz*R.reserveBack-fx*(i-(kept.length-1)/2)*1.8));
  }
+ function choose(){
+  const plan=p!,team=here[0].team,arms=armsOf(here),forced=planForced.get(g)?.(host,team),parts=companies().sort((a,b)=>power(b)-power(a));
+  plan.way=forced!==undefined?forced:planFor({age:g.tribe(team)?.age??0,mine:arms,theirs:armsOf(foes),bodies:parts.length,odds,bold,luck:((here[0].id*37+(g.state.seed|0))%97+97)%97/97});
+  if(plan.way==='strongWing'){for(const u of parts[0])plan.first.add(u.id);const c=across(mean(parts[0]));plan.side=c>=0?1:-1;}
+  else if(plan.way==='bait'){const weak=parts[parts.length-1];for(const u of weak)plan.first.add(u.id);plan.side=across(mean(weak))>=0?1:-1;}
+ }
+ /** The bodies are moved as the plan has it. False once it is sprung or spoiled: from then on everyone fights as usual. */
+ function carryOut():boolean{
+  const plan=p!,first=here.filter(u=>plan.first.has(u.id)),rest=here.filter(u=>!plan.first.has(u.id)),spring=()=>{plan.way=null;plan.phase='all';plan.since=now;for(const u of here){tasks.delete(u);plan.reserve.delete(u.id);}for(const u of here)if(!plan.wing.has(u.id))send(u);return false;};
+  if(now-plan.started>75)return spring();const hit=(l:readonly Unit[])=>l.filter(u=>{const m=moments.get(u);return !!m&&now-m.hurtAt<2.5;}).length;
+  const edgeOf=(side:number)=>foes.map(f=>across(f)*side).sort((a,b)=>b-a)[Math.floor(foes.length*.1)]??0;
+  if(plan.way==='strongWing'){
+   // The strong body goes for the end of their line; the others follow a stone's throw behind it, slantwise, until it has bitten.
+   if(!first.length)return spring();const c=mean(first),e=edgeOf(plan.side)*plan.side*.7,mark={x:them.x+fz*e,z:them.z-fx*e};for(const u of first){tasks.delete(u);goAt(g,u,mark);}
+   const gap=Math.min(...first.map(u=>Math.min(...some.map(f=>Math.hypot(u.x-f.x,u.z-f.z)))));if(gap<3.5&&!plan.stage){plan.stage=1;plan.stageAt=now;}
+   if(plan.stage&&now-plan.stageAt>1.2||hit(rest)>rest.length*.06)return spring();
+   const lead=(c.x-us.x)*fx+(c.z-us.z)*fz;for(const u of rest){const a=across(u),depth=(u.x-us.x)*fx+(u.z-us.z)*fz,behind=lead-(4+Math.min(5,Math.abs(a-across(c))*.15));const step=behind-depth;if(far(u)&&near<u.range+1){tasks.delete(u);continue;}if(step>1.5)set(u,'back',u.x+fx*step,u.z+fz*step);else set(u,'wait',u.x,u.z);}
+   return true;
+  }
+  if(plan.way==='bait'){
+   // The weak body goes forward and holds; the rest stand off until their line has turned to it.
+   if(!first.length)return spring();const c=mean(first);for(const u of first){const step=(near>16?1:0)*6;if(step)set(u,'back',u.x+fx*step,u.z+fz*step);else set(u,'wait',u.x,u.z);}
+   const drawn=foes.filter(f=>Math.hypot(f.x-c.x,f.z-c.z)<16).length/foes.length;if(drawn>.4||hit(rest)>rest.length*.12||hit(first)&&now-plan.stageAt>14)return spring();if(!hit(first))plan.stageAt=now;
+   for(const u of rest)if(near>30)set(u,'back',u.x+fx*4,u.z+fz*4);else set(u,'wait',u.x,u.z);return true;
+  }
+  if(plan.way==='givingMiddle'){
+   // The horse, and a body of foot if there is one to spare, go round; the middle meets them and steps back, a pace at a time.
+   const round=here.filter(u=>plan.wing.has(u.id)),mid=here.filter(u=>!plan.wing.has(u.id));if(!round.length||!plan.goal)return spring();const goal=way(plan.side);if(goal)plan.goal=goal;const c=mean(round);
+   if(Math.hypot(c.x-plan.goal.x,c.z-plan.goal.z)<9||now-plan.wingAt>R.wingSeconds+8){for(const u of round)tasks.delete(u);const prey=foes.filter(far);for(const u of round){const m=(prey.length?prey:foes).slice().sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];if(m){u.target=m;u.order='attack';g.invalidateRoute(u);}}plan.wing.clear();return spring();}
+   round.forEach((u,i)=>set(u,'round',plan.goal!.x+fz*((i%6)-2.5)*1.7*plan.side,plan.goal!.z-fx*((i%6)-2.5)*1.7*plan.side));
+   plan.from??=mean(mid);const gone=(plan.from.x-mean(mid).x)*fx+(plan.from.z-mean(mid).z)*fz;
+   for(const u of mid)if(far(u)&&near<u.range+1)tasks.delete(u);else if(near<7&&gone<15)set(u,'yield',u.x-fx*5,u.z-fz*5);else if(near<24)gone>=15?tasks.delete(u):set(u,'wait',u.x,u.z);else tasks.delete(u);
+   return true;
+  }
+  if(plan.way==='falseFlight'){
+   // At them, away, and round upon whoever ran after.
+   if(!riders.length)return spring();const foot=here.filter(u=>!rider(u)),c=mean(riders),rd=Math.min(...riders.map(u=>Math.min(...some.map(f=>Math.hypot(u.x-f.x,u.z-f.z)))));for(const u of foot)set(u,'wait',u.x,u.z);
+   if(plan.stage===0){plan.from??=c;for(const u of riders){tasks.delete(u);goAt(g,u,them);}if(rd<11||rd<18&&riders.filter(far).length*2>riders.length){plan.stage=1;plan.stageAt=now;}return true;}
+   const near2=foes.filter(f=>Math.hypot(f.x-c.x,f.z-c.z)<22).length;
+    if(plan.stage===1){plan.stage=2;plan.stageAt=now;}
+   const back=plan.from!,home=Math.hypot(c.x-back.x,c.z-back.z);if(home<8||now-plan.stageAt>9){const wide=foes.map(f=>across(f)).sort((a,b)=>a-b),deep=foes.map(f=>(f.x-them.x)*fx+(f.z-them.z)*fz).sort((a,b)=>a-b),q=(l:number[],k:number)=>l[Math.floor((l.length-1)*k)],strung=q(deep,.9)-q(deep,.1)>10||near2<foes.length*.6||q(wide,.9)-q(wide,.1)>30;if(strung||now-plan.stageAt>12)return spring();}
+   for(const u of riders)set(u,'yield',back.x+(u.x-c.x)*.6,back.z+(u.z-c.z)*.6);return true;
+  }
+  // Through the gap: the horse rides along their front and draws them wide; where the line opens it goes in, after the shooters and whoever leads.
+  const horse=here.filter(rider);if(!horse.length)return spring();const line=foes.filter(f=>!rider(f)),hole=near<34?widestGap(line.map(across)):null,c=mean(horse);
+  if(hole&&now-plan.started>5||now-plan.started>18){if(hole){const e=hole.at,mark={x:them.x+fz*e+fx*6,z:them.z-fx*e+fz*6};const prey=foes.filter(f=>far(f)&&!rider(f));for(const u of horse){tasks.delete(u);plan.wing.delete(u.id);const m=prey.filter(f=>Math.hypot(f.x-mark.x,f.z-mark.z)<30).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];if(m){u.target=m;u.order='attack';g.invalidateRoute(u);}else goAt(g,u,mark);}}plan.wing.clear();return spring();}
+  const out=(edgeOf(plan.side)+10)*plan.side,to={x:them.x+fz*out-fx*20,z:them.z-fx*out-fz*20};if(g.walkable(to.x,to.z))horse.forEach((u,i)=>set(u,'round',to.x+(u.x-c.x)*.5,to.z+(u.z-c.z)*.5));
+  for(const u of here)if(!rider(u)){if(near<C.pin&&!(far(u)&&near<u.range+1))set(u,'wait',u.x,u.z);else tasks.delete(u);}
+  return near>C.close||spring();
+ }
  function set(u:Unit,kind:Task['kind'],x:number,z:number){const old=tasks.get(u);tasks.set(u,kind==='wait'&&old?.kind==='wait'?{...old,at:now}:{kind,x,z,at:now});}
  function send(u:Unit){goAt(g,u,facing(u));}
  /** Each company goes for whoever stands opposite. */
@@ -121,6 +175,7 @@ export function commandedAI(g:Game,u:Unit,dt:number):boolean{
  const t=tasks.get(u);if(!t)return false;
  if(g.state.time-t.at>4||t.at>g.state.time||u.order!=='attack'&&u.order!=='attackmove'&&u.order!=='idle'){tasks.delete(u);return false;}
  const m=moments.get(u);
+ if(t.kind==='yield'){if(Math.hypot(t.x-u.x,t.z-u.z)<1.2)return false;u.target=null;const x=u.tx,z=u.tz,o=u.order;u.tx=t.x;u.tz=t.z;u.order='move';g.steer(u,dt,unitCombatRole(u)==='mounted'?1.25:.8);u.tx=x;u.tz=z;u.order=o;u.workReason='Giving ground, as planned';if(unitCombatRole(u)!=='mounted'){let nx=0,nz=0,q=20;eachNear(g,u.x,u.z,q,(e,d)=>{if(d<q&&e.team!==u.team&&fighter(e)&&g.isFoe(u.team,e.team)){q=d;nx=e.x;nz=e.z;}});if(q<20)u.facing=Math.atan2(nx-u.x,nz-u.z);}return true;}
  // Whoever is struck, or has an enemy at arm's length, fights.
  let close=m&&g.state.time-m.hurtAt<1.5&&t.kind!=='round'||false;if(!close)eachNear(g,u.x,u.z,t.kind==='round'?4.5:6.5,o=>{close||=o.team!==u.team&&fighter(o)&&!isLeaving(o)&&g.isFoe(u.team,o.team);});
  if(close)return false;

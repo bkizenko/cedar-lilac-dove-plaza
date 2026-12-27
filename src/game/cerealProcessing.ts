@@ -33,6 +33,9 @@ function nearestPickupFirst(workers:Unit[],drops:ReturnType<typeof supplyDrops>)
 /** MAN2 / BT9-6: in shared-routes worlds a player who locked everyone to Food still has cooks once raw food piles up: a Food gatherer lends hands to the hearth (the lock stays). */
 const lockedCook=(g:Game,u:Unit)=>u.team===0&&u.jobLock===true&&u.job==='food'&&g.state.worldOptions?.flowFieldVersion===1&&g.state.autoWorkEnabled===false&&uncookedFoodUnits(g,0)>=AUTO_HEARTH_RULES.backlogPerHearth;
 function availableCook(g:Game,u:Unit,projectId?:number){return !u.stationOnArrival&&!u.constructionQueue&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u)&&(!u.jobLock||u.foodRole===true&&!u.huntOnly||lockedCook(g,u)||projectId!==undefined&&u.productionProjectId===projectId)&&!u.buildOrder&&!u.recalled&&!u.emergency&&!u.resting&&!u.shelterId&&!u.expedition&&!u.envoy&&!u.visit&&!u.scout&&!u.foundingJourney&&!u.tributeJourney&&!u.trade&&u.drill==null&&!hasTaskCommitment(u,projectId!==undefined&&u.productionProjectId===projectId?'productionProjectId':undefined)&&!Object.values(u.itemCargo||{}).some(n=>(n||0)>0);}
+const MAY_WAIT=['sitePreparationId','clayWork','fibreWork','practicalHelper'] as const;
+/** Busy only with something that loses nothing by waiting. */
+function canWait(g:Game,u:Unit){return u.order!=='hold'&&!u.carry&&!Object.values(u.itemCargo??{}).some(n=>(n??0)>0)&&!u.militia&&!u.boat&&!u.resting&&!u.shelterId&&!u.emergency&&!u.recalled&&!u.trade&&!u.envoy&&!u.visit&&!u.scout&&!u.expedition&&!u.foundingJourney&&(MAY_WAIT.some(k=>(u as unknown as Record<string,unknown>)[k]!==undefined&&!hasTaskCommitment(u,k))||u.buildOrder!==undefined&&!hasTaskCommitment(u));}
 function free(g:Game,u:Unit,projectId?:number){
  return u.carry===0&&(['idle','hold','gather'].includes(u.order)||automaticFoodSearch(u))&&availableCook(g,u,projectId);
 }
@@ -346,6 +349,8 @@ export function reviewSeasonalFields(g:Game,team=0){
  const district=(u:{homeHall?:number;x:number;z:number})=>halls.find(h=>h.id===u.homeHall)?.id??territoryHall(halls,u)?.id;
  const enabled=(id?:number)=>team!==0||(id!==undefined&&id!==capital?localAuto(g,id):s.autoWorkEnabled===true||s.advisors?.food==='auto');
  const emergency=urgentFoodResponse(g,undefined,team);if(emergency&&phase<2)return false;
+ // Clearing a plot, clay, bast and a new shed can wait until the bread is in.
+ const reap=phase>=2&&sharedAuto(g,team);
  type Crew={id:number|undefined;adults:Unit[];pool:Unit[];fields:Building[];left:number};
  const groups=new Map<number|undefined,Crew>(),occupied=new Map<number,number>(),vacancies=new Map<number,number>();
  for(const u of s.units){
@@ -363,7 +368,7 @@ export function reviewSeasonalFields(g:Game,team=0){
   // immediate food source. Redirect those hands to ripe rows in a crisis,
   // but keep active fishing/foraging and paid processing on their own work.
   const unproductiveFoodOrder=u.order==='idle'||u.order==='hold'||automaticFoodSearch(u);
-  if(free(g,u)&&!u.jobLock&&!u.selected&&!u.foodRole&&!u.huntOnly&&!u.standingGuard&&!onGuardDuty(g,u)&&u.escortId===undefined&&!u.target&&!u.tradeReservation&&!u.tradeCargoPending&&(!emergency||u.job!=='food'||unproductiveFoodOrder))q.pool.push(u);
+  if((free(g,u)||reap&&canWait(g,u))&&!u.jobLock&&!u.selected&&!u.foodRole&&!u.huntOnly&&!u.standingGuard&&!onGuardDuty(g,u)&&u.escortId===undefined&&!u.target&&!u.tradeReservation&&!u.tradeCargoPending&&(!emergency||u.job!=='food'||unproductiveFoodOrder))q.pool.push(u);
  }
  for(const f of s.buildings){
   if(f.team!==team||f.hp<=0||f.type!=='farm'||!g.finished(f)||!farmAvailable(g,f))continue;
@@ -390,7 +395,7 @@ export function reviewSeasonalFields(g:Game,team=0){
    const rank=(u:Unit)=>Math.hypot(u.x-f.x,u.z-f.z)+(u.order==='gather'?30:0)+(u.job==='food'?45:0)-(u.profession==='farming'?100:0);
    q.pool.sort((a,b)=>rank(a)-rank(b)||a.id-b.id);
    const i=q.pool.slice(0,8).findIndex(u=>!(u.blockedTask===f.id&&(u.retryWorkAt??0)>s.time)&&!!g.interactionSpot(u,f));if(i<0)continue;
-   const [u]=q.pool.splice(i,1);g.interruptMission(u);u.node=f;u.order='gather';u.job='food';u.gatherT=0;
+   const [u]=q.pool.splice(i,1);g.interruptMission(u);if(reap&&hasTaskCommitment(u)){q.fields.push(f);continue;}if(reap){delete u.buildOrder;}u.node=f;u.order='gather';u.job='food';u.gatherT=0;
    if(!u.profession)u.profession='farming';
    u.workReason=phase>=2?'Seasonal harvest crew':(f.crop?.planted??0)<1?'Seasonal sowing crew':'Seasonal field care';g.invalidateRoute(u);
    assigned=true;left--;q.left--;

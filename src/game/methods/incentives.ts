@@ -2,6 +2,7 @@
  * Incentives (DESIGN 2.6): pure functions of live state, each 0..1. Multiplier = 1 + sum(weight x value), capped at 3.
  * They change how fast insight grows and how likely a trial is; they never grant anything on their own.
  */
+import {CROP_ITEMS} from '../eras/society/crops';
 import type {Game} from '../sim';
 import type {MethodDef,IncentiveId} from './schema';
 import {stageWorks} from './state';
@@ -12,7 +13,7 @@ import {PRODUCTION_RECIPES} from '../production';
 export const INCENTIVE_WEIGHTS:Record<IncentiveId,number>={scarcity:.6,loss:.5,rivalry:.4,market:.3,patronage:.8,problem:.5,slack:.3};
 export const INCENTIVE_CAP=3;
 const clamp01=(v:number)=>v<0?0:v>1?1:v;
-const TRADE_GOODS=new Set<string>(['mercury','cotton','guano','spears','bows','blades','paddedArmor','cordage','basket','pottery','cloth','leather','skinClothes','hideCoat','woolCloth','woolCoat','coins','oliveOil','wine','tinOre','tin','bronze','saltLoaf','lead','silver','gold','pitch','heavyRope','sailcloth','saltpetre','sulphur','blueCloth','purpleCloth','marbleSlab','broadcloth','glassPane','ink','coal','coke','pigIron','copperWire','dynamo','arcLamp','telegraphSet','flint','crudeOil','motorFuel','fertiliser','shell','uraniumOre','fuelRod','microchip','solarPanel','battery','food','wood','stone','copper','iron']);
+const TRADE_GOODS=new Set<string>([...CROP_ITEMS,'mercury','cotton','guano','spears','bows','blades','paddedArmor','cordage','basket','pottery','cloth','leather','skinClothes','hideCoat','woolCloth','woolCoat','coins','oliveOil','wine','tinOre','tin','bronze','saltLoaf','lead','silver','gold','pitch','heavyRope','sailcloth','saltpetre','sulphur','blueCloth','purpleCloth','marbleSlab','broadcloth','glassPane','ink','coal','coke','pigIron','copperWire','dynamo','arcLamp','telegraphSet','flint','crudeOil','motorFuel','fertiliser','shell','uraniumOre','fuelRod','microchip','solarPanel','battery','food','wood','stone','copper','iron']);
 
 function stock(g:Game,team:number,k:string){const t=g.tribe(team) as unknown as Record<string,unknown>&{items?:Record<string,number>};if(!t)return 0;const v=t.items?.[k]??t[k];return typeof v==='number'&&Number.isFinite(v)?v:0;}
 /** Shortage of the goods listed in def.scarce: 1 when none in store, 0 at 20 or more of each. */
