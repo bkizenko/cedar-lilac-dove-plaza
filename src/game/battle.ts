@@ -239,6 +239,9 @@ function rejoin(g:Game,u:Unit){const m=g.state.units.filter(o=>o!==u&&o.team===u
 export const rallyNow=(g:Game,u:Unit)=>{if(u.rout)endRout(g,u);};
 /** How often each has run on the battle page: once may be mended, twice he is gone for the day. */
 const ran=new WeakMap<Unit,number>();
+const finishedWoundedRouts=new WeakSet<Unit>();
+/** A badly wounded rival who rallied once and then finished fleeing again. */
+export const takeFinishedWoundedRout=(u:Unit)=>finishedWoundedRouts.delete(u);
 function endRout(g:Game,u:Unit){
  if(g.fieldOnly&&u.team!==0){const n=(ran.get(u)??0)+1;ran.set(u,n);}
  delete u.rout;u.pillage=-1;setNerve(u,Math.max(R.rallyNerve,nerveOf(u)));u.target=null;u.attackDestination=null;g.invalidateRoute(u);
@@ -254,7 +257,17 @@ function endRout(g:Game,u:Unit){
 function routAI(g:Game,u:Unit,dt:number){
  const r=u.rout!,close=foesAround(g,u,R.rallyMeters);
  if(close.length)r.feltAt=g.state.time;
- if((ran.get(u)??0)>=1&&g.fieldOnly){if(dist(u,r)<3){const a=Math.atan2(u.x-(close[0]?.x??0),u.z-(close[0]?.z??0)),x=u.x+Math.sin(a)*R.fleeMeters,z=u.z+Math.cos(a)*R.fleeMeters;if(close.length&&g.walkable(x,z)){r.x=x;r.z=z;u.tx=x;u.tz=z;g.invalidateRoute(u);}else{u.vx=u.vz=0;return;}}u.order='move';u.tx=r.x;u.tz=r.z;g.steer(u,dt);return;}
+ if((ran.get(u)??0)>=1&&g.fieldOnly){
+  if(dist(u,r)<3){
+   const a=Math.atan2(u.x-(close[0]?.x??0),u.z-(close[0]?.z??0)),x=u.x+Math.sin(a)*R.fleeMeters,z=u.z+Math.cos(a)*R.fleeMeters;
+   if(close.length&&g.walkable(x,z)){r.x=x;r.z=z;u.tx=x;u.tz=z;g.invalidateRoute(u);}
+   else{
+    if(g.fieldLines&&!close.length&&u.hp<=u.maxHp*.2&&u.withdraw?.by!=='order')finishedWoundedRouts.add(u);
+    u.vx=u.vz=0;return;
+   }
+  }
+  u.order='move';u.tx=r.x;u.tz=r.z;g.steer(u,dt);return;
+ }
  // Enough friends still standing around them, or quiet, and they turn again.
  let friends=0;eachNear(g,u.x,u.z,R.rallyMeters,o=>{if(o!==u&&o.team===u.team&&fighter(o)&&!isLeaving(o))friends+=strength(o);});
  const foes=close.reduce((n,o)=>n+strength(o),0),quiet=g.state.time-r.feltAt>=R.rallyQuiet*(1-.5*(u.discipline??0))||friends>foes*2&&g.state.time-r.since>6;

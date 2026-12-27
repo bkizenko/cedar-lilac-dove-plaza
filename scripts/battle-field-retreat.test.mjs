@@ -10,6 +10,44 @@ import {mulberry32} from '../src/game/rng.ts';
 const step = .05;
 const elapsed = (g, from) => Number((g.state.time - from).toFixed(2));
 
+test('a settled wounded repeat rout leaves the open field alive while other retreats keep their status', () => {
+  const random = Math.random;
+  Math.random = mulberry32(17);
+  try {
+    for (const state of ['wounded', 'healthy', 'explicit', 'no field lines']) {
+      const settings = plainField();
+      settings.enemy = 'still';
+      settings.armies = [0, 1].map(() => ({groups: [{type: 'spearman', count: 1}], skill: 1}));
+      const game = buildField(settings);
+      if (state === 'no field lines') game.fieldLines = undefined;
+      beginFight(game, settings);
+      const {mine: [player], theirs: [rival]} = rosterOf(game);
+      assert.ok(Math.hypot(player.x - rival.x, player.z - rival.z) > 40);
+      breakAndRun(game, rival, 'First rout');
+      rallyNow(game, rival);
+      assert.equal(rival.rout, undefined);
+      rival.hp = rival.maxHp * (state === 'healthy' ? .6 : .1);
+      if (state === 'explicit') assert.equal(withdrawFighters(game, [rival], 'order', rival), 1);
+      breakAndRun(game, rival, 'Second rout');
+      // Start the final tick at the refuge, inside the field and away from enemies.
+      Object.assign(rival.rout, {x: rival.x, z: rival.z});
+      const hp = rival.hp;
+      assert.equal(resultOf(game), null);
+      game.step(step);
+      assert.equal(rival.hp, hp);
+      assert.equal(rival.prisoner, undefined);
+      assert.equal(outOfIt(game, rival), state === 'wounded');
+      assert.equal(outOfIt(game, player), false);
+      if (state === 'wounded') assert.equal(resultOf(game)?.won, true);
+      else assert.equal(resultOf(game), null);
+      if (state === 'explicit') assert.equal(rival.withdraw?.by, 'order');
+      assert.deepEqual(game.simulationErrors, []);
+    }
+  } finally {
+    Math.random = random;
+  }
+});
+
 function advance(g, seconds, done = () => false) {
   for (let i = 0; i < seconds / step && !done(); i++) g.step(step);
 }
