@@ -8,7 +8,8 @@ import {SeedCard} from './seedCard';
 import {openNewGameScreen} from '../openStart';
 import {MusicPanel} from './MusicControls';
 import {LayoutControls} from './fold';
-import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
+import {personName} from '../../game/people';
 import {X,Crown,Users,Heart,Handshake,Shield,BookOpen,Settings,Swords,Route,Skull,TriangleAlert,Target,Clock,Eye,Home,Scroll,Scale,Hammer,Wheat,Package,Landmark,Check,CircleHelp} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import {buildStamp} from '@/game/buildInfo';
@@ -67,6 +68,8 @@ import {SaveStatus} from './SaveStatus';
 import {VillageFileTransfer} from '../VillageFileTransfer';
 import {WaterEngineeringControls} from '../WaterEngineeringControls';
 import {WorldSetup} from '../WorldSetup';
+import {lookOfPerson} from './FirstContact';
+import {ContactPortrait,portraitSpec} from './ContactPortrait';
 import {CourtLeaderScreen,type CourtNeighbour} from '../LeaderScreen';
 import {TUTORIAL_STEPS,resumeTutorial,startTutorial} from '@/game/tutorial';
 import {UiThemeToggle} from '../uiTheme';
@@ -117,19 +120,29 @@ function StageMeter({stage,label}:{stage:string;label:string}){
  return <GameTooltip title={`${label}: ${STAGE_NAME[stage]}`}><span className={cx('hw-stages','s-'+stage)} role="img" aria-label={`${label}: ${STAGE_NAME[stage]}`}>{STAGES.map((s,k)=><i key={s} className={k<=i?'on':''}/>)}</span></GameTooltip>;
 }
 const CASUS_NAME:Record<string,string>={claim:'a land claim',tribute:'unpaid tribute',holy:'a sacred grievance',reconquest:'lost lands',defence:'a defence wrong',raid:'raid grudge',succession:'a disputed succession',liberation:'kin held captive'};
-function NeighbourCard({n,soc,route,send,act,news=[],onCentre,onMeet}:{n:any;soc?:any;route?:any;news?:{kind:string;with:number;text:string}[];onCentre?:(team:number)=>void;onMeet?:(team:number)=>void;send:(team:number,kind:'marry-houses'|'foster-houses'|'exchange-hostages')=>void;act?:(c:WarCommand)=>void}){
+/** Who speaks for them, as they look today; a press meets them. */
+function LeaderFace({engine,team,name,onMeet}:{engine:Engine;team:number;name:string;onMeet?:(team:number)=>void}){
+ const g=engine.game,u=g.state.units.find(u=>u.team===team&&u.hp>0&&u.type==='leader')??g.state.units.find(u=>u.team===team&&u.hp>0&&!u.prisoner),era=g.tribe(team)?.age??0,id=u?.id;
+ const spec=useMemo(()=>{const who=id===undefined?null:lookOfPerson(engine,id);return who?portraitSpec(who.look,who.ind,{era,cold:era<=0}):null;},[engine,id,era]);
+ if(!spec||!u)return null;const who=personName(u);
+ return <button type="button" className="hw-face" aria-label={`Meet ${who} of ${name}`} title={`Meet ${who}`} data-meet={team} onClick={()=>onMeet?.(team)}><ContactPortrait spec={spec} name={who} width={88}/><b>{who}</b></button>;
+}
+function NeighbourCard({n,soc,face,route,send,act,news=[],onCentre,onMeet}:{n:any;soc?:any;route?:any;news?:{kind:string;with:number;text:string}[];onCentre?:(team:number)=>void;onMeet?:(team:number)=>void;send:(team:number,kind:'marry-houses'|'foster-houses'|'exchange-hostages')=>void;act?:(c:WarCommand)=>void;face?:ReactNode}){
  const mood=n.hostile?['At odds','bad']:n.atPeace?['At peace','good']:n.trust>=60?['Friendly','good']:n.trust>=25?['Cordial','']:['Reserved',''];
  const PI=soc?.plan?PLAN_ICON[soc.plan.kind]:null,PO=soc?.posture?POSTURE_ICON[soc.posture.kind]:null;
  return <li id={`house-${n.team}`} className="hw-card hw-neighbour">
   <div className="hw-card-head">{n.identity&&<SocietyFlag identity={n.identity} label={`${n.name} flag`}/>}<h3>{n.name}</h3><span className={cx('hw-chip','t-'+mood[1])}>{mood[0]}</span></div>
+  <div className="hw-meetrow">{face}<div>
   {onMeet&&<button type="button" className="hw-primary hw-meet" data-meet={n.team} onClick={()=>onMeet(n.team)}><Crown size={20}/>Meet their leader</button>}
   {n.voice&&<GameTooltip title={`Manner: ${n.voice.manner}`} description={`If refused: ${n.voice.refusal} If they give: ${n.voice.gift}`}><p className="hw-voice" data-manner={n.voice.manner} tabIndex={0}>{n.voice.greeting}</p></GameTooltip>}
+  <div className="hw-meters"><GameTooltip title="Trust"><span className="hw-meter-row"><Handshake size={20}/>{bar(n.trust,'good')}<b>{n.trust}</b></span></GameTooltip><GameTooltip title="Grudge"><span className="hw-meter-row"><Swords size={20}/>{bar(n.grievance??0,'bad')}<b>{n.grievance??0}</b></span></GameTooltip></div>
+  </div></div>
+  <details className="hw-moreabout"><summary>What we know of them</summary>
   {n.report&&<p className={cx('hw-court',n.report.stale&&'t-warn')} data-report-age="1" data-stale={n.report.stale?'1':'0'} title={`Received by ${n.report.via}; what we know may have changed.`}>{n.report.stale?'\u25CC ':'\u25CF '}{reportAgeLabel(n.report)}</p>}
   {courtLine(n.court)&&<p className="hw-court" data-court="1">{courtLine(n.court)}</p>}
   {n.mind&&<p className="hw-court" data-ruler-mind="1">Wants to {n.mind.aim}{n.mind.now?<> · now: {n.mind.now}</>:null}</p>}
   {n.strength&&<ul className="hw-chips" aria-label={`How strong ${n.name} looks`} data-strength={n.strength.tier}><li className={cx('hw-chip',n.strength.tier==='Dominant'&&'t-bad',n.strength.tier==='Strong'&&'t-warn')} title={`Estimated from what your people have seen of them: economy ${n.strength.axes.economy}, growth ${n.strength.axes.growth}, army ${n.strength.axes.military}, expansion ${n.strength.axes.expansion}, diplomacy ${n.strength.axes.diplomacy}.`} tabIndex={0}><Shield size={16}/>{n.strength.tier}</li>{n.strength.annexed>0&&<li className="hw-chip t-warn" title="Neighbours this society has absorbed">Annexed {n.strength.annexed}</li>}</ul>}
   <KinTreeView tree={kinTree(n,news)} onCentre={onCentre?()=>onCentre(n.team):undefined}/>
-  <div className="hw-meters"><GameTooltip title="Trust"><span className="hw-meter-row"><Handshake size={20}/>{bar(n.trust,'good')}<b>{n.trust}</b></span></GameTooltip><GameTooltip title="Grudge"><span className="hw-meter-row"><Swords size={20}/>{bar(n.grievance??0,'bad')}<b>{n.grievance??0}</b></span></GameTooltip></div>
   {soc&&<div className="hw-chips" aria-label={`What ${n.name} is doing`}>
    {soc.plan&&PI&&<GameTooltip title={`Plan: ${PLAN_NAME[soc.plan.kind]}${soc.plan.target?` → ${soc.plan.target}`:''}`} description={soc.plan.why.join(' · ')||undefined}><span className={cx('hw-chip',soc.plan.kind==='raid'&&soc.plan.target==='you'&&'t-bad')} tabIndex={0} aria-label={`Plan ${PLAN_NAME[soc.plan.kind]}${soc.plan.target?` against ${soc.plan.target}`:''}, ends in ${ago(soc.plan.endsInSeconds)}`}>{PI({size:20})}{PLAN_NAME[soc.plan.kind]}{soc.plan.target&&<em>→ {soc.plan.target}</em>}<small><Clock size={14}/>{ago(soc.plan.endsInSeconds)}</small></span></GameTooltip>}
    {soc.posture&&PO&&<GameTooltip title={`Posture: ${POSTURE_NAME[soc.posture.kind]}`} description={soc.posture.why.join(' · ')||undefined}><span className={cx('hw-chip',soc.posture.kind==='raid'&&'t-bad')} tabIndex={0} aria-label={`Posture ${POSTURE_NAME[soc.posture.kind]}`}>{PO({size:20})}{POSTURE_NAME[soc.posture.kind]}</span></GameTooltip>}
@@ -144,6 +157,7 @@ function NeighbourCard({n,soc,route,send,act,news=[],onCentre,onMeet}:{n:any;soc
   {!!n.wards?.length&&<ul className="hw-chips">{n.wards.map((w:any)=><li key={w.name+w.sinceYear} className="hw-chip hw-chip-soft" title={w.effect}><Heart size={16}/>{w.name} · {w.kind==='foster'?'fostered':'hostage'} · {w.endsIn?`${w.endsIn}y`:'<1y'}</li>)}</ul>}
   {!!n.casus?.length&&<ul className="hw-chips" aria-label={`Grievances between us and ${n.name}`}>{n.casus.map((k:any,i:number)=><li key={k.kind+i} className={cx('hw-chip',k.byUs?'hw-chip-soft':'t-bad')} title={k.reason}><Swords size={16}/>{k.byUs?'We hold':'They hold'} {CASUS_NAME[k.kind]??k.kind} · {k.endsIn?`${k.endsIn}y`:'<1y'}</li>)}</ul>}
   {!!n.memory?.length&&<ul className="hw-chips hw-memory" aria-label={`What ${n.name} remembers`} data-memory="1">{n.memory.slice(0,4).map((m:any,i:number)=><li key={m.kind+m.year+i} className="hw-chip hw-chip-soft" style={{opacity:Math.max(0.55,Math.min(1,m.weight/100))}} title={`${m.text}. Year ${m.year}; memory fades by half every ten years.`}><Clock size={16}/>{m.text}</li>)}</ul>}
+  </details>
   {act&&n.hostile&&<><ConquestActions c={n.conquest} send={act}/><PeaceActions team={n.team} peace={n.peace} send={act}/></>}
   {act&&!n.hostile&&n.peace?.incoming&&<PeaceActions team={n.team} peace={n.peace} send={act}/>}
   {n.canMarry&&<div className="hw-row">{([['marry-houses','Marry',<Heart size={22} key="m"/>],['foster-houses','Foster',<Users size={22} key="f"/>],['exchange-hostages','Hostages',<Shield size={22} key="h"/>]] as const).map(([k,l,i])=><button key={k} type="button" className="hw-btn-wide" onClick={()=>send(n.team,k)}>{i}{l}</button>)}</div>}
@@ -188,7 +202,7 @@ export function CouncilScreen({engine,onClose,initial}:{engine:Engine;onClose:()
    {(s?.own.length||0)>0&&<section className="hw-card"><div className="hw-card-head"><h3>Our outlying halls</h3></div><ul className="hw-chips">{s!.own.map((o,i)=><li key={i} className="hw-chip"><StageMeter stage={o.stage} label="Outlying hall"/>{o.resolution?<em>{o.resolution}</em>:<small>{o.pressure}%</small>}</li>)}</ul></section>}
    {b?.enabled&&b.routes.length>0&&<section className="hw-card"><div className="hw-card-head"><h3>Routes</h3></div><ul className="hw-list">{b.routes.map(r=><li key={r.team}><span className="hw-meter-row"><b className="hw-lbl">{r.name}</b><span className={cx('hw-chip',r.mode==='blocked'&&'t-bad')}>{ROUTE_ICON({size:18})}{r.mode==='open'?'Open':r.mode==='agreement'?'Agreed':r.mode==='escort'?`Escort ×${r.guards||2}`:'Blocked'}</span></span></li>)}</ul></section>}
   </div>}
-  {active==='neighbours'&&<><BandCards engine={engine}/>{c.neighbours.length===0?<p className="hw-empty">No neighbours met yet. Explore to find them.</p>:<><AttentionInbox council={c} onFocus={t=>focusKnownSettlement(engine,t)} onAnswer={(team,kind)=>fb.send({kind,team})}/><DiplomacyTimeline council={c} onFocus={t=>focusKnownSettlement(engine,t)}/><DiplomacyLedger council={c} onFocus={t=>focusKnownSettlement(engine,t)}/><SocietiesStrip neighbours={c.neighbours} onFocus={t=>focusKnownSettlement(engine,t)}/><ul className="hw-grid-2 hw-plain">{[...c.neighbours].sort((a,b)=>Number(!!b.hostile)-Number(!!a.hostile)||b.trust-a.trust).map(n=><NeighbourCard key={n.team} news={c.news??[]} onCentre={t=>focusKnownSettlement(engine,t)} n={n} soc={s?.societies.find(x=>x.team===n.team)} route={b?.routes.find(r=>r.team===n.team)} send={(t,k)=>void fb.send({kind:k,team:t})} act={x=>void fb.send(x)} onMeet={setMeet}/>)}</ul></>}<FeedbackList items={fb.items}/></>}
+  {active==='neighbours'&&<>{c.neighbours.length===0?<p className="hw-empty">No neighbours met yet. Explore to find them.</p>:<><AttentionInbox council={c} onFocus={t=>focusKnownSettlement(engine,t)} onAnswer={(team,kind)=>fb.send({kind,team})}/><ul className="hw-grid-2 hw-plain">{[...c.neighbours].sort((a,b)=>Number(!!b.hostile)-Number(!!a.hostile)||b.trust-a.trust).map(n=><NeighbourCard key={n.team} news={c.news??[]} onCentre={t=>focusKnownSettlement(engine,t)} n={n} soc={s?.societies.find(x=>x.team===n.team)} route={b?.routes.find(r=>r.team===n.team)} send={(t,k)=>void fb.send({kind:k,team:t})} act={x=>void fb.send(x)} onMeet={setMeet} face={<LeaderFace engine={engine} team={n.team} name={n.name} onMeet={setMeet}/>}/>)}</ul></>}<BandCards engine={engine}/>{c.neighbours.length>0&&<details className="hw-moreabout"><summary>All dealings</summary><DiplomacyTimeline council={c} onFocus={t=>focusKnownSettlement(engine,t)}/><DiplomacyLedger council={c} onFocus={t=>focusKnownSettlement(engine,t)}/><SocietiesStrip neighbours={c.neighbours} onFocus={t=>focusKnownSettlement(engine,t)}/></details>}<FeedbackList items={fb.items}/></>}
   {active==='society'&&civic&&<CivicPanel civic={civic} onAnswer={(proposalId,accept)=>fb.send({kind:'answer-proposal',proposalId,accept})}/>}
   {active==='chronicle'&&<><FameFeed log={c.log}/><NeighbourNewsFeed news={c.news??[]} nameOf={t=>c.neighbours.find(n=>n.team===t)?.name??'A neighbour'}/></>}
   {active==='terms'&&<><HearthCapitulationTerms engine={engine}/><HearthCaptiveCard engine={engine}/></>}

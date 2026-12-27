@@ -100,7 +100,7 @@
 .hw-tile:disabled{opacity:.45;cursor:default}
 .hw-tile.is-on{border-color:var(--hw-gold-2);background:rgba(227,173,79,.22)}
 .hw-tile.is-short{border-style:dashed}
-.hw-tile-lock{display:block;font-size:max(16px,var(--hw-fs));line-height:1.15;text-align:center;max-width:100%;overflow-wrap:anywhere}
+.hw-tile-lock{display:block;font-size:max(16px,var(--hw-fs));line-height:1.15;text-align:center;max-width:100%;overflow-wrap:break-word}
 .hw-tile-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#5b4630,#2e2318);border:2px solid rgba(227,173,79,.55);color:var(--hw-gold-2);flex:none}
 .hw-tile-name{max-width:100%;min-width:0;overflow-wrap:anywhere;font-size:var(--hw-fs);font-weight:700;line-height:1.1;text-align:center}
 .hw-cost{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 8px;font-size:var(--hw-fs-s);font-weight:650;font-variant-numeric:tabular-nums}
@@ -615,7 +615,7 @@ span[data-mood=bad]{background-image:repeating-linear-gradient(135deg,rgba(0,0,0
 .hw-goals.hw-quiet{top:calc(var(--hw-s6,48px) * 4 + var(--hw-s3,12px))}
 .hw-goals ol{margin:2px 0 0;padding-left:1.2em}
 .hw-goals-hide{float:right;min-height:44px;min-width:44px;margin:-8px -8px 0 8px;padding:0 10px;border:0;background:transparent;color:inherit;font-size:max(16px,var(--hw-fs-s));text-decoration:underline;cursor:pointer}
-.hw-prev-tally{margin:0 0 var(--hw-s2);font-size:max(16px,var(--hw-fs-s));line-height:1.35;overflow-wrap:anywhere}
+.hw-prev-tally{margin:0 0 var(--hw-s2);font-size:max(16px,var(--hw-fs-s));line-height:1.35;overflow-wrap:break-word}
 .hw-prev ul{margin:0;padding-left:1.1em;font-size:var(--hw-fs-s);line-height:1.4}
 .hw-prev-x{position:absolute;top:2px;right:2px;width:44px;height:44px;display:grid;place-items:center;background:transparent;border:0;color:inherit;cursor:pointer;border-radius:10px}
 .hw-prev-x:hover,.hw-prev-x:focus-visible{background:rgba(var(--hw-tint,255,236,190),.1)}
@@ -868,3 +868,11 @@ span[data-mood=bad]{background-image:repeating-linear-gradient(135deg,rgba(0,0,0
 
 /* a warning sign stands in its line, not above it */
 :is(.hw-issue,.hw-sub.t-warn)>svg{display:inline-block;vertical-align:-3px;flex:none;margin-right:6px}
+
+.hw .hw-meetrow{display:flex;gap:14px;align-items:flex-start}
+.hw .hw-meetrow>div{flex:1;min-width:0;display:grid;gap:8px}
+.hw .hw-face{flex:none;width:104px;padding:6px;display:grid;justify-items:center;gap:4px;border:1px solid rgba(var(--hw-tint),.25);border-radius:var(--hw-r-s);background:rgba(var(--hw-tint),.05);color:inherit;cursor:pointer}
+.hw .hw-face:hover{border-color:var(--hw-gold)}
+.hw .hw-face b{font-size:var(--hw-fs-s);text-align:center;overflow-wrap:break-word}
+.hw .hw-moreabout{margin-top:8px}
+.hw .hw-moreabout>summary{cursor:pointer;min-height:32px;color:var(--hw-gold)}
