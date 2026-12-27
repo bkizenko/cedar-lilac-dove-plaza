@@ -4,6 +4,10 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 27 · A paid food recovery now skips a rounding remainder.** The same eligible resident who previously fetched about 4 × 10⁻¹⁵ provisions instead brought 15.79 berries to warehouse 2335. Continue preserved the real load and receipt. Fish, tubers and the original C00 checkpoint remain open. [Paid cargo replay](docs/playtests/paid-cargo-recovery-dec27.md)
+
+**Dec 27 · Two recovered loads returned 39 food to a real cache.** Society 2 automatically recovered 30 fish and 9 smoked fish. Both loads survived Continue while being carried, and both hall receipts survived a second reload. Recovery of paid offer 2467 and the afloat parcel remain open. C00 still needs the original two-town checkpoint. [Recovery evidence](docs/playtests/cargo-recovery-dec27.md)
+
 **Dec 27 · Strict Continue preserved naturally dropped food and wood.** A land carrier left all 40 food in its original lots. A separate coastal loss left all 12 wood under its original owner. The native witness passed 23 strict checkpoints. Actual cache recovery and the mature Mac copy remain open. C00 still needs the original two-town checkpoint. [Cargo evidence](docs/playtests/cargo-loss-dec27.md)
 
 **Dec 27 · Fourth-year Continue after a raider withdrew.** A living leader kept a reference to a raider who had left the map. The cleanup preserves targets who return to on-map camps. The matched replay passed all 19 strict checkpoints. C00 still needs the original two-town checkpoint. [Replay evidence](docs/playtests/departed-target-reload-dec27.md)

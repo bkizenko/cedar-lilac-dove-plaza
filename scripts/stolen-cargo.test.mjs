@@ -2,6 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {SEGS} from '../src/game/constants.ts';
 import {deliverProductionCargo} from '../src/game/production.ts';
 import {supplyApproach} from '../src/game/campAnchor.ts';
+import {setCarriedFood} from '../src/game/tradeFood.ts';
 import {initializeSurvival} from '../src/game/survivalNeeds.ts';
 import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 import {markStolenLoad,claimParcel,cargoOwner,droppedParcels,beginLootReturn,tickStolenCargo,stolenCargoAI,STOLEN_CARGO_RULES} from '../src/game/stolenCargo.ts';
@@ -36,6 +37,32 @@ test('raider killed carrying stolen goods: a finite parcel with the exact amount
  const {g:g2,people}=fixture();const w=people[0];w.carry=12;w.carryType='stone';w.hp=0;g2.step(.1);const q=droppedParcels(g2)[0];assert.equal(q.amount,12);assert.equal(q.kind,'stone');assert.equal(q.originalOwnerTeam,0);
  // Food keeps its kind.
  const {g:g3,raider:r3}=fixture();steal(g3,r3,'food',4);kill(g3,r3);assert.equal(droppedParcels(g3)[0].food,'provisions');
+});
+
+for(const amount of [12,.125])test(`automatic recovery skips numerical residue and delivers ${amount} food after Continue`,()=>{
+ let {g,raider,people,hall}=fixture({adults:1});
+ const [worker]=people;
+ const residue=4.055034760192252e-15;
+ setCarriedFood(raider,{provisions:residue,berries:amount});
+ assert.equal(markStolenLoad(g,raider,0),true);
+ raider.x=15;raider.z=-52;
+ kill(g,raider);
+ const dust=droppedParcels(g).find(p=>p.food==='provisions');
+ const useful=droppedParcels(g).find(p=>p.food==='berries');
+ assert.equal(dust?.amount,residue);
+ assert.equal(useful?.amount,amount);
+ assert.equal(useful.claimedBy,worker.id,'the one eligible adult takes the usable lot');
+ assert.equal(dust.claimedBy,undefined);
+ drive(g,60,()=>g.state.units.find(u=>u.id===worker.id).carryFood==='berries');
+ assert.equal(g.state.units.find(u=>u.id===worker.id).carry,amount);
+ validateGameSnapshotForWrite(encodeGame(g));
+ g=reload(g);
+ assert.equal(g.state.units.find(u=>u.id===worker.id).carryFood,'berries');
+ const delivery=()=>g.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===worker.id&&e.storeId===hall.id);
+ drive(g,100,delivery);
+ assert.equal(delivery()?.amount,amount);
+ assert.equal(g.state.droppedCargo.ledger.depositedByOwner,amount);
+ assert.equal(droppedParcels(g).find(p=>p.id===dust.id)?.amount,residue);
 });
 
 test('the owner’s nearest free adult walks there, picks up, returns to the real cache and deposits: stock restored exactly',()=>{
