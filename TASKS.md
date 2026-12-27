@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 27 · Strict Continue preserved naturally dropped food and wood.** A land carrier left all 40 food in its original lots. A separate coastal loss left all 12 wood under its original owner. The native witness passed 23 strict checkpoints. Actual cache recovery and the mature Mac copy remain open. C00 still needs the original two-town checkpoint. [Cargo evidence](docs/playtests/cargo-loss-dec27.md)
+
 **Dec 27 · Fourth-year Continue after a raider withdrew.** A living leader kept a reference to a raider who had left the map. The cleanup preserves targets who return to on-map camps. The matched replay passed all 19 strict checkpoints. C00 still needs the original two-town checkpoint. [Replay evidence](docs/playtests/departed-target-reload-dec27.md)
 
 **Dec 27 · Named and protected saves survived guarded updates and Lab promotion.** Chromium verified preserved campaign and Lab payloads, exact promotion archives, and Continue with the same five residents. V01 still needs a mature Mac copy. C00 still needs the original two-town checkpoint. [Browser evidence](docs/playtests/save-promotion-dec27.md)

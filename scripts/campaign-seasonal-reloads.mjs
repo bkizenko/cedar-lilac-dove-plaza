@@ -1,6 +1,8 @@
 /** Disposable native campaign, no grants or injected raids. Run sequentially:
  * node --import ./scripts/game-loader.mjs scripts/campaign-seasonal-reloads.mjs 123456 3
- * Args: seed, Rapid years (default 3), optional preset (island/river-valley/desert). Opt-in HW_REPLAY_FAILURE_PATH writes only
+ * Args: seed, Rapid years (default 3), optional preset (island/river-valley/desert).
+ * --coastal-loss requires a native loss with a finite wood parcel after a loaded voyage checkpoint.
+ * Opt-in HW_REPLAY_FAILURE_PATH writes only
  * a failed synthetic checkpoint for debugging, never a player's campaign. */
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
@@ -15,6 +17,7 @@ import {serializeStoredSave,parseStoredSave} from '../src/game/storageCodec.ts';
 import {digest,jsonCopy} from './save-roundtrip-helpers.mjs';
 
 const seed=Number(process.argv[2]??123456), years=Number(process.argv[3]??3),preset=process.argv[4]??'island';
+const traceCoastalLoss=process.argv.includes('--coastal-loss');
 assert.ok(['island','river-valley','desert'].includes(preset),'explicit test terrain preset');
 assert.ok(Number.isSafeInteger(seed)&&Number.isSafeInteger(years)&&years>=1&&years<=50);
 Math.random=mulberry32(seed);
@@ -91,6 +94,70 @@ function followLoadedOffer(s,offerId){
   lostAmount:offer.lostAmount,lostToParcel:offer.lostToParcel};
  return true;
 }
+const voyageCheckpoints=new Map();
+let coastalLoss=null,landFoodLoss=null;
+function carriedSeaWood(s){
+ const loads=new Map();
+ for(const v of s.coastalVoyages??[]){
+  if(v.traded||v.give!=='wood'||v.phase==='complete'||v.phase==='lost')continue;
+  const crew=s.units.find(u=>u.id===v.actorId&&u.hp>0&&u.team===v.team&&u.coastalVoyageId===v.id);
+  if(!crew||crew.carryType!=='wood'||crew.carry!==v.metrics.offered)continue;
+  loads.set(v.id,{actor:v.actorId,boat:v.boatId,team:v.team,phase:v.phase,amount:crew.carry,
+   aboard:crew.boat?.phase==='aboard',x:crew.x,z:crew.z});
+ }
+ return loads;
+}
+function parcelIncreases(s,before,team,kind,near){
+ return (s.droppedCargo?.parcels??[]).filter(p=>
+  p.kind===kind&&p.fromTeam===team&&p.originalOwnerTeam===team&&near(p))
+  .map(p=>({...p,added:p.amount-(before.get(p.id)??0)}))
+  .filter(p=>p.added>0);
+}
+function carriedReturnFood(s){
+ const offer=s.tradeNeeds?.offers.find(o=>o.id===loadedFoodCheckpoint?.offer);
+ if(offer?.phase!=='returning'||offer.water||offer.get.kind!=='food'||offer.lines.length!==1)return null;
+ const unit=s.units.find(u=>u.id===offer.lines[0].unitId&&u.hp>0&&u.tradeNeedsId===offer.id);
+ if(unit?.carryType!=='food'||!unit.carryFoodLots)return null;
+ return {time:s.time,offer:offer.id,actor:unit.id,team:offer.from,amount:unit.carry,lots:{...unit.carryFoodLots}};
+}
+function observeLandFoodLoss(s,load,parcelsBefore){
+ if(offerOutcome?.reason!=='carrier-lost'||offerOutcome.id!==load.offer)return null;
+ const actor=s.units.find(u=>u.id===load.actor);
+ if(actor?.hp>0)return null;
+ const loss=[...watchedReceipts.values()].find(r=>r.stage==='lost'&&r.unitId===load.actor&&r.kind==='food');
+ const drops=parcelIncreases(s,parcelsBefore,load.team,'food',p=>p.droppedAt>load.time);
+ assert.ok(loss,'the same carrier has a loss receipt');
+ assert.ok(![...watchedReceipts.values()].some(r=>r.stage==='refunded'),'the paid goods were not refunded');
+ const amount=drops.reduce((sum,p)=>sum+p.added,0);
+ const matches=(a,b)=>Math.abs(a-b)<1e-7;
+ assert.ok(matches(amount,loss.amount)&&matches(amount,load.amount),'the actual food matches the receipt and original load');
+ for(const kind of new Set([...Object.keys(load.lots),...drops.map(p=>p.food)])){
+  assert.ok(matches(drops.filter(p=>p.food===kind).reduce((sum,p)=>sum+p.added,0),load.lots[kind]??0),
+   'the discarded food keeps its original lot '+kind);
+ }
+ assert.equal(actor?.carry??0,0,'no second copy of the retained food');
+ return {load,loss,drops};
+}
+function observeCoastalLoss(s,previous,parcelsBefore){
+ for(const v of s.coastalVoyages??[]){
+  const load=previous.get(v.id),saved=voyageCheckpoints.get(v.id);
+  if(v.phase!=='lost'||!load||!saved)continue;
+  const crew=s.units.find(u=>u.id===load.actor);
+  if(crew?.hp>0)continue; // captivity is a different custody path
+  const drops=parcelIncreases(s,parcelsBefore,load.team,'wood',
+   p=>Math.hypot(p.x-v.lastActor.x,p.z-v.lastActor.z)<=2.5);
+  if(!drops.length)continue;
+  assert.equal(drops.reduce((sum,p)=>sum+p.added,0),load.amount,'exact wood left the carrier as an owned parcel');
+  assert.equal(v.traded,false);
+  assert.equal(v.metrics.received,0);
+  assert.equal(v.metrics.delivered,0);
+  assert.equal(v.metrics.returned,0);
+  assert.ok(!s.units.some(u=>u.coastalVoyageId===v.id),'the lost voyage holds no crew assignment');
+  assert.equal(crew?.carry??0,0,'no second copy on a retained body');
+  return {id:v.id,partner:v.partner,before:saved,lastLoad:load,at:s.time,reason:v.blockedReason,drops};
+ }
+ return null;
+}
 function sample(){
  const t=g.tribe(0),ready=readyFoodStock(t).units,water=t.survival?.waterLiters??0;
  phaseMin.ready=Math.min(phaseMin.ready,ready);phaseMin.water=Math.min(phaseMin.water,water);
@@ -120,21 +187,35 @@ function checkpoint(reason,loadedFood=null){
 }
 sample();checkpoint('start');next=150;
 while(g.state.time<end&&!g.state.ended){
- const before=g.state.time,at=performance.now();g.step(1/30);elapsedStepMs+=performance.now()-at;stepCount++;
+ const before=g.state.time;
+ const voyageLoads=traceCoastalLoss?carriedSeaWood(g.state):null;
+ const landLoad=traceCoastalLoss?carriedReturnFood(g.state):null;
+ const parcelsBefore=voyageLoads?.size||landLoad?new Map((g.state.droppedCargo?.parcels??[]).map(p=>[p.id,p.amount])):null;
+ const at=performance.now();
+ g.step(1/30);elapsedStepMs+=performance.now()-at;stepCount++;
  assert.deepEqual(g.simulationErrors,[]);
  assert.ok(g.state.time>before||g.state.ended,'unexpected pause at '+before+' '+g.state.banner);
  sample();
  const loadedFood=observeTrade(g.state);
  const settled=followLoadedOffer(g.state,loadedFoodCheckpoint?.offer??loadedFood?.offer);
+ if(settled&&landLoad)landFoodLoss=observeLandFoodLoss(g.state,landLoad,parcelsBefore);
  const season=g.state.time>=next;
- if(season||loadedFood||settled){
-  checkpoint(season?'season':settled?'trade-terminal':'loaded-food',loadedFood);
+ const newVoyages=traceCoastalLoss?[...carriedSeaWood(g.state)].filter(([id,load])=>load.aboard&&!voyageCheckpoints.has(id)):[];
+ for(const [id,load] of newVoyages)voyageCheckpoints.set(id,{time:g.state.time,...load});
+ if(voyageLoads?.size)coastalLoss=observeCoastalLoss(g.state,voyageLoads,parcelsBefore);
+ if(coastalLoss){
+  checkpoint('coastal-loss');
+  break;
+ }
+ if(season||loadedFood||settled||newVoyages.length){
+  checkpoint(season?'season':settled?'trade-terminal':loadedFood?'loaded-food':'loaded-coastal-voyage',loadedFood);
   while(next<=g.state.time)next+=150;
  }
 }
-if(g.state.time<end)checkpoint('early-end');
+if(g.state.time<end&&!coastalLoss)checkpoint('early-end');
 const trade={rivalFoodOffers:foodOffers.size,fractionalRivalFoodOffers:fractionalFoodOffers.size,
  foodReceipts:foodReceipts.size,loadedFoodCheckpoint,offerStages,offerOutcome,receipts:[...watchedReceipts.values()]};
-console.log(JSON.stringify({seed,preset,years,checks,time:g.state.time,people:g.popNow(0),trade,elapsedSeconds:(performance.now()-start)/1000,simulationSecondsPerHostSecond:g.state.time/(elapsedStepMs/1000),stepCount,stepMsMean:elapsedStepMs/stepCount}));
+console.log(JSON.stringify({seed,preset,years,checks,time:g.state.time,people:g.popNow(0),trade,...(traceCoastalLoss?{coastalLoss,landFoodLoss,observedVoyages:[...voyageCheckpoints]}:{}),elapsedSeconds:(performance.now()-start)/1000,simulationSecondsPerHostSecond:g.state.time/(elapsedStepMs/1000),stepCount,stepMsMean:elapsedStepMs/stepCount}));
 assert.ok(!g.state.ended&&g.popNow(0)>0,'village did not survive');
-assert.ok(g.state.time>=end);
+if(traceCoastalLoss)assert.ok(coastalLoss,'no native coastal wood loss with a verified finite parcel');
+else assert.ok(g.state.time>=end);
