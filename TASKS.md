@@ -4,6 +4,16 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 27 · A renewed alarm keeps a raid spear due back at the cache.** Continue with a loaded raider under a fresh horn no longer turns the borrowed spear into personal reserve kit. The villager delivers the meat, returns the spear and resumes the locked job. Original C00 remains open. [Raid evidence](docs/playtests/rustling-orders-dec27.md)
+
+**Dec 27 · A villager resumes their locked work after a completed cattle raid.** Call to Arms remembers the job through the march and Continue. The same carrier delivers meat, returns the borrowed spear and resumes timber work. A paid spear recruit keeps their equipment. Original C00 remains open. [Raid evidence](docs/playtests/rustling-orders-dec27.md)
+
+**Dec 27 · A distant alarm leaves the cattle raid moving.** At 58.1 m, the player horn and automatic alarm now send the home guard to the intruder while the rustler keeps walking with the living cow and the borrowed spear. Original C00 remains open. [Raid evidence](docs/playtests/rustling-orders-dec27.md)
+
+**Dec 27 · A close attacker breaks the cattle raid's tether during an alarm.** The same fighter can answer the horn after Continue. The living animal stays with its owner, and a threat outside rope-release range does not cut the tether. Original C00 remains open. [Raid evidence](docs/playtests/rustling-orders-dec27.md)
+
+**Dec 27 · New orders take precedence over the cattle raid.** Stand Down, Guard and Patrol previously let the old livestock route take control again after Continue. The linked animal now releases in place. The borrower returns one spear and physically delivers wood. Original C00 remains open. [Raid evidence](docs/playtests/rustling-orders-dec27.md)
+
 **Dec 27 · Rob and Demand preserve fractional food through Continue.** Both commands previously rejected a strict save after moving a mixed load. The same orders now keep each food kind with its actual carrier, including the partial remainder, and record physical hall delivery. [Custody evidence](docs/playtests/contact-food-custody-dec27.md)
 
 **Dec 27 · The lost coastal voyage’s wood reached its owner after Continue.** Society 4 recovered all 12 wood from native parcel 3112, continued while carrying it, and kept one hall receipt after another reload. The terminal witness is reproducible with the optional export. [Cargo evidence](docs/playtests/cargo-loss-dec27.md)

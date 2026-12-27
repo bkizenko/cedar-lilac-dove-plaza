@@ -9,6 +9,8 @@ import {AGE_STAT,UNITS} from './constants';
 import {onGuardDuty} from './guardDuty';
 import {hasPrisonerGuardDuty} from './prisonerGuardQueries';
 import {dismountRider} from './siege/riding';
+import {hasActiveRustling} from './rustling';
+import {workOf} from './calledUp';
 
 export function militiaStoresReached(g:Game,u:Unit){
  const camp=supplyDrops(g,u.team).find(drop=>drop.kind==='camp');
@@ -70,7 +72,7 @@ export function protectedStandingService(g:Game,u:Unit){
  * ongoing missions and an already-armed manual hunter, but return a borrowed
  * weapon taken by an ordinary hunter during an emergency. */
 export function canReturnAfterDefense(g:Game,u:Unit){
- return u.host===undefined&&u.hp>0&&u.militia&&!u.prisoner&&!protectedStandingService(g,u)&&!u.conflictIntent&&u.pillage<0&&u.massRaidTarget===undefined&&
+ return u.host===undefined&&u.hp>0&&u.militia&&!u.prisoner&&!protectedStandingService(g,u)&&!hasActiveRustling(g,u)&&!u.conflictIntent&&u.pillage<0&&u.massRaidTarget===undefined&&
   !u.visit&&!u.trade&&!u.envoy&&!u.scout&&!u.expedition&&!u.foundingJourney&&!u.tributeJourney&&!u.boat&&u.escortId===undefined&&
   (!u.huntOnly||!!u.demobilizing||!!u.emergency?.autoArmed||!!u.autoDefenseHunt)&&!hasPrisonerGuardDuty(g,u.id);
 }
@@ -143,13 +145,21 @@ export function queueStandDown(g:Game,u:Unit,preserveWork=false){
  u.target=null;u.node=null;u.pillage=-1;u.attackDestination=null;u.job=job;u.jobLock=lock;u.huntOnly=hunt;u.foodRole=food||undefined;u.order='move';
  u.workReason='Combat finished — returning with supplies to resume work';
 }
+function finishCampaignDuty(g:Game,u:Unit){
+ // The paid work interrupted by a voluntary march stays paused. Restore the
+ // recalled civilian's assignment only, before any newer work order arrives.
+ const work=u.militia&&!protectedStandingService(g,u)?workOf(u):undefined;
+ queueStandDown(g,u);
+ if(work){u.job=work.job;u.jobLock=work.jobLock;}
+}
 /** Runs after emergency defense: retain weapons until immediate danger passes. */
 export function demobilizationAI(g:Game,u:Unit,dt:number){
  // A host on campaign is sent home by its commander when the war ends, not by losing sight of the next building.
  const war=u.returnAfterCombat?warUnderWay(g.state,u.team):undefined,serving=!!war&&(war.phase==='marching'||war.phase==='siege')&&war.armyIds.includes(u.id);
+ if(u.returnAfterCombat&&(u.escortId!==undefined||hasPrisonerGuardDuty(g,u.id)))return false;
  if(u.townGoal&&u.returnAfterCombat&&!u.emergency){
   const duty=townDuty(g,u,dt);if(duty!=='done')return duty==='busy';
-  if(!serving||u.townGoal!=='conquer')queueStandDown(g,u); // raiders and slavers are finished when their work is
+  if(!serving||u.townGoal!=='conquer')finishCampaignDuty(g,u); // raiders and slavers are finished when their work is
   else{ // the town has yielded: stand at its hall until it is taken in hand
    const hall=g.state.buildings.find(b=>b.id===war!.hallId&&b.hp>0);
    if(hall&&(u.order==='idle'||u.order==='hold')){const far=Math.hypot(u.x-hall.x,u.z-hall.z)>12;u.order=far?'move':'hold';if(far){u.tx=hall.x+(u.id%5-2)*2;u.tz=hall.z+hall.d/2+2+u.id%3*2;u.stationOnArrival=true;u.workReason='Holding the town';}}
@@ -160,7 +170,7 @@ export function demobilizationAI(g:Game,u:Unit,dt:number){
   const foe=g.raidFoeNear(u);
   if(foe){u.target=foe;u.tx=foe.x;u.tz=foe.z;u.order='attack';u.workReason='Raiding — fighting on until the village is beaten or you call us back';return false;}
  }
- if(u.returnAfterCombat&&!u.emergency&&!serving&&(u.pillage<0||!g.nextPillage(u)))queueStandDown(g,u);
+ if(u.returnAfterCombat&&!u.emergency&&!serving&&(u.pillage<0||!g.nextPillage(u)))finishCampaignDuty(g,u);
  // Finish the escape leg first. A renewed village alarm or another active
  // wildlife charge can still keep this hunter from heading back to the store.
  if(u.wildlifeStandDown&&!u.emergency&&(u.order!=='move'||u.stuckT>15)&&canReturnAfterDefense(g,u)&&

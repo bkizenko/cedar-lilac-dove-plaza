@@ -34,7 +34,7 @@ function review(g:Game,team:number,old?:Muster):Muster{
   // Badly means more of ours out of the fight than of theirs.
   const worse=(spent.size-(peak-band.length))/peak,press=worse>.7?R.desperate:worse>.3?R.badly:1;
   const near=(u:Unit)=>band.reduce((n,e)=>Math.min(n,dist(u,e)),Infinity);
-  const pool=live.filter(u=>!taken.has(u.id)&&!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction&&!isLeaving(u)&&!protectedDefenseDuty(u)).map(u=>({u,d:near(u),w:fightingWorth(u)})).filter(p=>p.d<=R.callMetres||centres.some(c=>dist(c,p.u)<=DEFENSE_RULES.localMobilizationMetres));
+  const pool=live.filter(u=>!taken.has(u.id)&&!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction&&!isLeaving(u)&&!protectedDefenseDuty(g,u)).map(u=>({u,d:near(u),w:fightingWorth(u)})).filter(p=>p.d<=R.callMetres||centres.some(c=>dist(c,p.u)<=DEFENSE_RULES.localMobilizationMetres));
   const job=(u:Unit)=>u.emergency?u.emergency.job:u.job,score=(p:{u:Unit;d:number;w:number})=>(soldier(p.u)?200:0)+(before.has(p.u.id)?60:0)+p.w*25-p.d-(job(p.u)==='food'?20:p.u.buildOrder?10:0);
   pool.sort((a,b)=>score(b)-score(a)||a.u.id-b.u.id);
   const called=new Set<number>(),most=Math.max(R.least,Math.ceil(band.length*R.heads*press));let sum=0;
