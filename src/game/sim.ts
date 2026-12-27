@@ -131,6 +131,7 @@ import {enableRivalCompetence,rivalMultipliers} from './rivalCompetence';
 import {tickRivalConquest} from './rivalConquest';
 import {beyondMeans} from './means';
 import './townMove';
+import './arms/jars';
 import {layToRest,pitHolds} from './stakePits';
 import {RAID_MEMORY,struckAtHome,wrath} from './raidMemory';
 import {ownsBirthClock,tickRivalBirths,developRivalThreshing} from './rivalGrowth';

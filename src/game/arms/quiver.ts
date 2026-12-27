@@ -52,7 +52,7 @@ export function layArrow(g:Game,x:number,z:number,hit:boolean,n=1,gun=false){
  list.push({x,z,n,at:now,...(gun?{gun:true as const}:{})});if(list.length>R.mostPlaces)list.splice(0,list.length-R.mostPlaces);
 }
 /** The quiver of one who fell is there for whoever holds the field. */
-export function dropQuiver(g:Game,u:Unit){if((bowman(u)||gunner(u))&&arrowsOf(u)>1)layArrow(g,u.x,u.z,false,Math.ceil(arrowsOf(u)*.6),gunner(u));}
+export function dropQuiver(g:Game,u:Unit){const back=(u as Unit&{sheaf?:number}).sheaf??0;if(back>0&&(bowman(u)||gunner(u)))layArrow(g,u.x+.5,u.z,false,Math.ceil(back*.6),gunner(u));if((bowman(u)||gunner(u))&&arrowsOf(u)>1)layArrow(g,u.x,u.z,false,Math.ceil(arrowsOf(u)*.6),gunner(u));}
 /** Walking over it is enough for whoever is moved by the player's own hand: what lies there, what stands on the cart, what is in the store. */
 export function gatherHere(g:Game,u:Unit):number{
  const gun=gunner(u),was=arrowsOf(u);if(!gun&&!bowman(u)||was>=R.full)return 0;const list=st(g).fallenArrows??[];

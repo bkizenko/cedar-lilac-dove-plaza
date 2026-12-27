@@ -61,6 +61,7 @@ import {FibreWorkLayer} from './fibreWorkLayer';
 import {BasketLayer} from './basketLayer';
 import {PenFenceLayer} from './penFenceLayer';
 import {HenLayer} from './henLayer';
+import {JarLayer} from './jarLayer';
 import {WaterVesselLayer} from './waterVesselLayer';
 import {WornGarmentLayer} from './wornGarments';
 import {WornArmorLayer} from './wornArmor';
@@ -470,7 +471,7 @@ export class WorldView {
   farmToolMesh: THREE.InstancedMesh | null = null;
   unitMeshes = new Map<UnitType, THREE.InstancedMesh>();
   private unitInstanceOwners = new Map<UnitType, import("@/game/types").Unit[]>();
-  private penFences:PenFenceLayer|null=null;private hens:HenLayer|null=null;
+  private penFences:PenFenceLayer|null=null;private hens:HenLayer|null=null;private jars:JarLayer|null=null;
   private wornGarments:WornGarmentLayer|null=null;
   private wornArmor:WornArmorLayer|null=null;
   /** Shared character rig (ASTRA-13); the legacy merged unit meshes stay as the archived set and as invisible picking proxies. */
@@ -1384,7 +1385,7 @@ export class WorldView {
   }
 
   private buildUnits() {
-    this.hens=new HenLayer(this.scene);
+    this.hens=new HenLayer(this.scene);this.jars=new JarLayer(this.scene);
     this.penFences=new PenFenceLayer(this.scene,this.mats.timber.clone());
     this.wornGarments=new WornGarmentLayer(this.scene);
     this.wornArmor=new WornArmorLayer(this.scene);
@@ -2380,7 +2381,7 @@ export class WorldView {
     if(this.engineLayer||enginesAbout(game))(this.engineLayer??=new EngineLayer(this.scene)).sync(game,(x,z)=>game.visibleAt(x,z));
     this.syncRuins(game);
     if(game.state.settlements||this.borders)(this.borders??=new HallBorders(this.scene)).update(game);
-    this.hens?.sync(game,this.camera.position);
+    this.hens?.sync(game,this.camera.position);this.jars?.sync(game.state.piles??[],(x,z)=>game.height(x,z),p=>p.team===0||game.visibleAt(p.x,p.z));
     this.penFences?.sync(game,this.camera.position,this.shadowsEnabled&&this.quality!=='low');
     this.fibreWork?.sync(game,this.camera.position,this.shadowsEnabled&&this.quality!=='low');
     if(!this.irrigationLayer&&(game.state as {irrigation?:unknown}).irrigation){this.irrigationLayer=new IrrigationLayer(this.scene,(x,z)=>game.height(x,z));this.irrigationLayer.setPreview(this.ditchPreview);}
@@ -3749,7 +3750,7 @@ export class WorldView {
 
   private disposeWorld() {
     this.foundations?.dispose();this.foundations=null;setGroundPlanProvider(null);this.contactMap?.dispose();this.contactMap=null;this.routeField?.dispose();this.routeField=null;if(this.waystations){this.scene.remove(this.waystations.group);this.waystations.dispose();this.waystations=null;}
-    this.penFences?.dispose();this.penFences=null;this.hens?.dispose();this.hens=null;
+    this.penFences?.dispose();this.penFences=null;this.hens?.dispose();this.hens=null;this.jars?.dispose();this.jars=null;
     this.wornGarments?.dispose();this.wornGarments=null;
     this.wornArmor?.dispose();this.wornArmor=null;
     this.people?.dispose();this.people=null;this.haul?.dispose();this.haul=null;this.walkerHands?.dispose();this.walkerHands=null;
