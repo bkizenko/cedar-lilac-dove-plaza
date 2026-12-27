@@ -135,6 +135,7 @@ export function buildField(set:FieldSettings):Game{
  s.walkDirty=true;g.rebuildWalk();
  if(foe!==3){declareSocietyHostility(g,0,foe);g.makeHostile(foe);g.tribe(foe).aggro=[.15,.5,.95][set.bold];}
  s.banner='';s.bannerT=0;
+ g.fieldStarted=()=>{const at=rosters.get(g)?.startedAt,e=told.get(g);return at==null||g.fieldQuiet&&foe!==3?null:{at,enemy:e==='attack'||e==='hold'?e:''};};
  g.fieldRule=(g,dt)=>{if(land)tickGoal(g,set,land.goal,dt);if(foe!==3&&rosters.get(g)?.startedAt!=null&&!g.fieldQuiet)pressOn(g,foe,told.get(g)==='attack');};deployArmies(g,set);g.updateVision(0);s.paused=false;
  return g;
 }

@@ -316,6 +316,7 @@ import {tickDockStaffing,fishingGrounds,fishingBank,fishingReport,catchDockFish,
 import {tickLadders} from './wallTop';
 import {nightRaidAI,tickNightRaids} from './nightRaid';
 import {storeLootAI} from "./storeLoot";
+import {intoTheEnemy} from "./intoTheEnemy";
 import {strikeTogether} from "./strikeTogether";
 import {keepToOrder,release as releaseOrder,standOrder} from "./standingOrder";
 import {breakRustlingAtContact,releaseRustledAnimal,rustlerAI} from "./rustling";
@@ -515,6 +516,8 @@ export class Game {
   /** nobody has raised the alarm yet */
   fieldQuiet?:boolean;
   fieldRule?:(g:Game,dt:number)=>void;
+  /** battle page: once begun, when, and what the other side was told ('' = to stand) */
+  fieldStarted?:()=>{at:number;enemy:'attack'|'hold'|''}|null;
   fieldLines?: readonly [{x:number;z:number},{x:number;z:number}];
   private fieldTurn = 0;
   revealMap = false;
@@ -2610,6 +2613,7 @@ export class Game {
     }
     // People who have broken do not hear orders until they rally.
     if(units.every(u=>isRouted(u))){this.banner('They have broken and will not listen until they rally',4);return;}
+    if(!attackMove&&intoTheEnemy(this,units,x,z))attackMove=true; // sent among the enemy they go in fighting, not with their backs to the spears
     tellTwice(this,units,x,z);
     const slots = this.slotOffsets(units, x, z);
     units.forEach((u, i) => {

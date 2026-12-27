@@ -1,7 +1,7 @@
 import {sendByNight} from './nightRaid';
 import {useFloor} from './townDensity';
 import {eraChoice} from './eras/shared/core';
-import {goReady} from './battle';
+import {goReady,notSent} from './battle';
 import {tellPace} from './looseBody';
 import {ARRIVAL_RULES} from './civs/arrivals';
 import {introduceEveryone} from './societyRelations';
@@ -325,7 +325,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    case 'clear-orders':{if(command.animalId!==undefined)return clearHuntOn(g,command.animalId);const r=clearOrders(g,command.unitIds??selection.selectedUnitIds);return{accepted:r.accepted,reason:r.reason};}
    case 'hold-selected':{
     const people=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0));if(people.some(u=>!u))return no('An original selected resident is unavailable');
-    const result=clearOrders(g,command.unitIds);return{accepted:result.accepted,reason:result.accepted?'Selected residents holding':result.reason};
+    for(const u of people)notSent(u!);const result=clearOrders(g,command.unitIds);return{accepted:result.accepted,reason:result.accepted?'Selected residents holding':result.reason};
    }
    case 'pause':if(typeof command.paused!=='boolean')return no('Invalid pause value');g.state.paused=command.paused;return{accepted:true,reason:'Pause applied'};
    case 'speed':if(!validSimulationSpeed(command.speed))return no('Invalid simulation speed');g.state.speed=command.speed;if(command.resume===true)g.state.paused=false;return{accepted:true,reason:'Speed applied'};

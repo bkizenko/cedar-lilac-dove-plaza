@@ -239,7 +239,7 @@ export function breakAndRun(g:Game,u:Unit,why:string){
   if(near===3)tell(g,u.team===0?`Your fighters run: ${why.toLowerCase()}`:`${g.tribe(u.team)?.name??'The enemy'} breaks and runs.`);}
 }
 /** On the battle page whoever has got his breath back goes to his nearest comrades who still attack. */
-const sentOut=new WeakSet<Unit>();
+const sentOut=new WeakSet<Unit>();/** Ordered to attack on the battle page. */export const wasSent=(u:Unit)=>sentOut.has(u);/** Told to stay instead. */export const notSent=(u:Unit)=>{sentOut.delete(u);};
 function rejoin(g:Game,u:Unit){const m=g.state.units.filter(o=>o!==u&&o.team===u.team&&!!o.assault&&!o.rout&&!o.withdraw&&o.hp>0).sort((a,b)=>dist(a,u)-dist(b,u))[0],to=m?.assault??(sentOut.has(u)||u.team!==0?nearestEnemy(g,[u]):null);if(!to)return;u.assault={x:to.x,z:to.z};u.order='attackmove';u.tx=to.x;u.tz=to.z;u.attackDestination={x:u.tx,z:u.tz};u.workReason='Back into the fight';g.invalidateRoute(u);}
 /** Called back by a leader. */
 export const rallyNow=(g:Game,u:Unit)=>{if(u.rout)endRout(g,u);};
@@ -292,7 +292,7 @@ function routAI(g:Game,u:Unit,dt:number){
 // -- orderly retreat --------------------------------------------------------------------------------------------------
 /** Break off and go home together. Used by the player's order and by leaders who judge the odds bad. */
 export function withdrawFighters(g:Game,units:readonly Unit[],by:'order'|'judged',to?:Point){
- if(by==='order')for(const u of units)release(u);
+ if(by==='order')for(const u of units){release(u);notSent(u);}
  const list=units.filter(u=>fighter(u)&&!isDependent(g,u)&&!underOrder(u));if(!list.length)return 0;
  let cx=0,cz=0;for(const u of list){cx+=u.x;cz+=u.z;}cx/=list.length;cz/=list.length;
  const homes=ownHomes(g,list[0].team).sort((a,b)=>Math.hypot(a.x-cx,a.z-cz)-Math.hypot(b.x-cx,b.z-cz)),home=to??homes[0];if(!home)return 0;
@@ -443,7 +443,7 @@ function judgeBands(g:Game){
    // Within a few minutes' walk of the mark a host closes up once, so that it arrives as one body.
    const to=head.attackDestination??(head.seaRaid?{x:head.seaRaid.goalX,z:head.seaRaid.goalZ}:null),away=to?dist(head,to):0;
    if(!band.formed&&members.length>=6&&away>60&&away<140){if(members.length-here.length<members.length*.25)band.formed=true;
-    else{band.waitUntil||=g.state.time+R.musterSeconds;if(g.state.time<band.waitUntil)band.gather=true;else{band.formed=true;band.waitUntil=0;}}}
+    else if(g.fieldOnly)band.formed=true;else{band.waitUntil||=g.state.time+R.musterSeconds;if(g.state.time<band.waitUntil)band.gather=true;else{band.formed=true;band.waitUntil=0;}}}
    continue;
   }
   if(!band.shaped&&seen.foes&&seen.nearest>12&&seen.nearest<30){band.shaped=true;takeShape(g,here,head,seen);}

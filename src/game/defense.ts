@@ -180,7 +180,7 @@ function alreadyCalled(g:Game,victim:Unit|Building,attackerTeam:number):boolean{
 }
 /** A real hit is a local alarm, including attacks during recall, work or sleep. */
 export function raiseAttackAlarm(g:Game,victim:Unit|Building,attackerTeam:number){
- if(g.fieldOnly&&!g.state.buildings.length)return; // open country, no town to alarm
+ if(g.fieldOnly&&!g.state.buildings.some(b=>b.type==='townhall'))return; // open country, no town to alarm
   if(victim.kind==='unit')victim.contactSurrender=undefined;
   if(victim.team===3)return;
   const called=alreadyCalled(g,victim,attackerTeam);

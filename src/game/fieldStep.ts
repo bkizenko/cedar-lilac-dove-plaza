@@ -1,7 +1,7 @@
 import {handOf} from './fighterHands';
 import type {Game} from './sim';
 import type {Unit} from './types';
-import {battleAI,hostBroken,takeFinishedWoundedRout,tickBattle} from './battle';
+import {battleAI,hostBroken,takeFinishedWoundedRout,tickBattle,wasSent} from './battle';
 import {tickFormations} from './combatDoctrine';
 import {tickFightCues} from './fightCues';
 import {emergencyResponse,tickVillageDefense} from './defense';
@@ -33,7 +33,7 @@ const farBehind=(g:Game,u:Unit)=>{const l=g.fieldLines,a=l?.[u.team===0?0:1],b=l
 /** Whoever gets away is safe, not gone: they sit down behind their own line where everybody can see them. Once they have caught their breath they may be led back,
  * but nobody comes back who is badly hurt or has run a second time. While a whole side sits there, it has lost the field. */
 const runs=new WeakMap<Unit,number>();
-export const doneFighting=(u:Unit)=>(runs.get(u)??0)>=2||u.hp<=u.maxHp*.35;
+export const doneFighting=(u:Unit)=>(runs.get(u)??0)>=3||u.hp<=u.maxHp*.2;
 function letGo(g:Game){
  const all=fled.get(g)??new Set<Unit>();fled.set(g,all);
  // A beaten man does not sit down between the armies: he keeps going until he is behind his own line.
@@ -48,13 +48,28 @@ function letGo(g:Game){
  const over=(u:Unit)=>all.has(u)&&(u.team===3||Math.max(Math.abs(u.x),Math.abs(u.z))>=edge);if(g.state.units.some(over)){const left=g.state.units.filter(over);for(const u of left)runs.set(u,9);g.state.units=g.state.units.filter(u=>!over(u));}
  for(const u of all)if(u.team!==3&&!u.rout&&doneFighting(u)&&u.order!=='hold'&&!u.withdraw){u.order='hold';u.target=null;u.attackDestination=null;u.tx=u.x;u.tz=u.z;u.workReason='Safe behind the line';}
 }
+/** Nobody on a battlefield stands about while there is a battle. Whoever was sent to attack and has got his breath goes in again; the other side goes for whoever shoots at it, comes near or simply waits too long. */
+const nextLook=new WeakMap<Game,number>();
+export const KEEP_AT_IT={every:1,/** an enemy this near is met */meet:34,/** and this near when they are being shot at */shotAt:75,/** seconds a side that holds its ground will wait */patience:40} as const;
+function keepAtIt(g:Game){
+ const s=g.state,due=nextLook.get(g)??0;if(s.time<due&&due-s.time<=KEEP_AT_IT.every)return;nextLook.set(g,s.time+KEEP_AT_IT.every);const started=g.fieldStarted?.();if(!started)return;
+ const up=s.units.filter(u=>u.hp>0&&!u.prisoner&&!u.rout&&!u.withdraw&&u.type!=='worker'&&u.type!=='leader');
+ for(const u of up){
+  if(u.team===3||u.gunId!==undefined||u.wallStand||u.boat||handOf(u)||u.assault||u.emergency||u.drill!=null||doneFighting(u)||!['hold','idle'].includes(u.order)||u.target&&u.target.hp>0)continue;const mine=u.team===0;
+  if(mine&&!wasSent(u))continue;if(!mine&&!started.enemy)continue;
+  let near:Unit|undefined,d=Infinity;for(const f of up)if(f.team!==u.team&&g.isFoe(u.team,f.team)){const k=(f.x-u.x)**2+(f.z-u.z)**2;if(k<d){d=k;near=f;}}if(!near)continue;d=Math.sqrt(d);
+  if(!mine&&started.enemy==='hold'&&d>KEEP_AT_IT.meet&&!(d<KEEP_AT_IT.shotAt&&up.some(o=>o.team===u.team&&o.hp<o.maxHp&&(o.x-u.x)**2+(o.z-u.z)**2<400))&&s.time-started.at<KEEP_AT_IT.patience)continue;
+  u.order='attackmove';u.stationOnArrival=undefined;u.tx=near.x;u.tz=near.z;u.attackDestination={x:near.x,z:near.z};u.workReason=mine?'Back into the fight':'Going for them';g.invalidateRoute(u);
+ }
+}
 /** One tick of a field where only fighting happens. It calls the very rules a village uses, in the village's order (see stepSlice in sim.ts),
  * and leaves out everything that is not a fight: food, cold, thirst, age, work, trade, weather, families, saves and victory. */
 export function stepField(g:Game,dt:number){
  const s=g.state;if(!(dt>0))return;
  if(s.walkDirty)g.rebuildWalk();
  g.beginFieldRoutes(dt);s.time+=dt;
- reconcileSiegeRams(g);if(s.buildings.length&&!g.fieldQuiet){tickVillageDefense(g);tickGates(g);}if(s.walkDirty)g.rebuildWalk();
+ reconcileSiegeRams(g);const hall=!g.fieldQuiet&&s.buildings.some(b=>b.type==='townhall');if(s.buildings.length&&!g.fieldQuiet){if(hall)tickVillageDefense(g);tickGates(g);} // a bridge in open country has no horn to blow
+if(s.walkDirty)g.rebuildWalk();
  const town=!g.fieldQuiet&&s.buildings.some(b=>b.type==='townhall'); // the alarm of a town: nothing to raise it for in open country
  if(!town)for(const u of s.units)if(u.emergency)delete u.emergency;
  tickAir(g,dt);tickGuns(g,dt);tickLadders(g,dt);if(s.fires)tickFire(g,dt);
@@ -69,8 +84,8 @@ export function stepField(g:Game,dt:number){
  g.separate(dt);tickFormations(g,dt);tickBattle(g,dt);tickFightCues(g);
  tickGuardDuties(g);tickSquads(g);tickCompanies(g,dt);
  g.updateProjectiles(dt);g.updateTowers(dt);removeDepartedFrontierRaiders(g);
- if(!g.fieldQuiet)g.defendHome(0);if(!g.fieldQuiet&&(s.time|0)%2===0)for(const t of s.tribes)if(t.id!==0&&t.id!==3&&t.alive)g.defendHome(t.id);
- letGo(g);g.fieldRule?.(g,dt);
+ if(hall)g.defendHome(0);if(hall&&(s.time|0)%2===0)for(const t of s.tribes)if(t.id!==0&&t.id!==3&&t.alive)g.defendHome(t.id);
+ letGo(g);keepAtIt(g);g.fieldRule?.(g,dt);
  if(s.units.some(u=>u.hp<=0))s.units=s.units.filter(u=>u.hp>0);
  g.updateVision(dt);
 }

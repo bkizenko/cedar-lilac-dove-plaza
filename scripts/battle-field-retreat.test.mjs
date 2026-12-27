@@ -109,7 +109,15 @@ function withRalliedRider(run) {
   }
 }
 
-for (const kind of [null, 'hold-selected']) {
+test('a rider sent to attack goes in again once he has rallied: the order stands until there is a new one', () => {
+  withRalliedRider((g, rider) => {
+    advance(g, 3);
+    assert.notEqual(rider.order, 'hold');
+    assert.equal(resultOf(g), null);
+  });
+});
+
+for (const kind of ['hold-selected']) {
   test(kind ? 'explicit Hold keeps the rallied rider at his post' : 'a lone rallied rider waiting for orders keeps the field unresolved', () => {
     withRalliedRider((g, rider, spear) => {
       if (kind) assert.equal(applyEngineCommand(g, {kind, unitIds: [rider.id]}).accepted, true);
