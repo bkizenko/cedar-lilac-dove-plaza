@@ -2297,7 +2297,7 @@ export class WorldView {
         const ys=b.plannedCost?.08:b.build>=1?1:.22+.78*Math.max(0,b.build);
         const fort=["palisade","gate","stonewall","trench","moat"].includes(type);
         const modular=type==="warehouse"||expandedGrainWorkplace(b);
-        if(this.renderStyle==='carved'&&!b.bridge&&carvedType(type)&&!CARVED_KEEP_CURRENT.has(type)&&(!modular||type==='warehouse')&&(fort||type==='warehouse'||['dock','aqueduct','quarry','cornerstone','cairn','grove'].includes(type))){
+        if(this.renderStyle==='carved'&&!b.bridge&&carvedType(type)&&!CARVED_KEEP_CURRENT.has(type)&&(!modular||type==='warehouse')&&!b.ownCamp&&(fort||type==='warehouse'||['dock','aqueduct','quarry','cornerstone','cairn','grove'].includes(type))){
           const lineSkin=this.skinsOn&&this.styleId==='village'?this.townSkin(game,b):null,lineEra=fabricContext(b)?.built.era??(game.tribe(raisedBy(b))?.age||0);
           if(type==='warehouse'){
             carvedList.push({...this.carvedInputFor(game,b,type,ys),yaw:0,b});
@@ -2453,7 +2453,7 @@ export class WorldView {
     const skin=this.skinsOn&&this.styleId==='village'?this.townSkin(game,b):null,mourn=!!skin&&(this.mourning.get(b.team)?.until??0)>game.state.time;
     if(b.ownCamp)type='hut';
     const campShelter=!!b.ownCamp||type==='hut'&&(b.fabric?b.fabric.built.camp===true&&!b.fabric.upgrades.length:isStoneCamp(game.state,b.team));
-    return {worldSeed:game.state.seed,type,id:b.id,...(game.state.away?{airless:true}:{}),campShelter,communal:b.type==='hut'&&!!b.tier,storeys:b.type==='house'?homeStoreys(b):b.type==='watchtower'||b.type==='keep'?1:b.storeys??1,...(b.faced?{faced:true}:{}),era:b.ownCamp?0:fab?.built.era??(game.tribe(raisedBy(b))?.age||0),footprint:{w:b.w,d:b.d},earned:this.earnedOf(game,raisedBy(b)),...this.standOf(game,b),
+    return {worldSeed:game.state.seed,type,id:b.id,...(game.state.away?{airless:true}:{}),campShelter,communal:b.type==='hut'&&!!b.tier,storeys:b.type==='house'?homeStoreys(b):b.type==='watchtower'||b.type==='keep'?1:b.storeys??1,...(b.faced?{faced:true}:{}),era:campShelter?0:fab?.built.era??(game.tribe(raisedBy(b))?.age||0),footprint:{w:b.w,d:b.d},earned:this.earnedOf(game,raisedBy(b)),...this.standOf(game,b),
       settlementSeed:raisedBy(b),...(()=>{const h=game.world.ecology?habitatForProvince(provinceAt(game.world.ecology,b.x,b.z).kind):habitatForBaseKind(habitatKindAt(game,b.x,b.z));return h?{habitat:h}:{};})(),lit:type==='hearth'?hearthHeating(game,b.id):undefined,x:b.x,y:b.y,z:b.z,
       ...(skin?{skin,heraldry:villageHeraldry(game.state.seed,b.team),...(mourn?{mourning:true}:{}),...(b.build>=1&&b.maxHp>0?{condition:b.hp/b.maxHp}:{})}:{}),yaw:type==='watermill'?this.millFacing(game,b):this.dwellingYaw(game,b),progress:ys,...(mill&&b.build>=1?{spin:this.millSpin(game,b)}:type==='windFarm'&&b.build>=1?{spin:1.6*windShare(game)}:{})};
   }

@@ -39,7 +39,7 @@ export class StreetLayer{
   const now=performance.now()/1000;if(now-this.when<STREET.refresh)return;this.when=now;this.clock++;
   const list:{b:Building;c:Class;hall:boolean;dirt:number;v:number}[]=[],alive=new Set<number>();
   for(const b of g.state.buildings){
-   if(b.hp<=0||b.build<1||!LIVED.has(b.type)||!seen(b))continue;const v=homeStanding(g,b);if(v===undefined)continue;alive.add(b.id);
+   if(b.hp<=0||b.build<1||!LIVED.has(b.type)||b.fabric?.built.camp||!seen(b))continue;const v=homeStanding(g,b);if(v===undefined)continue;alive.add(b.id);
    const old=this.classes.get(b.id)??0,up=STREET.rich-(old===1?STREET.hold:-STREET.hold),down=STREET.poor+(old===-1?STREET.hold:-STREET.hold),c:Class=v>=up?1:v<=down?-1:0;this.classes.set(b.id,c);
    list.push({b,c,hall:b.type==='townhall',dirt:0,v});}
   for(const id of this.classes.keys())if(!alive.has(id))this.classes.delete(id);

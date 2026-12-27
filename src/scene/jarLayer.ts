@@ -15,7 +15,7 @@ export class JarLayer{
  constructor(scene:THREE.Scene){const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,side:THREE.DoubleSide}),mk=(g:THREE.BufferGeometry,name:string)=>{const m=new THREE.InstancedMesh(g,mat,192);m.name=name;m.count=0;m.visible=false;m.frustumCulled=false;m.castShadow=m.receiveShadow=true;m.raycast=()=>{};scene.add(m);return m;};this.jars=mk(jar(),'arrow-jars');this.kegs=mk(keg(),'powder-kegs');}
  sync(piles:readonly Pile[],height:(x:number,z:number)=>number,seen:(p:Pile)=>boolean){
   if(!piles.length&&!this.jars.count&&!this.kegs.count)return;let a=0,b=0;
-  for(const p of piles){if(!seen(p))continue;const n=Math.min(8,Math.ceil(p.arrows/24)),k=Math.min(6,Math.ceil(p.shots/36));
+  for(const p of piles){if(p.cart||!seen(p))continue;const n=Math.min(8,Math.ceil(p.arrows/24)),k=Math.min(6,Math.ceil(p.shots/36));
    for(let i=0;i<n+k;i++){const mesh=i<n?this.jars:this.kegs,at=i<n?a:b;if(at>=192)break;const x=p.x+(i%4-1.5)*.62+Math.sin(i*7+p.x)*.08,z=p.z+Math.floor(i/4)*.64;this.m.makeRotationY(i*1.7+p.z);this.m.setPosition(x,height(x,z),z);mesh.setMatrixAt(at,this.m);if(i<n)a++;else b++;}}
   for(const [mesh,n] of [[this.jars,a],[this.kegs,b]] as const){mesh.count=n;mesh.visible=n>0;if(n)mesh.instanceMatrix.needsUpdate=true;}
  }

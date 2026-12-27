@@ -6,6 +6,7 @@ import {activeGovernors,dismissGovernor,governanceOf} from '../../governance';
 import {localFoodBalance} from '../../settlements/economy';
 import {commitFoodWithdrawal,planFoodWithdrawal} from '../../tradeFood';
 import {receiveFood} from '../../pantry';
+import {shakenWish} from '../../oneManRealm';
 import {isDependent,reserveSeconds} from '../../settlement';
 import {migrantBlocker} from '../../migrantTrade';
 import {personName} from '../../people';
@@ -22,9 +23,9 @@ export function unseen(g:Game,seat:Building,home:Building){const d=Math.hypot(se
 const official=(g:Game,o:Office)=>g.state.units.find(u=>u.id===o.unit&&u.hp>0);
 /** 0..100, read by the town's own wish to go its way (settlements/runtime.ts, rivals.ts). */
 export function ambitionOf(g:Game,hall:{id:number;team:number;x:number;z:number}):number{
- const o=waysOf(g,hall.team)?.offices?.[hall.id];if(!o||(o.bought??0)>g.state.time)return 0;
+ const o=waysOf(g,hall.team)?.offices?.[hall.id],shaken=shakenWish(g,hall.team);if(!o||(o.bought??0)>g.state.time)return shaken;
  const walls=g.state.buildings.some(b=>b.team===hall.team&&b.type==='keep'&&b.hp>0&&g.finished(b)&&near(b,hall,60));
- return Math.min(100,greed(o.unit)*45+Math.min(40,o.food/OFFICE.bold*40)+(walls?22:0));
+ return Math.min(100,shaken+greed(o.unit)*45+Math.min(40,o.food/OFFICE.bold*40)+(walls?22:0));
 }
 /** What the capital can put down for how much of its bread comes from there. */
 export function feeds(g:Game,hall:Building):number{const b=localFoodBalance(g,hall);return Math.max(0,b.localFood-b.demandPerMinute);}

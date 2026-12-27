@@ -213,7 +213,7 @@ function muster(g:Game,army:Army,team:number,at:Stand,toward:Stand,set:FieldSett
 /** One more quiver for every bowman and gunner, on a cart behind the middle. */
 function bringPile(g:Game,team:number,list:readonly Unit[],at:Stand,toward:Stand){
  const bows=list.filter(bowman).length,guns=list.filter(gunner).length;if(!bows&&!guns||team===3)return;const f=Math.atan2(toward.x-at.x,toward.z-at.z),rear=list.reduce((n,u)=>Math.max(n,-((u.x-at.x)*Math.sin(f)+(u.z-at.z)*Math.cos(f))),0)+7,p=g.nearestWalk(list[0],at.x-Math.sin(f)*rear,at.z-Math.cos(f)*rear)??at;
- putPile(g,{team,x:p.x,z:p.z,arrows:bows*QUIVER_RULES.full,shots:guns*QUIVER_RULES.full});
+ putPile(g,{team,x:p.x,z:p.z,arrows:bows*QUIVER_RULES.full,shots:guns*QUIVER_RULES.full,cart:1});
 }
 /** Balloons stand behind the middle; planes come in from behind their own line. Nobody attacks before the fight begins. */
 function bringCraft(g:Game,k:AirKind,team:number,at:Stand,toward:Stand,i:number):Craft|null{
