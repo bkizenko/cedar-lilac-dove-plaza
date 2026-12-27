@@ -27,7 +27,7 @@ export const ROUTE_RULES={
  sampleMetres:3,
  maxPoints:40,
  maxCorridors:192,
- halfLifeSeconds:540,
+ halfLifeSeconds:540,/** times longer a worn path, and a beaten road, last */firm:[4,12],
  pruneBelowTrips:.12,
  /** wear(trips)=1-exp(-(trips-1)/wearScale); a single journey (trips<=1) leaves no mark at all. */
  wearScale:6,
@@ -183,7 +183,9 @@ export function tickRouteWear(g:Game,dt:number){
  if(!s||!s.corridors.length)return;
  const k=Math.pow(.5,dt/ROUTE_RULES.halfLifeSeconds);
  let changed=false;
- for(const c of s.corridors){c.trips*=k;if(c.surface&&c.trips<FORCES.road.keepTrips&&(!c.surface.drawn||roadSurfaced(c)))c.trips=FORCES.road.keepTrips;for(const t of Object.keys(c.byTeam))c.byTeam[t]*=k;}
+ // what many feet have trodden hard stays long in the ground; a faint line is gone with the next grass
+ const firm=Math.pow(k,1/R.firm[1]),worn=Math.pow(k,1/R.firm[0]);
+ for(const c of s.corridors){const wear=corridorWear(c),f=wear>=R.beaten?firm:wear>=R.worn?worn:k;c.trips*=f;if(c.surface&&c.trips<FORCES.road.keepTrips&&(!c.surface.drawn||roadSurfaced(c)))c.trips=FORCES.road.keepTrips;for(const t of Object.keys(c.byTeam))c.byTeam[t]*=f;}
  const before=s.corridors.length;
  s.corridors=s.corridors.filter(c=>c.surface||c.trips>=ROUTE_RULES.pruneBelowTrips);
  if(s.corridors.length!==before)changed=true;

@@ -1,3 +1,4 @@
+import {isTribute,loadTribute,setTributeDown,tributeWord} from './tributeGoods';
 import {waysOf} from './eras/shared/state';
 import{annexSociety}from'./communityHandover';
 import {queueDiplomaticMessage,recordDiplomaticLegal,diplomaticSpeakerPresent} from './diplomaticKnowledge';
@@ -116,21 +117,21 @@ export function tributeJourneyAI(g:Game,u:Unit,dt:number){
  if(!home){u.tributeJourney=undefined;u.order='return';u.workReason='Tribute route blocked — returning with cargo';return false;}
  const spot=g.interactionSpot(u,home)!;
  u.tx=spot.x;u.tz=spot.z;
- u.workReason=m.phase==='pickup'?'Collecting tribute at the hearth':m.phase==='deliver'?`Delivering ${m.amount} tribute logs`:'Tribute delivered — returning home';
+ u.workReason=m.phase==='pickup'?'Collecting tribute at the hearth':m.phase==='deliver'?`Delivering ${m.amount} ${tributeWord(u)} in tribute`:'Tribute delivered — returning home';
  if(!g.buildingWorkReached(u,home)){g.steer(u,dt);return true;}
  if(m.phase==='pickup'){
-  const amount=Math.min(20,c!.owed,Math.max(0,t.wood));
+  const amount=loadTribute(g,u,to,Math.min(20,c!.owed));
   if(amount<=0){u.tributeJourney=undefined;u.order='idle';return true;}
-  t.wood-=amount;u.carry=amount;u.carryType='wood';m.amount=amount;m.phase='deliver';
+  m.amount=amount;m.phase='deliver';
  }else if(m.phase==='deliver'){
   const amount=Math.min(m.amount,u.carry,c!.owed);
-  if(u.carryType==='wood'&&amount>0){g.tribe(to).wood+=amount;c!.owed-=amount;c!.paid+=amount;u.carry-=amount;
-   if(to===0)g.banner(`${t.name}: ${amount} tribute logs delivered`,4);}
+  if(isTribute(u)&&amount>0){const word=tributeWord(u);setTributeDown(g,u,to,amount);c!.owed-=amount;c!.paid+=amount;
+   if(to===0)g.banner(`${t.name}: ${amount} ${word} in tribute`,4);}
   if(u.carry===0)u.carryType=null;
   m.phase='return';m.amount=0;
  }else{
   // Undelivered cargo remains real and is restored only at the sender's home.
-  if(u.carryType==='wood'){t.wood+=u.carry;u.carry=0;u.carryType=null;}
+  if(isTribute(u)&&u.carry>0)setTributeDown(g,u,u.team,u.carry);
   u.tributeJourney=undefined;u.order='idle';g.workBoard.reset();
  }
  u.stuckT=0;return true;

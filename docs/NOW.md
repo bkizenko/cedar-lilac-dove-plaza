@@ -234,6 +234,21 @@ Older requests: `claude/MASTER-LEDGER-2026-12-05.md` and the dated request files
 **27 Dec, live:** rivals live within their means and gather from day one; raiders chased; hall not given up while one of ours stands; Neighbours screen with faces; weapons made without end; desert islands; seeds a walk away; boats tied up. First person: put out fires, make, mend, tend herds, lead beasts home, fetch water (`handDeeds.ts`). Raiders must find a village (`bands/finding.ts`); raids are remembered: anger, and wish to leave (`raidMemory.ts`). Armour out of hide, bronze, iron, steel (`armorRules.ts`). Move the town (`townMove.ts`). Stake pits and burial ground (`stakePits.ts`).
 - Next: small bands that go hungry move to better ground; steady 60 fps; fish and small things up close; weapon grabbing checked on screen; pack animals; raider camp life; people flee to the mountains; interiors last.
 
+27 Dec 08:37 (Boris): "Roads shoukd last muxh likger. Nonot camp ppl should pack ip and move to agokd danger.
+
+When i sakd be a raider i mkre meant as a village you should be able to survive on raiding and comquest alome didnt ssl flr a shole mee system but se can leep ot kg"
+
+27 Dec 08:45 (Boris): "Ig we can keep the raider camp mode u made but i also want player to be able to do it organixally"
+
+**27 Dec, sixth update, live.**
+- Roads: a laid road now breaks up only after 30 years without a town near it or a traveller (was 1). Trodden paths last 4 times longer, beaten roads 12 times.
+- No more camps in the hills. A town of up to 60 people that is raided again and again packs up: a new hall further from the raiders or higher up, then homes and works follow, and the old place is taken down. Every people. Ours only with Full autonomy; otherwise people ask, and "Move town" at the hall does it.
+- Living by raiding and conquest, for any village: a party waits for its stragglers and goes in together; every second one slips past the fight to the least guarded store and takes 20 (was 12). In 7 test raids each: 680 goods home instead of 268, about the same losses.
+- A village known for raiding (hours spent) carries more and draws new fighters if it has beds, without the raider start.
+- Tribute comes in food when you are short of it, and a bigger conquered town pays more.
+- A world begun in a later age could not be saved in its first moments; fixed.
+- Not there yet: raids alone feed about ten people. Next: herds driven off, and proof over years that a village can live from this alone.
+
 **27 Dec, fifth update, live.**
 - New game, "Live as: Raiders": a camp of 10 spearmen and 5 archers among standing towns. They rob a store through its door while the others fight, and carry the goods home; every 40 goods home brings a new fighter, up to 40.
 - Any people's raiding party ("raid" goal) now robs a standing store the same way, instead of having to pull it down first.

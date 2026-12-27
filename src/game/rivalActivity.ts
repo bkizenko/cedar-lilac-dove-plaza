@@ -1,3 +1,4 @@
+import {noteLoot} from './raiderLife';
 import {goalAgainst,townDuty} from './townWar';
 import {strategyOf,stepOf} from './strategy/state';
 import {posture} from './fieldIntel';
@@ -236,7 +237,7 @@ export function societyMissionAI(g:Game,u:Unit,dt:number){
  if(!supplyReached(g,u,target,spot)){g.steer(u,dt);return true;}
  if(returning){
   deliverWaterCargo(g,u);
-  if(u.carry>0&&u.carryType){const kind=u.carryType,amount=u.carry;if(!deliverSamples(g,u))return true;recordCargoDelivery(g,u,target);if(kind==='food')receiveFood(g,u.team,amount,u.carryFood);else g.tribe(u.team)[kind]+=amount;recordHaulDelivery(g,u);recordRivalActivity(g,{team:m.team,partner:m.partner,kind:m.kind,stage:'goods_delivered',amount,missionId:m.id,actorIds:[u.id],reason:kind});u.carry=0;u.carryType=null;u.carryFood=undefined;}
+  if(u.carry>0&&u.carryType){const kind=u.carryType,amount=u.carry;if(!deliverSamples(g,u))return true;recordCargoDelivery(g,u,target);noteLoot(g,u);if(kind==='food')receiveFood(g,u.team,amount,u.carryFood);else g.tribe(u.team)[kind]+=amount;recordHaulDelivery(g,u);recordRivalActivity(g,{team:m.team,partner:m.partner,kind:m.kind,stage:'goods_delivered',amount,missionId:m.id,actorIds:[u.id],reason:kind});u.carry=0;u.carryType=null;u.carryFood=undefined;}
   if(m.kind!=='raid'){receiveFood(g,m.team,m.food);const stock=g.tribe(m.team).survival;if(stock)stock.waterLiters+=m.waterLiters;m.food=0;m.waterLiters=0;}
   if(m.kind==='message'){const message=g.state.diplomaticMessages?.find(p=>p.id===m.messageId);if(message&&message.phase!=='delivered'&&message.phase!=='lost')message.missionId=undefined;}
   const actor=m.actors.find(a=>a.id===u.id)!;actor.returned=true;(u as RivalActivityUnit).societyMissionId=undefined;u.order='idle';u.recalled=false;u.workReason='Journey completed — physically home';recordRivalActivity(g,{team:m.team,partner:m.partner,kind:m.kind,stage:'actors_returned',missionId:m.id,actorIds:[u.id]});g.workBoard.reset();return true;

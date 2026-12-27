@@ -375,7 +375,7 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
               <p>{Object.keys(r.observation!.stocks).length?`They reported: ${Object.entries(r.observation!.stocks).map(([kind,level])=>`${kind==='wood'?'logs':kind} ${level}`).join(' · ')}.`:'They kept their supply levels private. Trade offers are the available evidence.'} Send another trader to refresh this account.</p>
             </div>)}
             {n.peaceTerm && <p>Treaty: {PEACE_TERMS[n.peaceTerm]}.</p>}
-            {n.tribute && <p>Tribute: {n.tribute.amount} logs every two minutes. {n.tribute.paid} delivered; {n.tribute.owed} owed (including shipments on the road). {n.tribute.remaining<0?'Continues until independence.':`${n.tribute.remaining} scheduled payments left.`}</p>}
+            {n.tribute && <p>Tribute: {n.tribute.amount} logs, or food if you are short, every two minutes. {n.tribute.paid} delivered; {n.tribute.owed} owed (including shipments on the road). {n.tribute.remaining<0?'Continues until independence.':`${n.tribute.remaining} scheduled payments left.`}</p>}
             {n.peaceTerm==='puppet' && <button onClick={()=>{releasePuppet(g,n.id);engine.pushHud();}}>Grant independence</button>}
             {(()=>{const c=activeCampaign(g,n.id);if(!c||c.target!==0)return null;
               if(c.phase==='demand'&&c.demand)return <div role="alert">

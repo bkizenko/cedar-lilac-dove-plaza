@@ -1,3 +1,4 @@
+import {clearWildPlantStanding} from './ecology';
 import type {Game} from './sim';
 import type {BldType} from './types';
 import {crop} from './settlement';
@@ -41,7 +42,7 @@ export function labTown(g:Game,age=g.tribe(0).age,team=0,/** a plain town: homes
   const step=3,d=BUILDINGS[k],home1=k==='house',ask:BldType=home1?'hut':k;
   for(let r=Math.max(9,d.w);r<=150;r+=step)for(let i=0,n=Math.ceil(r*6.283/6);i<n;i++){const a=i/n*6.283+r,x=Math.round(home.x+Math.cos(a)*r),z=Math.round(home.z+Math.sin(a)*r);
    if(!g.withinWorld(x,z,8)||g.placementIssue(ask,x,z,team)!==null||home1&&[[3,0],[-3,0],[0,3],[0,-3]].some(([p,q])=>g.placementIssue(ask,x+p,z+q,team)!==null))continue;
-   const b=g.makeBld(k,x,z,team);b.build=1;b.hp=b.maxHp;delete b.plannedCost;if(k==='farm'){b.cropType='grain';crop(g,b);}for(const n of [...g.state.trees,...g.state.stones,...g.state.forage])if(n.amount>0&&Math.abs(n.x-x)<d.w/2+1.5&&Math.abs(n.z-z)<d.d/2+1.5)n.amount=0;g.state.buildings.push(b);g.state.walkDirty=true;g.rebuildWalk();return true;}
+   const b=g.makeBld(k,x,z,team);b.build=1;b.hp=b.maxHp;delete b.plannedCost;if(k==='farm'){b.cropType='grain';crop(g,b);}for(const n of [...g.state.trees,...g.state.stones,...g.state.forage])if(n.amount>0&&Math.abs(n.x-x)<d.w/2+1.5&&Math.abs(n.z-z)<d.d/2+1.5){if(n.kind==='forage')clearWildPlantStanding(g,n);else n.amount=0;}g.state.buildings.push(b);g.state.walkDirty=true;g.rebuildWalk();return true;}
   return false;
  }
 }

@@ -130,11 +130,11 @@ import {bindLocalWaterChanges,prepareOwnedWaterWorld,ownedWaterIndexValue,waterI
 import {enableRivalCompetence,rivalMultipliers} from './rivalCompetence';
 import {tickRivalConquest} from './rivalConquest';
 import {beyondMeans} from './means';
-import './townMove';
+import {leavingIssue,movedHome} from './townMove';
 import './arms/jars';
 import './oneManRealm';
 import './autoPack';
-import './hillRefuge';
+import './safeTown';
 import {noteLoot} from './raiderLife';
 import {layToRest,pitHolds} from './stakePits';
 import {RAID_MEMORY,struckAtHome,wrath} from './raidMemory';
@@ -316,6 +316,7 @@ import {tickDockStaffing,fishingGrounds,fishingBank,fishingReport,catchDockFish,
 import {tickLadders} from './wallTop';
 import {nightRaidAI,tickNightRaids} from './nightRaid';
 import {storeLootAI} from "./storeLoot";
+import {strikeTogether} from "./strikeTogether";
 import {combatLevel,type WeaponKind,combatDefence,beginWeaponWork,weaponWorkAI,raidLootAI,campLootAI,lootableCamp,combatPractice,spoilRuinSupplies} from "./warfare";
 import {tickCommunities,foundingJourneyAI,lifeEvent} from "./communities";
 import {beginExpedition,expeditionAI,routineRest} from "./journeys";
@@ -716,6 +717,7 @@ export class Game {
   cancelCampMove(){return cancelCampRelocation(this);}
 
   campOf(team: number) {
+    const gone=movedHome(this,team);if(gone)return gone;
     const retained=primaryCommunityHome(this,team);if(retained)return{...retained,team};
     return (
       this.state.buildings.find(b=>b.team===team&&b.type==="townhall"&&b.hp>0) || this.state.campSites?.find(c=>c.team===team) || this.world.camps.find((c) => c.team === team) || this.world.camps[0] || { x: 0, z: 0, team }
@@ -1749,6 +1751,7 @@ export class Game {
     if(_team===0&&this.state.campMove&&!['complete','cancelled'].includes(this.state.campMove.phase))return 'Finish or cancel the camp move before spending the cache on buildings';
     if(type==="house"){const learned=housingAdoptionIssue(this,_team);if(learned)return learned;}
     if(_team===0&&this.state.settlements){const refused=settlementsBuildRefusal(this,x,z);if(refused)return refused;} // S2: autonomous/breakaway halls refuse orders
+    {const leaving=leavingIssue(this,_team,x,z);if(leaving)return leaving;}
     const issue = this.settlementIssue(type, x, z, _team);
     if (issue) return issue;
     if(this.state.away){const b=size??BUILDINGS[type],solid=strangeGroundIssue(this,x,z,b.w,b.d);if(solid)return solid;}
@@ -1928,7 +1931,7 @@ export class Game {
     const reservedNewHome=b.renovation?.mode==='new';
     retainHousingProject(this,b,"Home reclaimed; paid renovation inputs remain in their actual locations");
     const d = BUILDINGS[b.type];
-    const t = this.tribe(0);
+    const t = this.tribe(b.team);
     if (d && t && !reservedNewHome) {
       t.wood += Math.round((d.wood || 0) * 0.65);
       t.stone += Math.round((d.stone || 0) * 0.65);
@@ -1949,7 +1952,7 @@ export class Game {
     this.state.walkDirty = true;
     if(this.state.selBld===b)this.state.selBld = null;
     this.addBurst(b.x, b.y + 1, b.z, "#c4b494", 12);
-    this.addFloater(b.x, b.y + 2.4, b.z, "Reclaimed", "#efe4b0");
+    if(b.team===0)this.addFloater(b.x, b.y + 2.4, b.z, "Reclaimed", "#efe4b0");
     return reservedNewHome;
   }
 
@@ -7473,6 +7476,7 @@ export class Game {
             if(!u.demobilizing&&productionAI(this,u,sdt))continue;
             if(campRelocationAI(this,u,sdt))continue;
             if(seasonCampAI(this,u,sdt))continue;
+            if(strikeTogether(this,u))continue;
             if(societyMissionAI(this,u,sdt))continue;
             if(captureIntentAI(this,u,sdt))continue;
             if(occupationActorAI(this,u,sdt))continue;

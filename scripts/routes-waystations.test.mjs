@@ -45,8 +45,8 @@ test('repeated trips progress faint -> worn -> beaten, merge into one strip, and
 test('unused routes fade away; a recently walked one outlasts an old one',()=>{
  const g=fresh();for(let i=0;i<10;i++)journey(g,0,{x:-60,z:0},{x:30,z:0},{id:i+1});
  const w0=corridorWear(routeCorridors(g)[0]);assert.ok(w0>.5);
- idle(g,R.halfLifeSeconds);const w1=corridorWear(routeCorridors(g)[0]);assert.ok(w1<w0*.8&&w1>0,`${w0} -> ${w1}`);
- idle(g,R.halfLifeSeconds*8);assert.equal(routeCorridors(g).length,0,'fully pruned');
+ idle(g,R.halfLifeSeconds*R.firm[0]);const w1=corridorWear(routeCorridors(g)[0]);assert.ok(w1<w0*.8&&w1>0,`${w0} -> ${w1}`);
+ idle(g,R.halfLifeSeconds*8*R.firm[1]);assert.equal(routeCorridors(g).length,0,'fully pruned');
  assert.equal(routePace(g,-20,0),1);
 });
 

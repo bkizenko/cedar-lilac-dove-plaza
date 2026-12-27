@@ -9,6 +9,7 @@ import type {Game} from '../sim';
 import type {GameState} from '../types';
 import {routeCorridors,corridorWear,roadSurfaced,touchRoutes,routesEnabled,type Corridor} from '../routeWear';
 import {FORCES} from './rules';
+import {yearSecondsOf} from '../calendarPacing';
 import {slopeOfLine} from '../walkSlope';
 import {reviewRoads} from './roadPlan';
 import {tickRailWork,sanitizeRail} from '../ladder/rail';
@@ -45,10 +46,10 @@ export function queueRoadSurfacing(g:Game,team:number,corridorId:number):{accept
 /** Progress 0..1 of a corridor's surfacing, or null when none is ordered. */
 export function roadProgress(c:Corridor):number|null{return c.surface?Math.min(1,c.surface.progress/c.surface.need):null;}
 
-/** A road nobody keeps breaks up: when those who laid it are gone, or no town stands near either end any more, and hardly anyone has walked it for a year, frost and roots take the stones and it is a track again. */
-export const ROAD_NEGLECT={/** seconds without a traveller */unused:1800,/** metres from an end to a hall that still looks after it */near:160} as const;
+/** A road nobody keeps breaks up: when those who laid it are gone, or no town stands near either end any more, and nobody has walked it for a generation, frost and roots take the stones and it is a track again. */
+export const ROAD_NEGLECT={/** years without a traveller: a laid road outlives those who laid it by a generation */years:30,/** metres from an end to a hall that still looks after it */near:160} as const;
 export function neglectedRoads(g:Game):number{
- let n=0;for(const c of routeCorridors(g)){const s=c.surface;if(!s||s.progress<s.need||g.state.time-c.last<ROAD_NEGLECT.unused)continue;
+ let n=0;for(const c of routeCorridors(g)){const s=c.surface;if(!s||s.progress<s.need||g.state.time-c.last<ROAD_NEGLECT.years*yearSecondsOf(g.state))continue;
   const kept=g.tribe(s.team)?.alive!==false&&g.state.buildings.some(b=>b.type==='townhall'&&b.hp>0&&(Math.hypot(b.x-c.ax,b.z-c.az)<ROAD_NEGLECT.near||Math.hypot(b.x-c.bx,b.z-c.bz)<ROAD_NEGLECT.near));
   if(!kept){delete c.surface;n++;}}
  if(n)touchRoutes(g);return n;

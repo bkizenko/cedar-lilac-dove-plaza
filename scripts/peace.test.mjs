@@ -8,7 +8,7 @@ function fixture(){const g=new Game();g.reset(123456);g.enterIsland();g.vision.f
 test('weaker tribes queue dated peace requests privately; pending policy survives save without broadcasting an offer',()=>{const g=fixture();tickPeace(g);assert.equal(g.tribe(1).peaceOffer,undefined);const pending=g.state.diplomaticMessages?.find(m=>m.team===1&&m.kind==='peaceOffer');assert.ok(pending);assert.equal(pending.phase,'queued');const r=decodeGame(encodeGame(g));assert.deepEqual(r.state.diplomaticMessages,JSON.parse(JSON.stringify(g.state.diplomaticMessages)));assert.equal(r.tribe(1).peaceOffer,undefined);g.state.time+=181;tickPeace(g);assert.equal(g.tribe(1).peaceOffer,undefined,'a private decision does not turn into a remotely delivered letter');});
 
 function deliveryFixture(){
- const g=fixture();g.world.heights.fill(4);
+ const g=fixture();g.world.heights.fill(4);g.tribe(0).food=50000; // well fed: tribute comes in logs
  g.state.buildings=[g.makeBld('townhall',0,38,0),g.makeBld('townhall',60,38,1)];
  g.state.units=g.state.units.filter(u=>u.team===0);let k=0;for(const u of g.state.units.filter(u=>u.type==='spearman')){u.x=76+k%3;u.z=50+Math.floor(k++/3)*.25;u.y=4;}g.spawnUnit('worker',65,50,1);g.rebuildWalk();endowSettlementSites(g,0,1);return g;
 }
@@ -24,6 +24,10 @@ test('tribute moves in finite cargo, retains arrears, saves mid-journey and ends
  g.tribe(1).wood=115;tickPeace(g);journey(g);
  for(let i=0;i<5;i++){g.state.time+=120;tickPeace(g);journey(g);}
  tickPeace(g);assert.equal(g.tribe(0).wood,before+120);assert.equal(g.tribe(1).wood,0);assert.equal(g.tribe(1).tribute,undefined);
+});
+test('an overlord short of food is paid in food, when the payers have it to spare',()=>{
+ const g=deliveryFixture();g.tribe(0).food=5;g.tribe(0).foodLots={provisions:5};g.tribe(1).food=2000;g.tribe(1).foodLots={provisions:2000};assert.equal(settlePeace(g,1,'tribute'),true);g.tribe(1).wood=200;const wood=g.tribe(0).wood;tickPeace(g);journey(g);
+ assert.equal(g.tribe(0).food,25);assert.equal(g.tribe(0).wood,wood);assert.equal(g.tribe(1).food,1980);assert.equal(g.tribe(1).tribute.paid,20);
 });
 test('puppet independence cancels a loaded payment without magically refunding cargo',()=>{
  const g=deliveryFixture();assert.equal(settlePeace(g,1,'puppet'),true);g.tribe(1).wood=30;tickPeace(g);

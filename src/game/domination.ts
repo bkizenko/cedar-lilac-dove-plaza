@@ -1,3 +1,4 @@
+import {isTribute,loadTribute,setTributeDown,tributeWord} from './tributeGoods';
 import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
@@ -35,7 +36,8 @@ export type Domination={id:number;overlord:number;subject:number;hallId:number;t
 export type DominationState={version:1;list:Domination[]};
 export const DOMINATION_RULES={version:1,communityRadiusMeters:40,autonomyRadiusMeters:120,
  terms:{tribute:{amount:10,intervalSeconds:120,requiredLeverage:1},puppet:{amount:6,intervalSeconds:120,requiredLeverage:.75},autonomy:{amount:4,intervalSeconds:180,requiredLeverage:.5}},
- lapseSeconds:180,annexAfterSeconds:900,annexMaxResistance:20,resistanceLowLeverage:.4,resistanceDefault:.15,resistanceUnanswered:.3,resistanceRecovery:.05,minimumDefense:.5,civilianDefense:.25,carryTimeoutSeconds:600,maximumCarry:20,maximum:128,maximumGarrison:64} as const;
+ /** a bigger town owes more: this much a head each time */perHead:{tribute:1,puppet:.6,autonomy:.4},
+ lapseSeconds:180,annexAfterSeconds:900,annexMaxResistance:20,resistanceLowLeverage:.4,resistanceDefault:.15,resistanceUnanswered:.3,resistanceRecovery:.05,minimumDefense:.5,civilianDefense:.25,carryTimeoutSeconds:600,maximumCarry:30,maximum:128,maximumGarrison:64} as const;
 const R=DOMINATION_RULES;
 const st=(g:Game)=>g.state as Game['state']&{dominations?:DominationState};
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -55,7 +57,7 @@ export function createDomination(g:Game,o:{overlord:number;subject:number;hallId
  const t=R.terms[o.terms];
  const d:Domination={id:g.id(),overlord:o.overlord,subject:o.subject,hallId:o.hallId,terms:o.terms,origin:o.origin,phase:'active',createdAt:g.state.time,lastMeasuredAt:g.state.time,
   garrisonIds:[...new Set(o.garrisonIds)].slice(0,R.maximumGarrison),leverage:0,leverageLowSeconds:0,resistance:0,unansweredThreatSeconds:0,
-  obligation:{kind:'wood',amount:t.amount,intervalSeconds:t.intervalSeconds,owed:0,paid:0,dueCount:0,nextDueAt:g.state.time+t.intervalSeconds,forgiven:0},reason:'Obligations begin'};
+  obligation:{kind:'wood',amount:Math.max(t.amount,Math.round(g.popNow(o.subject)*R.perHead[o.terms])),intervalSeconds:t.intervalSeconds,owed:0,paid:0,dueCount:0,nextDueAt:g.state.time+t.intervalSeconds,forgiven:0},reason:'Obligations begin'};
  s.list.push(d);
  if(o.terms==='puppet'&&o.overlord===0){const sub=g.tribe(o.subject);sub.ally=true;}
  recordConflict(g,'domination_started',o.overlord,1,{targetId:o.hallId,reason:o.terms});
@@ -131,7 +133,7 @@ function reconcileCarry(g:Game,d:Domination,hall:Building){
   if(!u||u.hp<=0||u.team!==d.subject){d.carry=undefined;d.reason='Tribute carrier lost on the road';recordConflict(g,'tribute_lost',d.subject,Math.max(1,c.amount),{targetId:d.hallId});return;}
   if(g.state.time-c.startedAt>R.carryTimeoutSeconds&&c.phase!=='return'){c.phase='return';}
   return;}
- const sub=g.tribe(d.subject);if(d.obligation.owed<=0||!sub||(sub.wood||0)<1)return;
+ const sub=g.tribe(d.subject);if(d.obligation.owed<=0||!sub||(sub.wood||0)<1&&(sub.food||0)<1)return;
  const u=g.state.units.filter(p=>p.team===d.subject&&p.hp>0&&!carrierBusy(g,p)&&dist(p,hall)<=R.communityRadiusMeters).sort((a,b)=>dist(a,hall)-dist(b,hall)||a.id-b.id)[0];
  if(!u||!overlordStore(g,d,u))return;
  g.interruptMission(u);u.job=null;u.jobLock=false;u.node=null;u.target=null;u.order='move';d.carry={unitId:u.id,phase:'pickup',amount:0,startedAt:g.state.time};
@@ -153,22 +155,22 @@ export function dominationCarrierAI(g:Game,u:Unit,dt:number){
  const spot=target?g.interactionSpot(u,target):drop?.spot;
  if(!spot){u.order='hold';u.workReason='No reachable home cache for tribute; keeping the carried goods';return true;}
  u.tx=spot.x;u.tz=spot.z;u.job=null;
- u.workReason=c.phase==='pickup'?'Collecting tribute at the hall':c.phase==='deliver'?`Carrying ${c.amount} tribute logs to the overlord`:'Tribute duty — walking home with possessions';
+ u.workReason=c.phase==='pickup'?'Collecting tribute at the hall':c.phase==='deliver'?`Carrying ${c.amount} ${tributeWord(u)} in tribute to the overlord`:'Tribute duty — walking home with possessions';
  if(!(target?g.buildingWorkReached(u,target):drop&&supplyReached(g,u,drop.drop,spot))){u.order='move';g.steer(u,dt);return true;}
  const sub=g.tribe(d.subject);
  if(c.phase==='pickup'){
-  const amount=Math.floor(Math.min(R.maximumCarry,d.obligation.owed,Math.max(0,sub.wood||0)));
+  const amount=loadTribute(g,u,d.overlord,Math.min(R.maximumCarry,d.obligation.owed));
   if(amount<1){d.carry=undefined;u.order='idle';return true;}
-  sub.wood-=amount;u.carry=amount;u.carryType='wood';c.amount=amount;c.phase='deliver';c.startedAt=g.state.time;return true;
+  c.amount=amount;c.phase='deliver';c.startedAt=g.state.time;return true;
  }
  if(c.phase==='deliver'){
-  const amount=u.carryType==='wood'?Math.min(c.amount,u.carry,d.obligation.owed):0;
-  if(amount>0){g.tribe(d.overlord).wood+=amount;d.obligation.owed-=amount;d.obligation.paid+=amount;u.carry-=amount;c.amount-=amount;recordConflict(g,'tribute_delivered',d.overlord,amount,{actorId:u.id,targetId:d.hallId});}
+  const amount=isTribute(u)?Math.min(c.amount,u.carry,d.obligation.owed):0;
+  if(amount>0){setTributeDown(g,u,d.overlord,amount);d.obligation.owed-=amount;d.obligation.paid+=amount;c.amount-=amount;recordConflict(g,'tribute_delivered',d.overlord,amount,{actorId:u.id,targetId:d.hallId});}
   if(u.carry<=0){u.carry=0;u.carryType=null;}
   c.phase='return';return true;
  }
  // Back at the subject hall: any undelivered remainder returns to the subject's own stock.
- if(u.carryType==='wood'&&u.carry>0){sub.wood+=u.carry;u.carry=0;u.carryType=null;}
+ if(isTribute(u)&&u.carry>0)setTributeDown(g,u,d.subject,u.carry);
  d.carry=undefined;u.order='idle';u.workReason='Tribute duty finished';return true;
 }
 /** Garrison holds the community (the upkeep): stays near the hall rather than working. */
