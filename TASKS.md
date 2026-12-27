@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 26 · Rally, Hold and renewed Attack.** Three seed-5 order regressions stopped before exercising their commands on `bb0be557`. The controlled replacement kept Hold stationary for 20s and measured a targeted hit for 15.33 HP at 3.65s after renewed Attack. Explicit Retreat and judged fallback controls also passed. C00 still needs the original two-town checkpoint. [Native command evidence](docs/playtests/combat-field-dec26/rally-commands.md)
+
 **Dec 26 · Wounded routs and healthy holds.** Two matched timeouts reproduced on `9d805679`. In seed 10, the last rival stopped near his refuge with about 1% HP and still held the verdict open. He now leaves the fight alive at 69.45s, with the same hits, deaths and captures. Seed 1 remains open at the limit with ten fighters standing. C00 still needs the original two-town checkpoint. [Native traces](docs/playtests/combat-field-dec26/matched-stalls.md)
 
 **Dec 26 · Native and matched counter matrices.** On `b67f7f07`, 120 fights separated ordinary rival pressure from matched centered orders. Spear wins moved from 0/10 player and 9/10 rival to 4/10 on each side, with seven matched timeouts. Riders won 19/20 in both policies. Archers retained a side difference. C00 still needs the original two-town checkpoint. C01 next probes the remaining matched stalls. [Raw trials and results](docs/playtests/combat-field-dec26/integrated-policy-matrix.md)
