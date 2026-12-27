@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 27 · Reachable workers recover cargo across split terrain.** A closer adult across water previously blocked automatic pickup. The connected adult now physically delivered 20 wood to the hall. Paid fish and tubers remained unclaimed in the extended replay. C00 still needs the original two-town checkpoint. [Recovery evidence](docs/playtests/cargo-reachable-recovery-dec27.md)
+
 **Dec 27 · A paid food recovery now skips a rounding remainder.** The same eligible resident who previously fetched about 4 × 10⁻¹⁵ provisions instead brought 15.79 berries to warehouse 2335. Continue preserved the real load and receipt. Fish, tubers and the original C00 checkpoint remain open. [Paid cargo replay](docs/playtests/paid-cargo-recovery-dec27.md)
 
 **Dec 27 · Two recovered loads returned 39 food to a real cache.** Society 2 automatically recovered 30 fish and 9 smoked fish. Both loads survived Continue while being carried, and both hall receipts survived a second reload. Recovery of paid offer 2467 and the afloat parcel remain open. C00 still needs the original two-town checkpoint. [Recovery evidence](docs/playtests/cargo-recovery-dec27.md)
