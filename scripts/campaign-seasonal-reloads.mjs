@@ -36,7 +36,9 @@ const keyState=s=>jsonCopy({
 });
 const foodOffers=new Set(),fractionalFoodOffers=new Set(),foodReceipts=new Set();
 const activeTradePhases=new Set(['loading','outbound','returning','aborting']);
-let loadedFoodCheckpoint=null;
+let loadedFoodCheckpoint=null,offerOutcome=null;
+const watchedReceipts=new Map();
+const offerStages=[];
 function observeTrade(s){
  const offers=s.tradeNeeds?.offers??[];
  for(const offer of offers){
@@ -60,6 +62,34 @@ function observeTrade(s){
   if(carrier)return {voyage:voyage.id,phase:voyage.phase,boat:voyage.boatId,carrier:carrier.id,amount:carrier.carry};
  }
  return null;
+}
+function followLoadedOffer(s,offerId){
+ if(offerId===undefined||offerOutcome)return false;
+ const offer=s.tradeNeeds?.offers.find(o=>o.id===offerId);
+ if(!offer)return false;
+ for(const receipt of s.tradeNeeds.receipts){
+  if(receipt.offerId===offerId)watchedReceipts.set(receipt.id,jsonCopy(receipt));
+ }
+ if(offerStages.at(-1)?.phase!==offer.phase){
+  offerStages.push({time:s.time,phase:offer.phase,reason:offer.reason});
+ }
+ if(offer.phase!=='complete'&&offer.phase!=='failed')return false;
+
+ const receipts=[...watchedReceipts.values()];
+ const amount=(stage,team,kind)=>receipts.filter(r=>r.stage===stage&&r.team===team&&r.kind===kind)
+  .reduce((sum,r)=>sum+r.amount,0);
+ const paid=amount('paid',offer.to,offer.give.kind);
+ const delivered=amount('delivered',offer.from,offer.get.kind);
+ assert.ok(Math.abs(paid-(offer.giveDelivered??0))<1e-7,'partner-store receipts match the offer');
+ assert.ok(Math.abs(delivered-(offer.getDelivered??0))<1e-7,'home-store receipts match the offer');
+ assert.equal(offer.lines.length,0,'terminal offer has no carried lines');
+ assert.equal(offer.give.amount,0,'terminal offer has no outgoing escrow');
+ assert.equal(offer.get.amount,0,'terminal offer has no payment escrow');
+ assert.ok(!s.units.some(u=>u.tradeNeedsId===offerId),'terminal offer releases every carrier and escort');
+ offerOutcome={id:offer.id,phase:offer.phase,reason:offer.reason,quoted:offer.quoted,
+  paid:{kind:offer.give.kind,amount:paid},delivered:{kind:offer.get.kind,amount:delivered},
+  lostAmount:offer.lostAmount,lostToParcel:offer.lostToParcel};
+ return true;
 }
 function sample(){
  const t=g.tribe(0),ready=readyFoodStock(t).units,water=t.survival?.waterLiters??0;
@@ -95,15 +125,16 @@ while(g.state.time<end&&!g.state.ended){
  assert.ok(g.state.time>before||g.state.ended,'unexpected pause at '+before+' '+g.state.banner);
  sample();
  const loadedFood=observeTrade(g.state);
+ const settled=followLoadedOffer(g.state,loadedFoodCheckpoint?.offer??loadedFood?.offer);
  const season=g.state.time>=next;
- if(season||loadedFood){
-  checkpoint(season?'season':'loaded-food',loadedFood);
+ if(season||loadedFood||settled){
+  checkpoint(season?'season':settled?'trade-terminal':'loaded-food',loadedFood);
   while(next<=g.state.time)next+=150;
  }
 }
 if(g.state.time<end)checkpoint('early-end');
 const trade={rivalFoodOffers:foodOffers.size,fractionalRivalFoodOffers:fractionalFoodOffers.size,
- foodReceipts:foodReceipts.size,loadedFoodCheckpoint};
+ foodReceipts:foodReceipts.size,loadedFoodCheckpoint,offerStages,offerOutcome,receipts:[...watchedReceipts.values()]};
 console.log(JSON.stringify({seed,preset,years,checks,time:g.state.time,people:g.popNow(0),trade,elapsedSeconds:(performance.now()-start)/1000,simulationSecondsPerHostSecond:g.state.time/(elapsedStepMs/1000),stepCount,stepMsMean:elapsedStepMs/stepCount}));
 assert.ok(!g.state.ended&&g.popNow(0)>0,'village did not survive');
 assert.ok(g.state.time>=end);

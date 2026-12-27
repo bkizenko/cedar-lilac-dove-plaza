@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 27 · The resumed food caravan delivered both ways.** Offer 2483 returned from strict Continue, delivered 40 food and brought 13 stone home. All four receipts matched and trade custody cleared. The four-year island passed 18 strict checkpoints. C00 still needs the original two-town checkpoint. [Caravan receipts](docs/playtests/food-caravan-dec27.md)
+
 **Dec 27 · Seasonal Continue with actual outbound food.** Seed 123456 passed thirteen strict reloads over three years. An outbound carrier retained 40 food and the same offer and custody through Continue. The island produced two rival food offers. Older fractional quotes still have separate regressions. C00 still needs the original two-town checkpoint. [Seasonal evidence](docs/playtests/seasonal-save-dec27.md)
 
 **Dec 26 · Warning Horn and selected Repel in the browser.** Both trusted clicks mobilized twelve residents. The same borrower returned a spear and delivered 40 food after each wave. The first warning’s card clipped at rest with its Horn still reachable. The second warning was absent and selected Repel worked. C00 still needs the original two-town checkpoint. [Browser and custody evidence](docs/playtests/combat-field-dec26/defense-warning.md)
