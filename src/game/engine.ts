@@ -1,3 +1,4 @@
+import {beginTownMove,townMoveIssue} from './townMove';
 import {canRob} from './nightRaid';
 import {takesTorch} from './forces/fire';
 import {gunNear,gunOf} from './guns';
@@ -1607,7 +1608,7 @@ export class Engine {
         this.updateGhost();this.pushHud();return;
       }
       if(this.game.state.placing==='gate'){const spot=wallGateSpot(this.game,g.x,g.z),made=spot?placeGateInWall(this.game,spot):placeFacingGate(this.game,this.ghostPos,this.gateFacing);if(spot&&made)this.game.banner('Gate laid out in the wall',3);}
-      else{const before=new Set(this.game.state.buildings.map(b=>b.id)),stock=stockSnapshot(this.game);if(this.game.placeBuilding(this.game.state.placing, this.ghostPos.x, this.ghostPos.z, 0,this.plotSize,this.bridgeSpan,this.placementTurn(),this.placementTurns(),this.placementTier())){const site=this.game.state.buildings.find(b=>!before.has(b.id)&&b.team===0);if(site){this.lastPlacement={buildingId:site.id,spent:stockSpent(stock,stockSnapshot(this.game)),placedAt:performance.now()};this.placementHistory.push(this.lastPlacement);if(this.placementHistory.length>40)this.placementHistory.shift();if(site.settlerOrigin===undefined)queueConstruction(this.game,site,[]);}
+      else{const before=new Set(this.game.state.buildings.map(b=>b.id)),stock=stockSnapshot(this.game);if(this.game.placeBuilding(this.game.state.placing, this.ghostPos.x, this.ghostPos.z, 0,this.plotSize,this.bridgeSpan,this.placementTurn(),this.placementTurns(),this.placementTier())){const site=this.game.state.buildings.find(b=>!before.has(b.id)&&b.team===0);if(site){this.lastPlacement={buildingId:site.id,spent:stockSpent(stock,stockSnapshot(this.game)),placedAt:performance.now()};this.placementHistory.push(this.lastPlacement);if(this.placementHistory.length>40)this.placementHistory.shift();if(site.settlerOrigin===undefined)queueConstruction(this.game,site,[]);if(this.movingTown!==null){if(site.type==='townhall'){this.game.banner(beginTownMove(this.game,this.movingTown,site).reason,5);this.game.state.placing=null;this.view.setGhost(null,0,0,0,false);}this.movingTown=null;}}
         // With nothing left to pay for another, the hand is empty again.
         const next=this.game.state.placing;if(next){const price=buildingCost(next,this.game,0,this.plotSize,this.bridgeSpan);if(price&&!this.game.canAfford(0,price)){this.game.state.placing=null;this.view.setGhost(null,0,0,0,false);}}}} // New town halls already have a founding crew.
       this.updateGhost();
@@ -1924,7 +1925,10 @@ export class Engine {
   tryHome(id:number){const r=beginHomeUse(this.game,id);this.game.banner(r.reason,5);this.pushHud();return r;}
   pauseHome(id:number,paused:boolean){const accepted=setHousingPaused(this.game,id,paused);this.pushHud();return accepted;}
 
+  /** The hall whose town is to move: the next hall laid out is its new seat. */movingTown:number|null=null;
+  moveTown(hall:number){const why=townMoveIssue(this.game,hall);if(why){this.game.banner(why,3);return;}this.setPlacing('townhall');this.movingTown=hall;this.game.banner('Choose where the town goes',5);this.pushHud();}
   setPlacing(type: BldType | null) {
+    this.movingTown=null;
     if(this.roadMode){this.roadMode=false;this.roadStops=[];this.drawnRoad=null;this.roadPress=null;this.view.setRoadPreview?.(null,true);}
     this.paintMode=false;this.clearPaint();
     this.nextFieldPreviewAt=0;this.waterDraft=null;

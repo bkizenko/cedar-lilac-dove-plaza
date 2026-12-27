@@ -130,6 +130,7 @@ import {bindLocalWaterChanges,prepareOwnedWaterWorld,ownedWaterIndexValue,waterI
 import {enableRivalCompetence,rivalMultipliers} from './rivalCompetence';
 import {tickRivalConquest} from './rivalConquest';
 import {beyondMeans} from './means';
+import './townMove';
 import {RAID_MEMORY,struckAtHome,wrath} from './raidMemory';
 import {ownsBirthClock,tickRivalBirths,developRivalThreshing} from './rivalGrowth';
 import {tickRivalHerding} from './rivalHerding';
@@ -1908,6 +1909,12 @@ export class Game {
       this.onSfx("invalid");
       return;
     }
+    const reservedNewHome=this.reclaimBuilding(b),d=BUILDINGS[b.type];
+    this.banner(reservedNewHome?"Paid new-home inputs retained at their actual locations; no duplicate salvage refund":"Reclaimed " + (d?.name || "building") + " — most timber and stone returned", 1.8);
+    this.onSfx("place");
+  }
+  /** Taken down in order: most of its timber and stone comes back. */
+  reclaimBuilding(b:Building):boolean {
     if(b.expansion&&!b.expansion.paid)cancelExpansion(this,b);
     const reservedNewHome=b.renovation?.mode==='new';
     retainHousingProject(this,b,"Home reclaimed; paid renovation inputs remain in their actual locations");
@@ -1931,11 +1938,10 @@ export class Game {
     b.hp = 0;b.dismantled=true;
     this.workBoard.reset();
     this.state.walkDirty = true;
-    this.state.selBld = null;
+    if(this.state.selBld===b)this.state.selBld = null;
     this.addBurst(b.x, b.y + 1, b.z, "#c4b494", 12);
     this.addFloater(b.x, b.y + 2.4, b.z, "Reclaimed", "#efe4b0");
-    this.banner(reservedNewHome?"Paid new-home inputs retained at their actual locations; no duplicate salvage refund":"Reclaimed " + (d?.name || "building") + " — most timber and stone returned", 1.8);
-    this.onSfx("place");
+    return reservedNewHome;
   }
 
   raidThreat(team = 0) {

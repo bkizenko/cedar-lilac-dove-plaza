@@ -1,3 +1,4 @@
+import {stopTownMove,townMove} from '@/game/townMove';
 import {GunCard} from './GunCard';
 import {wallHint} from '../WallShapeControls';
 import {Route} from 'lucide-react';
@@ -434,6 +435,7 @@ export function SelectionCard({hud,engine,hallId=null,onOffer,onTownStores}:{hud
   <div className="hw-actions">
    {selectedTown!==null&&onTownStores&&<button type="button" className="hw-primary" onClick={()=>onTownStores(selectedTown)}><Package size={26}/>Stores</button>}
    {sel.kind==='building'&&own&&sel.completed&&engine&&sel.buildingId&&['townhall','barracks'].includes(sel.type||'')&&<button type="button" className="hw-primary" onClick={()=>void engine.dispatch({kind:'defense-horn',hall:sel.buildingId!}).then(()=>engine.pushHud())}><Bell size={26}/>Sound defense horn</button>}
+   {sel.kind==='building'&&own&&sel.completed&&engine&&sel.buildingId&&sel.type==='townhall'&&<button type="button" className="hw-btn-wide" onClick={()=>{if(townMove(engine.game))stopTownMove(engine.game);else engine.moveTown(sel.buildingId!);engine.pushHud();}}><Route size={24}/>{townMove(engine.game)?`Stop the move · ${townMove(engine.game)!.left.length+townMove(engine.game)!.pairs.length} to go`:'Move the town'}</button>}
    {sel.kind==='building'&&!own&&engine&&engine.game.state.selBld&&canReclaimSite(engine.game,engine.game.state.selBld)&&<button type='button' className='hw-primary' onClick={()=>void engine.dispatch({kind:'reclaim-site',buildingId:sel.buildingId!}).then(()=>engine.pushHud())}>Reclaim settlement</button>}
    {sel.kind==='building'&&own&&sel.completed&&sel.type==='cornerstone'&&engine&&sel.buildingId&&<OutpostOrders engine={engine} id={sel.buildingId}/>}
    {sel.kind==='building'&&own&&sel.completed&&sel.type==='trainingGround'&&engine&&<TrainingCard engine={engine}/>}
