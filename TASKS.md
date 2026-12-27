@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 27 · Seasonal Continue with actual outbound food.** Seed 123456 passed thirteen strict reloads over three years. An outbound carrier retained 40 food and the same offer and custody through Continue. The island produced two rival food offers. Older fractional quotes still have separate regressions. C00 still needs the original two-town checkpoint. [Seasonal evidence](docs/playtests/seasonal-save-dec27.md)
+
 **Dec 26 · Warning Horn and selected Repel in the browser.** Both trusted clicks mobilized twelve residents. The same borrower returned a spear and delivered 40 food after each wave. The first warning’s card clipped at rest with its Horn still reachable. The second warning was absent and selected Repel worked. C00 still needs the original two-town checkpoint. [Browser and custody evidence](docs/playtests/combat-field-dec26/defense-warning.md)
 
 **Dec 26 · Double-click uses pointer time.** A 40-on-40 browser run lost the whole selection after two trusted releases 0.1 ms apart were handled 677 ms apart. The gesture now uses pointer time. Both sizes accepted all three battle orders after box selection. Cloud rendering missed the FPS target. C00 still needs the original two-town checkpoint. [Browser evidence](docs/playtests/combat-field-dec26/browser-command-timing.md)
