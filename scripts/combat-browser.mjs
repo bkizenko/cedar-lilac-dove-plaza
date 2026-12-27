@@ -9,15 +9,24 @@ assert.match(release,/^[\dTZ-]+$/);
 const dir='.play/battles/'+release+'-'+Date.now();
 mkdirSync(dir,{recursive:true});
 console.log(dir);
-const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
+const requestedSize=process.argv.find(arg=>arg.startsWith('--size='))?.split('=')[1];
+assert.ok(requestedSize===undefined||['10','40'].includes(requestedSize),'--size must be 10 or 40');
+const sizes=requestedSize===undefined?[10,40]:[Number(requestedSize)];
+const executablePath=process.env.HW_COMBAT_CHROMIUM;
+const browser=await chromium.launch({
+ ...(executablePath?{executablePath}:{channel:'chrome'}),
+ args:['--enable-unsafe-swiftshader',...(executablePath?['--use-gl=angle','--use-angle=swiftshader','--no-sandbox']:[])],
+});
 try{
- for(const size of [10,40]){
-  const page=await browser.newPage({viewport:{width:1280,height:720}});
+ for(const size of sizes){
+  const page=await browser.newPage({viewport:{width:1280,height:720},serviceWorkers:'block'});
+  const origin=new URL(url).origin;
+  await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   const shot=label=>page.screenshot({path:dir+'/'+size+'-'+label+'.jpg',quality:84});
   try{
-   await page.goto(url+'?quick',{waitUntil:'domcontentloaded'});
+   await page.goto(url+'?quick=1',{waitUntil:'domcontentloaded'});
    await page.getByRole('button',{name:'Pause',exact:true}).click({timeout:60000});
    await page.evaluate(size=>{
     const e=window.__engine,g=e.game,v=e.view;
@@ -43,22 +52,41 @@ try{
    },size);
    await page.waitForTimeout(1500);
    const points=await page.evaluate(()=>{
-    const {home,away}=window.battle,v=window.__engine.view;
+    const {home,away}=window.battle,{view:v,game:g,canvas}=window.__engine;
     const at=u=>v.project(u.x,u.y+.6,u.z);
-    return {mine:home.map(at),target:at(away[4]),move:v.project(25,4,26),goal:v.project(44,4,30)};
+    const onCanvas=p=>!p.behind&&document.elementFromPoint(p.x,p.y)===canvas;
+    const screenUnit=units=>units.map(u=>({id:u.id,...at(u)})).find(p=>onCanvas(p)&&v.pickEntity(p.x,p.y,g)?.id===p.id);
+    const empty=places=>places.map(([x,z])=>v.project(x,4,z)).find(p=>onCanvas(p)&&!v.pickEntity(p.x,p.y,g)&&v.groundAt(p.x,p.y));
+    return {mine:home.map(at),same:screenUnit(home.filter(u=>u.type==='spearman')),target:screenUnit(away),
+     move:empty([[26,26],[27,27],[28,33]]),goal:empty([[46,25],[45,24],[42,43],[36,44],[33,42]])};
    });
    // Same-kind double click, then replace that selection with an actual army box.
-   await page.mouse.dblclick(points.mine[4].x,points.mine[4].y,{delay:45});
-   await page.waitForTimeout(250);
-   const sameKind=await page.evaluate(()=>window.__engine.game.selectedUnits().filter(u=>u.type==='spearman').length);
-   console.log({sameKind});
-   assert.equal(sameKind,size-Math.floor(size/4));
+   assert.ok(points.same&&points.target&&points.move&&points.goal,JSON.stringify(points));
+   await page.evaluate(()=>{
+    const {canvas,game}=window.__engine,b=window.battle;
+    b.doubleClicks=[];
+    const record=event=>{
+     b.doubleClicks.push({eventMs:event.timeStamp,observedMs:performance.now(),ids:game.selectedUnits().map(u=>u.id)});
+     if(b.doubleClicks.length===2)canvas.removeEventListener('pointerup',record);
+    };
+    canvas.addEventListener('pointerup',record);
+   });
+   await page.mouse.dblclick(points.same.x,points.same.y);
+   const {sameKind,doubleClicks}=await page.evaluate(()=>({
+    sameKind:window.__engine.game.selectedUnits().filter(u=>u.type==='spearman').length,
+    doubleClicks:window.battle.doubleClicks,
+   }));
+   console.log(JSON.stringify({size,sameKind,doubleClicks}));
    await page.keyboard.press('Escape');
    await page.waitForTimeout(300);
    const xs=points.mine.map(p=>p.x),ys=points.mine.map(p=>p.y);
-   await page.mouse.move(Math.min(...xs)-12,Math.min(...ys)-12);
+   // The First steps guide can cover the upper-left corner of the 40-person box.
+   const start={x:Math.max(...xs)+12,y:Math.max(...ys)+12};
+   assert.ok(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)===window.__engine.canvas,start),
+    'box drag must start on the game canvas');
+   await page.mouse.move(start.x,start.y);
    await page.mouse.down();
-   await page.mouse.move(Math.max(...xs)+12,Math.max(...ys)+12,{steps:6});
+   await page.mouse.move(Math.min(...xs)-12,Math.min(...ys)-12,{steps:6});
    await page.mouse.up();
    await page.waitForTimeout(500);
    const selected=await page.evaluate(()=>window.__engine.game.selectedUnits().length);
@@ -77,16 +105,29 @@ try{
    });
    console.log(controls);
    await shot('selected');
-   if(!process.argv.includes('--baseline')){
-    assert.deepEqual(controls,{hidden:[],overflow:0,guide:false});
+   const orders=[];
+   for(const [kind,point] of [['attack',points.target],['move',points.move]]){
+    await page.evaluate(({kind,targetId})=>{
+     const {canvas}=window.__engine,b=window.battle;
+     // This bubble listener is registered after the engine's native pointer handler.
+     canvas.addEventListener('pointerup',event=>{
+      const accepted=b.home.filter(u=>kind==='move'?u.order==='move':
+       (u.order==='attack'&&u.target?.id===targetId)||(u.order==='attackmove'&&!!u.assault)).length;
+      b.order={kind,accepted,inputMs:performance.now()-event.timeStamp,trusted:event.isTrusted};
+     },{once:true});
+    },{kind,targetId:points.target.id});
+    await page.mouse.click(point.x,point.y,{button:'right'});
+    const order=await page.evaluate(()=>window.battle.order);
+    assert.equal(order?.trusted,true);
+    console.log(JSON.stringify({size,order}));
+    assert.equal(order.accepted,size,kind);
+    orders.push(order);
    }
-   await page.mouse.click(points.target.x,points.target.y,{button:'right'});
-   const focused=await page.evaluate(()=>window.battle.home.filter(u=>u.order==='attack'&&u.target?.team===3).length);
-   assert.equal(focused,size);
-   await page.mouse.click(points.move.x,points.move.y,{button:'right'});
-   const moved=await page.evaluate(()=>window.battle.home.filter(u=>u.order==='move').length);
-   assert.equal(moved,size);
-   await page.getByRole('button',{name:'Attack',exact:true}).click({timeout:5000});
+   const [focused,moved]=orders.map(o=>o.accepted);
+   const attackButton=await page.getByRole('button',{name:'Attack',exact:true}).boundingBox({timeout:15000});
+   assert.ok(attackButton,'the Attack button is visible');
+   await page.mouse.click(attackButton.x+attackButton.width/2,attackButton.y+attackButton.height/2);
+   assert.ok(await page.evaluate(()=>window.__engine.attackMoveArmed),'Attack armed the destination click');
    await page.evaluate(()=>{
     const e=window.__engine,b=window.battle,g=e.game;
     b.frames=[];
@@ -94,11 +135,17 @@ try{
     b.chunks=[];
     b.rec=new MediaRecorder(e.canvas.captureStream(30),{mimeType:'video/webm;codecs=vp8',videoBitsPerSecond:3000000});
     b.rec.ondataavailable=ev=>b.chunks.push(ev.data);
+    // Inside sync, positions include the interpolation actually given to the scene.
+    let moved=0;
+    const sync=e.view.sync.bind(e.view);
+    e.view.sync=(...args)=>{
+     if(b.start!==undefined)moved=b.home.filter((u,i)=>Math.hypot(u.x-b.positions[i][0],u.z-b.positions[i][1])>.01).length;
+     return sync(...args);
+    };
     const draw=e.view.render.bind(e.view);
     e.view.render=(...args)=>{
      const r=draw(...args);
-     if(b.start!==undefined){
-      const moved=b.home.filter((u,i)=>Math.hypot(u.x-b.positions[i][0],u.z-b.positions[i][1])>.01).length;
+     if(b.start!==undefined&&!e.view.lost&&e.view.latestRenderMetrics?.calls>0){
       b.frames.push([performance.now()-b.start,g.state.time,moved,b.home.filter(u=>u.hp>0).length,b.away.filter(u=>u.hp>0).length]);
      }
      return r;
@@ -108,14 +155,24 @@ try{
      // Start on the input event so no previous order can move a fighter before it.
      e.setPaused(false);
     },{once:true,capture:true});
+    e.canvas.addEventListener('pointerup',event=>{
+     const accepted=b.home.filter(u=>u.playerTactical?.mode==='advance').length;
+     b.order={kind:'attack-move',accepted,inputMs:performance.now()-event.timeStamp,trusted:event.isTrusted};
+    },{once:true});
     b.rec.start();
    });
    await page.mouse.move(points.goal.x,points.goal.y);
    await page.mouse.click(points.goal.x,points.goal.y);
-   const advance=await page.evaluate(()=>window.battle.home.filter(u=>u.playerTactical?.mode==='advance').length);
-   console.log({focused,advance});
-   assert.equal(advance,size);
+   const advanceOrder=await page.evaluate(()=>window.battle.order);
+   assert.equal(advanceOrder?.trusted,true);
+   console.log(JSON.stringify({size,order:advanceOrder}));
+   assert.equal(advanceOrder.accepted,size);
+   orders.push(advanceOrder);
+   const advance=advanceOrder.accepted;
    await page.waitForTimeout(9000);
+   // Slow software-rendered runs may need more wall time to advance even one movement tick.
+   await page.waitForFunction(()=>window.battle.frames.some(frame=>frame[2]>0),undefined,{timeout:16000})
+    .catch(error=>{if(error.name!=='TimeoutError')throw error;});
    const result=await page.evaluate(async()=>{
     const b=window.battle;
     const stopped=new Promise(resolve=>{b.rec.onstop=resolve;});
@@ -124,22 +181,31 @@ try{
      const reader=new FileReader();reader.onload=()=>resolve(reader.result);
      reader.readAsDataURL(new Blob(b.chunks,{type:'video/webm'}));
     });
-    return {clip,frames:b.frames,simStart:b.simStart};
+    const {game,view}=window.__engine;
+    return {clip,frames:b.frames,simStart:b.simStart,simulationErrors:game.simulationErrors,
+     quality:view.quality,pixelRatio:view.renderer.getPixelRatio()};
    });
-   const {frames,simStart}=result;
-   const latency=frames.find(r=>r[2])?.[0],fps=(frames.length-1)*1000/(frames.at(-1)[0]-frames[0][0]);
-   const seconds=frames.at(-1)[1]-simStart;
-   const report={release,size,selected,sameKind,controls,focused,moved,advance,latency,fps,seconds,errors,frames};
-   console.log({size,latency,fps,seconds,errors});
+   const {frames,simStart,simulationErrors,quality,pixelRatio}=result;
+   assert.ok(frames.length>=2,'need two successful scene draws');
+   const latency=frames.find(r=>r[2])?.[0],wallSeconds=(frames.at(-1)[0]-frames[0][0])/1000;
+   const fps=(frames.length-1)/wallSeconds,seconds=frames.at(-1)[1]-simStart;
+   const gaps=frames.slice(1).map((frame,i)=>frame[0]-frames[i][0]).sort((a,b)=>a-b);
+   const p95Ms=gaps[Math.ceil(gaps.length*.95)-1];
+   const report={release,size,selected,sameKind,doubleClicks,controls,focused,moved,advance,orders,latency,fps,p95Ms,wallSeconds,seconds,
+    quality,pixelRatio,errors,simulationErrors,frames};
+   console.log(JSON.stringify({...report,frames:undefined}));
    writeFileSync(dir+'/'+size+'.webm',Buffer.from(result.clip.split(',')[1],'base64'));
    writeFileSync(dir+'/'+size+'.json',JSON.stringify(report,null,2)+'\n');
    await shot('last');
    assert.ok(latency>=0&&fps>0&&seconds>0);
    assert.deepEqual(errors,[]);
+   assert.deepEqual(simulationErrors,[]);
+   assert.equal(sameKind,size-Math.floor(size/4),'double-click selects visible spears');
+   if(!process.argv.includes('--baseline'))assert.deepEqual(controls,{hidden:[],overflow:0,guide:false});
   }catch(error){
-   await shot('failure');
-   console.log(errors.slice(0,3));
-   throw error;
+   await shot('failure').catch(()=>{});
+   console.error(JSON.stringify({size,error:String(error),pageErrors:errors.slice(0,3)}));
+   process.exitCode=1;
   }finally{await page.close();}
  }
 }finally{await browser.close();}
