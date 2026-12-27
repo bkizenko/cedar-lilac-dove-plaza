@@ -75,50 +75,78 @@ function withRiderField(run) {
 }
 
 function withRalliedRider(run) {
-  withRiderField((g, mine, start) => {
-    advance(g, 60);
-    const present = mine.filter(unit => !outOfIt(g, unit));
-    assert.equal(present.length, 1);
-    const [rider] = present;
-    assert.equal(rider.id, 1000);
+  const random = Math.random;
+  Math.random = mulberry32(5);
+  try {
+    const settings = plainField();
+    settings.age = 4;
+    settings.enemy = 'still';
+    settings.armies = [
+      {groups: [{type: 'cavalry', count: 1}], skill: 1},
+      {groups: [{type: 'spearman', count: 1}], skill: 1},
+    ];
+    const g = buildField(settings);
+    const {mine: [rider], theirs: [spear]} = rosterOf(g);
+    beginFight(g, settings);
+    const attack = {kind: 'assault', unitIds: [rider.id], targetId: spear.id};
+    assert.equal(applyEngineCommand(g, attack).accepted, true);
+    assert.ok(rider.assault, 'the rider is on Attack before the rout');
+    breakAndRun(g, rider, 'The front breaks');
+    assert.ok(rider.rout);
+    assert.ok(!rider.assault);
+    rallyNow(g, rider);
+
     assert.ok(rider.hp > rider.maxHp / 2);
     assert.equal(rider.order, 'hold');
     assert.equal(rider.workReason, 'Rallied — ready again');
     assert.ok(!rider.rout && !rider.withdraw && !rider.assault && !rider.target);
-    assert.ok(nearestEnemy(g, [rider]), 'a foe is visible');
+    assert.equal(nearestEnemy(g, [rider]), spear, 'the spear is visible');
     assert.equal(resultOf(g), null);
-    run(g, rider, start);
-  });
+    run(g, rider, spear, attack);
+    assert.deepEqual(g.simulationErrors, []);
+  } finally {
+    Math.random = random;
+  }
 }
 
 for (const kind of [null, 'hold-selected']) {
   test(kind ? 'explicit Hold keeps the rallied rider at his post' : 'a lone rallied rider waiting for orders keeps the field unresolved', () => {
-    withRalliedRider((g, rider) => {
+    withRalliedRider((g, rider, spear) => {
       if (kind) assert.equal(applyEngineCommand(g, {kind, unitIds: [rider.id]}).accepted, true);
-      const {x, z} = rider;
+      const {x, z, hp} = rider;
+      const spearHp = spear.hp;
       advance(g, 20);
       assert.ok(!rider.assault && !rider.withdraw);
       assert.equal(rider.order, 'hold');
-      assert.deepEqual([rider.x, rider.z], [x, z]);
+      assert.deepEqual([rider.x, rider.z, rider.hp], [x, z, hp]);
+      assert.equal(spear.hp, spearHp);
       assert.equal(resultOf(g), null);
     });
   });
 }
 
 test('an explicit Attack from the rallied rider produces fresh combat damage', t => {
-  withRalliedRider((g, rider, start) => {
+  withRalliedRider((g, rider, spear, attack) => {
+    assert.equal(applyEngineCommand(g, {kind: 'hold-selected', unitIds: [rider.id]}).accepted, true);
+    advance(g, 1);
+    assert.equal(rider.order, 'hold');
+    const start = g.state.time;
+    const {x, z} = rider;
+    const hp = spear.hp;
     const damage = g.applyCombatDamage.bind(g);
-    let joinedAt;
+    let hitAt;
     g.applyCombatDamage = (team, target, amount, sourceId, ...rest) => {
-      const hp = target.hp;
+      const before = target.hp;
       damage(team, target, amount, sourceId, ...rest);
-      if (target.hp < hp && (target === rider || sourceId === rider.id)) joinedAt ??= elapsed(g, start);
+      if (sourceId === rider.id && target === spear && target.hp < before) hitAt ??= elapsed(g, start);
     };
-    assert.equal(applyEngineCommand(g, {kind: 'assault', unitIds: [rider.id]}).accepted, true);
+    assert.equal(applyEngineCommand(g, attack).accepted, true);
     assert.ok(rider.assault, 'the normal command assigned an assault');
-    advance(g, 30, () => joinedAt !== undefined);
-    assert.ok(joinedAt !== undefined);
-    t.diagnostic(`fresh combat at ${joinedAt}s`);
+    advance(g, 30, () => hitAt !== undefined);
+    assert.ok(hitAt !== undefined, 'the selected rider dealt damage to the ordered target');
+    assert.ok(spear.hp < hp);
+    assert.ok(Math.hypot(rider.x - x, rider.z - z) > 20, 'the rider travelled from the held post');
+    t.diagnostic(`first rider hit after ${hitAt}s for ${(hp - spear.hp).toFixed(2)} HP`);
   });
 });
 
