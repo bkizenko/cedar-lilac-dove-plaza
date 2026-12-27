@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 27 · Named and protected saves survived guarded updates and Lab promotion.** Chromium verified preserved campaign and Lab payloads, exact promotion archives, and Continue with the same five residents. V01 still needs a mature Mac copy. C00 still needs the original two-town checkpoint. [Browser evidence](docs/playtests/save-promotion-dec27.md)
+
 **Dec 27 · The resumed food caravan delivered both ways.** Offer 2483 returned from strict Continue, delivered 40 food and brought 13 stone home. All four receipts matched and trade custody cleared. The four-year island passed 18 strict checkpoints. C00 still needs the original two-town checkpoint. [Caravan receipts](docs/playtests/food-caravan-dec27.md)
 
 **Dec 27 · Seasonal Continue with actual outbound food.** Seed 123456 passed thirteen strict reloads over three years. An outbound carrier retained 40 food and the same offer and custody through Continue. The island produced two rival food offers. Older fractional quotes still have separate regressions. C00 still needs the original two-town checkpoint. [Seasonal evidence](docs/playtests/seasonal-save-dec27.md)
