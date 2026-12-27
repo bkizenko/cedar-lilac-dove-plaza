@@ -21,7 +21,7 @@ import { hasTradition } from "./discovery";
 import type { Game } from "./sim";
 import type { Building, Unit, FoodKind, Tribe } from "./types";
 import {yearScaleOf,yearSecondsOf,seasonSecondsOf} from './calendarPacing';
-import { calendar, foodDemand, reserveSeconds, isDependent, FOOD_PER_PERSON_SECOND } from "./settlement";
+import { calendar, foodDemand, reserveSeconds,storedSeconds, isDependent, FOOD_PER_PERSON_SECOND } from "./settlement";
 import { predisposition } from "./people";
 import {FAM5_SAFEGUARDS,FAM6_RULES,FAM6_RAW_RATION,FAM6_BIRTH_FLOOR,birthLarder} from './foodSafeguards';
 import { habitatAt } from "./ecology";
@@ -41,7 +41,7 @@ export function birthReserveOpen(g:Game,team:number,reserve:number,food:number,n
   if(!roomForMore(g,team))return false;
   if(reserve>=BIRTH_RESERVE_SECONDS)return true;
   if(g.state.worldOptions?.flowFieldVersion!==1)return false;
-  if(FAM6_RULES.births&&sharedAuto(g,team)&&reserve>=birthLarder(g.popNow(team)))return true;
+  if(FAM6_RULES.births&&sharedAuto(g,team)&&Math.max(reserve,storedSeconds(g,team))>=birthLarder(g.popNow(team)))return true;
   if(reserve<BIRTH_RESERVE_RICH_SECONDS)return false;
   return food>=BIRTH_RICH_FOOD_FACTOR*need();
 }
@@ -53,7 +53,7 @@ export function birthFoodCoverage(g:Game,team:number):number{
   const {phase,remaining}=calendar(g),S=seasonSecondsOf(g.state),untilHarvest=phase===0?remaining+S:phase===1?remaining:phase===2?remaining+3*S:remaining+2*S;
   const projected=foodDemand(g,team)*untilHarvest*BIRTH_COVERAGE_MARGIN; // winter appetite, spoilage and the new child's own growing-up: the same cushion the field planner asks for
   const cover=projected>0?Math.max(0,Math.min(1,g.tribe(team).food/projected)):1;
-  return FAM6_RULES.births&&sharedAuto(g,team)&&reserveSeconds(g,team)>=birthLarder(g.popNow(team))?Math.max(cover,FAM6_BIRTH_FLOOR):cover;
+  return FAM6_RULES.births&&sharedAuto(g,team)&&storedSeconds(g,team)>=birthLarder(g.popNow(team))?Math.max(cover,FAM6_BIRTH_FLOOR):cover;
 }
 export function growthFoodNeed(g:Game,team:number) {
   const {phase,remaining}=calendar(g);

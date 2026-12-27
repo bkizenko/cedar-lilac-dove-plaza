@@ -8,7 +8,7 @@ import {registerProductionPracticeHook,registerStateSanitizer,registerStorageLos
 import {beginProduction,productionIssue,resumeProduction,type ProductionRecipe} from '../production';
 import {buildingCost} from '../construction';
 import {buildingEraIssue} from '../methodGates';
-import {isDependent,reserveSeconds} from '../settlement';
+import {isDependent,reserveSeconds,storedSeconds} from '../settlement';
 import {freshWaterNearby} from '../waterNearby';
 import {hasTaskCommitment} from '../workCommitments';
 import {yearScaleOf} from '../calendarPacing';
@@ -159,7 +159,7 @@ export const buildLarder=(pop:number)=>Math.min(AGE_PLAN.reserve,birthLarder(pop
 export const sitesAtOnce=(pop:number)=>1+Math.floor(pop/60);
 /** Lay out the next building of the later ages that this people needs and can pay for. */
 export function planAgeBuilding(g:Game,team:number):AgeBldType|null{
- const t=g.tribe(team);if(!t?.alive||t.age<1||g.state.ended||!g.state.away&&reserveSeconds(g,team)<buildLarder(g.popNow(team)))return null; // without air the works ARE the larder: hunger is a reason to build and work, not to wait
+ const t=g.tribe(team);if(!t?.alive||t.age<1||g.state.ended||!g.state.away&&storedSeconds(g,team)<buildLarder(g.popNow(team)))return null; // without air the works ARE the larder: hunger is a reason to build and work, not to wait
  const own=g.state.buildings.filter(b=>b.team===team&&b.hp>0);if(!own.some(b=>b.type==='townhall'&&g.finished(b)))return null;
  if(own.filter(b=>!g.finished(b)&&!wallSite(b)&&b.type!=='farm'&&!b.planPaused).length>=sitesAtOnce(g.popNow(team)))return null;
  if(team===0&&!autoMayStartBuilding(g,0))return null;

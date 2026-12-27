@@ -154,6 +154,14 @@ export function farmHarvestEstimate(g:Game,b:Building,planted=1,tended=1,water=b
   // the yield is per game year, so a longer year yields proportionally more (per-second food production is unchanged)
   return Math.floor(plotArea(b)*planted*(160+100*tended)*(b.fertility??1)*fields*water*yieldFactor*irrigationYield(g,b)*terraceYieldFor(g,b,kind)*yearScaleOf(g.state)*farmYieldFactor(g,b,kind));
 }
+/** Seconds of eating a people has put by, counting what still wants cooking at half its worth. A full granary is no hunger, though the pots are empty: families grow and builders build on it. */
+export function storedSeconds(g:Game,team:number):number{
+ const ready=reserveSeconds(g,team);if(g.state.worldOptions?.flowFieldVersion!==1)return ready;const all=g.tribe(team).food/Math.max(1e-6,foodDemand(g,team));return ready+Math.max(0,all-ready)*.5*Math.min(1,ready/STORED_READY);
+}
+/** with less ready food than this the raw counts for less and less */
+const STORED_READY=90;
+/** What stands ripe when winter comes is not gone overnight: some is beaten down by the first frost, and the rest can be brought in for the first part of the winter. */
+export const LATE_SHEAVES={share:.55,keeps:.8} as const;
 /** Crops ripen a fixed fraction (45%) of the game year after sowing. */
 export const cropGrowSeconds = (g: Game) => Math.round(yearSecondsOf(g.state) * 0.45);
 /** FOOD1: late crops. Growth share a crop sown at `sownAt` has when the late harvest window opens; below minShare it does not ripen at all. */
@@ -199,7 +207,11 @@ export function crop(g: Game, b: Building) {
     b.crop.remaining = Math.floor(farmHarvestEstimate(g,b,b.crop.planted,b.crop.tended,b.crop.water??1) * lateCropShare(g,b.crop.sownAt));
     b.crop.ripened = true;
   }
-  if (phase === 3) b.crop.remaining = 0;
+  if (phase === 3) {
+    const wait=g.state.worldOptions?.flowFieldVersion===1,left=calendar(g).remaining/seasonSecondsOf(g.state);
+    if(!wait||left<=1-LATE_SHEAVES.share)b.crop.remaining=0;
+    else if(b.crop.remaining>0&&!b.crop.frosted){b.crop.frosted=true;b.crop.remaining=Math.floor(b.crop.remaining*LATE_SHEAVES.keeps);}
+  }
   return b.crop;
 }
 /** Finish one field before starting the next, best soil first, and open no more fields than the town has hands to sow: a hundred corners sown feed nobody.
@@ -226,7 +238,7 @@ export function farmAvailable(g: Game, b: Building) {
     ? c.planted < 1
     : p === 1
       ? (c.planted < 1 && (c.planted > 0 || rivalSowingStillPays(g, b) && (b.team !== 0 || sowingStillPays(g)))) || (c.planted > 0 && c.tended < 1) // a field laid out after the spring window can still be sown (rival societies skip a sowing that cannot ripen)
-      : p === 2
+      : p === 2 || p === 3
         ? c.remaining > 0
         : false;
 }
@@ -778,7 +790,7 @@ export class WorkBoard {
           continue;
         }
         if (b.type === "farm" && farmAvailable(g, b))
-          add(b, "food", handsOn(g,b), phase === 2 ? 500 : (b.crop?.planted??0)<1 ? sowingPriority(sowing??=sowingOrder(g,t.id,buildings),b,reserve) : reserve<90 ? 100 : 300);
+          add(b, "food", handsOn(g,b), phase >= 2 ? 500 : (b.crop?.planted??0)<1 ? sowingPriority(sowing??=sowingOrder(g,t.id,buildings),b,reserve) : reserve<90 ? 100 : 300);
         if (b.type === "dock" && hasFishingGrounds(g,b)) add(b, "food", 2, fishCookable?foodUrgency+65:RAW_FISH_PRIORITY);
         if(b.type==="quarry"&&quarryAvailable(g,b)){
           if(standingCrew>0){const n=Math.min(standingCrew,rockSlots(b,"stone"));standingCrew-=n;add(b,"stone",n,STANDING_QUARRY.priority);}
@@ -1043,7 +1055,7 @@ export class WorkBoard {
       if (shared && "species" in task.node && task.node.hp>0 && !seenNow(g,u.team,task.node.x,task.node.z)) return; // game nobody has in sight is not hunted
       const preparingField =
         task.kind==='food' && "type" in task.node && task.node.type === "farm" && calendar(g).phase < 2;
-      const harvestingField = task.kind==='food' && "type" in task.node && task.node.type === "farm" && calendar(g).phase===2;
+      const harvestingField = task.kind==='food' && "type" in task.node && task.node.type === "farm" && calendar(g).phase>=2;
       const deferredHarvest=harvestingField&&rawCerealField(task.node as Building)&&!u.jobLock&&reserve()<240&&cerealBacklog();
       const preserving = task.kind==='food' && "type" in task.node && task.node.type === "warehouse";
       if (preserving && !preservationAvailable(g, task.node as Building)) return;

@@ -1,3 +1,5 @@
+import {seasonSecondsOf} from './calendarPacing';
+import {LATE_SHEAVES} from './settlement';
 import {handsOn} from './eras/farmMachines';
 import {sharedAuto,autoOn} from './autoScope';
 import {mindReserved} from './mind/runtime';
@@ -328,14 +330,14 @@ function reviewInterruptedFoodProcessing(g:Game,team:number,eventActorId?:number
 
 const harvestReviews=new WeakMap<object,Map<number,{phase:number;next:number}>>();
 /** Hand-seconds to cut and carry in one unit of food (measured over 32 watched worlds: 2 to 4), and the most of a town that reaps at once. */
-export const REAPING={secondsPerFood:4,most:.8} as const;
+export const REAPING={secondsPerFood:6,most:.8} as const;
 /** Seasonal crew allocation is independent of the cooking queue. Workers
  * with explicit orders, paid work, cargo and journeys are never reassigned. */
 export function reviewSeasonalFields(g:Game,team=0){
- const {phase,remaining}=calendar(g);
+ const {phase,remaining:season}=calendar(g),remaining=phase===3?season-seasonSecondsOf(g.state)*(1-LATE_SHEAVES.share):season;
  // farmAvailable distinguishes late sowing from care of a crop already in
  // the ground. Do not shut down every summer row at the sowing deadline.
- if(g.state.ended||phase===3)return false;
+ if(g.state.ended||phase===3&&remaining<=0)return false;
  const looks=harvestReviews.get(g.state)??new Map<number,{phase:number;next:number}>();harvestReviews.set(g.state,looks);
  const previous=looks.get(team);if(previous?.phase===phase&&previous.next>g.state.time)return false;
  looks.set(team,{phase,next:g.state.time+10});
@@ -343,7 +345,7 @@ export function reviewSeasonalFields(g:Game,team=0){
  const capital=(team===0?halls.find(h=>h.id===st?.capital):undefined)?.id??halls[0]?.id;
  const district=(u:{homeHall?:number;x:number;z:number})=>halls.find(h=>h.id===u.homeHall)?.id??territoryHall(halls,u)?.id;
  const enabled=(id?:number)=>team!==0||(id!==undefined&&id!==capital?localAuto(g,id):s.autoWorkEnabled===true||s.advisors?.food==='auto');
- const emergency=urgentFoodResponse(g,undefined,team);if(emergency&&phase!==2)return false;
+ const emergency=urgentFoodResponse(g,undefined,team);if(emergency&&phase<2)return false;
  type Crew={id:number|undefined;adults:Unit[];pool:Unit[];fields:Building[];left:number};
  const groups=new Map<number|undefined,Crew>(),occupied=new Map<number,number>(),vacancies=new Map<number,number>();
  for(const u of s.units){
@@ -371,15 +373,15 @@ export function reviewSeasonalFields(g:Game,team=0){
  }
  const crews=[...groups.values()].filter(q=>{
   // What stands ripe is lost when winter comes, and nothing feeds a hand better: as many reap as it takes to bring it in, up to all who can be spared from the fires and the watch.
-  const ripe=phase===2?s.buildings.reduce((n,f)=>n+(f.team===team&&f.type==='farm'&&f.hp>0&&(f.crop?.remaining??0)>0&&district(f)===q.id?f.crop!.remaining:0),0):0;
-  const reapers=ripe*REAPING.secondsPerFood/Math.max(20,remaining),share=phase===2?Math.max(.38,sharedAuto(g,team)?Math.min(REAPING.most,reapers/Math.max(1,q.adults.length)):0):.32;
+  const ripe=phase>=2?s.buildings.reduce((n,f)=>n+(f.team===team&&f.type==='farm'&&f.hp>0&&(f.crop?.remaining??0)>0&&district(f)===q.id?f.crop!.remaining:0),0):0;
+  const reapers=ripe*REAPING.secondsPerFood/Math.max(20,remaining),share=phase>=2?Math.max(.38,sharedAuto(g,team)?Math.min(REAPING.most,reapers/Math.max(1,q.adults.length)):0):.32;
   q.left+=Math.max(1,Math.floor(q.adults.length*share));
-  q.fields.sort((a,b)=>phase===2?(b.crop?.remaining??0)-(a.crop?.remaining??0)||(a.id-b.id):(a.crop?.planted??0)-(b.crop?.planted??0)||(a.id-b.id));
+  q.fields.sort((a,b)=>phase>=2?(b.crop?.remaining??0)-(a.crop?.remaining??0)||(a.id-b.id):(a.crop?.planted??0)-(b.crop?.planted??0)||(a.id-b.id));
   return q.left>0&&q.pool.length>0&&q.fields.length>0;
  }).sort((a,b)=>(a.id??-1)-(b.id??-1));
  // Rotate equally eligible districts rather than have a big capital win
  // every bounded admission. At most five new assignments per review.
- let left=Math.max(5,sharedAuto(g,team)&&phase===2?Math.ceil(crews.reduce((n,q)=>n+q.adults.length,0)*.2):0),assigned=false,examined=0;
+ let left=Math.max(5,sharedAuto(g,team)&&phase>=2?Math.ceil(crews.reduce((n,q)=>n+q.adults.length,0)*.2):0),assigned=false,examined=0;
  const shift=crews.length?Math.floor(s.time/10)%crews.length:0;
  while(left>0&&examined<Math.max(16,left*3)&&crews.some(q=>q.left>0&&q.pool.length&&q.fields.length)){
   for(let j=0;j<crews.length&&left>0&&examined<Math.max(16,left*3);j++){
@@ -390,7 +392,7 @@ export function reviewSeasonalFields(g:Game,team=0){
    const i=q.pool.slice(0,8).findIndex(u=>!(u.blockedTask===f.id&&(u.retryWorkAt??0)>s.time)&&!!g.interactionSpot(u,f));if(i<0)continue;
    const [u]=q.pool.splice(i,1);g.interruptMission(u);u.node=f;u.order='gather';u.job='food';u.gatherT=0;
    if(!u.profession)u.profession='farming';
-   u.workReason=phase===2?'Seasonal harvest crew':(f.crop?.planted??0)<1?'Seasonal sowing crew':'Seasonal field care';g.invalidateRoute(u);
+   u.workReason=phase>=2?'Seasonal harvest crew':(f.crop?.planted??0)<1?'Seasonal sowing crew':'Seasonal field care';g.invalidateRoute(u);
    assigned=true;left--;q.left--;
    const open=(vacancies.get(f.id)??0)-1;vacancies.set(f.id,open);
    // Give other fields a first hand, then fill the additional usable rows

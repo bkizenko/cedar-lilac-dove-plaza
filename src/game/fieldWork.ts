@@ -55,7 +55,7 @@ export function fieldWorkStep(g:Game,u:Unit,b:Building,dt:number){
    if(!found){u.blockedTask=b.id;u.retryWorkAt=g.state.time+30;leaveRow(u,b,'Field row blocked — finding another task');return;}
  }
  if(Math.hypot(u.x-station.x,u.z-station.z)>1){
-   u.tx=station.x;u.tz=station.z;g.steer(u,dt);u.workReason=cal.phase===2?'Walking to the harvest row':'Walking to the next field row';return;
+   u.tx=station.x;u.tz=station.z;g.steer(u,dt);u.workReason=cal.phase>=2?'Walking to the harvest row':'Walking to the next field row';return;
  }
  farmWork(g,u,b,dt);u.vx=0;u.vz=0;u.facing=station.point<2?0:Math.PI;
  station.worked+=dt;
