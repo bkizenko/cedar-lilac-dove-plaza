@@ -14,7 +14,7 @@ export type StartMode='continue'|'new'|'tutorial';
 export type WorldSize=typeof WORLD_SIZES[number];
 export type StartOptions={
  region?:MapPreset;preset:MapPreset|'random';size:WorldSize;difficulty:Difficulty;yearLength:number;skin:SkinRequest;
- /** begin at this age with towns standing; how far the others are; where the world ends */startAge?:number;others?:Others;lastAge?:number;
+ /** begin at this age with towns standing; how far the others are; where the world ends */startAge?:number;others?:Others;lastAge?:number;raiders?:boolean;
  wildCraft:boolean;sharedRoutes:boolean;seaTides:boolean;previewRiverbanks:boolean;/** quest offers and the ambition ledger (src/game/quests); absent = off */quests?:boolean;/** SIEGE1 riding and siege (src/game/siege); absent = off */siege?:boolean;/** INT1 preset: every opt-in system together (FULL_HEARTHWILD_FLAGS); absent = off */fullHearthwild?:boolean;/** V1 victory paths that never end the run (src/game/victory.ts); absent = off */victory?:boolean;/** FARM1 farming depth (src/game/farmDepth.ts); absent = off */farmDepth?:boolean;/** NB1 neighbour requests, woodland residents, ruin exploration (src/game/neighbours); absent = off */neighbours?:boolean;/** ERA3 ladder C: woad, murex, marble, dyed cloth and slabs (WorldRequest ladderCVersion); absent = off */ladderC?:boolean;/** ERA5 ladder D: alum, glass sand, oak galls, broadcloth, glass panes and ink (WorldRequest ladderDVersion); absent = off */ladderD?:boolean;/** LATE1 ladder E: coal seams, coke, pig iron, the ironworks and the Industrial Age (WorldRequest ladderEVersion); absent = off */ladderE?:boolean;/** ELEC1 ladder F: the Electric Age on top of the Industrial Age (WorldRequest ladderFVersion); absent = off */ladderF?:boolean;
  /** startSiteVersion 1 (src/game/mapgen/placement.ts): the start prefers gentle ground near water and farmland; set only by coreStartOptions, never stored or shown; absent = the earlier start choice */gentleStart?:boolean;
  /** peopleVersion 1 (src/game/peoples.ts): the chosen people's naming and language; set only by coreStartOptions, never stored or shown; absent = look only */people?:boolean;
@@ -59,7 +59,7 @@ export function sanitizeStartOptions(v:unknown,fallback:StartOptions=DEFAULT_STA
  if(YEAR_LENGTH_PRESETS.some(p=>p.seconds===o.yearLength))out.yearLength=o.yearLength as number;
  if(validSkin(o.skin))out.skin=o.skin;
  const age=(n:unknown)=>Number.isInteger(n)&&(n as number)>=0&&(n as number)<=10?n as number:undefined,from=age(o.startAge),to=age(o.lastAge);if(from)out.startAge=from;if(to&&to>=(from??0))out.lastAge=to;if((OTHERS as readonly unknown[]).includes(o.others)&&o.others!=='same')out.others=o.others as Others;
- for(const k of ['wildCraft','sharedRoutes','seaTides','previewRiverbanks','quests','siege','victory','farmDepth','neighbours','ladderC','ladderD','ladderE','ladderF','sectionalShips','fullHearthwild'] as const)if(typeof o[k]==='boolean')out[k]=o[k] as boolean;
+ for(const k of ['wildCraft','sharedRoutes','seaTides','previewRiverbanks','quests','siege','victory','farmDepth','neighbours','ladderC','ladderD','ladderE','ladderF','sectionalShips','fullHearthwild','raiders'] as const)if(typeof o[k]==='boolean')out[k]=o[k] as boolean;
  return out;
 }
 /** Every compatible opt-in system, for the 'Full Hearthwild' preset. Dependencies: fireVersion implies the forces layer (ensureFireState),
@@ -74,7 +74,7 @@ export function coreStartOptions(o:StartOptions,testMode=false):StartOptions{ret
 export function newWorldArgs(o:StartOptions,testMode=false):{request:WorldRequest;previewRiverbanks:boolean;wildCraft:boolean;seed?:number}{
  const request:WorldRequest={...(o.region?{region:o.region}:{}),preset:o.preset,size:o.size,difficulty:o.difficulty,skin:o.skin,
   ...(o.yearLength!==DEFAULT_YEAR_SECONDS?{yearLength:o.yearLength}:{}),
-  ...(o.startAge?{startAge:o.startAge}:{}),...(o.others&&o.others!=='same'?{others:o.others}:{}),...(o.lastAge!==undefined&&o.lastAge<10?{lastAge:o.lastAge}:{}),
+  ...(o.startAge?{startAge:o.startAge}:{}),...(o.raiders?{raiders:true}:{}),...(o.others&&o.others!=='same'?{others:o.others}:{}),...(o.lastAge!==undefined&&o.lastAge<10?{lastAge:o.lastAge}:{}),
   ...(o.sharedRoutes?{flowFieldVersion:1 as const}:{}),
   ...(o.seaTides?{tideVersion:2 as const}:{}),
   ...(o.quests?{questsVersion:1 as const}:{}),

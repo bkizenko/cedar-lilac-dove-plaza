@@ -134,6 +134,8 @@ import './townMove';
 import './arms/jars';
 import './oneManRealm';
 import './autoPack';
+import './hillRefuge';
+import {noteLoot} from './raiderLife';
 import {layToRest,pitHolds} from './stakePits';
 import {RAID_MEMORY,struckAtHome,wrath} from './raidMemory';
 import {ownsBirthClock,tickRivalBirths,developRivalThreshing} from './rivalGrowth';
@@ -313,6 +315,7 @@ import {quarryAvailable,quarryReport,quarryPlacementIssue,digStone,reviewStandin
 import {tickDockStaffing,fishingGrounds,fishingBank,fishingReport,catchDockFish,renewFish,fishRecoveryEstimateSeconds,consumeFishStock} from "./fishing";
 import {tickLadders} from './wallTop';
 import {nightRaidAI,tickNightRaids} from './nightRaid';
+import {storeLootAI} from "./storeLoot";
 import {combatLevel,type WeaponKind,combatDefence,beginWeaponWork,weaponWorkAI,raidLootAI,campLootAI,lootableCamp,combatPractice,spoilRuinSupplies} from "./warfare";
 import {tickCommunities,foundingJourneyAI,lifeEvent} from "./communities";
 import {beginExpedition,expeditionAI,routineRest} from "./journeys";
@@ -1141,7 +1144,7 @@ export class Game {
     initializeBiomeFauna(this);
     initializeMegafauna(this);
     initializeStartingClothes(this);
-    if(request.startAge||request.lastAge!==undefined||request.others&&request.others!=='same')settleWorld(this,request);else delete this.state.lastAge;
+    if(request.startAge||request.raiders||request.lastAge!==undefined||request.others&&request.others!=='same')settleWorld(this,request);else delete this.state.lastAge;
     this.banner("C selects a gatherer · ] finds resources · R gives an order", 4.5);
   }
 
@@ -5632,7 +5635,7 @@ export class Game {
       deliverWaterCargo(this,u);
       if(u.methodRecordCargoId!==undefined&&u.productionProjectId===undefined&&!depositMethodRecord(this,u))return;
       if(!deliverProductionCargo(this,u))return;
-      if(u.carryType&&u.carry>0){if(!deliverSamples(this,u))return;recordCargoDelivery(this,u,home);if(u.carryType==="food")receiveCarriedFood(this,u.team,u,home);else this.tribe(u.team)[u.carryType]+=u.carry;recordHaulDelivery(this,u);u.carry=0;u.carryType=null;u.carryFood=undefined;}
+      if(u.carryType&&u.carry>0){if(!deliverSamples(this,u))return;recordCargoDelivery(this,u,home);noteLoot(this,u);if(u.carryType==="food")receiveCarriedFood(this,u.team,u,home);else this.tribe(u.team)[u.carryType]+=u.carry;recordHaulDelivery(this,u);u.carry=0;u.carryType=null;u.carryFood=undefined;}
       if(u.expedition){returnPackJourneyCare(this,u);returnExpeditionProvisions(this,u);}
       finishRepatriation(this,u);
       const joinWork=u.stationOnArrival===false;u.recalled=undefined;u.stationOnArrival=undefined;u.order=joinWork?"idle":"hold";u.workReason=joinWork?"Arrived home — joining village work":"Home after the recall horn — awaiting orders";
@@ -5929,7 +5932,7 @@ export class Game {
         if(drop.kind!=='camp')resourceHome=receiveTownResource(this,u,drop);else delete u.townResourceDelivery;
         if (u.team === 0) this.addFloater(drop.x, drop.y + 3, drop.z, "+" + u.carry, "#efe4b0");
         if (u.team === 0) this.onSfx("drop");
-        recordHaulDelivery(this,u);
+        recordHaulDelivery(this,u);noteLoot(this,u);
         u.carry = 0;
         u.carryType = null;
         u.carryFood = undefined;
@@ -7482,6 +7485,7 @@ export class Game {
             guardDutyAI(this,u,sdt);
             if(waitForTradeEscort(this,u)||waitForCaravan(this,u))continue;
             if(raidLootAI(this,u,sdt))continue;
+            if(storeLootAI(this,u,sdt))continue;
             if(campLootAI(this,u,sdt))continue;
             if(u.societyMissionId&&(u.order==='attack'||u.order==='attackmove')){this.combatAI(u,sdt);continue;}
             if(u.team!==3 && u.order==="return" && u.carry>0){this.workerAI(u,sdt);continue;}

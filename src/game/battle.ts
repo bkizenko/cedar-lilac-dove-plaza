@@ -316,6 +316,7 @@ function withdrawAI(g:Game,u:Unit,dt:number){
   delete u.withdraw;
   u.order=u.team===0?'hold':'idle';
   u.workReason=u.team===0?'Back home — waiting for orders':'Back home';
+  if(u.carry>0&&u.carryType&&!g.fieldOnly){u.order='return';u.workReason='Setting down what was carried off';}
   if(w.by==='judged'&&g.fieldOnly&&u.hp>u.maxHp*.25)rejoin(g,u);
  }
  return true;

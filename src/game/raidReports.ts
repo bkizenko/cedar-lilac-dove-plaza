@@ -50,6 +50,7 @@ export function noteRaidExposed(g:Game,attackerTeam:number,defender:number,loot:
  rec.kind='raid';addLoot(rec.exposed,loot);rec.lastActivityAt=g.state.time;
 }
 export function noteRaidCarried(g:Game,u:Unit,defender:number,kind:LootKind,amount:number){
+ if(u.team===0)(u as Unit&{plunder?:1}).plunder=1;
  if(!enabled(g)||!(amount>0))return;const rec=recordFor(g,u.team,defender,false);if(!rec)return;
  rec.carried[kind]=(rec.carried[kind]||0)+amount;addIds(rec.attackerIds,u.id);rec.lastActivityAt=g.state.time;
 }

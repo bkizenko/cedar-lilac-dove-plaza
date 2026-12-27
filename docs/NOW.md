@@ -234,6 +234,14 @@ Older requests: `claude/MASTER-LEDGER-2026-12-05.md` and the dated request files
 **27 Dec, live:** rivals live within their means and gather from day one; raiders chased; hall not given up while one of ours stands; Neighbours screen with faces; weapons made without end; desert islands; seeds a walk away; boats tied up. First person: put out fires, make, mend, tend herds, lead beasts home, fetch water (`handDeeds.ts`). Raiders must find a village (`bands/finding.ts`); raids are remembered: anger, and wish to leave (`raidMemory.ts`). Armour out of hide, bronze, iron, steel (`armorRules.ts`). Move the town (`townMove.ts`). Stake pits and burial ground (`stakePits.ts`).
 - Next: small bands that go hungry move to better ground; steady 60 fps; fish and small things up close; weapon grabbing checked on screen; pack animals; raider camp life; people flee to the mountains; interiors last.
 
+**27 Dec, fifth update, live.**
+- New game, "Live as: Raiders": a camp of 10 spearmen and 5 archers among standing towns. They rob a store through its door while the others fight, and carry the goods home; every 40 goods home brings a new fighter, up to 40.
+- Any people's raiding party ("raid" goal) now robs a standing store the same way, instead of having to pull it down first.
+- Fighters who reached home with goods in their arms kept holding them for ever; they now set them down.
+- After raid upon raid families pitch a camp in the hills, and come home when it is quiet. The player's do so only on Auto.
+- Your own tents turned themselves into a town after two minutes; only you decide that now.
+- A surfaced road breaks up when no town stands near it and nobody has walked it for a year.
+
 **27 Dec, fourth update, live.**
 - Beasts of burden: any people on Auto with a breeding herd (more than 3 of a kind) takes one out now and then to carry; donkeys, cattle and horses need a stable. Settled worlds begin with a herd, farms and a pen.
 - A builder called to arms on the way to a house extension stood at its wall for ever; fixed.

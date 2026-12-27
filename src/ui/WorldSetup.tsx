@@ -47,6 +47,13 @@ export function WorldOptionsForm({ value, onChange, testMode = false, showSkin =
       </label>
       {size > 2080 && <p className="hw-save-note" role="note">{size === 2940 ? "Vast worlds take noticeably longer to create and use more memory; expect slower simulation with large villages. Saves are kept in browser database storage." : "Immense worlds take much longer to create, need a recent computer with plenty of memory, and run slower. Saves are kept in browser database storage; use Export village for a file copy."}</p>}
       <label>
+        Live as
+        <select aria-label="Live as" value={value.raiders ? "raiders" : "settlers"} onChange={(e) => set("raiders", e.target.value === "raiders" || undefined)}>
+          <option value="settlers">Settlers</option>
+          <option value="raiders">Raiders · towns to rob</option>
+        </select>
+      </label>
+      <label>
         Begin in
         <select aria-label="Begin in" value={value.startAge ?? 0} onChange={(e) => { const a = Number(e.target.value); onChange({ ...value, startAge: a || undefined, lastAge: value.lastAge !== undefined && value.lastAge < a ? undefined : value.lastAge }); }}>
           {AGE_NAMES.map((n, i) => <option key={n} value={i}>{i === 0 ? `${n} Age · from nothing` : `${n} Age · towns stand`}</option>)}

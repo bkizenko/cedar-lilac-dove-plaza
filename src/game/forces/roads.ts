@@ -45,6 +45,15 @@ export function queueRoadSurfacing(g:Game,team:number,corridorId:number):{accept
 /** Progress 0..1 of a corridor's surfacing, or null when none is ordered. */
 export function roadProgress(c:Corridor):number|null{return c.surface?Math.min(1,c.surface.progress/c.surface.need):null;}
 
+/** A road nobody keeps breaks up: when those who laid it are gone, or no town stands near either end any more, and hardly anyone has walked it for a year, frost and roots take the stones and it is a track again. */
+export const ROAD_NEGLECT={/** seconds without a traveller */unused:1800,/** metres from an end to a hall that still looks after it */near:160} as const;
+export function neglectedRoads(g:Game):number{
+ let n=0;for(const c of routeCorridors(g)){const s=c.surface;if(!s||s.progress<s.need||g.state.time-c.last<ROAD_NEGLECT.unused)continue;
+  const kept=g.tribe(s.team)?.alive!==false&&g.state.buildings.some(b=>b.type==='townhall'&&b.hp>0&&(Math.hypot(b.x-c.ax,b.z-c.az)<ROAD_NEGLECT.near||Math.hypot(b.x-c.bx,b.z-c.bz)<ROAD_NEGLECT.near));
+  if(!kept){delete c.surface;n++;}}
+ if(n)touchRoutes(g);return n;
+}
+const looked=new WeakMap<Game,number>();
 const pending=new WeakMap<Game,number>();
 /** Advances open surfacing projects about once per sim second (at most maxRoads records). Returns at once without state.forces. */
 export function forcesRoadsTick(g:Game,dt:number){
@@ -57,6 +66,7 @@ export function forcesRoadsTick(g:Game,dt:number){
   s.progress=Math.min(s.need,s.progress+acc);
   if(s.progress>=s.need){done=true;if(s.team===0)g.banner?.('Road surfaced: carts keep their pace here in any weather',4);}}
  if(done)touchRoutes(g);
+ if(g.state.time-(looked.get(g)??-1e9)>30){looked.set(g,g.state.time);neglectedRoads(g);}
  reviewRoads(g); // who lays roads, and which ways are worth one (roadPlan.ts)
 }
 /** Drops malformed Corridor.surface records and every surface record in a game without the layer. Never throws. */

@@ -116,7 +116,7 @@ export function reviewOutposts(g:Game){
   if(t.id===3||!t.alive||isStoneCamp(g.state,t.id)||t.id===0&&g.state.autoWorkEnabled!==true)continue;
   const posts=own(g,t.id,'cornerstone').filter(b=>g.finished(b)),halls=own(g,t.id,'townhall');let raised=false;
   for(const b of posts){const n=people(g,b).filter(u=>!homeStands(g,u,b)).length;settled.set(b,n>=R.townPeople?(settled.get(b)??0)+1:0);
-   if(!raised&&settled.get(b)!>=R.settledReviews&&(t.id===0||halls.length<townsWanted(g,t.id))&&halls.every(h=>g.finished(h)))raised=raiseOutpost(g,b.id,t.id).accepted;}
+   if(!raised&&!b.ownCamp/* tents pitched on purpose stay tents until their people say otherwise */&&settled.get(b)!>=R.settledReviews&&(t.id===0||halls.length<townsWanted(g,t.id))&&halls.every(h=>g.finished(h)))raised=raiseOutpost(g,b.id,t.id).accepted;}
   if(raised||t.id===0||g.state.time<(d.get(t.id)??0))continue;d.set(t.id,g.state.time+R.reviewSeconds);
   if(reserveSeconds(g,t.id)<R.homeMealSeconds||g.popNow(t.id)<10)continue;
   const ruin=g.state.units.some(u=>u.team===t.id&&u.foundingJourney)?undefined:g.state.buildings.find(b=>b.type!=='bridge'&&b.team!==t.id&&halls.some(h=>dist(h,b)<300)&&canReclaimSite(g,b,t.id));

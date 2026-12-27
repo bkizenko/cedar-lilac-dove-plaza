@@ -2,6 +2,7 @@
 import type {Game} from './sim';
 import {isRivalTeam} from './factions';
 import {lastWorldAge} from './ladder/industry';
+import {beginRaiderLife} from './raiderLife';
 import {labTown} from './testTown';
 import {penAnimals} from './husbandry';
 import {penHousingCapacity} from './penGeometry';
@@ -12,7 +13,7 @@ import {ensureMethodRecord,methodInWorld,methodsOn,pushProvenance,stageWorks,tea
 export const OTHERS=['same','behind','mixed','ahead'] as const;
 export type Others=typeof OTHERS[number];
 export const OTHERS_WORD:Record<Others,string>={same:'Level with you',behind:'Behind you',mixed:'Mixed',ahead:'Ahead of you'};
-export type SettledRequest={startAge?:number;others?:Others;lastAge?:number};
+export type SettledRequest={startAge?:number;others?:Others;lastAge?:number;/** live as a raider band among settled peoples */raiders?:boolean};
 /** How old the way of life of one neighbour is. */
 export function neighbourAge(seed:number,team:number,start:number,others:Others,last:number){
  const r=((Math.imul(seed^team*7919,0x45d9f3b)>>>8)%1000)/1000,d=others==='behind'?-1-Math.round(r):others==='ahead'?1:others==='mixed'?Math.floor(r*4)-2:0;return Math.max(0,Math.min(last,start+d));
@@ -32,8 +33,9 @@ export function herdFor(g:Game,team:number){
 }
 export function settleWorld(g:Game,q:SettledRequest){
  const top=lastWorldAge(g.state),last=q.lastAge===undefined?top:Math.max(1,Math.min(top,q.lastAge));if(last<top)g.state.lastAge=last;else delete g.state.lastAge;
- const start=Math.max(0,Math.min(last,Math.floor(q.startAge??0))),others=q.others??'same';
- if(start>0){knowing(g,0,start);labTown(g,start,0,true);herdFor(g,0);g.state.founding=false;g.state.placing=null;}
+ const start=Math.max(q.raiders?1:0,Math.min(last,Math.floor(q.startAge??0))),others=q.others??'same';
+ if(q.raiders){knowing(g,0,start);beginRaiderLife(g);}
+ else if(start>0){knowing(g,0,start);labTown(g,start,0,true);herdFor(g,0);g.state.founding=false;g.state.placing=null;}
  for(const t of g.state.tribes){if(!isRivalTeam(t.id)||!t.alive)continue;const age=neighbourAge(g.state.seed,t.id,start,others,last);if(age<1)continue;knowing(g,t.id,age);labTown(g,age,t.id,true);herdFor(g,t.id);}
  g.state.walkDirty=true;g.rebuildWalk();g.workBoard.reset();
 }
