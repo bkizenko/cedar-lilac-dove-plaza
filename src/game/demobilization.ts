@@ -9,6 +9,7 @@ import {AGE_STAT,UNITS} from './constants';
 import {onGuardDuty} from './guardDuty';
 import {hasPrisonerGuardDuty} from './prisonerGuardQueries';
 import {dismountRider} from './siege/riding';
+import {hasActiveRustling} from './rustling';
 
 export function militiaStoresReached(g:Game,u:Unit){
  const camp=supplyDrops(g,u.team).find(drop=>drop.kind==='camp');
@@ -70,7 +71,7 @@ export function protectedStandingService(g:Game,u:Unit){
  * ongoing missions and an already-armed manual hunter, but return a borrowed
  * weapon taken by an ordinary hunter during an emergency. */
 export function canReturnAfterDefense(g:Game,u:Unit){
- return u.host===undefined&&u.hp>0&&u.militia&&!u.prisoner&&!protectedStandingService(g,u)&&!u.conflictIntent&&u.pillage<0&&u.massRaidTarget===undefined&&
+ return u.host===undefined&&u.hp>0&&u.militia&&!u.prisoner&&!protectedStandingService(g,u)&&!hasActiveRustling(g,u)&&!u.conflictIntent&&u.pillage<0&&u.massRaidTarget===undefined&&
   !u.visit&&!u.trade&&!u.envoy&&!u.scout&&!u.expedition&&!u.foundingJourney&&!u.tributeJourney&&!u.boat&&u.escortId===undefined&&
   (!u.huntOnly||!!u.demobilizing||!!u.emergency?.autoArmed||!!u.autoDefenseHunt)&&!hasPrisonerGuardDuty(g,u.id);
 }

@@ -9,6 +9,7 @@ import {peacefulTraderFor} from './traderInteraction';
 import {contactYieldingTo} from './encounters';
 import {isSocietyPeaceMessengerFor} from './rivalActivity';
 import {defenseNeighbors} from './defenseNeighbors';
+import {releaseRustledAnimal} from './rustling';
 /** Guards, patrols and escorts are not gatherers (CAT-106). A person on duty never occupies a gathering slot,
  * and a gatherer never has to give a slot up to a person standing watch beside the same tree, field or shore. */
 export type GuardDutyKind='post'|'patrol'|'escort'|'tower';
@@ -89,6 +90,7 @@ export function guardDutyIssue(g:Game,u:Unit|undefined,kind:GuardDutyKind){
 export function assignGuardDuty(g:Game,unitId:number,kind:GuardDutyKind,x:number,z:number,escortOf?:number){
  const u=g.state.units.find(p=>p.id===unitId),issue=guardDutyIssue(g,u,kind);
  if(issue||!u||!Number.isFinite(x)||!Number.isFinite(z))return {accepted:false,reason:issue||'Invalid post'};
+ releaseRustledAnimal(g,u);
  releaseGuardDuty(g,unitId);
  if(kind==='post')({x,z}=besidePassage(g,u,x,z)); // a watch beside the gate, never in it
  // A guard walks off any gathering claim; the slot returns to the gatherers immediately.

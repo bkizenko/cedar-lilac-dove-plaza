@@ -1,0 +1,150 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ageFixture,run} from './helpers/age-buildings.mjs';
+import {armFromStock} from '../src/game/armingCall.ts';
+import {enableCombatDoctrine} from '../src/game/combatDoctrine.ts';
+import {canReturnAfterDefense} from '../src/game/demobilization.ts';
+import {applyEngineCommand} from '../src/game/engineDispatch.ts';
+import {assignGuardDuty,dutyOf} from '../src/game/guardDuty.ts';
+import {beginLivestockEscort} from '../src/game/husbandry.ts';
+import {mulberry32} from '../src/game/rng.ts';
+import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
+import {sendAtTown} from '../src/game/townWar.ts';
+
+function ground(g){
+ g.world.heights.fill(4);
+ g.world.rivers=[];g.world.features=[];g.world.waterBodies=[];g.world.waterfalls=[];
+ g.world.waterHeights=undefined;g.world.ecology=undefined;
+ for(const obj of [...g.state.units,...g.state.buildings])obj.y=4;
+ g.rebuildWalk();
+ g.vision.fill(2);
+}
+function strict(g){
+ const raw=JSON.parse(JSON.stringify(encodeGame(g)));
+ validateGameSnapshotForWrite(raw);
+ const restored=decodeGame(raw);
+ ground(restored);
+ restored.state.paused=false;
+ return restored;
+}
+function cattleRaid(t){
+ const old=Math.random;
+ Math.random=mulberry32(7291);
+ t.after(()=>{Math.random=old;});
+ let {g,people:[raider],hall}=ageFixture(0,1,3);
+ enableCombatDoctrine(g);
+ g.state.contacts=[1,2,3];g.state.nightWork=true;g.state.livestock=[];g.revealMap=true;
+ const rival=g.makeBld('townhall',100,40,1),pen=g.makeBld('pen',50,48,1);
+ g.state.buildings.push(rival,pen);
+ const resident=g.spawnUnit('worker',108,56,1);
+ resident.order='hold';resident.jobLock=true;resident.homeHall=rival.id;
+ Object.assign(g.tribe(1),{alive:true,food:3000,foodLots:{provisions:3000}});
+ Object.assign(g.tribe(0),{spears:1,bows:0,blades:0,wood:0});
+ const guard=g.spawnUnit('spearman',-16,38,0);
+ guard.order='hold';
+ const cow={id:g.id(),species:'cattle',team:1,pen:pen.id,x:pen.x,y:4,z:pen.z,
+  facing:0,vx:0,vz:0,wanderT:0,fly:0,scale:1,hp:60,maxHp:60,sex:'female',
+  born:0,tamedAt:0,hunger:0,milk:0,pregnancy:0};
+ g.state.livestock.push(cow);
+ g.state.trees=[{id:g.id(),kind:'tree',x:-12,y:4,z:34,amount:500,maxAmt:500,regenT:0,rich:1,scale:1}];
+ ground(g);
+ assert.equal(assignGuardDuty(g,guard.id,'post',guard.x,guard.z).accepted,true);
+ assert.equal(armFromStock(g,raider),true);
+ assert.equal(g.tribe(0).spears,0);
+ const actor=raider.id;
+ g.clearSelect();g.selectEntity(raider);
+ assert.equal(sendAtTown(g,rival.id,'raid').accepted,true);
+ run(g,110,()=>cow.ledBy===actor);
+ assert.equal(raider.rustling,cow.id);
+ assert.ok(Math.hypot(hall.x-raider.x,hall.z-raider.z)>25);
+ g=strict(g);
+ return {g,actor,animal:cow.id,hall:hall.id,guard:guard.id};
+}
+
+test('a newer physical Stand Down releases a live rustled animal and returns the borrowed spear',t=>{
+ let {g,actor,animal,hall,guard}=cattleRaid(t);
+ let raider=g.state.units.find(u=>u.id===actor);
+ const cow=g.state.livestock.find(a=>a.id===animal);
+ assert.equal(cow.ledBy,actor);
+ const original={x:cow.x,z:cow.z,pen:cow.pen};
+ g.standDown();
+ assert.equal(raider.demobilizing,true);
+ assert.equal(g.tribe(0).spears,0,'kit is still carried away from home');
+ const before=g.state.time;
+ run(g,1,()=>g.state.time>before+.3);
+ assert.equal(raider.rustling,undefined,'the old livestock route cannot overwrite stand-down');
+ assert.equal(raider.demobilizing,true);
+ assert.equal(cow.ledBy,undefined);
+ assert.equal(cow.pen,original.pen);
+ assert.equal(cow.team,1);
+ assert.ok(Math.hypot(cow.x-original.x,cow.z-original.z)<2,'release never delivers the animal remotely');
+ g.clearSelect();g.selectEntity(raider);g.assignJob('wood');
+ g=strict(g);
+ raider=g.state.units.find(u=>u.id===actor);
+ assert.equal(raider.job,'wood');
+ assert.equal(raider.jobLock,true);
+ assert.equal(g.tribe(0).spears,0);
+ const returns=[];
+ g.observeDefenseKit=(action,u,store)=>{if(action==='return')returns.push({actor:u.id,store:store.id});};
+ run(g,140,()=>!raider.militia);
+ assert.deepEqual(returns,[{actor,store:hall}]);
+ assert.equal(raider.type,'worker');
+ assert.equal(g.tribe(0).spears,1);
+ g.setAutoWork(true);
+ const delivery=()=>g.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===actor&&e.storeId===hall&&e.resource==='wood');
+ try{run(g,180,delivery);}catch(error){
+  error.message+=' '+JSON.stringify({time:g.state.time,actor:{x:raider.x,z:raider.z,job:raider.job,lock:raider.jobLock,order:raider.order,reason:raider.workReason,carry:raider.carry,recalled:raider.recalled},trees:g.state.trees.map(n=>[n.id,n.x,n.z,n.amount]),receipts:g.state.simulationEvents?.recent.filter(e=>e.actorId===actor&&e.kind==='cargo_delivered')});
+  throw error;
+ }
+ assert.ok(delivery().amount>0);
+ const standing=g.state.units.find(u=>u.id===guard);
+ assert.equal(standing.type,'spearman');
+ assert.equal(dutyOf(g,standing)?.kind,'post');
+ assert.equal(g.tribe(0).spears,1);
+ assert.equal(g.state.livestock.filter(a=>a.id===animal&&a.hp>0&&a.team===1).length,1);
+ validateGameSnapshotForWrite(encodeGame(g));
+ console.log('stand-down cargo',JSON.stringify({actor,animal,kitReturns:returns,wood:delivery().amount,guard,guardDuty:dutyOf(g,standing).kind}));
+});
+
+for(const mode of ['selected guard','explicit patrol'])test(`a newer ${mode} replaces rustling and keeps standing service`,t=>{
+ let {g,actor,animal}=cattleRaid(t);
+ let raider=g.state.units.find(u=>u.id===actor);
+ const cow=g.state.livestock.find(a=>a.id===animal);
+ assert.equal(cow.ledBy,actor);
+ const command=mode==='selected guard'
+  ? {kind:'soldier-life',order:'guard',unitIds:[actor]}
+  : {kind:'guard-duty',unitId:actor,duty:'patrol'};
+ assert.equal(applyEngineCommand(g,command).accepted,true);
+ const before=g.state.time;
+ run(g,1,()=>g.state.time>before+.3);
+ assert.equal(raider.rustling,undefined);
+ assert.equal(cow.ledBy,undefined);
+ assert.equal(dutyOf(g,raider)?.kind,mode==='selected guard'?'post':'patrol');
+ assert.equal(canReturnAfterDefense(g,raider),false);
+ g=strict(g);
+ raider=g.state.units.find(u=>u.id===actor);
+ assert.ok(dutyOf(g,raider));
+ assert.equal(raider.militia,true);
+ assert.equal(raider.rustling,undefined);
+ assert.equal(g.tribe(0).spears,0);
+ assert.equal(g.state.livestock.find(a=>a.id===animal)?.team,1);
+});
+
+test('a continuing livestock raid is not an idle borrower at automatic alarm review',t=>{
+ const {g,actor,animal}=cattleRaid(t);
+ const raider=g.state.units.find(u=>u.id===actor);
+ assert.equal(raider.rustling,animal);
+ assert.equal(canReturnAfterDefense(g,raider),false);
+ assert.equal(g.state.livestock.find(a=>a.id===animal).ledBy,actor);
+ assert.equal(g.tribe(0).spears,0);
+ g.clearSelect();g.selectEntity(raider);
+ g.issueMove(raider.x-6,raider.z);
+ const cow=g.state.livestock.find(a=>a.id===animal);
+ assert.equal(cow.ledBy,undefined,'the new Move releases the raid rope');
+ assert.equal(beginLivestockEscort(g,animal,actor),true,'the ordinary handoff starts beside the same animal');
+ g.issueMove(raider.x-12,raider.z+6);
+ const movedAt=g.state.time;
+ run(g,2,()=>g.state.time>movedAt+1);
+ assert.equal(cow.ledBy,actor,'ordinary escort holds through the same Move');
+ assert.equal(raider.rustling,undefined);
+});

@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 27 · New orders take precedence over the cattle raid.** Stand Down, Guard and Patrol previously let the old livestock route take control again after Continue. The linked animal now releases in place. The borrower returns one spear and physically delivers wood. Original C00 remains open. [Raid evidence](docs/playtests/rustling-orders-dec27.md)
+
 **Dec 27 · Rob and Demand preserve fractional food through Continue.** Both commands previously rejected a strict save after moving a mixed load. The same orders now keep each food kind with its actual carrier, including the partial remainder, and record physical hall delivery. [Custody evidence](docs/playtests/contact-food-custody-dec27.md)
 
 **Dec 27 · The lost coastal voyage’s wood reached its owner after Continue.** Society 4 recovered all 12 wood from native parcel 3112, continued while carrying it, and kept one hall receipt after another reload. The terminal witness is reproducible with the optional export. [Cargo evidence](docs/playtests/cargo-loss-dec27.md)

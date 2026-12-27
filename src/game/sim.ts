@@ -317,7 +317,7 @@ import {tickLadders} from './wallTop';
 import {nightRaidAI,tickNightRaids} from './nightRaid';
 import {storeLootAI} from "./storeLoot";
 import {strikeTogether} from "./strikeTogether";
-import {rustlerAI} from "./rustling";
+import {releaseRustledAnimal,rustlerAI} from "./rustling";
 import {combatLevel,type WeaponKind,combatDefence,beginWeaponWork,weaponWorkAI,raidLootAI,campLootAI,lootableCamp,combatPractice,spoilRuinSupplies} from "./warfare";
 import {tickCommunities,foundingJourneyAI,lifeEvent} from "./communities";
 import {beginExpedition,expeditionAI,routineRest} from "./journeys";
@@ -2511,6 +2511,7 @@ export class Game {
   }
 
   interruptMission(u:Unit,reason?:'defense-return') {
+    releaseRustledAnimal(this,u);
     cancelHenTrip(u,this.state.time);
     releaseArmorCollection(this,u);
     if(u.recruitingAt!==undefined){delete u.recruitingAt;u.jobLock=false;}
