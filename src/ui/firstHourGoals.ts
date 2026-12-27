@@ -10,11 +10,15 @@ export type FirstSteps={gathered:boolean;child:boolean};
 export const FIRST_GOALS_SHOWN=3;
 // Keep the destination with its check. Wording and the order of visible goals can change independently.
 export type FirstBuild='hut'|'hearth'|'warehouse';
-export type FirstGoal={action:'work'|'explore'|'family'|'camp'|FirstBuild;label:string;classic:string};
-export function firstHourGuide(s:{time:number;difficulty?:string;buildings:readonly B[];stoneCampVersion?:1;tribes:readonly {id:number;age?:number;stoneStage?:number}[];foragers?:{peoples:Record<string,{home?:1;camped?:1}>};tutorial?:{active?:boolean}},finished:(b:B)=>boolean,met:(team:number)=>boolean,steps?:FirstSteps):FirstGoal[]{
+export type FirstGoal={action:'work'|'raid'|'explore'|'family'|'camp'|FirstBuild;label:string;classic:string};
+export function firstHourGuide(s:{time:number;difficulty?:string;buildings:readonly B[];stoneCampVersion?:1;tribes:readonly {id:number;age?:number;stoneStage?:number}[];foragers?:{peoples:Record<string,{home?:1;camped?:1}>};tutorial?:{active?:boolean};raiderLife?:{loot:number}},finished:(b:B)=>boolean,met:(team:number)=>boolean,steps?:FirstSteps):FirstGoal[]{
  if(s.time>FIRST_HOUR_SECONDS||EXPERT.has(s.difficulty??'normal')||s.tutorial?.active)return [];
  const has=(types:string[])=>s.buildings.some(b=>b.team===0&&b.hp>0&&types.includes(b.type)&&finished(b));
  const out:FirstGoal[]=[];
+ if(s.raiderLife){ // those who live by raiding look for a town, not for a place to build
+  if(!s.tribes.some(t=>t.id!==0&&t.id!==3&&met(t.id)))return [{action:'explore',label:'Send a scout · X',classic:'Find a town — send a scout'}];
+  return s.raiderLife.loot>0?[]:[{action:'raid',label:'Raid a town',classic:'Raid a town and carry its goods home'}];
+ }
  if(steps&&!steps.gathered&&!s.buildings.some(b=>b.team===0&&b.hp>0&&b.type!=='townhall'&&finished(b)))out.push({action:'work',label:'Gather food and wood',classic:'Collect food and wood — select people, right-click a bush or tree'});
  if(isStoneCamp(s)){
   if(!has(['hut']))out.push({action:'hut',label:'Build a shelter',classic:'Build a shelter — choose Hut in Build'});

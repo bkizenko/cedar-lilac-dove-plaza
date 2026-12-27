@@ -56,7 +56,7 @@ export const loadWords=(l:Load)=>`${l.amount} ${({saltLoaf:'salt',ironMetal:'iro
 /** Out of their store and into these hands. The same goods, nothing made. */
 export function takeLoad(g:Game,u:Unit,b:Building):Load|null{
  if(u.carry>0||Object.values(u.itemCargo??{}).some(n=>(n??0)>0))return null;const l=lootAt(g,u,b);if(!l||l.amount<=0)return null;const t=g.tribe(b.team);
- if(b.type==='pen'){const a=g.state.livestock!.find(a=>a.pen===b.id&&a.hp>0&&a.ledBy===undefined)!;a.hp=0;a.carcass=undefined;setCarriedFood(u,{rawMeat:l.amount} as never);return l;}
+ if(b.type==='pen'){const a=g.state.livestock!.find(a=>a.pen===b.id&&a.hp>0&&a.ledBy===undefined)!;a.hp=0;a.carcass=undefined;setCarriedFood(u,{meat:l.amount});return l;}
  if(l.kind==='food'){const inv=foodInventory(t),k=(Object.keys(inv) as (keyof typeof inv)[]).filter(k=>inv[k]>0).sort((a,c)=>inv[c]-inv[a])[0];if(!k)return null;l.amount=Math.min(l.amount,Math.floor(inv[k]));if(l.amount<1||!takeFoodLot(g,b.team,k,l.amount))return null;setCarriedFood(u,{[k]:l.amount} as never);return l;}
  if((RES as readonly string[]).includes(l.kind)){t[l.kind as ResKind]-=l.amount;u.carry=l.amount;u.carryType=l.kind as ResKind;u.carryFood=undefined;return l;}
  const items=t.items as Record<string,number>;items[l.kind]-=l.amount;u.itemCargo={[l.kind]:l.amount} as Unit['itemCargo'];return l;

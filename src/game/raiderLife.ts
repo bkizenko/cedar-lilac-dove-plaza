@@ -3,14 +3,19 @@ import type {Game} from './sim';
 import type {Unit} from './types';
 import {lifeEvent} from './communities';
 import {knownFor} from './eras/society/living';
+import {clearWildPlantStanding} from './ecology';
 import {registerStateSanitizer} from './extensions';
 export const RAIDER_LIFE={/** goods brought home for each newcomer */share:40,most:40,/** food in store for a newcomer to stay */food:40,band:{spearman:10,archer:5},/** what they have been through already */practice:96} as const;
 export type RaiderLife={version:1;loot:number;joined:number};
 const st=(g:Game)=>g.state as Game['state']&{raiderLife?:RaiderLife;plunderers?:Record<string,RaiderLife>};
 export const livesByRaiding=(g:Game)=>!!st(g).raiderLife;
+/** A fire and tents round it. */
+function pitch(g:Game){const c=g.campOf(0),seen=g.revealMap;g.revealMap=true;g.updateVision(0);
+ const put=(type:'hearth'|'hut',r0:number,a0:number)=>{for(let r=r0;r<r0+16;r+=2)for(let k=0;k<10;k++){const a=a0+k*.63,x=c.x+Math.cos(a)*r,z=c.z+Math.sin(a)*r;if(!g.placementValid(type,x,z,0))continue;const b=g.makeBld(type,x,z,0);b.build=1;b.hp=b.maxHp;delete b.plannedCost;if(type==='hut'&&b.fabric){b.fabric.built.camp=true;b.fabric.built.era=0;}for(const n of g.state.forage)if(n.amount>0&&Math.hypot(n.x-x,n.z-z)<3.5)clearWildPlantStanding(g,n);for(const n of [...g.state.trees,...g.state.stones])if(n.amount>0&&Math.hypot(n.x-x,n.z-z)<3.5)n.amount=0;g.state.buildings.push(b);g.state.walkDirty=true;g.rebuildWalk();return;}};
+ put('hearth',5,0);for(let i=0;i<4;i++)put('hut',10,i*1.57);g.revealMap=seen;g.updateVision(0);}
 /** The band that begins such a life. */
 export function beginRaiderLife(g:Game){
- st(g).raiderLife={version:1,loot:0,joined:0};const c=g.campOf(0),t=g.tribe(0);t.food=Math.max(t.food,400);t.spears=Math.max(t.spears,6);t.bows=Math.max(t.bows,3);(t.items??={}).arrows=Math.max(t.items.arrows??0,72);
+ st(g).raiderLife={version:1,loot:0,joined:0};pitch(g);const c=g.campOf(0),t=g.tribe(0);t.food=Math.max(t.food,400);t.spears=Math.max(t.spears,6);t.bows=Math.max(t.bows,3);(t.items??={}).arrows=Math.max(t.items.arrows??0,72);
  let i=0;for(const [type,n] of Object.entries(RAIDER_LIFE.band))for(let k=0;k<n;k++)arrive(g,type as 'spearman'|'archer',c.x+Math.cos(i*1.1)*5,c.z+Math.sin(i++*1.1)*5);
 }
 function arrive(g:Game,type:'spearman'|'archer',x:number,z:number,team=0){const u=g.spawnUnit(type,x,z,team),p=g.nearestWalk(u,x,z);if(p){u.x=p.x;u.z=p.z;u.y=g.height(p.x,p.z);}u.militia=true;delete u.maturesAt;u.order=team===0?'hold':'idle';u.workReason='Ready to raid';u.combatXP=RAIDER_LIFE.practice;return u;}

@@ -317,6 +317,7 @@ import {tickLadders} from './wallTop';
 import {nightRaidAI,tickNightRaids} from './nightRaid';
 import {storeLootAI} from "./storeLoot";
 import {strikeTogether} from "./strikeTogether";
+import {rustlerAI} from "./rustling";
 import {combatLevel,type WeaponKind,combatDefence,beginWeaponWork,weaponWorkAI,raidLootAI,campLootAI,lootableCamp,combatPractice,spoilRuinSupplies} from "./warfare";
 import {tickCommunities,foundingJourneyAI,lifeEvent} from "./communities";
 import {beginExpedition,expeditionAI,routineRest} from "./journeys";
@@ -7453,6 +7454,7 @@ export class Game {
               cancelMethodRecordTrade(this,u,'Record purchase stopped — this resident is answering a local alarm');
               continue;
             }
+            if((u as Unit&{rustling?:number}).rustling!==undefined&&rustlerAI(this,u,sdt))continue;
             if((u.prowl||u.nab)&&nightRaidAI(this,u,sdt))continue;
             if(methodRecordTradeAI(this,u,sdt))continue;
             if(methodRecordPickupAI(this,u,sdt))continue;

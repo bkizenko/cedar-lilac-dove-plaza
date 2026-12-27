@@ -240,6 +240,13 @@ When i sakd be a raider i mkre meant as a village you should be able to survive 
 
 27 Dec 08:45 (Boris): "Ig we can keep the raider camp mode u made but i also want player to be able to do it organixally"
 
+**27 Dec, seventh update, live.**
+- Cattle raids: a robber opens a pen and leads a beast home on its feet; it joins the herd if a pen has room, else it is slaughtered. Every people. Seen on screen.
+- Robbers head for the stores as soon as the party goes in (reach 80 m, was 55). Eight test raids: 148 goods a raid, with the beasts' meat (was about 85).
+- Living from raids alone, no farming ordered: a village of 24 with trained fighters grew to 39 on one map and fell to 9 on another (its towns were further off). With untrained farmers it dies out. Some of the food was still gathered by hungry people themselves.
+- Raider start: a fire and four tents, and the first steps say "Send a scout", then "Raid a town".
+- Stealing from a pen at night brought home nothing; fixed.
+
 **27 Dec, sixth update, live.**
 - Roads: a laid road now breaks up only after 30 years without a town near it or a traveller (was 1). Trodden paths last 4 times longer, beaten roads 12 times.
 - No more camps in the hills. A town of up to 60 people that is raided again and again packs up: a new hall further from the raiders or higher up, then homes and works follow, and the old place is taken down. Every people. Ours only with Full autonomy; otherwise people ask, and "Move town" at the hall does it.

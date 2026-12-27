@@ -136,6 +136,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
   {!founding&&!screen&&engine&&<OldSaveNoteCard engine={engine}/>}
   {!founding&&!screen&&!sel&&engine&&<Still sig={`${epoch}|${world?.state.seed}|${slow}`}><FirstHourGoals engine={engine} onChoose={action=>{
    if(action==='explore'){engine.explore();return;}
+   if(action==='raid'){const g=engine.game;g.clearSelect();for(const u of g.state.units)if(u.team===0&&u.hp>u.maxHp*.5&&u.type!=='worker'&&u.type!=='leader'&&!u.prisoner)g.selectEntity(u,true);engine.raidRival();return;}
    if(action==='work'){void engine.gatherFirst();return;}
    setMap(false);setRealmMenu(false);
    if(action==='camp'){setTray(false);setScreen({k:'village',tab:action});return;}
