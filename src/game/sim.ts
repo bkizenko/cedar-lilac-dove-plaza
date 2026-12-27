@@ -195,6 +195,7 @@ import {eyesAloft} from './eras/flights';
 import {tickPower,gridSummary,electricLit} from './ladder/power';
 import {ageCostFor,finalAge,industrialAdvanceIssue,ladderEBuildingIssue,collieryPlacementIssue} from './ladder/ladderE';
 import {ageName,AGE_NAMES} from './ladder/industry';
+import {settleWorld} from './settledStart';
 import {LADDER_A_RULES,LODE_ITEM,lodeOf} from './ladder/ladderA';
 import {tickLadderGoods} from './ladder/ladderA';
 import {tickRivalCoinage} from './coinage';
@@ -1137,6 +1138,7 @@ export class Game {
     initializeBiomeFauna(this);
     initializeMegafauna(this);
     initializeStartingClothes(this);
+    if(request.startAge||request.lastAge!==undefined||request.others&&request.others!=='same')settleWorld(this,request);else delete this.state.lastAge;
     this.banner("C selects a gatherer · ] finds resources · R gives an order", 4.5);
   }
 
@@ -7776,7 +7778,7 @@ export class Game {
       };
     } else if (this.state.selBld && this.state.selBld.hp > 0) {
       const b = this.state.selBld;
-      let info = b.raiderCamp ? "Raiders live here and rob the paths nearby. Clear the camp and the raids from here stop." : BUILDINGS[b.type]?.hint || "";
+      let info = b.ownCamp ? "Tents, a store and the people who live here. Six who stay can make it a town." : b.raiderCamp ? "Raiders live here and rob the paths nearby. Clear the camp and the raids from here stop." : BUILDINGS[b.type]?.hint || "";
       if(b.type==="farm"&&this.finished(b))info="Seasonal field";
       if(b.type==="henhouse"&&this.finished(b))info=henReport(this,b);
       if(b.type==="warehouse"&&this.finished(b))info="Protected storage and deliveries";
@@ -7795,7 +7797,7 @@ export class Game {
         if (b.queue.length > 1) info += " (+" + (b.queue.length - 1) + ")";
       }
       selection = {
-        name: b.raiderCamp ? "Raider camp" : b.type==="hut"&&b.tier==="large"?"Longhouse":b.type==="hut"&&b.tier==="medium"?"Family lodge":BUILDINGS[b.type]?.name || b.type,
+        name: b.raiderCamp ? "Raider camp" : b.ownCamp ? "Camp" : b.type==="hut"&&b.tier==="large"?"Longhouse":b.type==="hut"&&b.tier==="medium"?"Family lodge":BUILDINGS[b.type]?.name || b.type,
         info,
         hp: b.hp,
         maxHp: b.maxHp,

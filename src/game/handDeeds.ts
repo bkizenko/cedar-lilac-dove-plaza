@@ -10,10 +10,11 @@ import {canPenWild} from './animalSpecies';
 import {beginWaterCollection} from './survivalNeeds';
 import {buildingRepairIssue,queueBuildingRepair} from './buildingMaintenance';
 import {nearestFreshWater} from './waterWorks';
+import {campIssue,makeCamp} from './ownCamp';
 
 /** The rest of a villager's day, done by the player's own person: put out a fire, make what the place makes, mend a wall, see to the herd, bring in a wild one, draw water.
  *  Each is the ordinary order given to this one person: the same goods, time and skill. */
-export type HandWork='douse'|'make'|'mend'|'tend'|'tame'|'water';
+export type HandWork='douse'|'make'|'mend'|'tend'|'tame'|'water'|'camp';
 export type HandOffer={deed:HandWork;word:string;begin:()=>boolean;/** still at it */busy:()=>boolean};
 const MADE:readonly WeaponKind[]=['spear','arrows','bow','shield','blade'];
 const emptyHands=(u:Unit)=>!u.carry&&!Object.values(u.itemCargo??{}).some(n=>(n??0)>0);
@@ -51,4 +52,10 @@ export function beastWork(g:Game,u:Unit,a:Critter):HandOffer|null{
  if(a.hp<=0||!canPenWild(g,a.species)||!emptyHands(u))return null;
  const pen=g.state.buildings.filter(b=>b.team===0&&b.type==='pen'&&b.hp>0&&g.finished(b)).sort((p,q)=>Math.hypot(p.x-u.x,p.z-u.z)-Math.hypot(q.x-u.x,q.z-u.z))[0];if(!pen)return null;
  return{deed:'tame',word:'Lead the '+a.species+' home',begin:()=>beginHerdTaming(g,pen.id,u.id,a.species as Parameters<typeof beginHerdTaming>[3],false,a.id)&&!!u.tamingWork,busy:at(u,'tamingWork')};
+}
+const far=new WeakMap<Unit,{at:number;ok:boolean}>();
+/** Bare ground well away from home, looked down at: a place to live. */
+export function campWork(g:Game,u:Unit):HandOffer|null{
+ if(!emptyHands(u))return null;let k=far.get(u);if(!k||g.state.time-k.at>1||g.state.time<k.at)far.set(u,k={at:g.state.time,ok:campIssue(g,[u.id])===null});
+ return k.ok?{deed:'camp',word:'Make camp here',begin:()=>makeCamp(g,[u.id]).accepted,busy:()=>u.order==='build'||u.buildOrder!==undefined||u.sitePreparationId!==undefined}:null;
 }

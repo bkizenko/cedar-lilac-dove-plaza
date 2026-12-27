@@ -21,6 +21,8 @@ function claim(g:Game,u:Unit,jobs=workRuntime(g)){const w=u.fibreWork;if(!w)retu
 export function rebuildFibreOwnership(g:Game,jobs:JobCoordinator){for(const u of g.state.units)if(u.hp>0&&u.fibreWork)claim(g,u,jobs);}
 const activeBasket=(u:Unit)=>!!u.basket&&u.basket.condition>0&&u.type==='worker'&&!u.militia&&!u.haulage&&!u.boat;
 export function basketCapacityMultiplier(u:Unit,kind:ResKind){return kind==='food'&&activeBasket(u)?FIBRE_RULES.foodCapacityMultiplier:1;}
+/** A basket woven at home by whoever will carry it. */
+export function foundBasket(g:Game,u:Unit){u.basket={version:1,condition:1};states(g).metrics.basketsEquipped++;}
 export function fibreTripCapacity(u:Unit){return activeBasket(u)?FIBRE_RULES.fibreTripWithBasket:FIBRE_RULES.fibreTripBase;}
 export function recordBasketDelivery(g:Game,u:Unit,kind:'food'|'fibre',amount:number){if(amount<=0||!activeBasket(u))return;const s=states(g);s.metrics.basketDeliveries++;u.basket!.condition=Math.max(0,u.basket!.condition-1/FIBRE_RULES.basketLoadedDeliveries);if(u.basket!.condition<1e-8){u.basket=undefined;s.metrics.basketsWornOut++;}}
 function free(g:Game,u:Unit){return u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u)&&!u.emergency&&!u.expedition&&!u.visit&&!u.trade&&!u.escortId&&!u.envoy&&!u.recalled&&!u.foundingJourney&&!u.tributeJourney&&!u.buildOrder&&!hasTaskCommitment(u,'fibreWork')&&!u.carry&&(!Object.values(u.itemCargo||{}).some(Boolean)||!!u.fibreWork&&(u.itemCargo?.plantFibre||0)===u.fibreWork.loaded)&&!['occupy','capture'].includes(u.conflictIntent||'')&&!['attack','attackmove'].includes(u.order);}

@@ -21,7 +21,7 @@ import {isStoneCamp} from '../stoneStages';
 import {canReclaimSite,orderReclaim} from './reclaim';
 
 export const OUTPOST_RULES={hallGap:75,/** people living this near belong to the outpost */livingMetres:40,townPeople:6,/** reviews in a row (30 s apart) before a crowd counts as living there */settledReviews:4,reviewSeconds:60,shiftMetres:14,
- seamMetres:[85,330],seamLoad:120,borderMetres:260,longRoadMetres:190,postGap:64,homeMealSeconds:300,spareWood:24} as const;
+ seamMetres:[85,330],seamLoad:120,borderMetres:260,longRoadMetres:190,postGap:64,homeMealSeconds:300,spareWood:24,/** poles for a camp of tents, all that early peoples need */campWood:10} as const;
 const R=OUTPOST_RULES;
 type P={x:number;z:number};
 const dist=(a:P,b:P)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -47,7 +47,7 @@ export function townPlan(g:Game,b:Building):TownPlan{
   let issue=g.placementIssue('townhall',b.x,b.z,b.team);
   if(issue){const spot=g.findDryFoundation('townhall',b.x,b.z,R.shiftMetres,(x,z)=>g.placementValid('townhall',x,z,b.team)&&g.workBoard.connected(g,b.x+3,b.z,x,z));if(spot){plan.x=spot.x;plan.z=spot.z;issue=null;}}
   if(issue)return no(issue);
-  const cost=buildingCost('townhall',g,b.team),paid=BUILDINGS.cornerstone;plan.credit=Math.min(cost.wood||0,paid.wood);
+  const cost=buildingCost('townhall',g,b.team),paid=BUILDINGS.cornerstone;plan.credit=Math.min(cost.wood||0,b.ownCamp?R.campWood:paid.wood);
   for(const [k,n] of Object.entries(cost)){const left=(n||0)-(k==='wood'?plan.credit:0);if(left>0)plan.pay[k]=left;}
   return g.canAfford(b.team,plan.pay)?plan:no(`Needs ${Object.entries(plan.pay).map(([k,n])=>`${n} ${k}`).join(', ')}`);
  });
@@ -61,6 +61,7 @@ export function raiseOutpost(g:Game,id:number,team=0):{accepted:boolean;reason:s
  if(!placed||!hall||hall===before||hall.type!=='townhall'){post.hp=hp;t.wood-=plan.credit;return{accepted:false,reason:team===0&&g.state.banner||'The town hall cannot stand here'};}
  g.state.buildings=g.state.buildings.filter(b=>b!==post);if(g.state.selBld===post)g.state.selBld=hall;g.state.walkDirty=true;g.workBoard.reset();
  for(const u of locals)if(!homeStands(g,u,post)||u.homeHall===undefined)u.homeHall=hall.id;
+ for(const u of g.state.units)if(u.camper===post.id){u.homeHall=hall.id;delete u.camper;}
  if(team===0){if(g.state.settlements)setHallCharter(g,hall.id,'town');hall.settlerOrigin=0;settleManualHall(g,hall);}
  else if(!g.state.units.some(u=>u.team===team&&u.order==='build'&&u.node===hall))for(const u of locals.filter(u=>u.type==='worker'&&!isDependent(g,u)&&u.carry===0).slice(0,3)){g.interruptMission(u);u.order='build';u.node=hall;u.tx=hall.x;u.tz=hall.z;}
  lifeEvent(g,team,`${team===0?'Your':`${t.name}'s`} outpost is becoming a town`,hall.x,hall.z);
@@ -121,7 +122,9 @@ export function reviewOutposts(g:Game){
   const ruin=g.state.units.some(u=>u.team===t.id&&u.foundingJourney)?undefined:g.state.buildings.find(b=>b.type!=='bridge'&&b.team!==t.id&&halls.some(h=>dist(h,b)<300)&&canReclaimSite(g,b,t.id));
   if(ruin&&halls.length<townsWanted(g,t.id)&&orderReclaim(g,ruin.id,t.id).accepted)continue;
   for(const b of posts){const s=frontierStatus(g,b);if(s.nearRival<R.borderMetres&&s.guards<s.needed&&guardFrontier(g,b.id,t.id))break;}
-  if(posts.length>=1+Math.round(4*spreadOf(g,t.id))||own(g,t.id,'cornerstone').length>posts.length||t.wood<BUILDINGS.cornerstone.wood+R.spareWood)continue;
-  const p=outpostSite(g,t.id);if(p&&g.placeBuilding('cornerstone',p.x,p.z,t.id))lifeEvent(g,t.id,`${t.name} raises an outpost ${p.why==='seam'?'by a far seam':p.why==='border'?'on its border':'on a long road'}`,p.x,p.z);
+  if(posts.length>=1+Math.round(4*spreadOf(g,t.id))||own(g,t.id,'cornerstone').length>posts.length||t.wood<(t.age<=1?R.campWood:BUILDINGS.cornerstone.wood)+R.spareWood)continue;
+  const p=outpostSite(g,t.id),tents=t.age<=1,off=tents?BUILDINGS.cornerstone.wood-R.campWood:0,had=g.state.buildings.length;if(!p)continue;t.wood+=off;const up=g.placeBuilding('cornerstone',p.x,p.z,t.id);if(!up)t.wood-=off;
+  const post=g.state.buildings.at(-1);if(up&&tents&&g.state.buildings.length>had&&post?.type==='cornerstone'){post.ownCamp=1;post.maxHp=120;post.hp=Math.min(post.hp,40);}
+  if(up)lifeEvent(g,t.id,`${t.name} ${tents?'makes a camp':'raises an outpost'} ${p.why==='seam'?'by a far seam':p.why==='border'?'on its border':'on a long road'}`,p.x,p.z);
  }
 }

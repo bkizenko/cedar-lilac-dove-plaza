@@ -1,6 +1,8 @@
 import {useLifecycleAction} from './useLifecycleAction';
 import { DIFFICULTIES, difficultyEffects } from "../game/difficulty";
 import { useState } from "react";
+import { AGE_NAMES } from "../game/ladder/industry";
+import { OTHERS, OTHERS_WORD, type Others } from "../game/settledStart";
 import type { Engine } from "../game/engine";
 import { SkinPicker } from "./SkinPicker";
 import { PRESETS, type MapPreset } from "../game/mapgen/presets";
@@ -44,6 +46,24 @@ export function WorldOptionsForm({ value, onChange, testMode = false, showSkin =
         </select>
       </label>
       {size > 2080 && <p className="hw-save-note" role="note">{size === 2940 ? "Vast worlds take noticeably longer to create and use more memory; expect slower simulation with large villages. Saves are kept in browser database storage." : "Immense worlds take much longer to create, need a recent computer with plenty of memory, and run slower. Saves are kept in browser database storage; use Export village for a file copy."}</p>}
+      <label>
+        Begin in
+        <select aria-label="Begin in" value={value.startAge ?? 0} onChange={(e) => { const a = Number(e.target.value); onChange({ ...value, startAge: a || undefined, lastAge: value.lastAge !== undefined && value.lastAge < a ? undefined : value.lastAge }); }}>
+          {AGE_NAMES.map((n, i) => <option key={n} value={i}>{i === 0 ? `${n} Age · from nothing` : `${n} Age · towns stand`}</option>)}
+        </select>
+      </label>
+      <label>
+        Other peoples
+        <select aria-label="Other peoples" value={value.others ?? "same"} onChange={(e) => set("others", e.target.value as Others)}>
+          {OTHERS.map((o) => <option key={o} value={o}>{OTHERS_WORD[o]}</option>)}
+        </select>
+      </label>
+      <label>
+        End with
+        <select aria-label="End with" value={value.lastAge ?? 10} onChange={(e) => set("lastAge", Number(e.target.value) === 10 ? undefined : Number(e.target.value))}>
+          {AGE_NAMES.map((n, i) => i >= Math.max(1, value.startAge ?? 0) && i <= 10 ? <option key={n} value={i}>{n} Age</option> : null)}
+        </select>
+      </label>
       <label>
         Year length
         <select aria-label="Year length" value={value.yearLength} onChange={(e) => set("yearLength", Number(e.target.value))}>

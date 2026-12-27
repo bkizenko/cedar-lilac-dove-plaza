@@ -35,7 +35,7 @@ import {nerveOf} from '../../game/battle';
 import './fightPanel.css';
 import {allPacked} from '../../game/company/pack';
 import {CompanyCard} from '../soldiers/CompanyCard';
-import {Sprout,MoveHorizontal,MoveVertical,ChevronsRight,FlaskConical,Minimize2,Landmark,Anchor,Flag,X,Pause,Play,Sun,Moon,Menu as MenuIcon,Hammer,Repeat,BookOpen,Crown,Home,Users,Heart,Swords,Package,Droplets,Snowflake,ClipboardList,Compass,Hand,Sword,Skull,Flame,Shield,Check,Info,Wheat,Axe,Pickaxe,Recycle,ChevronLeft,ChevronRight,Map as MapIcon,Bell,TriangleAlert,Footprints,Clock,Wrench,LayoutGrid,UserRound,Eye} from 'lucide-react';
+import {Sprout,MoveHorizontal,MoveVertical,ChevronsRight,FlaskConical,Minimize2,Landmark,Anchor,Flag,X,Pause,Play,Sun,Moon,Menu as MenuIcon,Hammer,Repeat,BookOpen,Crown,Home,Users,Heart,Swords,Package,Droplets,Snowflake,ClipboardList,Compass,Hand,Sword,Skull,Flame,Shield,Check,Info,Wheat,Axe,Pickaxe,Recycle,ChevronLeft,ChevronRight,Map as MapIcon,Bell,TriangleAlert,Footprints,Clock,Wrench,LayoutGrid,Tent,UserRound,Eye} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import {MusicChip} from './MusicControls';
 import {FoldHandle,FoldMin,useFold} from './fold';
@@ -69,6 +69,7 @@ import {RES_ICON,RES_NAME,bldIcon,PLAN_ICON,PLAN_NAME,POSTURE_ICON,POSTURE_NAME,
 
 import {cx,IconBtn,Stat} from './kit';
 import {SelectedFieldOrders} from '../FieldOrders';
+import {campIssue,OWN_CAMP} from '../../game/ownCamp';
 import {focusResident,scopePeople,scopeIdle,scopeBuildings,selectedTownHall,settlementOptions} from './settlementScope';
 import type {HallHearth} from '@/game/settlements/hearthCap';
 import {workerAuto} from '@/game/settlements/localPolicy';
@@ -363,10 +364,15 @@ function TrainingCard({engine}:{engine:Engine}){
   <button type="button" className={cx('hw-btn-wide',r.on&&'is-on')} aria-pressed={r.on} title="A group at a time, while the others keep the place going. Costs their work and some food." onClick={()=>void engine.dispatch({kind:'winter-training',on:!r.on}).then(()=>engine.pushHud())}>{r.on?'✓ Everybody trains in winter':'Let everybody train in winter'}</button>
   <small className="hw-info">Soldiers: pick them and press Drill. They come here and go on until you stop them.</small></div>;
 }
+/** Only when the people picked stand well away from every hall of ours. */
+function CampHere({engine}:{engine:Engine}){
+ const ids=engine.game.selectedUnits().filter(u=>u.team===0).map(u=>u.id),issue=campIssue(engine.game,ids);if(issue&&!issue.startsWith('Needs '+OWN_CAMP.wood))return null;
+ return <button type="button" className="hw-btn-wide" disabled={!!issue} title={issue??'They live here and work round it'} onClick={()=>void engine.dispatch({kind:'make-camp',unitIds:ids}).then(()=>engine.pushHud())}><Tent size={24}/>Camp here · {OWN_CAMP.wood} wood</button>;
+}
 function OutpostOrders({engine,id}:{engine:Engine;id:number}){
  const post=engine.game.state.buildings.find(b=>b.id===id);if(!post)return null;
  const plan=townPlan(engine.game,post),pay=Object.entries(plan.pay).map(([k,n])=>`${n} ${k}`).join(', '),run=(kind:'raise-outpost'|'guard-outpost')=>()=>void engine.dispatch({kind,buildingId:id}).then(()=>engine.pushHud());
- return <><button type="button" className="hw-primary" disabled={!!plan.issue} title={plan.issue??undefined} onClick={run('raise-outpost')}>Make it a town{pay?` · ${pay}`:''}</button>{plan.issue&&<small className="hw-info">{plan.issue}</small>}<button type="button" className="hw-btn-wide" onClick={run('guard-outpost')}>Post guards</button></>;
+ return <><button type="button" className="hw-primary" disabled={!!plan.issue} title={plan.issue??undefined} onClick={run('raise-outpost')}>Make it a town{pay?` · ${pay}`:''}</button>{plan.issue&&<small className="hw-info">{plan.issue}</small>}<button type="button" className="hw-btn-wide" onClick={run('guard-outpost')}>Post guards</button>{engine.game.state.units.some(u=>u.camper===id&&u.hp>0)&&<button type="button" className="hw-btn-wide" onClick={()=>void engine.dispatch({kind:'leave-camp',buildingId:id}).then(()=>engine.pushHud())}>Call them home</button>}</>;
 }
 function SelectedForeignVerbs({engine}:{engine:Engine}){
  const selected=engine.game.state.units.filter(p=>p.selected&&p.hp>0&&(p.team!==0||!!p.prisoner));
@@ -429,6 +435,7 @@ export function SelectionCard({hud,engine,hallId=null,onOffer,onTownStores}:{hud
   {tabs.length>1&&<div className="hw-ctx" role="tablist" aria-label="Orders">{tabs.map(t=><GameTooltip key={t.id} title={t.label}><button type="button" role="tab" aria-selected={ctx===t.id} aria-label={t.label} className={cx('hw-ctx-tab',ctx===t.id&&'is-on')} onClick={()=>setTab(t.id)}>{t.icon}<span>{t.label}</span></button></GameTooltip>)}</div>}
   {ctx==='work'&&engine&&engine.game.selectedUnits().some(u=>u.reserve)&&<button type="button" className="hw-btn-wide" title="Take up the arms they keep at home" onClick={()=>engine.soldierOrder('call-up')}><Swords size={24}/>Call up</button>}
   {ctx==='work'&&showJobs&&<div className="hw-jobs" role="group" aria-label="Assign work">{JOBS.filter(j=>!j.need||j.need(hud)).map(j=><GameTooltip key={j.id} title={j.label} description={JOB_TIP[j.id]}><button type="button" className={cx('hw-job',hud.job===j.id&&'is-on')} aria-pressed={hud.job===j.id} aria-label={j.label} onClick={()=>engine?.assignJob(j.id as never)}>{j.icon}<span>{j.label}</span></button></GameTooltip>)}</div>}
+  {person&&own&&engine&&<CampHere engine={engine}/>}
   {ctx==='fight'&&engine&&mil&&<MilitaryPanel hud={hud} engine={engine}/>}
   {ctx==='command'&&engine&&cmdOk&&<>{sel.kind==='boat'&&<BoatStrip engine={engine}/>}<CommanderStrip engine={engine}/></>}
   {engine&&sel.kind==='building'&&sel.buildingId!==undefined&&engine.game.state.selBld?.raiderCamp&&<RaiderCampOrders key={sel.buildingId} engine={engine} campId={sel.buildingId}/>}

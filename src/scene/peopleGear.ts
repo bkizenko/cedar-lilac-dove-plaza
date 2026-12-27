@@ -180,14 +180,14 @@ export function peopleOutfit(input:PeopleInput):RigOutfit{
   else if(type==='leader')ins.push(Q(pal.trim,'box',[.15,.15,.02],[0,.6,frontZ(F,.67)+.02],0));
   if(ins.length){rendered.insignia=type;for(const q of ins)bones.spine.push(q);}}
  roleKit(c,role,type);
- // society colour on the back at mid LOD: a small tab cut from the society's affiliation colour so a walking party (envoy, escort, caravan crew)
+ // society colour across the shoulder blades at mid LOD: a narrow woven band (a square patch looked like a blank label), cut from the society's affiliation colour so a walking party (envoy, escort, caravan crew)
  // reads as whose it is without a panel. Render only, mid tier and nearer, one box; no gear is granted.
- if(input.affiliation)bones.spine.push(Q(input.affiliation,'box',[.2,.3,.03],[0,.58,-(frontZ(frameOf(look.body),.67)+.03)],1));
+ if(input.affiliation)bones.spine.push(Q(input.affiliation,'box',[.3,.045,.03],[0,.735,-(frontZ(frameOf(look.body),.735)+.03)],1));
  // armor: owned padded torso built in the society's padded style; other protection kinds draw by kind
  if(gear.armor){
   const k=gear.armor.kind as string,style:ArmorStyle|null=k==='paddedTorso'?look.armor.padded:k==='hideCuirass'?'hide':k==='scaleCuirass'?'scale':k==='lamellar'?'lamellar':k==='mail'?'mail':k==='plate'?'plate':null;
   if(style&&gear.armor.condition>0){rendered.armor='paddedTorso';for(const q of armorParts(c,style)){bones[(q.pos[1]+(q.shape==='box'||q.shape==='sphere'?q.size[1]/2:0))<.5?'hips':'spine'].push(q);}for(const q of wornGearParts(c,'armor',gear.armor.condition,PADDED_BASE[style]))bones.spine.push(q);
-   bones.spine.push(Q(input.affiliation??'#c2b080','box',[.2,.2,.03],[0,.58,frontZ(frameOf(look.body),.68)+.058],1,[.1,0,0]));}
+   bones.spine.push(Q(input.affiliation??'#c2b080','box',[.26,.04,.03],[0,.735,frontZ(frameOf(look.body),.735)+.05],1,[.1,0,0]));}
   else ignored.push(`armor kind '${k}' is not a known asset kind`);
  }
  const hm=hasHelm?gear.helmet!:undefined;

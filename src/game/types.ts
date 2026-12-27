@@ -395,6 +395,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   customOffer?: boolean;
   procurement?: { minimum: number };
   homeHall?: number;
+  /** the camp this person has made their home (ownCamp.ts) */camper?:number;
   /** One physically carried raw material shipment between owned halls. */
   townResourceDelivery?:import('./townResourceDelivery').TownResourceDelivery|null;
   parents?: number[];
@@ -491,7 +492,7 @@ export type Building = {
   repair?:import('./buildingMaintenance').BuildingRepair;
   /** Snare structures only: held catches and the last roll window (absent on every other building and on old saves). */
   snare?:import('./snares').SnareState;
-  /** a stake pit: how many have gone through, and when last */pit?:{n:number;at:number};/** a burial ground: how many lie here */buried?:number;
+  /** a camp of tents, not a built outpost (ownCamp.ts) */ownCamp?:1;/** a stake pit: how many have gone through, and when last */pit?:{n:number;at:number};/** a burial ground: how many lie here */buried?:number;
   hen?:import('./hens').HenState;
   /** Vineyards only: establishment and ripening record (absent elsewhere and on old saves). */
   vine?:import('./vineyards').VineState;
@@ -983,6 +984,7 @@ export type GameState = {
   ladderF?: 1;
   /** 1 = the ages go on past Electric: Atomic, Information and Solar (8 to 10), with oil and uranium in the ground (src/game/eras). Needs ladderF. Absent = the world stops at Electric. */
   ladderG?: 1;
+  /** the age this world ends at, when the player chose one (settledStart.ts) */lastAge?:number;
   /** What the ages after steam leave behind (src/game/eras/future.ts). */
   future?: import('./eras/future').FutureState;
   /** Set only while the player is on another world: the town there, and where the old world is kept (src/game/eras/solar/world.ts). */

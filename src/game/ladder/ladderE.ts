@@ -25,7 +25,8 @@ export const LADDER_E_RULES={version:1,
 export const ladderEActive=(g:Pick<Game,'state'>)=>g.state.ladderE===1;
 export const ladderEState=(s:Pick<GameState,'ladderE'>)=>s.ladderE===1;
 /** Highest age index this world allows: 6 (Industrial) with ladder E, else 5 (Renaissance) exactly as before. */
-export const finalAge=(g:Pick<Game,'state'>)=>g.state.ladderG===1?FUTURE.last:g.state.ladderF===1&&ladderEActive(g)?ELECTRIC_RULES.electricAge:ladderEActive(g)?R.industrialAge:5;
+const topAge=(g:Pick<Game,'state'>)=>g.state.ladderG===1?FUTURE.last:g.state.ladderF===1&&ladderEActive(g)?ELECTRIC_RULES.electricAge:ladderEActive(g)?R.industrialAge:5;
+export const finalAge=(g:Pick<Game,'state'>)=>Math.min(topAge(g),g.state.lastAge??99);
 /** Readiness row for entering `age`: AGE_COST, plus the Industrial row in ladder E worlds. null = no such age here. */
 export function ageCostFor(g:Pick<Game,'state'>,age:number):Cost|null{
  if(age===R.industrialAge)return ladderEActive(g)?R.cost:null;

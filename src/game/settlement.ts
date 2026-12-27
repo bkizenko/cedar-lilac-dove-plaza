@@ -1,4 +1,5 @@
 import {handsOn,machineOn} from './eras/farmMachines';
+import {campHome,OWN_CAMP} from './ownCamp';
 import {nodeShunned} from './strayPeople';
 import {roomForMore} from './mind/outlook';
 import {facePlaces} from './rockFace';
@@ -1023,6 +1024,7 @@ export class WorkBoard {
     const halls=u.team===0&&!u.jobLock&&u.homeHall!==undefined&&g.state.settlements?.halls.length?
       g.state.buildings.filter(b=>b.type==='townhall'&&b.team===0&&b.hp>0&&g.finished(b)):[];
     const home=halls.length>1?halls.find(h=>h.id===u.homeHall):undefined;
+    const tents=campHome(g,u); // who has a camp of their own works round it
     // A profession is a preference, never a lock. Shortages, manual work,
     // and seasonal downtime can still borrow a worker.
     const professionWeights=new Map<SkillId,number>();
@@ -1036,6 +1038,7 @@ export class WorkBoard {
     let detour:ReturnType<typeof timberDetour>|undefined;
     let distant=null as Task|null,distantScore=-Infinity;
     const consider = (task: Task, districtChecked = false): void => {
+      if(tents&&!u.jobLock&&(task.node.x-tents.x)**2+(task.node.z-tents.z)**2>OWN_CAMP.reach**2)return;
       if(!districtChecked&&home&&!urgent&&!(task.kind==='wood'&&g.chopMarks.has(task.node.id))){
         const d=(home.x-task.node.x)**2+(home.z-task.node.z)**2;
         for(const h of halls)if(h!==home){

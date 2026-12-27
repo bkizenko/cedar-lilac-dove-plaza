@@ -74,7 +74,7 @@ export class HumanLayer{
  }
  private carryOf(u:UnitLike,p:Person,w:PeopleWorld,society:string,onFoot:boolean):CarryChoice|null{
   const kind=u.carryType;if(!onFoot||!kind||!((u.carry??0)>0)){p.carryKey='';p.carry=null;p.load=null;return null;}
-  const load=Math.max(.08,w.loadOf(u)),key=society+kind+Math.round(load*10);if(p.carryKey!==key){p.carryKey=key;p.carry=carryStyleFor({society,kind,load,seed:u.id});p.load=loadKey(quantizeChoice(p.carry));}return p.carry;
+  const load=Math.max(.08,w.loadOf(u)),frame=((u as {packFrame?:{condition:number}}).packFrame?.condition??0)>0,key=society+kind+Math.round(load*10)+(frame?'f':'');if(p.carryKey!==key){p.carryKey=key;p.carry=carryStyleFor({society,kind,load,seed:u.id});if(frame)p.carry={...p.carry,style:kind==='wood'?'bundleBack':kind==='food'?'tumplineBasket':'stoneFrame'};p.load=loadKey(quantizeChoice(p.carry));}return p.carry;
  }
  private emblem(id:ItemId,u:UnitLike,w:PeopleWorld,gear:RigGear):Held{const who=w.identity(u.team);return emblem(id,who.culture,who.teamColor,who.look??LOOKS.aureline,w.era,gear);}
  write(u:UnitLike,scale:readonly [number,number,number],bob:number,_brightness:number,_tint:number):boolean{

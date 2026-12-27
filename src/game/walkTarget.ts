@@ -15,7 +15,7 @@ import {fallenFlag,raiseFlag} from './fallenFlag';
 import {TORCH,canRob,lootAt,loadWords,takeLoad,torchIt,lookRound} from './nightRaid';
 import {beginLootReturn} from './stolenCargo';
 import {isBurning,takesTorch} from './forces/fire';
-import {bankWork,beastWork,houseWork,type HandOffer,type HandWork} from './handDeeds';
+import {bankWork,campWork,beastWork,houseWork,type HandOffer,type HandWork} from './handDeeds';
 
 /** What the player's own person has before the eye, and the one plain thing E does with it. Every deed goes through the game's ordinary orders: same goods, tools, time and skill. */
 export const LOOK_RULES={/** arm's length and a step */reach:3.4,/** names are read from farther */names:22,/** a word needs no arm */talk:5.5,piece:.22,/** things on the ground need no exact eye */floor:1.5} as const;
@@ -54,6 +54,7 @@ export function lookedAt(g:Game,u:Unit,eye:P3,yaw:number,pitch:number):Seen|null
  if(bowman(u)&&arrowsOf(u)<QUIVER_RULES.full&&(!best||!(best as Cast).can))for(const f of s.fallenArrows??[]){const d=Math.hypot(f.x-u.x,f.z-u.z);if(d<R.reach&&f.n>=1&&cross(f.x,f.z,g.height(f.x,f.z)-.3,g.height(f.x,f.z)+.9,R.floor*.6,R.floor*.6,true,R.reach+1)<Infinity){best={deed:'arrows',word:`Pick up ${Math.floor(f.n)} arrow${f.n<2?'':'s'}`,can:true,id:-1};break;}}
  // Water before one's feet, looked down at.
  if(hands&&!best&&pitch<-.25){const t=Math.min(R.reach+1,(eye.y-g.waterAt(eye.x+dx*2,eye.z+dz*2))/-dy),x=eye.x+dx*t,z=eye.z+dz*t;if(t>0&&g.height(x,z)<g.waterAt(x,z)){const w=bankWork(g,u,x,z);if(w)best={deed:w.deed,word:w.word,can:true,id:-3,offer:w};}}
+ if(hands&&!best&&pitch<-.6&&!s.away){const w=campWork(g,u);if(w)best={deed:w.deed,word:w.word,can:true,id:-4,offer:w};}
  return best;
 }
 function personSeen(g:Game,u:Unit,o:Unit,d:number):Cast{

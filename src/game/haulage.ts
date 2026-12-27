@@ -10,6 +10,7 @@ import{recordWaterCargoDelivery}from'./boatPractice';
 import{BOAT_CLASSES,BOAT_PRACTICE_RULES,validHullOrder,type HullOrder}from'./boatClasses';
 import{carriedLoadFraction,burdenPace,equipmentLoadUnits,CARRIED_LOAD_RULES}from'./carriedLoad';
 import{basketCapacityMultiplier,recordBasketDelivery}from'./fibre';
+import{frameMultiplier,noteFootLoad}from'./carryGear';
 import {workRuntime} from './workRuntime';
 import {releaseTreeWorker} from './workAllocation';
 import {availableToPlanner,hasTaskCommitment} from './workCommitments';
@@ -344,7 +345,7 @@ export function haulageWorkAI(g: Game, u: HaulageUnit, dt: number) {
 /** Borrowing a caravan weapon does not leave the resident’s transport behind. (usesTransport now lives in forces/pace.ts.) */
 
 /** One real transport belongs to one civilian; no village-wide passive bonus. */
-function loadCapacityMultiplier(u:HaulageUnit,kind:ResKind,maximum=false){return basketCapacityMultiplier(u,kind)*(u.boat?.phase==='aboard'?5:usesTransport(u)&&u.haulage?(u.haulage==='pack'?(draftCartCapacity(u,maximum)??(maximum?herdRules(u.packAnimal?.species??'goat').packMultiplier:packCapacityMultiplier(u))):HAULAGE[u.haulage].capacity*(u.haulage==='cart'?equipmentQualityMultiplier(u.cartIdentity?.quality,EQUIPMENT_CRAFT_RULES.cartCapacityBonus):1)):1);}
+function loadCapacityMultiplier(u:HaulageUnit,kind:ResKind,maximum=false){return Math.max(basketCapacityMultiplier(u,kind),frameMultiplier(u))*(u.boat?.phase==='aboard'?5:usesTransport(u)&&u.haulage?(u.haulage==='pack'?(draftCartCapacity(u,maximum)??(maximum?herdRules(u.packAnimal?.species??'goat').packMultiplier:packCapacityMultiplier(u))):HAULAGE[u.haulage].capacity*(u.haulage==='cart'?equipmentQualityMultiplier(u.cartIdentity?.quality,EQUIPMENT_CRAFT_RULES.cartCapacityBonus):1)):1);}
 /** maximum is for validating already held loads, never for assigning new cargo. */
 export function carryingCapacity(u: HaulageUnit, kind: ResKind, maximum=false) {
   return GATHER[kind].carry*Math.max(0,loadCapacityMultiplier(u,kind,maximum)-equipmentLoadUnits(u)/CARRIED_LOAD_RULES.itemBatchUnits);
@@ -372,7 +373,7 @@ export function forcesHaulPace(g:Game,u:HaulageUnit){
 
 /** Call exactly once on an actual store delivery, immediately before clearing cargo. */
 export function recordHaulDelivery(g: Game, u: HaulageUnit) {
-  recordWaterCargoDelivery(g,u);
+  recordWaterCargoDelivery(g,u);noteFootLoad(g,u);
   recordDraftCartDelivery(g,u);
   if(u.carryType==='food'&&u.carry>0)recordBasketDelivery(g,u,'food',u.carry);
   if (u.haulage !== 'sled' || !usesTransport(u) || !u.carryType || u.carry <= 0) return;

@@ -57,6 +57,7 @@ import {applySendExpedition,type SendExpeditionCommand} from './expeditionOrder'
 import {faceBuilding} from './masonry';
 import {applyPlayerTradeCommand,playerTradeGood,type PlayerTradeCommand} from './playerTrade';
 import {sendCamp,breakCamp} from './foragers/camps';
+import {makeCamp,leaveOwnCamp} from './ownCamp';
 import {personName} from './people';
 import {beginMethodTrial} from './methods/trial';
 import {ensureMethodRecord} from './methods/state';
@@ -221,6 +222,7 @@ export type EngineDispatchCommand=
  |{kind:'rename-town';hall:number;name:string}
  |{kind:'rename-people';name:string}
  |{kind:'raise-outpost';buildingId:number}
+ |{kind:'make-camp';unitIds:number[]}|{kind:'leave-camp';buildingId:number}
  |{kind:'guard-outpost';buildingId:number}
  |{kind:'toggle-continuous-mining';buildingId:number;ore:Parameters<typeof staffQuarry>[2]}
  |{kind:'crop-trial';crop:CropKind}|{kind:'seek-crop-samples'}
@@ -512,6 +514,8 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    case 'found-wonder':{const r=foundWonder(g,0,command.family as never,{...(command.x!==undefined&&command.z!==undefined?{site:{x:command.x,z:command.z}}:{}),...(command.look?{look:command.look}:{})});return r.ok?{accepted:true,reason:`Work begins on a ${wonderLabel(command.family)}`}:no(r.reason);}
    case 'assign-job':{if(!selection.selectedUnitIds.length)return no('Select an adult first');applyEngineSelection(g,selection);g.assignJob(command.job);const ids=new Set(selection.selectedUnitIds),job=command.job;const ok=g.state.units.some(u=>ids.has(u.id)&&(u.nextManualJob===job|| (job==='auto'||job==='rest'?!u.jobLock:job==='hold'?u.order==='hold':job==='drill'?u.drill!==undefined:u.jobLock&&u.job===(job==='hunt'?'food':job))));return{accepted:ok,reason:ok?'Order issued':g.state.banner||'No selected adult can take this order'};}
    case 'mine-node':{const r=mineInspectedNode(g,command.ore,command.nodeId);g.banner(r.reason,4);return {accepted:r.ok,reason:r.reason};}
+   case 'make-camp':{const r=makeCamp(g,command.unitIds);g.banner(r.reason,4);return r;}
+   case 'leave-camp':{const n=leaveOwnCamp(g,command.buildingId);return{accepted:n>0,reason:n?'They are coming home':'Nobody lives there'};}
    case 'raise-outpost':{const r=raiseOutpost(g,command.buildingId);g.banner(r.reason,5);return r;}
    case 'guard-outpost':{const n=guardFrontier(g,command.buildingId);return{accepted:n>0,reason:n?`${n} on the way to the outpost`:'No spare fighters'};}
    case 'reclaim-site':return orderReclaim(g,command.buildingId);
@@ -793,6 +797,8 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'reclaim-site':{buildingId:id},
   'rename-town':{hall:id,name:v=>nameIssue(v)===null},'rename-people':{name:v=>nameIssue(v)===null},
   'raise-outpost':{buildingId:id},
+  'leave-camp':{buildingId:id},
+  'make-camp':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length},
   'guard-outpost':{buildingId:id},
   'toggle-continuous-mining':{buildingId:id,ore:v=>v==='stone'||v==='copper'||v==='iron'||isLodeKind(v)},
   'crop-trial':{crop:v=>typeof v==='string'&&CROPS.includes(v as CropKind)},
