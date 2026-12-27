@@ -186,3 +186,33 @@ for(const distance of [2.5,12])test(`a renewed alarm ${distance} metres from a r
  validateGameSnapshotForWrite(encodeGame(g));
  console.log('alarm during raid',JSON.stringify({distance,actor,animal,enemy:intruder.id,order:raider.order,ledBy:cow.ledBy,cowHp:cow.hp,spears:g.tribe(0).spears}));
 });
+
+for(const horn of [true,false])test(`a distant ${horn?'horn':'automatic alarm'} calls the home guard and leaves a live cattle raid moving`,t=>{
+ const {g,actor,animal,hall,guard}=cattleRaid(t);
+ const raider=g.state.units.find(u=>u.id===actor);
+ const watch=g.state.units.find(u=>u.id===guard);
+ const cow=g.state.livestock.find(a=>a.id===animal);
+ const intruder=g.spawnUnit('spearman',watch.x+2.5,watch.z,3);
+ g.tribe(3).alive=true;
+ intruder.order='attack';intruder.target=watch;
+ const distance=Math.hypot(intruder.x-raider.x,intruder.z-raider.z);
+ assert.ok(distance>35);
+ assert.ok(g.isFoe(0,3));
+ const start=raider.x;
+ if(horn){
+  const result=applyEngineCommand(g,{kind:'defense-horn',hall});
+  assert.equal(result.accepted,true,result.reason);
+ }
+ run(g,3,()=>watch.order==='attack'&&watch.target?.id===intruder.id);
+ assert.equal(raider.emergency,undefined,'a distant call cannot divert the resident leading the cow');
+ run(g,6,()=>raider.x<start-3);
+ assert.equal(raider.emergency,undefined);
+ assert.equal(raider.rustling,animal);
+ assert.equal(cow.ledBy,actor);
+ assert.equal(cow.team,1);
+ assert.ok(cow.hp>0);
+ assert.equal(g.tribe(0).spears,0);
+ assert.equal(dutyOf(g,watch)?.kind,'post');
+ validateGameSnapshotForWrite(encodeGame(g));
+ console.log('distant alarm',JSON.stringify({horn,distance,actor,animal,guard,advance:start-raider.x,cowHp:cow.hp,spears:g.tribe(0).spears}));
+});

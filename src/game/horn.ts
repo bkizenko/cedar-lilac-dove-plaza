@@ -74,7 +74,7 @@ export function soundHorn(g:Game,centres:readonly Point[],everywhere:boolean){
  for(const u of g.state.units){
   if(u.team!==0||u.hp<=0||u.prisoner||u.boat||isRouted(u))continue;
   const near=foes.some(e=>dist(e,u)<35);if(!near&&!inside(u)&&!(everywhere&&foes.length))continue;
-  if(!near&&(protectedDefenseDuty(u)||custodyGuards.has(u.id))){kept++;continue;}
+  if(!near&&(protectedDefenseDuty(g,u)||custodyGuards.has(u.id))){kept++;continue;}
   // Already at the enemy, or marching there on the player's word: the horn asks nothing else of them.
   if(!u.emergency&&(onOffensiveOrder(u)||explicitArmedOrder(g,u)&&(u.order==='attack'||u.order==='attackmove')&&(u.order==='attackmove'||!!u.target&&u.target.hp>0))){charging++;continue;}
   if(!able(g,u)){if(inside(u)||near){alert(u);u.workReason='Horn: finding shelter';sheltering++;}continue;}

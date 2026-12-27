@@ -20,4 +20,10 @@ On `47ecdb05`, a real hall horn and a strict Continue kept the rustler's attack 
 
 The contact rule applies to every society by default. It uses the existing proximity to an armed enemy, makes no change to controls or visuals and retains the same save fields. A player sees a threatened fighter drop the rope where they stand before responding.
 
-The next C00 check, after the original owner replay, is whether a horn more than 35 m from a committed rustler should divert that actor while other defenders respond. The existing distant-duty filter omits rustling, so the 12 m control here does not settle that longer response. Next under V01/M3-04, coordinate the store raid's scalar pantry withdrawal and ownership provenance through issue #4. Paid fish and tuber recovery remains open. The original `.play/return25/continued.json` and mature Mac are unavailable. Acceptance stays 37/98.
+## Home defense while the animal is far from the threat
+
+On `1e31430f`, both the native horn and automatic alarm diverted the resident leading the cow toward an intruder 58.1 m away. The shared duty check now recognizes the living animal and its reciprocal custody. On the same disposable Continue, the home guard engaged and the rustler advanced 3.46 m toward home in both cases. The cow retained 60 HP and its original owner, and no spear came back into stock during the alarm. The 2.5 m and 12 m controls still let the rustler engage a nearby threat.
+
+The existing distant-duty rule applies to all societies through shared automatic defense. No new controls, visuals or saved fields are needed. At home, the guard answers the alarm while the resident farther away keeps leading the animal.
+
+The original `.play/return25/continued.json` remains the first C00 witness when available. The next compatible C00 case is a native completed cattle raid by a resident who had a locked job before Call to Arms. The specialist found that the march clears the saved job before automatic return. Compare one temporary borrower with a paid spear recruit, and require a real civilian delivery. Under V01/M3-04, the specialist found a live-animal raid can leave a plunder tag for the next ordinary delivery. Verify that separately from the scalar store-raid withdrawal already flagged for Claude. Paid fish and tuber recovery and mature Mac play remain open. Acceptance stays 37/98.

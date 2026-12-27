@@ -35,7 +35,7 @@ export function tickPursuit(g:Game){
   const centres=villageCenters(g,team),mine=flee.filter(e=>g.isFoe(team,e.team)&&(team!==0||g.visibleAt(e.x,e.z)));if(!mine.length)continue;
   const near=mine.filter(e=>centres.some(c=>dist(c,e)<=PURSUIT.from)||[...s.who.values()].some(c=>c.foe===e.id));if(!near.length)continue;
   const want=Math.ceil(near.length*PURSUIT.share)+PURSUIT.more;let have=[...s.who].filter(([id,c])=>by.get(id)?.team===team&&near.some(e=>e.id===c.foe)).length;if(have>=want)continue;
-  const ready=g.state.units.filter(u=>u.team===team&&u.hp>0&&armed(u)&&!s.who.has(u.id)&&!u.prisoner&&!u.boat&&!u.rout&&!u.withdraw&&!u.shelterId&&!isDependent(g,u)&&!protectedDefenseDuty(u)&&!u.standingGuard&&!u.playerTactical&&!keepers.has(u.id)&&(!explicitArmedOrder(g,u)||u.order==='attack'&&u.target?.kind==='unit'&&beaten(u.target))&&u.hp>=u.maxHp*PURSUIT.fit&&!(u.selected&&u.order==='move'))
+  const ready=g.state.units.filter(u=>u.team===team&&u.hp>0&&armed(u)&&!s.who.has(u.id)&&!u.prisoner&&!u.boat&&!u.rout&&!u.withdraw&&!u.shelterId&&!isDependent(g,u)&&!protectedDefenseDuty(g,u)&&!u.standingGuard&&!u.playerTactical&&!keepers.has(u.id)&&(!explicitArmedOrder(g,u)||u.order==='attack'&&u.target?.kind==='unit'&&beaten(u.target))&&u.hp>=u.maxHp*PURSUIT.fit&&!(u.selected&&u.order==='move'))
    .map(u=>({u,e:near.slice().sort((a,b)=>dist(u,a)-dist(u,b))[0]})).filter(q=>dist(q.u,q.e)<=PURSUIT.reach).sort((a,b)=>dist(a.u,a.e)-dist(b.u,b.e));
   for(const {u,e} of ready){if(have>=want)break;if(!g.workBoard.connected(g,u.x,u.z,e.x,e.z))continue;
    // spread over those who flee: the nearest of those with fewest behind them
