@@ -244,7 +244,27 @@ function finish(g, units, everRouted, rallied) {
   };
 }
 
-function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackTrample, chargeAngle, terrainGrade, trackPressure) {
+function traceSurvivors(g, rosters, seconds, hits) {
+  return {seconds, hits: [...hits], sides: rosters.map((units, team) => {
+    const present = units.filter(unit => !outOfIt(g, unit));
+    const enemies = rosters[1 - team].filter(unit => !outOfIt(g, unit));
+    return present.map(unit => {
+      const distance = other => Math.hypot(unit.x - other.x, unit.z - other.z);
+      return {
+        id: unit.id, hpFraction: rounded(unit.hp / unit.maxHp),
+        point: [rounded(unit.x), rounded(unit.z)], speed: rounded(Math.hypot(unit.vx, unit.vz)),
+        destination: [rounded(unit.tx), rounded(unit.tz)],
+        order: unit.order, reason: unit.workReason, target: unit.target?.id ?? null,
+        nearestEnemy: enemies.length ? rounded(Math.min(...enemies.map(distance))) : null,
+        assault: !!unit.assault, withdrawal: unit.withdraw?.by ?? null,
+        routDestination: unit.rout ? [rounded(unit.rout.x), rounded(unit.rout.z)] : null,
+        leaving: leavingField(unit), doneFighting: doneFighting(unit),
+      };
+    });
+  })};
+}
+
+function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackTrample, chargeAngle, terrainGrade, trackPressure, stallProbe) {
   const priorRandom = Math.random;
   Math.random = mulberry32(seed);
   try {
@@ -303,13 +323,14 @@ function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackT
       assert.ok(mine.every(unit => formationOf(g, unit)?.kind === playerShape), 'the opening order keeps the selected shape');
     }
     const hits = [0, 0];
-    let firstHit;
+    let firstHit, lastHit;
     const applyDamage = g.applyCombatDamage.bind(g);
     g.applyCombatDamage = (team, target, ...args) => {
       const hp = target.hp;
       const ret = applyDamage(team, target, ...args);
       if (target.hp < hp) {
         hits[team === 0 ? 0 : 1]++;
+        lastHit = g.state.time - start;
         firstHit ??= {
           seconds: rounded(g.state.time - start), formationMembers: formationCounts(),
           ...(orderMode ? {attacker: team === 0 ? 'player' : 'rival', orders: orderSnapshot(g, rosters)} : {}),
@@ -324,6 +345,8 @@ function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackT
     let result = null;
     let steps = 0;
     const pressure = {storm: null, spread: null};
+    const stallTrace = stallProbe ? [traceSurvivors(g, rosters, 0, hits)] : undefined;
+    let renewedOrder;
     while (!result && steps < limit / dt) {
       g.step(dt);
       steps++;
@@ -342,6 +365,19 @@ function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackT
         if (loneRider) riderTrace.push(loneRider);
       }
       result = resultOf(g);
+      if (stallTrace && (steps % (15 / dt) === 0 || result || steps === limit / dt)) {
+        stallTrace.push(traceSurvivors(g, rosters, rounded(steps * dt), hits));
+      }
+      if (!result && stallProbe === 'advance' && steps === 90 / dt) {
+        const survivors = mine.filter(unit => !outOfIt(g, unit) && !leavingField(unit) && unit.hp > unit.maxHp * .35);
+        const opposing = theirs.filter(unit => !outOfIt(g, unit));
+        assert.ok(survivors.length > 0 && opposing.length > 0);
+        const {x, z} = centerOf(opposing);
+        const command = applyEngineCommand(g, {kind: 'move', attackMove: true,
+          unitIds: survivors.map(unit => unit.id), x, z});
+        assert.ok(command.accepted, command.reason);
+        renewedOrder = {seconds: 90, units: survivors.map(unit => unit.id), destination: [rounded(x), rounded(z)], hits: [...hits]};
+      }
     }
     assert.ok(Math.abs(g.state.time - start - steps * dt) < 1e-7, 'field clock advances on every step');
     assert.deepEqual(g.simulationErrors, [], 'field runs without simulation errors');
@@ -359,6 +395,7 @@ function fight(favored, other, seed, favoredSide, orderMode, playerShape, trackT
       player: finish(g, mine, everRouted, rallied), rival: finish(g, theirs, everRouted, rallied),
       ...(orderMode ? {orderMode, issued, stillPresent, riderTrace} : {}),
       ...(trackPressure ? {pressure} : {}),
+      ...(stallTrace ? {stallTrace, lastHit: lastHit === undefined ? null : rounded(lastHit), renewedOrder} : {}),
       ...(brace ? {playerShape, aim: target, brace: {...brace, damageToSpears: rounded(brace.damageToSpears)}} : {}),
       ...(trackAngle ? {chargeAngle, spearDeployment} : {}),
       ...(trackTerrain ? {terrain: {grade: terrainGrade, entry, approach: approach.result(), heightReasons}} : {}),
