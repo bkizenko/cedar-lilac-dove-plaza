@@ -2,6 +2,7 @@
  * node --import ./scripts/game-loader.mjs scripts/campaign-seasonal-reloads.mjs 123456 3
  * Args: seed, Rapid years (default 3), optional preset (island/river-valley/desert).
  * --coastal-loss requires a native loss with a finite wood parcel after a loaded voyage checkpoint.
+ * HW_COASTAL_CAPTURE optionally writes that validated disposable terminal save to a new path.
  * Opt-in HW_REPLAY_FAILURE_PATH writes only
  * a failed synthetic checkpoint for debugging, never a player's campaign. */
 import assert from 'node:assert/strict';
@@ -18,6 +19,8 @@ import {digest,jsonCopy} from './save-roundtrip-helpers.mjs';
 
 const seed=Number(process.argv[2]??123456), years=Number(process.argv[3]??3),preset=process.argv[4]??'island';
 const traceCoastalLoss=process.argv.includes('--coastal-loss');
+const coastalCapturePath=process.env.HW_COASTAL_CAPTURE;
+assert.ok(!coastalCapturePath||traceCoastalLoss,'HW_COASTAL_CAPTURE requires --coastal-loss');
 assert.ok(['island','river-valley','desert'].includes(preset),'explicit test terrain preset');
 assert.ok(Number.isSafeInteger(seed)&&Number.isSafeInteger(years)&&years>=1&&years<=50);
 Math.random=mulberry32(seed);
@@ -179,6 +182,7 @@ function checkpoint(reason,loadedFood=null){
   g=loaded;
   assert.ok(applyEngineCommand(g,{kind:'pause',paused:false}).accepted);
   phaseMin={ready:Infinity,water:Infinity};
+  return stored;
  }catch(e){
   if(process.env.HW_REPLAY_FAILURE_PATH)writeFileSync(process.env.HW_REPLAY_FAILURE_PATH,JSON.stringify(raw),{flag:'wx'});
   console.error('checkpoint failed',JSON.stringify({seed,time:s.time,checks,reason:e.message.slice(0,1600)}));
@@ -204,7 +208,8 @@ while(g.state.time<end&&!g.state.ended){
  for(const [id,load] of newVoyages)voyageCheckpoints.set(id,{time:g.state.time,...load});
  if(voyageLoads?.size)coastalLoss=observeCoastalLoss(g.state,voyageLoads,parcelsBefore);
  if(coastalLoss){
-  checkpoint('coastal-loss');
+  const terminal=checkpoint('coastal-loss');
+  if(coastalCapturePath)writeFileSync(coastalCapturePath,terminal,{flag:'wx'});
   break;
  }
  if(season||loadedFood||settled||newVoyages.length){

@@ -1,4 +1,4 @@
-/** Replay existing, disposable campaign food parcels through automatic owner recovery.
+/** Replay existing, disposable campaign scalar parcels through automatic owner recovery.
  * node --experimental-strip-types --import ./scripts/game-loader.mjs scripts/cargo-recovery-replay.mjs checkpoint.json 3037 3038
  */
 import assert from 'node:assert/strict';
@@ -21,13 +21,16 @@ validateGameSnapshotForWrite(jsonCopy(original));
 Math.random=mulberry32(original.state.seed);
 let game=decodeGame(original);
 const started=game.state.time;
+const savedSpeed=game.state.speed;
 const witnesses=ids.map(id=>{
  const parcel=game.state.droppedCargo?.parcels.find(p=>p.id===id);
- assert.ok(parcel?.kind==='food'&&parcel.food&&parcel.amount>=1e-7&&parcel.amount<=GATHER.food.carry&&parcel.claimedBy===undefined,
-  'start with an unclaimed, single-load food parcel '+id);
+ assert.ok(parcel&&Object.hasOwn(GATHER,parcel.kind)&&(parcel.kind!=='food'||parcel.food)&&
+  parcel.amount>=1e-7&&parcel.amount<=GATHER[parcel.kind].carry&&parcel.claimedBy===undefined,
+  'start with an unclaimed, single-load resource parcel '+id);
  return {parcel:jsonCopy(parcel)};
 });
 const initialLedger={...game.state.droppedCargo.ledger};
+const carryingPhase=witnesses.every(w=>w.parcel.kind==='food')?'carrying-recovered-food':'carrying-recovered-cargo';
 const checkpoints=[];
 const byActor=(id)=>game.state.units.find(u=>u.id===id);
 const resume=()=>assert.ok(applyEngineCommand(game,{kind:'pause',paused:false}).accepted);
@@ -43,7 +46,8 @@ function attachObserver(){
   assert.equal(trip.owner,parcel.originalOwnerTeam);
   assert.equal(trip.finder,false);
   assert.equal(actor.carry,parcel.amount);
-  assert.equal(actor.carryFood,parcel.food);
+  assert.equal(actor.carryType,parcel.kind);
+  if(parcel.kind==='food')assert.equal(actor.carryFood,parcel.food);
   assert.ok(store.kind==='building'&&store.hp>0&&store.team===actor.team&&game.finished(store),
    'the load reaches a real owned cache');
   target.unloaded={time:game.state.time,actor:actor.id,store:store.id,type:store.type};
@@ -86,20 +90,22 @@ function observe(){
    const trip=s.droppedCargo.trips.find(t=>t.unitId===actor?.id&&t.phase==='return');
    assert.ok(trip&&actor.cargoRecoveryId===actor.id&&trip.startedAt===witness.claim.startedAt);
    assert.equal(trip.owner,parcel.originalOwnerTeam);
-   assert.equal(actor.carryType,'food');
-   assert.equal(actor.carryFood,parcel.food);
+   assert.equal(actor.carryType,parcel.kind);
+   if(parcel.kind==='food')assert.equal(actor.carryFood,parcel.food);
    assert.equal(actor.carry,parcel.amount);
    witness.pickup={...witness.claim,time:s.time};
   }
   if(witness.unloaded&&!witness.receipt){
    const {time,actor,store}=witness.unloaded;
-   const matching=s.simulationEvents.recent.filter(e=>e.kind==='cargo_delivered'&&e.resource==='food'&&
+   const matching=s.simulationEvents.recent.filter(e=>e.kind==='cargo_delivered'&&e.resource===parcel.kind&&
     e.timeSeconds===time&&e.actorId===actor&&e.storeId===store&&e.team===parcel.originalOwnerTeam&&e.amount===parcel.amount);
    assert.equal(matching.length,1,'one actual cache receipt for the recovered load');
    witness.receipt=jsonCopy(matching[0]);
   }
  }
 }
+// Observe each ordinary simulation slice. A 512× host frame can include the whole pickup.
+if(savedSpeed>16)assert.ok(applyEngineCommand(game,{kind:'speed',speed:16}).accepted);
 attachObserver();
 resume();
 while(game.state.time<started+recoverySeconds&&!game.state.ended&&!witnesses.every(w=>w.receipt)){
@@ -108,9 +114,9 @@ while(game.state.time<started+recoverySeconds&&!game.state.ended&&!witnesses.eve
  assert.deepEqual(game.simulationErrors,[]);
  assert.ok(game.state.time>before,'the disposable campaign must advance');
  observe();
- if(witnesses.every(w=>w.pickup&&!w.receipt)&&!checkpoints.length)checkpoint('carrying-recovered-food');
+ if(witnesses.every(w=>w.pickup&&!w.receipt)&&!checkpoints.length)checkpoint(carryingPhase);
 }
-assert.ok(checkpoints.some(c=>c.phase==='carrying-recovered-food'),'reload while every traced load is still carried');
+assert.ok(checkpoints.some(c=>c.phase===carryingPhase),'reload while every traced load is still carried');
 assert.ok(witnesses.every(w=>w.receipt),'every traced parcel must reach a real owned cache');
 checkpoint('after-cache-delivery');
 // Advance one ordinary simulation tick. A 512× host frame can legitimately
@@ -129,4 +135,4 @@ for(const {parcel,receipt} of witnesses){
    e.storeId===receipt.storeId&&e.resource===receipt.resource&&e.amount===receipt.amount));
  assert.deepEqual(retained,[receipt],'Continue retains the receipt without duplicating the recovered delivery');
 }
-console.log(JSON.stringify({seed:terminal.seed,started,time:terminal.time,ownerRecovered:conserved,checkpoints,witnesses}));
+console.log(JSON.stringify({seed:terminal.seed,started,savedSpeed,replaySpeed:terminal.speed,time:terminal.time,ownerRecovered:conserved,checkpoints,witnesses}));

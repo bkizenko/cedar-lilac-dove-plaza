@@ -190,13 +190,31 @@ function begin(g:Game,u:Unit,trip:Omit<CargoTrip,'unitId'|'team'|'startedAt'|'or
  g.interruptMission(u);u.cargoRecoveryId=u.id;u.target=null;u.node=null;u.order='move';u.stationOnArrival=false;
  s.trips.push({...trip,unitId:u.id,team:u.team,startedAt:g.state.time,originX:u.x,originZ:u.z});return true;
 }
+/** A nearby connected grid component can extend over water or blocked cells. Require a real pickup spot. */
+function pickupApproach(g:Game,u:Unit,p:Point){
+ if(distance(u,p)<=R.pickupMeters&&g.walkable(u.x,u.z))return u;
+ const usable=(spot:Point)=>g.walkable(spot.x,spot.z)&&connectedForUnit(g,u,spot.x,spot.z);
+ const spot=g.nearestWalk(u,p.x,p.z);
+ if(distance(spot,p)>R.pickupMeters)return null;
+ if(usable(spot))return spot;
+ // Near the shore, nearestWalk can prefer a physically dry point in a blocked grid cell.
+ // Keep the same short approach ring, filtering for a navigable standing point.
+ const standing={...u,x:p.x,z:p.z,y:g.travelHeight(p.x,p.z)};
+ for(let i=0;i<10;i++){
+  const angle=i*Math.PI/5;
+  const bank={x:p.x+Math.sin(angle)*1.6,z:p.z+Math.cos(angle)*1.6};
+  if(usable(bank)&&g.canStep(standing,bank.x,bank.z))return bank;
+ }
+ return null;
+}
+
 /** Claim one parcel for one unit; refuses if another unit already holds the claim. */
 export function claimParcel(g:Game,u:Unit,parcelId:number){
  const s=root(g),p=s.parcels.find(p=>p.id===parcelId);if(!p||!(p.amount>0))return false;
  if(p.claimedBy!==undefined&&unitOf(g,p.claimedBy)?.hp){note(g,'claimed',p);return false;}
  if(!candidate(g,u)){note(g,'not-eligible',p);return false;}
  const finder=u.team!==p.originalOwnerTeam;
- if(!connectedForUnit(g,u,p.x,p.z)){note(g,'unreachable',p);return false;}
+ if(!pickupApproach(g,u,p)){note(g,'unreachable',p);return false;}
  if(!begin(g,u,{phase:'walk',deadline:g.state.time+R.walkSeconds,parcelId:p.id,owner:p.originalOwnerTeam,finder}))return false;
  p.claimedBy=u.id;u.workReason=finder?'Picking up goods left on the ground':'Fetching our goods left where a carrier fell';return true;
 }
@@ -232,7 +250,7 @@ function dispatch(g:Game){
    // The owner is always preferred over a finder at similar distance.
    const rank=d+(u.team===p.originalOwnerTeam?0:40);
    if(rank>=bestD)continue;
-   if(!connectedForUnit(g,u,p.x,p.z)){blockedRoute=true;continue;}
+   if(!pickupApproach(g,u,p)){blockedRoute=true;continue;}
    best=u;bestD=rank;
   }
   if(!best){note(g,blockedRoute?'unreachable':sawOwner?'too-far':'no-owner-adult',p);continue;}
@@ -327,11 +345,11 @@ export function stolenCargoAI(g:Game,u:Unit,dt:number){
   const p=s.parcels.find(p=>p.id===trip.parcelId);
   if(!p||!(p.amount>0)||p.claimedBy!==u.id&&p.claimedBy!==undefined){endTrip(g,trip,p?'claimed':'parcel-gone');return false;}
   if(now>trip.deadline){endTrip(g,trip,'walk-timeout');return false;}
-  const spot=g.nearestWalk(u,p.x,p.z);u.tx=spot.x;u.tz=spot.z;u.order='move';
-  // Possession needs the body within real reach of the parcel itself, not merely a nearby walkable spot.
-  if(distance(u,p)<=R.pickupMeters){pickUp(g,u,trip);return true;}
-  if(distance(u,spot)<=.6&&distance(spot,p)>R.pickupMeters){endTrip(g,trip,'unreachable');return false;}
-  g.steer(u,dt);
+  const spot=pickupApproach(g,u,p);
+  if(!spot){endTrip(g,trip,'unreachable');return false;}
+  // Only the already-in-reach branch returns the worker as the pickup spot.
+  if(spot===u){pickUp(g,u,trip);return true;}
+  u.tx=spot.x;u.tz=spot.z;u.order='move';g.steer(u,dt);
   return true;
  }
  // return: walk to a real cache and put the goods into the stock.
