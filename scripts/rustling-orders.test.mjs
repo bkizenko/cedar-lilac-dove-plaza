@@ -77,7 +77,7 @@ function cattleRaid(t,{fromLockedJob=false,paid=false}={}){
  return {g,actor,animal:cow.id,hall:hall.id,guard:guard.id};
 }
 
-test('a completed cattle raid returns the borrowed weapon and restores the locked civilian job after Continue',t=>{
+for(const withAlarm of [false,true])test(`a completed cattle raid returns the borrowed weapon and restores the locked civilian job ${withAlarm?'through a renewed horn':'after Continue'}`,t=>{
  let {g,actor,animal,hall,guard}=cattleRaid(t,{fromLockedJob:true});
  let raider=g.state.units.find(u=>u.id===actor);
  const cow=g.state.livestock.find(a=>a.id===animal);
@@ -85,13 +85,35 @@ test('a completed cattle raid returns the borrowed weapon and restores the locke
  assert.equal(cow.hp,0);
  const meat=raider.carry;
  assert.equal(meat,60);
+ let enemyId;
+ if(withAlarm){
+  g.clearSelect();
+  const enemy=g.spawnUnit('spearman',raider.x,raider.z-2.5,3);
+  enemy.order='attack';enemy.target=raider;enemyId=enemy.id;
+  g.tribe(3).alive=true;
+  const horn=applyEngineCommand(g,{kind:'defense-horn',hall});
+  assert.equal(horn.accepted,true,horn.reason);
+  assert.equal(raider.target,enemy);
+  assert.equal(raider.emergency?.job,'wood');
+  assert.equal(raider.returnAfterCombat,true);
+ }
  g=strict(g);
  raider=g.state.units.find(u=>u.id===actor);
  assert.equal(raider.carry,meat);
  assert.equal(g.tribe(0).spears,0);
  const kitReturns=[];
  g.observeDefenseKit=(action,u,store)=>{if(action==='return')kitReturns.push({actor:u.id,store:store.id});};
+ if(withAlarm){
+  assert.equal(raider.target?.id,enemyId);
+  const enemy=g.state.units.find(u=>u.id===enemyId);
+  const health=enemy.hp;
+  run(g,12,()=>enemy.hp<health);
+  assert.deepEqual(kitReturns,[],'the renewed threat delays the physical return');
+  assert.equal(g.tribe(0).spears,0);
+  enemy.hp=0;
+ }
  run(g,120,()=>!raider.militia);
+ assert.equal(raider.reserve,undefined,'a campaign loan must reach the cache instead of becoming personal reserve kit');
  const receipts=(resource)=>g.state.simulationEvents?.recent.filter(e=>e.kind==='cargo_delivered'&&e.actorId===actor&&e.storeId===hall&&e.resource===resource)??[];
  assert.deepEqual(receipts('food').map(e=>e.amount),[meat]);
  assert.deepEqual(kitReturns,[{actor,store:hall}]);
@@ -106,7 +128,7 @@ test('a completed cattle raid returns the borrowed weapon and restores the locke
  assert.equal(dutyOf(g,g.state.units.find(u=>u.id===guard))?.kind,'post');
  assert.equal(g.tribe(0).spears,1);
  validateGameSnapshotForWrite(encodeGame(g));
- console.log('completed raid job',JSON.stringify({actor,animal,meat,wood:receipts('wood')[0].amount,hall,kitReturns}));
+ console.log('completed raid job',JSON.stringify({actor,animal,withAlarm,meat,wood:receipts('wood')[0].amount,hall,kitReturns}));
 });
 
 test('a paid early-age spear delivers raid cargo and remains enlisted',t=>{

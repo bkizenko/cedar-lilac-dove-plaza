@@ -32,4 +32,10 @@ On `16bc383a`, Call to Arms recorded a worker's locked wood assignment. The marc
 
 No new controls, visuals or saved fields are used. Shared campaign completion restores the job of a returning borrower without restarting voluntary pauses in paid projects. The player can leave the same resident to finish the raid and return to assigned work.
 
-The original `.play/return25/continued.json` remains the first C00 witness when available. Next compare the same saved raid with a fresh alarm during the loaded return and with a higher-priority civilian order during weapon handoff. Under V01/M3-04, verify the stale plunder tag on a later civilian delivery after releasing or penning a live cow. The scalar store-raid withdrawal remains a separate Claude issue. Paid fish and tuber recovery and mature Mac play remain open. Acceptance stays 37/98.
+## A renewed horn while the raider still carries meat
+
+On `a33b5e31`, a new intruder 2.5 m away drew a loaded raider into defense before the first stand-down turn. The hall horn and locked wood job survived strict Continue. After contact and the fixture ending the threat, alarm expiry turned the spear into personal reserve equipment. It now recognizes the existing campaign return and sends the finite loan to the cache. The resident keeps all 60 meat and the spear during contact, then delivers the meat, returns the spear once and delivers 29 timber with Auto off in the native replay. The ordinary quiet return and paid recruit remain covered.
+
+The existing alarm, active-duty exclusions and saved return flags apply across societies. A returning borrower can fight when needed and the village recovers the same weapon once it is safe. This changes no control, visual asset or save field.
+
+The original `.play/return25/continued.json` remains the first C00 witness when available. The next C00 case from the read-only review is a newer civilian order immediately after slaughter, before the regular return handler can start. Verify that the newer job wins and the same cargo and borrowed spear reach the hall. Under V01/M3-04, verify the stale plunder tag on a later civilian delivery after releasing or penning a live cow. The scalar store-raid withdrawal remains a separate Claude issue. Paid fish and tuber recovery and mature Mac play remain open. Acceptance stays 37/98.
