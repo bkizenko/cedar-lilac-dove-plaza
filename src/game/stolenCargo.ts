@@ -46,6 +46,7 @@ export type DroppedCargoState={version:1;parcels:DroppedParcel[];marks:CargoMark
  reasons:Partial<Record<StolenCargoReason,number>>;ledger:{dropped:number;pickedUp:number;deposited:number;depositedByOwner:number;depositedByFinder:number};nextScanAt:number};
 type Point={x:number;z:number};
 const R=STOLEN_CARGO_RULES;
+const PARCEL_EPSILON=1e-9;
 // Older saves could already hold up to one unmarked load per return trip.
 // Leave new pickups at the normal limit while preserving those existing loads.
 const persistedMarkLimit=R.maximumMarks+R.maximumTrips;
@@ -214,7 +215,8 @@ function dispatch(g:Game){
   return list;
  };
  for(const p of [...s.parcels].sort((a,b)=>a.id-b.id)){
-  if(p.claimedBy!==undefined)continue;
+  // A numerical food remainder must not reserve an adult ahead of usable goods.
+  if(p.claimedBy!==undefined||p.amount<=PARCEL_EPSILON)continue;
   const owner=g.tribe(p.originalOwnerTeam),home=owner?.alive?sites(p.originalOwnerTeam)[0]:undefined;
   let best:Unit|undefined,bestD=Infinity,sawOwner=false;
   for(const u of available()){
@@ -276,7 +278,7 @@ function pickUp(g:Game,u:Unit,trip:CargoTrip){
  if(bulk){p.amount-=take;u.itemCargo={[kind]:take};s.ledger.pickedUp+=take;}
  else{p.amount-=take;u.carry=take;u.carryType=kind;u.carryFood=p.food;s.ledger.pickedUp+=take;}
  delete p.claimedBy;
- if(p.amount<=1e-9){s.parcels.splice(s.parcels.indexOf(p),1);}
+ if(p.amount<=PARCEL_EPSILON){s.parcels.splice(s.parcels.indexOf(p),1);}
  trip.phase='return';trip.parcelId=undefined;trip.deadline=g.state.time+R.returnSeconds;
  u.workReason=trip.finder?'Taking found goods to our cache':'Carrying our recovered goods home';
 }

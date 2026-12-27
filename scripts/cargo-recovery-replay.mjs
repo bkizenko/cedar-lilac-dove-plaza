@@ -12,6 +12,8 @@ import {digest,jsonCopy} from './save-roundtrip-helpers.mjs';
 
 const [path,...requested]=process.argv.slice(2);
 const ids=requested.map(Number);
+const recoverySeconds=Number(process.env.HW_RECOVERY_SECONDS??240);
+assert.ok(Number.isFinite(recoverySeconds)&&recoverySeconds>0,'positive recovery observation window');
 assert.ok(path&&ids.length&&new Set(ids).size===ids.length&&ids.every(id=>Number.isSafeInteger(id)&&id>0),
  'pass a disposable checkpoint and distinct parcel IDs');
 const original=parseStoredSave(readFileSync(path,'utf8'));
@@ -100,7 +102,7 @@ function observe(){
 }
 attachObserver();
 resume();
-while(game.state.time<started+240&&!game.state.ended&&!witnesses.every(w=>w.receipt)){
+while(game.state.time<started+recoverySeconds&&!game.state.ended&&!witnesses.every(w=>w.receipt)){
  const before=game.state.time;
  game.step(1/30);
  assert.deepEqual(game.simulationErrors,[]);
