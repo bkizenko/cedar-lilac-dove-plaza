@@ -172,7 +172,7 @@ import{reconcileFarmToolOwnership}from'./farmToolOwnership';
 import{nextWorldSeed}from'./worldSeeds';
 import{practicalHelperAI,pausePracticalHelper,tickPracticalHelpers}from'./practicalHelpers';
 import{beginBoatExploration}from'./boatExploration';
-import {beginPrisonerGuardQueries,endPrisonerGuardQueries} from './prisonerGuardQueries';
+import {beginPrisonerGuardQueries,endPrisonerGuardQueries,hasPrisonerGuardDuty} from './prisonerGuardQueries';
 import {beginBuildingQueries,endBuildingQueries,nearbyStepBuildings} from './buildingQueries';
 import {WildlifeObstacles,moveGroundWildlife,wildlifeBodyRadius} from './wildlifeMovement';
 import {tickAnimals,initAnimalGroups,spawnWolfPacks,animalRand} from './animalBehaviour';
@@ -272,7 +272,7 @@ import {reconcileTreeWorkers,treeHasRoom} from "./workAllocation";
 import {hasTradeReservation,releaseTradeReservation,reconcileTradeReservations} from "./tradeReservations";
 import {fieldProductionSummary} from "./productionReport";
 import {explicitArmedOrder,raiseAttackAlarm,tickVillageDefense,soundDefenseHorn,resetDefenseMobilization,activeRaider} from "./defense";
-import {standDownMilitia,demobilizationAI,approachFallbackBarracks,hasCivilianReturn,civilianWorkEligible} from './demobilization';
+import {standDownMilitia,demobilizationAI,approachFallbackBarracks,hasCivilianReturn,civilianWorkEligible,protectedStandingService} from './demobilization';
 import {tickSquads} from './squads';
 import {stepField} from './fieldStep';
 import {guardTurns,handForce,noticeShare} from './fighterHands';
@@ -2727,11 +2727,17 @@ export class Game {
     raiding = false,
   ) {
     const mil = this.commandedMilitary();
+    const marchingWork = new Map<Unit,NonNullable<Unit['called']>>();
+    if(raiding)for(const u of mil){
+      if(u.called&&u.militia&&!protectedStandingService(this,u)&&u.escortId===undefined&&!hasPrisonerGuardDuty(this,u.id))marchingWork.set(u,u.called);
+    }
     for(const u of mil){delete u.standingGuard;releaseGuardDuty(this,u.id);}
     if (!mil.length) return false;
     const slots = this.slotOffsets(mil, tx, tz, raiding);
     mil.forEach((u, i) => {
       this.interruptMission(u);
+      const savedWork=marchingWork.get(u);
+      if(savedWork)u.called=savedWork;
       const { ox, oz } = slots[i];
       u.tx = tx + ox;
       u.tz = tz + oz;

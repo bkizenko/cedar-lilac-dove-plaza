@@ -8,7 +8,7 @@ import {squadOfUnit} from './squads';
 import {isDependent} from './settlement';
 
 /** People called to arms by the player, and the work they left. Whichever button called them, those who get no order and see no enemy go back to that work,
- * the weapon kept at home. A person given any order, a post, a squad or a march is no longer waiting, and stays. */
+ * the weapon kept at home. A raid can carry this same assignment until the physical return. */
 export type CalledUp={job:Unit['job'];jobLock:boolean;since:number;/** already shown where to gather */told?:true};
 export const CALLED_RULES={waitSeconds:45,foeMeters:75,gatherBeyond:14,reviewSeconds:1} as const;
 const R=CALLED_RULES;
@@ -20,7 +20,7 @@ export function validCalledUp(u:Pick<Unit,'called'>):boolean{const c=u.called;re
 const unasked=/^(Armed civilian|Back under arms|Danger passed|Returning to village work|Militia defending|Alarm|Defense horn|Gathering|Rallied)/;
 const seen=new WeakMap<Unit,number>(),reviewed=new WeakMap<Game,number>();
 const waiting=(g:Game,u:Unit)=>u.team===0&&u.hp>0&&!!u.militia&&u.type!=='leader'&&(u.order==='hold'||u.order==='idle')&&!u.emergency&&!u.prisoner&&!u.boat&&!u.standingGuard&&!u.drilling&&!u.demobilizing&&
- !u.job&&!u.target&&u.carry===0&&u.escortId===undefined&&u.shelterId===undefined&&!u.conflictIntent&&!u.townGoal&&u.massRaidTarget===undefined&&!(u.pillage>=0)&&!u.withdraw&&!u.rout&&!u.playerTactical&&!u.expedition&&!u.scout&&!u.envoy&&!u.visit&&
+ !u.job&&!u.target&&u.carry===0&&u.escortId===undefined&&u.shelterId===undefined&&!u.conflictIntent&&!u.townGoal&&!u.returnAfterCombat&&u.massRaidTarget===undefined&&!(u.pillage>=0)&&!u.withdraw&&!u.rout&&!u.playerTactical&&!u.expedition&&!u.scout&&!u.envoy&&!u.visit&&
  !isDependent(g,u)&&!dutyOf(g,u)&&!squadOfUnit(g,u.id);
 export function tickCalledUp(g:Game,/** how many Auto keeps under arms */autoWants:(g:Game)=>number){
  const now=g.state.time;if(now<(reviewed.get(g)??0)&&(reviewed.get(g)??0)-now<=R.reviewSeconds)return;reviewed.set(g,now+R.reviewSeconds);

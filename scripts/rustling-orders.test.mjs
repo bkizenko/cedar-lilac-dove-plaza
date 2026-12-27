@@ -7,6 +7,7 @@ import {canReturnAfterDefense} from '../src/game/demobilization.ts';
 import {applyEngineCommand} from '../src/game/engineDispatch.ts';
 import {assignGuardDuty,dutyOf} from '../src/game/guardDuty.ts';
 import {beginLivestockEscort} from '../src/game/husbandry.ts';
+import {UNITS} from '../src/game/constants.ts';
 import {mulberry32} from '../src/game/rng.ts';
 import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 import {sendAtTown} from '../src/game/townWar.ts';
@@ -27,11 +28,11 @@ function strict(g){
  restored.state.paused=false;
  return restored;
 }
-function cattleRaid(t){
+function cattleRaid(t,{fromLockedJob=false,paid=false}={}){
  const old=Math.random;
  Math.random=mulberry32(7291);
  t.after(()=>{Math.random=old;});
- let {g,people:[raider],hall}=ageFixture(0,1,3);
+ let {g,people:[raider],hall}=ageFixture(0,1,paid?1:3);
  enableCombatDoctrine(g);
  g.state.contacts=[1,2,3];g.state.nightWork=true;g.state.livestock=[];g.revealMap=true;
  const rival=g.makeBld('townhall',100,40,1),pen=g.makeBld('pen',50,48,1);
@@ -49,7 +50,22 @@ function cattleRaid(t){
  g.state.trees=[{id:g.id(),kind:'tree',x:-12,y:4,z:34,amount:500,maxAmt:500,regenT:0,rich:1,scale:1}];
  ground(g);
  assert.equal(assignGuardDuty(g,guard.id,'post',guard.x,guard.z).accepted,true);
- assert.equal(armFromStock(g,raider),true);
+ if(fromLockedJob){
+  g.clearSelect();g.selectEntity(raider);g.assignJob('wood');
+  assert.equal(raider.job,'wood');assert.equal(raider.jobLock,true);
+  g.callToArms();
+  run(g,70,()=>raider.militia);
+  assert.equal(raider.called?.job,'wood');assert.equal(raider.called?.jobLock,true);
+ }else if(paid){
+  const barracks=g.makeBld('barracks',12,52,0);
+  g.state.buildings.push(barracks);g.rebuildWalk();
+  g.tribe(0).wood=6;g.tribe(0).spears=0;
+  const command=applyEngineCommand(g,{kind:'train-unit',unitType:'spearman',buildingId:barracks.id});
+  assert.equal(command.accepted,true,command.reason);
+  run(g,60,()=>raider.militia&&barracks.queue.length===0);
+  assert.equal(raider.type,'worker');assert.equal(raider.range,UNITS.spearman.range);
+  assert.equal(g.tribe(0).wood,0);
+ }else assert.equal(armFromStock(g,raider),true);
  assert.equal(g.tribe(0).spears,0);
  const actor=raider.id;
  g.clearSelect();g.selectEntity(raider);
@@ -60,6 +76,51 @@ function cattleRaid(t){
  g=strict(g);
  return {g,actor,animal:cow.id,hall:hall.id,guard:guard.id};
 }
+
+test('a completed cattle raid returns the borrowed weapon and restores the locked civilian job after Continue',t=>{
+ let {g,actor,animal,hall,guard}=cattleRaid(t,{fromLockedJob:true});
+ let raider=g.state.units.find(u=>u.id===actor);
+ const cow=g.state.livestock.find(a=>a.id===animal);
+ run(g,120,()=>raider.carryType==='food'&&raider.carry>0);
+ assert.equal(cow.hp,0);
+ const meat=raider.carry;
+ assert.equal(meat,60);
+ g=strict(g);
+ raider=g.state.units.find(u=>u.id===actor);
+ assert.equal(raider.carry,meat);
+ assert.equal(g.tribe(0).spears,0);
+ const kitReturns=[];
+ g.observeDefenseKit=(action,u,store)=>{if(action==='return')kitReturns.push({actor:u.id,store:store.id});};
+ run(g,120,()=>!raider.militia);
+ const receipts=(resource)=>g.state.simulationEvents?.recent.filter(e=>e.kind==='cargo_delivered'&&e.actorId===actor&&e.storeId===hall&&e.resource===resource)??[];
+ assert.deepEqual(receipts('food').map(e=>e.amount),[meat]);
+ assert.deepEqual(kitReturns,[{actor,store:hall}]);
+ assert.equal(g.tribe(0).spears,1);
+ assert.equal(raider.job,'wood','the original assignment survives the completed raid');
+ assert.equal(raider.jobLock,true);
+ try{run(g,240,()=>receipts('wood').length>0);}catch(error){
+  error.message+=' '+JSON.stringify({job:raider.job,lock:raider.jobLock,order:raider.order,reason:raider.workReason,x:raider.x,z:raider.z,carry:raider.carry,node:raider.node?.id,workCheckAt:raider.workCheckAt,auto:g.state.autoWorkEnabled,trees:g.state.trees.map(n=>[n.id,n.amount])});
+  throw error;
+ }
+ assert.ok(receipts('wood')[0].amount>0);
+ assert.equal(dutyOf(g,g.state.units.find(u=>u.id===guard))?.kind,'post');
+ assert.equal(g.tribe(0).spears,1);
+ validateGameSnapshotForWrite(encodeGame(g));
+ console.log('completed raid job',JSON.stringify({actor,animal,meat,wood:receipts('wood')[0].amount,hall,kitReturns}));
+});
+
+test('a paid early-age spear delivers raid cargo and remains enlisted',t=>{
+ const {g,actor,hall}=cattleRaid(t,{paid:true});
+ const recruit=g.state.units.find(u=>u.id===actor);
+ const meatReceipts=()=>g.state.simulationEvents?.recent.filter(e=>e.kind==='cargo_delivered'&&e.actorId===actor&&e.storeId===hall&&e.resource==='food')??[];
+ run(g,130,()=>meatReceipts().length>0);
+ assert.deepEqual(meatReceipts().map(e=>e.amount),[60]);
+ assert.equal(recruit.militia,true);
+ assert.equal(recruit.range,UNITS.spearman.range);
+ assert.equal(recruit.called,undefined);
+ assert.equal(g.tribe(0).spears,0);
+ validateGameSnapshotForWrite(encodeGame(g));
+});
 
 test('a newer physical Stand Down releases a live rustled animal and returns the borrowed spear',t=>{
  let {g,actor,animal,hall,guard}=cattleRaid(t);
@@ -107,7 +168,7 @@ test('a newer physical Stand Down releases a live rustled animal and returns the
 });
 
 for(const mode of ['selected guard','explicit patrol'])test(`a newer ${mode} replaces rustling and keeps standing service`,t=>{
- let {g,actor,animal}=cattleRaid(t);
+ let {g,actor,animal}=cattleRaid(t,{fromLockedJob:true});
  let raider=g.state.units.find(u=>u.id===actor);
  const cow=g.state.livestock.find(a=>a.id===animal);
  assert.equal(cow.ledBy,actor);
@@ -119,6 +180,8 @@ for(const mode of ['selected guard','explicit patrol'])test(`a newer ${mode} rep
  run(g,1,()=>g.state.time>before+.3);
  assert.equal(raider.rustling,undefined);
  assert.equal(cow.ledBy,undefined);
+ assert.equal(raider.called,undefined);
+ assert.ok(!raider.returnAfterCombat);
  assert.equal(dutyOf(g,raider)?.kind,mode==='selected guard'?'post':'patrol');
  assert.equal(canReturnAfterDefense(g,raider),false);
  g=strict(g);

@@ -91,6 +91,10 @@ export function assignGuardDuty(g:Game,unitId:number,kind:GuardDutyKind,x:number
  const u=g.state.units.find(p=>p.id===unitId),issue=guardDutyIssue(g,u,kind);
  if(issue||!u||!Number.isFinite(x)||!Number.isFinite(z))return {accepted:false,reason:issue||'Invalid post'};
  releaseRustledAnimal(g,u);
+ if(u.returnAfterCombat){
+  delete u.called;delete u.returnAfterCombat;delete u.townGoal;
+  u.pillage=-1;u.attackDestination=null;u.target=null;
+ }
  releaseGuardDuty(g,unitId);
  if(kind==='post')({x,z}=besidePassage(g,u,x,z)); // a watch beside the gate, never in it
  // A guard walks off any gathering claim; the slot returns to the gatherers immediately.
