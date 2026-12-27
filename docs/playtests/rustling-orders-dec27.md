@@ -38,4 +38,10 @@ On `a33b5e31`, a new intruder 2.5 m away drew a loaded raider into defense befor
 
 The existing alarm, active-duty exclusions and saved return flags apply across societies. A returning borrower can fight when needed and the village recovers the same weapon once it is safe. This changes no control, visual asset or save field.
 
+## Finite raids after the standing-order integration
+
+On `29d29480`, the new standing order erased the flag that keeps a borrowed spear due back at the cache. The quiet and renewed-horn returns both failed. Town Raid and explicit loot now use their finite return path. An ordinary Attack on a building still stays active through Continue and yields to a newer Move. In a load with the affected Town Raid marker, the original actor delivers 60 meat, returns one spear and delivers 28 timber under the saved lock. The repair reads the existing goal marker. A saved generic Attack and an old loot order without a distinct goal are left on their saved assignment.
+
+No new control, asset or save field is used. The finite physical return remains shared. At the hall, the player sees a villager put the equipment back and get to work after bringing the load home.
+
 The original `.play/return25/continued.json` remains the first C00 witness when available. The next C00 case from the read-only review is a newer civilian order immediately after slaughter, before the regular return handler can start. Verify that the newer job wins and the same cargo and borrowed spear reach the hall. Under V01/M3-04, verify the stale plunder tag on a later civilian delivery after releasing or penning a live cow. The scalar store-raid withdrawal remains a separate Claude issue. Paid fish and tuber recovery and mature Mac play remain open. Acceptance stays 37/98.
