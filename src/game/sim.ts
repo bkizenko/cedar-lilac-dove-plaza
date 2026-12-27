@@ -2956,6 +2956,16 @@ export class Game {
     this.state.raidT=sent?(480+Math.random()*240)/difficulty(this).raid:60;
   }
 
+  /** Retire pointers to removed units without changing orders or arrows already in flight. */
+  clearDepartedTargets(departed: ReadonlySet<Unit>) {
+    for (const unit of this.state.units) {
+      if (unit.target?.kind === "unit" && departed.has(unit.target)) unit.target = null;
+    }
+    for (const arrow of this.state.projectiles) {
+      if (arrow.target?.kind === "unit" && departed.has(arrow.target)) arrow.target = null;
+    }
+  }
+
   tickRaiders(dt: number) {
     removeDepartedFrontierRaiders(this);tickBands(this);
     finishSeaRaid(this);
@@ -7611,13 +7621,17 @@ export class Game {
         reconcileWeaponCargo(this);
         recordCampaign(this);
         {const why=reportDeaths(this);if(why)this.banner(why,6);}
+        let departed: Set<Unit> | undefined;
         this.state.units = this.state.units.filter((u) => {
           if(u.hp>0)return true;
           // Reconciliation itself may have killed someone since the earlier
           // pass; the saved once-only witness also protects retained bodies.
           recordSettlementDeath(this,u);layToRest(this,u);
-          return wildBodyMustRemain(u)||cargoBodyMustRemain(u)||farmToolBodyMustRemain(u)||!!u.weaponCargo;
+          if(wildBodyMustRemain(u)||cargoBodyMustRemain(u)||farmToolBodyMustRemain(u)||u.weaponCargo)return true;
+          (departed??=new Set()).add(u);
+          return false;
         });
+        if(departed)this.clearDepartedTargets(departed);
         observeSettlementDemographics(this,this.state.time-sdt);
         tickRaidDefense(this);
         finishCommandFrame(this,sdt);

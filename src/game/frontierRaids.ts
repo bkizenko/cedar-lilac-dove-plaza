@@ -219,7 +219,13 @@ export function frontierArrivalAI(g:Game,u:Unit,dt:number){
 }
 export function removeDepartedFrontierRaiders(g:Game){
  clearRaidFleet(g);
- const gone=g.state.units.filter(u=>u.frontierArrival?.phase==='gone');if(!gone.length)return;
+ const before=g.state.units;
+ const gone=before.filter(u=>u.frontierArrival?.phase==='gone');if(!gone.length)return;
  bandHooks.home?.(g,gone);
  g.state.units=g.state.units.filter(u=>u.frontierArrival?.phase!=='gone');
+ // The home hook can keep camp residents on the map or take captives off it.
+ if(g.state.units.length<before.length){
+  const remaining=new Set(g.state.units);
+  g.clearDepartedTargets(new Set(before.filter(u=>!remaining.has(u))));
+ }
 }
