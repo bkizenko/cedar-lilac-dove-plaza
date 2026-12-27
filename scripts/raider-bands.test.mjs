@@ -27,7 +27,7 @@ const run=(g,seconds,until)=>{for(let i=0;i<seconds*5&&!until?.();i++){if(g.stat
 test('every town of every people is weighed, and a small second town is no safer than the capital',()=>{
  const {g,capital,second,east,west}=land();assert.deepEqual(new Set(townsOf(g).map(t=>t.hall.id)),new Set([capital.id,second.id,east.id,west.id]));
  const hits=new Map();
- for(let k=0;k<14;k++){g.state.raiderBands=undefined;g.state.seed=100+k;const b=band(g,{bearing:k*.9,food:0});const best=bandTargets(g,b,homeBeyond(g,b),16)[0];if(best)hits.set(best.town.hall.id,(hits.get(best.town.hall.id)??0)+1);}
+ for(let k=0;k<14;k++){g.state.raiderBands=undefined;g.state.seed=100+k;const b=band(g,{bearing:k*.9,food:0});/* every town has been heard of (bands/finding.ts) */g.state.raiderBands.bands.push({...b,id:999,known:[capital,second,east,west].map(h=>({hall:h.id,team:h.team,at:-1e9,guard:1,got:0,lost:0,tries:0}))});const best=bandTargets(g,b,homeBeyond(g,b),16)[0];if(best)hits.set(best.town.hall.id,(hits.get(best.town.hall.id)??0)+1);}
  assert.ok(hits.get(second.id)>=2,'the second town '+JSON.stringify([...hits]));assert.ok(hits.get(east.id)||hits.get(west.id),'other peoples');
  assert.ok((hits.get(capital.id)??0)<=(hits.get(second.id)??0),'fourteen spears are a reason to go elsewhere');
 });

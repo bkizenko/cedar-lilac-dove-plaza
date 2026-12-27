@@ -1,3 +1,4 @@
+import {raidPush} from './raidMemory';
 import {yearScaleOf} from './calendarPacing';
 import {civicPressure,foodUnrestShare} from './settlements/civicLife';
 /** Runtime glue for the rulers lane. One call from Game.step. Off unless worldOptions.rulersVersion===1 (set for new games).
@@ -115,7 +116,7 @@ export function expansionInputs(g:Game,team:number):DriverInputs|null{
  const boats=g.tribe(team).boatPractice,built=boats?Object.values(boats.built).reduce((t:number,n)=>t+(n||0),0):0;
  const d=me.dynasty,cadets=Object.values(d.people).filter(p=>p.alive&&!p.spouse&&p.age>=16&&p.id!==d.rulerId).length;
  return {
-  crowding:g.state.settlements&&team!==0?Math.max(c01((pop/cap-.6)/.4),hearthCrowdingOf(g,team)):c01((pop/cap-.6)/.4),hunger:c01(1-reserveSeconds(g,team)/600),climate:r.climate??0,cadets:c01(cadets/(1+pop/8)),
+  crowding:g.state.settlements&&team!==0?Math.max(c01((pop/cap-.6)/.4),hearthCrowdingOf(g,team)):c01((pop/cap-.6)/.4),hunger:c01(1-reserveSeconds(g,team)/600),climate:Math.max(r.climate??0,raidPush(g,team)),cadets:c01(cadets/(1+pop/8)),
   grievance:c01(g.tribe(team).tension||0),openLand:c01(1-near/30),richNeighbour:rich,weakNeighbour:weak,tradePull:c01(known.length/3),
   zeal:c01(me.civ.faith.proselytism/100),seafaring:c01(built/3),mobility:.5,rulerDrive:personalDrive(me.civ.ruler.traits),
   polityPressure:expansionPressure(me.civ.polity),cohesion:c01(.25+.5*me.civ.polity.institutionalization/100),fortified:fort,

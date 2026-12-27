@@ -7,6 +7,7 @@ import {seaRaidStrength} from '../raiders';
 import {difficulty} from '../difficulty';
 import {yearSecondsOf} from '../calendarPacing';
 import {roadsOf} from './road';
+import {knowsTown} from './finding';
 import {bandsOf,dealingWith,jobOf,luck,paidOff,type BandAim,type RaiderBand} from './state';
 
 export type Town={hall:Building;team:number;adults:number;armed:number;power:number;food:number;goods:number;beasts:number;people:number};
@@ -54,6 +55,7 @@ export function bandTargets(g:Game,b:RaiderBand,from:{x:number;z:number},people:
  for(const t of townsOf(g))size.set(t.team,(size.get(t.team)??0)+t.adults);
  for(const t of townsOf(g)){
   const hired=job?.against===t.team;
+  if(!knowsTown(g,b,t.hall,from))continue;
   if(t.adults<R.least||(size.get(t.team)??0)<R.leastPeople||!hired&&bandsOf(g).some(o=>o!==b&&o.raid?.hall===t.hall.id&&o.raid.aim!=='talk'))continue; // another band's work does not free them from what they were paid for
   const paid=paidOff(g,b,t.team),deal=dealingWith(b,t.team);
   // A faithless chief weighs a fat town against his word; one who keeps it does not look that way at all.

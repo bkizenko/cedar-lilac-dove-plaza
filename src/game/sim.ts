@@ -130,6 +130,7 @@ import {bindLocalWaterChanges,prepareOwnedWaterWorld,ownedWaterIndexValue,waterI
 import {enableRivalCompetence,rivalMultipliers} from './rivalCompetence';
 import {tickRivalConquest} from './rivalConquest';
 import {beyondMeans} from './means';
+import {RAID_MEMORY,struckAtHome,wrath} from './raidMemory';
 import {ownsBirthClock,tickRivalBirths,developRivalThreshing} from './rivalGrowth';
 import {tickRivalHerding} from './rivalHerding';
 import {herderAI} from './commons';
@@ -6106,6 +6107,7 @@ export class Game {
     else if(source&&target.kind==='unit'){if(target.wallStand?.climb===undefined&&source.id!==target.id&&outOfHand(source,target))return;dmg*=wallCover(source,target)*roofed(this,source,target);}
     // Sent for prisoners: unarmed people are seized, never cut down.
     if(source?.townGoal==='prisoners'&&target.kind==='unit'&&target.type==='worker'&&!target.militia){acceptPrisonerSurrender(this,target,attackerTeam,true);return;}
+    struckAtHome(this,target,attackerTeam);if(target.kind==='unit')dmg*=1+RAID_MEMORY.blow*wrath(this,attackerTeam,target.team);
     if(target.team===0&&attackerTeam!==0)dmg*=difficulty(this).damage;
     if(this.state.wonders?.length)dmg*=wonderDefenceFactor(this.state,target.team,target.x,target.z);
     // The bow carried its practice and drill into the shot when it was loosed.

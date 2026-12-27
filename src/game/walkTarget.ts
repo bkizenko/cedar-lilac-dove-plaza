@@ -15,14 +15,15 @@ import {fallenFlag,raiseFlag} from './fallenFlag';
 import {TORCH,canRob,lootAt,loadWords,takeLoad,torchIt,lookRound} from './nightRaid';
 import {beginLootReturn} from './stolenCargo';
 import {isBurning,takesTorch} from './forces/fire';
+import {bankWork,beastWork,houseWork,type HandOffer,type HandWork} from './handDeeds';
 
 /** What the player's own person has before the eye, and the one plain thing E does with it. Every deed goes through the game's ordinary orders: same goods, tools, time and skill. */
 export const LOOK_RULES={/** arm's length and a step */reach:3.4,/** names are read from farther */names:22,/** a word needs no arm */talk:5.5,piece:.22,/** things on the ground need no exact eye */floor:1.5} as const;
 const R=LOOK_RULES;
 type P3={x:number;y:number;z:number};
-export type Deed='talk'|'chop'|'quarry'|'mine'|'gather'|'fish'|'work'|'build'|'store'|'butcher'|'arrows'|'arm'|'rack'|'flag'|'glass'|'steal'|'fire'|'take'|'name';
-export type Seen={deed:Deed;/** what the words in the middle say */word:string;/** false: only a name, too far or nothing to do */can:boolean;id:number;unit?:Unit;node?:ResourceNode|Building|Critter};
-type Cast={deed:Deed;word:string;can:boolean;id:number;unit?:Unit;node?:ResourceNode|Building|Critter};
+export type Deed='talk'|'chop'|'quarry'|'mine'|'gather'|'fish'|'work'|'build'|'store'|'butcher'|'arrows'|'arm'|'rack'|'flag'|'glass'|'steal'|'fire'|'take'|'name'|HandWork;
+export type Seen={deed:Deed;/** what the words in the middle say */word:string;/** false: only a name, too far or nothing to do */can:boolean;id:number;unit?:Unit;node?:ResourceNode|Building|Critter;/** a longer piece of work, with its own way to begin and to tell when it is over */offer?:HandOffer};
+type Cast=Seen;
 const NODE:Partial<Record<string,[Deed,string]>>={tree:['chop','Chop'],stone:['quarry','Quarry'],flint:['quarry','Pick flint'],gold:['mine','Mine gold'],copper:['mine','Mine copper'],iron:['mine','Mine iron'],forage:['gather','Gather'],berry:['gather','Gather'],fish:['fish','Fish']};
 /** What the eye meets first within `names` metres. */
 export function lookedAt(g:Game,u:Unit,eye:P3,yaw:number,pitch:number):Seen|null{
@@ -36,6 +37,7 @@ export function lookedAt(g:Game,u:Unit,eye:P3,yaw:number,pitch:number):Seen|null
  for(const o of s.units){if(o===u||o.hp<=0||o.shelterId||o.team!==0&&!g.visibleAt(o.x,o.z))continue;put(cross(o.x,o.z,o.y-.1,o.y+2,.5,.5,true,R.names),()=>personSeen(g,u,o,Math.hypot(o.x-u.x,o.z-u.z)));}
  const hands=u.type==='worker'&&!isDependent(g,u);
  for(const o of s.wildlife){if(o.hp>0||!carcassAvailable(g,o as HuntableCritter))continue;put(cross(o.x,o.z,o.y-.3,o.y+1.1,.95,.95,true,R.reach+.6),()=>hands?{deed:'butcher',word:'Cut up '+o.species,can:true,id:o.id,node:o}:null);}
+ if(hands)for(const o of s.wildlife){if(o.hp<=0||Math.abs(o.x-eye.x)>9||Math.abs(o.z-eye.z)>9||!g.visibleAt(o.x,o.z))continue;put(cross(o.x,o.z,o.y-.2,o.y+1.7,.9,.9,true,8),()=>{const w=beastWork(g,u,o as Critter);return w?{deed:w.deed,word:w.word,can:true,id:o.id,node:o as Critter,offer:w}:null;});}
  if(hands)for(const list of [s.trees,s.stones,s.copper,s.iron,s.forage,s.fish])for(const o of list??[]){
   if(o.amount<1||Math.abs(o.x-eye.x)>8||Math.abs(o.z-eye.z)>8||!g.exploredAt(o.x,o.z))continue;const w=NODE[o.kind];if(!w)continue;
   const tall=o.kind==='tree'?6:o.kind==='fish'?1:1.7,wide=o.kind==='tree'?.6:o.kind==='fish'?1.6:1.15;put(cross(o.x,o.z,o.y-.6,o.y+tall,wide,wide,true,o.kind==='fish'?7:R.reach+.4),()=>({deed:w[0],word:w[1],can:true,id:o.id,node:o}));
@@ -50,6 +52,8 @@ export function lookedAt(g:Game,u:Unit,eye:P3,yaw:number,pitch:number):Seen|null
  if(s.away?.kind==='dawnWorld'&&(!best||!(best as Cast).can))for(const c of duskglass(g)){if(Math.hypot(c.x-u.x,c.z-u.z)>R.reach||!(cross(c.x,c.z,g.height(c.x,c.z)-.3,g.height(c.x,c.z)+2.4,.7,.7,true,R.reach+1)<Infinity))continue;const full=glassOn(u)>=DAWN.carry||u.carry>0;best={deed:c.ripe&&!full?'glass':'name',word:full?'Hands full':c.ripe?'Break off duskglass':'Not ripe yet',can:c.ripe&&!full,id:c.cell};break;}
  // Arrows in the grass: near the feet of whoever looks down at them.
  if(bowman(u)&&arrowsOf(u)<QUIVER_RULES.full&&(!best||!(best as Cast).can))for(const f of s.fallenArrows??[]){const d=Math.hypot(f.x-u.x,f.z-u.z);if(d<R.reach&&f.n>=1&&cross(f.x,f.z,g.height(f.x,f.z)-.3,g.height(f.x,f.z)+.9,R.floor*.6,R.floor*.6,true,R.reach+1)<Infinity){best={deed:'arrows',word:`Pick up ${Math.floor(f.n)} arrow${f.n<2?'':'s'}`,can:true,id:-1};break;}}
+ // Water before one's feet, looked down at.
+ if(hands&&!best&&pitch<-.25){const t=Math.min(R.reach+1,(eye.y-g.waterAt(eye.x+dx*2,eye.z+dz*2))/-dy),x=eye.x+dx*t,z=eye.z+dz*t;if(t>0&&g.height(x,z)<g.waterAt(x,z)){const w=bankWork(g,u,x,z);if(w)best={deed:w.deed,word:w.word,can:true,id:-3,offer:w};}}
  return best;
 }
 function personSeen(g:Game,u:Unit,o:Unit,d:number):Cast{
@@ -62,17 +66,20 @@ function houseSeen(g:Game,u:Unit,b:Building,hands:boolean,d:number):Cast{
  const name=BUILDINGS[b.type]?.name??b.type,only:Cast={deed:'name',word:name,can:false,id:b.id,node:b};
  if(d<=R.reach&&TORCH.has(u)&&takesTorch(b)&&g.finished(b)&&!isBurning(g,b.id))return{deed:'fire',word:'Set fire to the '+name.toLowerCase(),can:true,id:b.id,node:b};
  if(b.team!==0&&d<=R.reach&&canRob(b)&&!u.carry&&!Object.values(u.itemCargo??{}).some(n=>(n??0)>0)){const l=lootAt(g,u,b);return l?{deed:'steal',word:'Steal '+loadWords(l),can:true,id:b.id,node:b}:only;}
+ if(b.team===0&&hands&&d<=R.reach&&isBurning(g,b.id)){const w=houseWork(g,u,b);if(w)return{deed:w.deed,word:w.word,can:true,id:b.id,node:b,offer:w};}
  if(b.team===0&&d<=R.reach&&g.finished(b)&&!(hands&&(u.carry>0||Object.values(u.itemCargo??{}).some(n=>(n??0)>0)))){const a=armOnRack(g,u,b.type);if(a)return{deed:'rack',word:'Take a '+armName(a).toLowerCase(),can:true,id:b.id,node:b};}
  if(b.team!==0||!hands||d>R.reach)return only;
  if(!u.carry&&Object.values(u.itemCargo??{}).some(n=>(n??0)>0)&&['warehouse','townhall'].includes(b.type))return{deed:'store',word:'Put down the goods',can:true,id:b.id,node:b};
  if(hasConstructionWork(b)&&!b.plannedCost)return{deed:'build',word:'Build '+name.toLowerCase(),can:true,id:b.id,node:b};
  if(u.carry>0&&u.carryType&&atSupplyDrop(g,u))return{deed:'store',word:`Put down ${Math.round(u.carry)} ${u.carryType}`,can:true,id:b.id,node:b};
  if(b.type==='farm'&&g.finished(b))return{deed:'work',word:b.crop?.ripened?'Reap':'Work the field',can:true,id:b.id,node:b};
+ const w=houseWork(g,u,b);if(w)return{deed:w.deed,word:w.word,can:true,id:b.id,node:b,offer:w};
  return only;
 }
 /** Set the hands to it. True when the person has begun (or is done at once). `begin` gives the ordinary rules their turn. */
 export function doDeed(g:Game,u:Unit,seen:Seen,begin:()=>void):boolean{
  if(!seen.can)return false;
+ if(seen.offer){if(!seen.offer.begin())return false;begin();return true;}
  if(seen.deed==='arrows'){
   const f=(g.state.fallenArrows??[]).filter(f=>f.n>=1&&Math.hypot(f.x-u.x,f.z-u.z)<R.reach).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];if(!f)return false;
   const n=Math.min(Math.floor(f.n),QUIVER_RULES.full-arrowsOf(u));if(n<1)return false;giveArrows(u,n);f.n-=n;if(f.n<1)g.state.fallenArrows=g.state.fallenArrows!.filter(o=>o!==f);g.onSfx('drop',{x:u.x,z:u.z});return true;

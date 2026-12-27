@@ -104,6 +104,7 @@ export class WalkMode{
  /** Whether the piece of work the player began is over, or has turned into something the player did not ask for. */
  private over(u:Unit):boolean{
   const d=this.deed;if(!d)return true;
+  if(d.offer)return !d.offer.busy();
   if(d.deed==='store')return u.carry<=0&&!Object.values(u.itemCargo??{}).some(n=>(n??0)>0)||u.order!=='return'&&u.order!=='move';
   if(d.deed==='build')return u.order!=='build'&&u.buildOrder===undefined&&u.sitePreparationId===undefined;
   return u.order!=='gather'||u.node!==d.node;

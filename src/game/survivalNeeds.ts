@@ -304,10 +304,10 @@ export function settlementWaterBank(g:Game,site:{x:number;z:number},team:number,
  return bank?{...bank,distance:Math.hypot(bank.bankX-site.x,bank.bankZ-site.z)}:null;
 }
 type WaterProposal={reason:string|null;u?:Unit;source?:Source|null};
-function proposal(g:Game,team:number,automatic:boolean|'override'=false):WaterProposal{
+function proposal(g:Game,team:number,automatic:boolean|'override'=false,only?:(u:Unit)=>boolean):WaterProposal{
  if(g.state.survivalVersion!==1||!g.tribe(team)?.survival)return {reason:'This saved village uses the previous survival rules'};
  const critical=automatic==='override'&&g.state.autoWorkEnabled===true&&g.tribe(team).survival!.waterLiters<SURVIVAL_RULES.waterWarningSeconds*collectedWaterDemand(g,team);
- const adults=[...g.state.units].filter(u=>u.team===team&&free(g,u,automatic,critical)).sort((a,b)=>Number(b.selected)-Number(a.selected));
+ const adults=[...g.state.units].filter(u=>u.team===team&&(!only||only(u))&&free(g,u,automatic,critical)).sort((a,b)=>Number(b.selected)-Number(a.selected));
  const reachMemo=reachMemoFor(g);
  if(!adults.length)return {reason:'Choose an empty-handed adult without a reserved project'};
  for(const u of adults){
@@ -360,8 +360,8 @@ export function beginWaterCollections(g:Game,team=0){
  while(sent<6&&survivalStatus(g,team).waterWorkers<want){if(!beginWaterCollection(g,team).accepted&&!beginWaterCollection(g,team,'override').accepted)break;sent++;}
  return sent>1?{...first,reason:`${sent} water carriers dispatched`}:first;
 }
-export function beginWaterCollection(g:Game,team=0,automatic:boolean|'override'=false){
- issueCache.delete(g);const p=proposal(g,team,automatic);if(p.reason||!p.u)return {accepted:false,reason:p.reason??'No water carrier available'};
+export function beginWaterCollection(g:Game,team=0,automatic:boolean|'override'=false,only?:(u:Unit)=>boolean){
+ issueCache.delete(g);const p=proposal(g,team,automatic,only);if(p.reason||!p.u)return {accepted:false,reason:p.reason??'No water carrier available'};
  const u=p.u,previous=u.waterWork;g.interruptMission(u);
  if(!previous)u.waterWork={...p.source!,phase:'outbound',progressSeconds:0,liters:0};
  else {u.waterWork=previous;if(p.source){Object.assign(previous,p.source);previous.phase='outbound';}previous.paused=false;}

@@ -6,6 +6,7 @@ import type {Unit} from './types';
 import {sharedAuto} from './autoScope';
 import {villageAppeal,foodAttention,migrationSettings} from './migration';
 import {reserveSeconds,canFeedMore} from './settlement';
+import {raidPush} from './raidMemory';
 import {arriveClothed} from './clothingGuide';
 import {noteArrivals} from './societyCivicRuntime';
 import {birthHall} from './settlements/hearthCap';
@@ -16,7 +17,7 @@ const next=new WeakMap<object,number>();
 export function welcomeOf(g:Game,team:number):number{
  const t=g.tribe(team);if(!t?.alive||team!==0&&!sharedAuto(g,team)||team===0&&g.state.growthPolicy==='stable')return 0;
  if(t.food<NEWCOMERS.meal*2||g.popNow(team)>=g.popCap(team)||reserveSeconds(g,team)<migrationSettings(team===0?g.state.growthPolicy:undefined).foodReserveSeconds||!canFeedMore(g,team,2))return 0;
- const a=villageAppeal(g,team);return a<NEWCOMERS.least?0:a;
+ const a=villageAppeal(g,team)*(1-.45*raidPush(g,team));return a<NEWCOMERS.least?0:a;
 }
 /** Which of these villages a family picks. Pure for a given draw (0..1). */
 export function chooseVillage(rows:readonly {team:number;appeal:number}[],draw:number):number|null{

@@ -9,6 +9,7 @@
  * or letting the offer expire, raises unrest by EXILE_RULES.refuseLand / refuseExile (a fading shift). An exile party that leaves takes
  * unrest with it at once (exileRelief: its share of the unrest), and its new hall starts with an old quarrel (the grievance term).
  */
+import {raidPush} from '../raidMemory';
 import {goTogether} from '../couples';
 import {farPlace,setOutBySea} from './overseas';
 import type {Game} from '../sim';
@@ -299,7 +300,7 @@ export function landVolunteers(g:Game,hall:number){
 }
 /** A land party from a crowded hall, or undefined (not crowded, already asked lately, too few free adults). */
 export function offerLandParty(g:Game,h:HallHearth,force=false,quiet=false):VolunteerParty|undefined{
- const st=g.state.settlements;if(!st||(!h.crowded&&h.residents<VOLUNTEER_RULES.largeTownThreshold))return undefined;
+ const st=g.state.settlements;const raided=raidPush(g,0)>.3;if(!st||(!h.crowded&&!raided&&h.residents<VOLUNTEER_RULES.largeTownThreshold))return undefined;
  if(st.parties?.some(p=>p.motive==='land'))return undefined;
  // One request across the realm at a time. Restart on resolution, since an
  // unanswered request used to expire and reopen on the same tick.
@@ -307,7 +308,7 @@ export function offerLandParty(g:Game,h:HallHearth,force=false,quiet=false):Volu
  const adults=goTogether(landVolunteers(g,h.hall).sort((a,b)=>a.ageT-b.ageT||a.id-b.id),h.residents>=150?Math.min(15,Math.max(9,Math.floor(h.residents*.08))):h.residents>=125?7:h.residents>=100?4:VOLUNTEER_RULES.partyAdults);
  if(adults.length<VOLUNTEER_RULES.minAdults)return undefined;
  const hall=g.state.buildings.find(b=>b.id===h.hall)!,members=withKids(g,adults);
- return newParty(g,hall,'land',members,`${h.name}: ${h.residents} residents. ${h.crowded?"Crowded homes.":"Families seek new land."} ${names(g,adults.map(u=>u.id))} (${members.length} people) ask leave to found a hearth.`,undefined,quiet);
+ return newParty(g,hall,'land',members,`${h.name}: ${h.residents} residents. ${h.crowded?"Crowded homes.":raided?"Tired of the raids.":"Families seek new land."} ${names(g,adults.map(u=>u.id))} (${members.length} people) ask leave to found a hearth.`,undefined,quiet);
 }
 /** An exile party when unrest is at agitation or worse (rulers on), or undefined. */
 export function offerExileParty(g:Game,force=false):VolunteerParty|undefined{

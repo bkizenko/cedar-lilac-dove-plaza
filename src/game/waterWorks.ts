@@ -38,7 +38,7 @@ export function nearestFreshWater(g:G,x:number,z:number,within:number=WATER_WORK
  return best?{...best,distanceMetres:+bd.toFixed(1)}:null;
 }
 const isSea=(g:G,x:number,z:number)=>g.height(x,z)<g.world.waterY-.05&&localWaterAt((g.world.waterBodies||[]) as LocalWaterBody[],x,z)===null;
-function seaDistance(g:G,x:number,z:number,max:number){for(let d=0;d<=max;d+=4)for(let i=0;i<16;i++){const a=i/16*Math.PI*2;if(isSea(g,x+Math.sin(a)*d,z+Math.cos(a)*d))return d;}return Infinity;}
+export function seaDistance(g:G,x:number,z:number,max:number){for(let d=0;d<=max;d+=4)for(let i=0;i<16;i++){const a=i/16*Math.PI*2;if(isSea(g,x+Math.sin(a)*d,z+Math.cos(a)*d))return d;}return Infinity;}
 const wet=(g:G,x:number,z:number)=>g.height(x,z)<g.waterAt(x,z)+.02;
 
 // ---- wells (GW-05) ----
