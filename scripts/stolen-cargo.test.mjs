@@ -122,6 +122,73 @@ test('automatic recovery skips a disconnected nearer adult and delivers by the r
  assert.equal(droppedParcels(g).length,0);
 });
 
+test('coarse connectivity cannot reserve an adult for cargo beyond shore pickup reach',()=>{
+ const {g,hall,people,raider}=fixture({adults:1});
+ const [worker]=people;
+ hall.x=-48;
+ worker.x=-32;
+ for(let x=0;x<=SEGS;x++){
+  if(x<SEGS/2)continue;
+  for(let z=0;z<=SEGS;z++)g.world.heights[z*(SEGS+1)+x]=-3;
+ }
+ g.rebuildWalk();
+ worker.y=g.height(worker.x,worker.z);
+ const points=Array.from({length:280},(_,i)=>-12+i*.1);
+ const shore=points.find(x=>{
+  const spot=g.nearestWalk(worker,x,worker.z);
+  return !g.walkable(x,worker.z)&&Math.hypot(spot.x-x,spot.z-worker.z)<=STOLEN_CARGO_RULES.pickupMeters&&
+   g.walkable(spot.x,spot.z)&&g.workBoard.connected(g,worker.x,worker.z,spot.x,spot.z);
+ });
+ assert.notEqual(shore,undefined,'there is a dry approach in reach of the bank parcel');
+ const sea=points.find(x=>{
+  if(x<shore+4||g.walkable(x,worker.z)||!g.workBoard.connected(g,worker.x,worker.z,x,worker.z))return false;
+  const spot=g.nearestWalk(worker,x,worker.z);
+  return !g.walkable(spot.x,spot.z)||Math.hypot(spot.x-x,spot.z-worker.z)>STOLEN_CARGO_RULES.pickupMeters;
+ });
+ assert.notEqual(sea,undefined,'the water cell projects to a connected land component');
+ raider.x=sea;raider.z=worker.z;
+ const before=total(g,'wood');
+ g.tribe(0).wood-=20;
+ steal(g,raider,'wood',8);kill(g,raider);
+ const [offshore]=droppedParcels(g);
+ assert.equal(offshore.claimedBy,undefined);
+ assert.equal(offshore.lastReason,'unreachable');
+
+ const carrier=g.spawnUnit('spearman',shore,worker.z,3);
+ carrier.jobLock=true;
+ steal(g,carrier,'wood',12);kill(g,carrier);
+ const bank=droppedParcels(g).find(p=>p.id!==offshore.id);
+ assert.equal(bank.x,shore);
+ drive(g,STOLEN_CARGO_RULES.scanSeconds+2,()=>bank.claimedBy!==undefined);
+ assert.equal(bank.claimedBy,worker.id,'the worker can reach the parcel while standing on the dry bank');
+ // Capture the pickup itself before the same host step can begin walking home.
+ let carry=worker.carry,pickup;
+ Object.defineProperty(worker,'carry',{
+  configurable:true,enumerable:true,
+  get:()=>carry,
+  set(amount){
+   if(amount>0&&!pickup)pickup={x:worker.x,z:worker.z};
+   carry=amount;
+  },
+ });
+ drive(g,60,()=>worker.carry>0);
+ Object.defineProperty(worker,'carry',{value:carry,writable:true,enumerable:true,configurable:true});
+ assert.ok(pickup&&g.walkable(pickup.x,pickup.z),'the worker picked up the bank cargo while standing on dry ground');
+ assert.ok(Math.hypot(pickup.x-bank.x,pickup.z-bank.z)<=STOLEN_CARGO_RULES.pickupMeters);
+ assert.equal(worker.carry,12);
+ assert.equal(total(g,'wood'),before-20);
+ const receipt=()=>g.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===worker.id&&e.storeId===hall.id);
+ drive(g,120,receipt);
+ assert.equal(receipt()?.amount,12);
+ assert.equal(total(g,'wood'),before-8);
+ assert.equal(g.state.droppedCargo.ledger.depositedByOwner,12);
+ const [remaining]=droppedParcels(g);
+ assert.equal(remaining.id,offshore.id);
+ assert.equal(remaining.amount,8);
+ assert.equal(remaining.originalOwnerTeam,0);
+ assert.equal(remaining.claimedBy,undefined);
+});
+
 for(const layout of ['near hall first','distant warehouse first','all stores distant']){
  test(`owner recovery uses a local cache (${layout})`,()=>{
   const {g,hall,people,raider}=fixture({adults:1});
