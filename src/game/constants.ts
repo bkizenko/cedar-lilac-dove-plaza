@@ -73,7 +73,7 @@ export const BUILDINGS: Record<
   gate: {name:"Timber gate",w:4,d:4,food:0,wood:12,stone:0,pop:0,hp:350,age:0,hint:"Shuts itself when an enemy comes."},
   stonewall: {name:"Stone wall",w:4,d:4,food:0,wood:0,stone:12,pop:0,hp:1000,age:2,hint:"Strong 4m defensive section. Raiders must break through or find a gap."},
   trench: {name:"Defensive trench",w:4,d:4,food:0,wood:0,stone:0,pop:0,hp:300,age:0,hint:"Slows everyone who crosses. Leave a way in."},
-  moat: {name:"Flooded moat",w:4,d:4,food:0,wood:4,stone:4,pop:0,hp:500,age:1,hint:"Water in a ditch: very slow to cross. Leave a way in."},
+  moat: {name:"Flooded moat",w:4,d:4,food:0,wood:4,stone:4,pop:0,hp:500,age:1,hint:"By a river or shore. Very slow to cross. Leave a way in."},
   fibreWorkshop:{name:"Clothing shelter",w:4,d:4,food:0,wood:8,stone:2,pop:0,hp:200,age:0,hint:"Spin, weave, twist cord and sew tunics."},
   potter:{name:"Pottery shelter",w:4,d:4,food:0,wood:8,stone:2,pop:0,hp:200,age:0,hint:"Shapes and dries clay pots, faster than at a hearth."},
   kiln:{name:"Pottery kiln",w:4,d:4,food:0,wood:8,stone:8,pop:0,hp:260,age:0,hint:"Fires dried pots with half the logs."},

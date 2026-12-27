@@ -232,4 +232,14 @@ Older requests: `claude/MASTER-LEDGER-2026-12-05.md` and the dated request files
 26 Dec 23:23 (Boris): wrote notes on the fall of Rome and the first feudal age: a one-man realm without lasting offices breaks up when he dies and raiders come from all sides; people scatter, roads and bridges decay, coin and trade fall away; the church, trading cities and one old empire carry on. "^" (ideas for the game).
 
 **27 Dec, live:** rivals live within their means and gather from day one; raiders chased; hall not given up while one of ours stands; Neighbours screen with faces; weapons made without end; desert islands; seeds a walk away; boats tied up. First person: put out fires, make, mend, tend herds, lead beasts home, fetch water (`handDeeds.ts`). Raiders must find a village (`bands/finding.ts`); raids are remembered: anger, and wish to leave (`raidMemory.ts`). Armour out of hide, bronze, iron, steel (`armorRules.ts`). Move the town (`townMove.ts`). Stake pits and burial ground (`stakePits.ts`).
-- Next: start your own camp; carrying baskets, packs, pack animals; setup (settled world, start and end age); battle-page command feel in the main game, arrow jars; less text; one-man realms break up; fish up close.
+- Next: small bands that go hungry move to better ground; steady 60 fps; fish and small things up close; weapon grabbing checked on screen; pack animals; raider camp life; people flee to the mountains; interiors last.
+
+**27 Dec, second update, live.**
+- Your own camp: pick people who stand 64 m or more from any hall, "Camp here" (10 wood), or look at the ground in first person. Tent, fire, shelters; they live and work round it. Six who stay can make it a town. Early rivals camp the same way.
+- Carrying: after 60 loads on foot a people weaves baskets (food x1.5), from the Bronze Age and 300 loads pack frames (all goods x1.35). Everyone makes their own at night. Rivals too.
+- New world: choose the age you begin in (towns stand), how far the other peoples are, and the age the world ends with.
+- Arrow jars: bowmen take a sheaf each when they set out, stand the jars behind the line, fill up from them, bring the rest home.
+- The battle page's order bar is in the village: it comes up when soldiers are picked; the big card is under More.
+- One-man realms: when a ruler dies, far towns without law or governors waver; if raiders keep coming a rival's realm breaks into its towns.
+- White patches on people's backs were a colour tag; now a narrow band.
+- Building hints, crafts page and ledger cut to a line each.

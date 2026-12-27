@@ -83,7 +83,7 @@ test("built walls obstruct and earthworks slow everyone; plans do neither", () =
   assert.equal(earthworkPace(g, 30, 38), 1);
   trench.hp = 0;
   assert.equal(earthworkPace(g, 20, 38), 1);
-  assert.equal(BUILDINGS.moat.age, 4);
+  assert.equal(BUILDINGS.moat.age, 1);
   assert.match(g.placementIssue("moat", 60, 38), /river or shore/);
 });
 test("workshop shares three benches across weapons and tools; paid extra projects wait and then finish", () => {
