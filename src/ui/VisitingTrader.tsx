@@ -58,7 +58,7 @@ function TraderCard({engine}:{engine:Engine}) {
   if(mode==='alert')return <button className="hud-panel pointer-events-auto absolute right-4 bottom-28 z-30 rounded-xl px-3 py-2 min-h-11" onClick={()=>setOpenId(u.id)}>{g.tribe(u.team).name} trader at your village · {introduced?'quick trade':'first visit'}</button>;
   if(mode==='introduction')return <div className="hud-panel pointer-events-auto absolute right-4 bottom-28 z-30 max-w-xs rounded-xl p-3">
     <p>{g.tribe(u.team).name}: first visit from their trader, carrying {u.carry} {u.carryType}.</p>
-    <p className="text-sm">Select the trader to meet them in person and hear the offer. Quick trades from this alert open after this first visit.</p>
+    <p className="text-sm">Click the trader to hear the offer.</p>
     <button className="min-h-11 px-2" onClick={()=>setOpenId(null)}>Close</button>
   </div>;
   const goods:ResKind[]=['food','wood','stone','copper','iron'];

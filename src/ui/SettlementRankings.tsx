@@ -39,6 +39,6 @@ export function SettlementRankings({game,onFocus}:{game:Game;onFocus:(id:number)
   </ul>
   {snapshot.unassigned>0&&<p>{snapshot.unassigned} residents without a completed hall assigned</p>}
   {snapshot.outside>0&&<p>{snapshot.outside} residents outside town reach</p>}
-  <details><summary className="text-xs">How rankings work</summary><p className="text-xs">People count once, within 90 m of their nearest completed hall. Food and material receipts are actual recorded deliveries, not independent town stocks. Birth and death rates need a complete measured year. Unmeasured statistics have no rank.</p></details>
+  <details><summary className="text-xs">How rankings work</summary><p className="text-xs">Birth and death rates need a full year.</p></details>
  </section>;
 }

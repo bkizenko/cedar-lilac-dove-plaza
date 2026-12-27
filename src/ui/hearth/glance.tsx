@@ -222,12 +222,11 @@ const NEED_ICON:Record<FirstNeedKind,(p:{size:number})=>ReactNode>={air:p=><Wind
 export function FirstNeedsStrip({engine}:{engine:Engine|null}){
  const game=engine?.game,retired=useRef(new Set<FirstNeedKind>()),slow=Math.floor(performance.now()/1000);
  const show=useMemo<FirstNeed[]>(()=>{
-  if(!game)return [];
+  if(!game||!game.state.away&&(game.tribe(0)?.age??0)>=1)return []; // a village of the first age only
   const r=firstNeedsVisible(firstNeeds(game),retired.current);retired.current=r.retired;return r.show;
  },[game,game?.state,slow]);
  if(!show.length)return null;
  return <div className="hw-chiprow hw-firstneeds" role="group" aria-label="First needs">
-  <span className="hw-fn-label">First needs</span>
   {show.map(n=><GameTooltip key={n.kind} title={n.label} description={n.hint}><button type="button" className="hw-chip hw-chip-btn t-warn" aria-label={`${n.label}: ${n.hint}`} onClick={()=>{if(engine&&n.at){engine.focusMinimap(n.at.x,n.at.z);engine.pushHud();}}}>{NEED_ICON[n.kind]({size:24})}{n.label}</button></GameTooltip>)}
  </div>;
 }

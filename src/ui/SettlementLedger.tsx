@@ -130,7 +130,7 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
             <li>Test cultivation at the {trialPlace}: 4 samples, no logs or food cost. One adult works for 30–45 seconds; Auto work can assign one when enabled.
               {trial && <> {trial.kind} trial: {Math.floor(100*trial.progress/trial.duration)}% complete.</>}
               {!trial && knownCrops.length>0 && <> Learned: {knownCrops.join(", ")}.</>}</li>
-            <li>Mark a field for 4 seed baskets. Greener ground in the placement preview means richer soil; keep it on dry land.</li>
+            <li>Mark a field: 4 baskets of seed. Greener ground is richer.</li>
           </ol>
           {trial ? (
             <>
@@ -155,7 +155,7 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
           {t.food>g.stockCap(0)&&<button onClick={()=>{close();engine.setPlacing("warehouse");}}>Plan a storehouse · protects {Math.round(FOOD_ROOM.warehouse*yearScaleOf(s))} more food</button>}
           {farms.length>0&&<details><summary>Field output & seasonal work</summary>
             {farms.map((b,i)=><p key={b.id}>Field {i+1}: {fieldProductionSummary(g,b)}.</p>)}
-            <p>Estimates exclude walking, rest and later weather changes. Tools reduce work time; they do not create extra harvest. Food enters stores only when carried home.</p>
+            <p>Walking and weather not counted.</p>
           </details>}
           <p title="Craft spears or bows, arm adults near stores, then Hunt. Meat must be butchered and carried home.">Hunting: spears or bows</p>
           <p>{FOOD_KINDS.filter(k=>foods[k]>=1).map(k=>`${Math.floor(foods[k])} ${k}`).join(" · ") || "No food reserves"}</p>
@@ -179,11 +179,7 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
           <details>
             <summary>How food and harvests work</summary>{" "}
             <p>
-              Fields need spring sowing and summer tending. Harvest must be carried into storage in
-              autumn; uncollected crops are lost in winter. One worker can maintain each storehouse, using one timber per eight seconds of preparation. Urgent gathering takes priority. Storehouses increase capacity and reduce
-              spoilage. Food may remain outdoors, with faster decay in warm, humid weather. Wild food does not regrow
-              in winter, and gathering what remains is slower.
-            </p>
+              Sow in spring, tend in summer, carry in by autumn. Storehouses keep food longer.</p>
           </details>
         </section>
         <section>
@@ -223,11 +219,8 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
           <label className="block"><input type="checkbox" checked={s.starvationAlarm!==false} onChange={e=>{s.starvationAlarm=e.target.checked;invalidateFoodGuard(g);engine.pushHud();}}/> Automatic starvation alarm</label>
           {foodGuardLabel(g)&&<p role="status">{foodGuardLabel(g)}</p>}
           <p>
-            Changing priority reassigns village workers, including paused crafters and recalled residents.
-            Carriers deliver first; returning explorers join on arrival. Active crafting, study, delegations,
-            settlement journeys and armed guards keep their orders.
-          </p>
-          {s.laborPolicy==="trade" && <p>Staff your approved routes first and send one trader to refresh old offers. At least three adults and six minutes of food reserves are kept at home. Choose purchases in a known community’s trade panel.</p>}
+            Everyone in the village follows this. Guards, crafters and travellers keep their orders.</p>
+          {s.laborPolicy==="trade" && <p>Three adults and six minutes of food always stay home.</p>}
           <label><input type="checkbox" checked={!!s.nightWork} onChange={e=>{s.nightWork=e.target.checked;engine.pushHud();}}/> Work through the night</label>
           <p>Adult workday: {solarTimeLabel(workday.start)}–{solarTimeLabel(workday.end)} · about {workday.hours.toFixed(1)} hours. Summer allows up to 18 hours, winter 16; lamplight extends natural daylight. Ordinary rain permits work. Storms require shelter; urgent food and loaded deliveries can continue beyond the usual workday. Exhausted workers recover before resuming.</p>
           <label>
@@ -246,10 +239,7 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
             </select>
           </label>
           <p>
-            Births require spare housing, eight minutes of reserves and adults to support children.
-            Enthusiastic welcomes need 90 seconds of ready food and invite groups sooner. Food, shelter, health, rest and relations affect attraction. Childhood is compressed into six minutes;
-            adult migration supports growth while they grow up.
-          </p>
+            Births need spare homes, food and grown people. Newcomers come where life is good.</p>
           <p>Food surplus attention: {Math.round(foodAttention(g)*100)}%. Larger reserves attract arriving families more often and raise raider interest after the opening grace period. Housing and food safeguards still apply. Palisades, gates and trenches protect approaches; leave a gate for your workers. Stone walls arrive in Iron, flooded moats in Medieval.</p>
           <p role="status">{arrivalBlocker(g)}</p>
           <p>Settler attraction: {Math.round(villageAppeal(g)*100)}% · improve food security, spare housing, rest and peaceful relations. Exploration focus sends up to a quarter of adults (at most three); the others keep the village working.</p>
@@ -258,7 +248,7 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
       <p><strong>Next age:</strong> {g.ageUpIssue(0) || "Ready — choose a development path in the age panel."}</p>
       <details>
         <summary>Exploration chronicle</summary>
-        <p>Standing stones can yield worked stone, copper fragments or grain with planting seeds. An empty-handed explorer brings each one-time find home. Seed samples lead to cultivation trials; finding metal does not instantly unlock its technology.</p>
+        <p>Someone with empty hands can bring home what lies by the standing stones.</p>
         <ul>
           {DISCOVERIES.map(d => {
             const entry = s.discoveries?.find(h => h.id === d.id);
@@ -270,8 +260,8 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
       </details>
       <section>
         <h3>Building plans & construction</h3>
-        <p>Lay out an available building before you have its materials. Blue foundations are plans: people can walk through them. As supplies arrive, affordable plans reserve their full cost once and builders begin work. Smaller affordable projects can start while larger ones wait.</p>
-        <p>Keep food secure first. Pause a plan to save materials for tools or another project. Unpaid plans can be cancelled freely.</p>
+        <p>Blue outlines are plans. Building starts when the goods are there.</p>
+        <p>Pause a plan to save for something else.</p>
         {projects.length ? projects.map(b=><div key={b.id} className="mt-2 rounded-md border border-parchment/20 p-2">
           <strong>{BUILDINGS[b.type].name}</strong> · {planStatus(g,b)}
           <div className="mt-1 flex flex-wrap gap-2">
@@ -288,7 +278,7 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
       <h3>Campaign orders</h3>
       <ExpeditionPanel engine={engine}/>
       <MigrantTradePanel engine={engine}/>
-      <p>Raiding is an explicit campaign; home food and construction workers keep their priorities.</p>
+      <p>Food and building at home go on.</p>
       <button onClick={()=>{g.raidRival();engine.pushHud();}}>Raid and pillage with selected adults</button>
       <button onClick={()=>{g.soundRecall();engine.pushHud();}}>Sound recall horn · return everyone home</button>
       <h3>Fields and harvest</h3>
@@ -301,10 +291,10 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
         <button disabled={cropBusy||!!t.cropTrial&&t.cropTrial.kind!==kind||s.units.filter(u=>u.hp>0&&u.team===0&&u.studyCrop===kind).length>=CROP_TRIAL_RULES.maximumPeople||!t.cropTrial&&((t.cropSamples?.[kind]||0)<trialSamples(g,0))} onClick={()=>startTrial(kind)}>{t.cropTrial?.kind===kind?"Add hands / resume trial":"Test cultivation"}</button>
       </li>)}</ul>
       {cropIssue&&<p role="alert">{cropIssue}</p>}
-      <p>Trials use an adult’s working time at the hearth. They pause for sleep, storms and urgent food needs. Wild grain, pulses and tubers occur in different habitats; pulses exhaust soil more slowly.</p>
+      <p>One grown person tries it at the hearth. Pulses are easy on the soil.</p>
       </details>}
       {farms.length === 0 ? (
-        <p>No finished fields. Forage and hunt while you establish your first farm.</p>
+        <p>No fields yet.</p>
       ) : (
         <ul>
           {farms.map((b) => {
@@ -329,11 +319,9 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
       <details>
         <summary>Soil and crop rotation</summary>
         <p>
-          Choose fallow in spring before sowing. The unsown field recovers fertility next spring.
-          Pulses exhaust soil more slowly; changing crop after sowing plans next spring’s crop.
-        </p>
+          Leave a field fallow in spring and it is richer next year.</p>
       </details>
-      {people.some(u=>u.enslavedFrom!==undefined)&&<section className="captive-panel"><h3>Captivity and guards</h3><p className="captive-note">One idle or holding guard watches up to three captives within 18 meters; an escort watches the person assigned. Hunger and forced work build resistance, and at 100% a captive may escape with carried goods. You can free them at any time.</p><ul className="captive-list">{people.filter(u=>u.enslavedFrom!==undefined).map(u=><li key={u.id}>{personName(u)} · {captivityDescription(u,guards.has(u.id))}{u.recalled&&<button onClick={()=>{sendCaptiveEscort(g,u.id);engine.pushHud();}}>Assign escort</button>}<button onClick={()=>{repatriateCaptive(g,u.id);engine.pushHud();}}>Send home</button></li>)}</ul>{[...new Set(people.filter(u=>u.enslavedFrom!==undefined).map(u=>u.enslavedFrom!))].map(team=><button key={team} onClick={()=>{freePeople(g,team);engine.pushHud();}}>Free captives from {g.tribe(team)?.name||"the former settlement"}</button>)}</section>}
+      {people.some(u=>u.enslavedFrom!==undefined)&&<section className="captive-panel"><h3>Captivity and guards</h3><p className="captive-note">One guard watches three captives. Hunger and forced work make them run.</p><ul className="captive-list">{people.filter(u=>u.enslavedFrom!==undefined).map(u=><li key={u.id}>{personName(u)} · {captivityDescription(u,guards.has(u.id))}{u.recalled&&<button onClick={()=>{sendCaptiveEscort(g,u.id);engine.pushHud();}}>Assign escort</button>}<button onClick={()=>{repatriateCaptive(g,u.id);engine.pushHud();}}>Send home</button></li>)}</ul>{[...new Set(people.filter(u=>u.enslavedFrom!==undefined).map(u=>u.enslavedFrom!))].map(team=><button key={team} onClick={()=>{freePeople(g,team);engine.pushHud();}}>Free captives from {g.tribe(team)?.name||"the former settlement"}</button>)}</section>}
       <h3>People and work</h3>
       <ul>
         {people.map((u) => (
@@ -355,9 +343,7 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
       <h3>Caravans</h3>
       {s.routes.length === 0 ? (
         <p>
-          No regular routes agreed. Single trades also need an adult to carry the goods there and
-          back.
-        </p>
+          No regular routes yet.</p>
       ) : (
         <ul>
           {s.routes.map((r) => (
@@ -378,7 +364,7 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
         </ul>
       )}
       <h3>Neighbor relations</h3>
-      {!s.tribes.some(n=>n.id>0&&n.id!==3&&(knownSettlement(g,n.id)||knownDiplomaticRelation(g,n.id).known)) && <p>Explore to find another settlement. Diplomacy begins with contact.</p>}
+      {!s.tribes.some(n=>n.id>0&&n.id!==3&&(knownSettlement(g,n.id)||knownDiplomaticRelation(g,n.id).known)) && <p>Explore to meet other peoples.</p>}
       {s.tribes
         .filter((n) => n.id > 0 && n.id !== 3 && (n.peaceTerm==='annexation' || knownSettlement(g,n.id)||knownDiplomaticRelation(g,n.id).known||activeCampaign(g,n.id)?.target===0))
         .map((n) => (
@@ -454,7 +440,7 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
         <h3>People and hearths</h3>
         <p>Village fatigue: {Math.round(people.reduce((sum,u)=>sum+(u.fatigue||0),0)/Math.max(1,people.length)*100)}%</p>
         <button onClick={()=>{close();engine.setPlacing("townhall");}}>Plan another settlement · {buildingCost("townhall",g).wood} logs</button>
-        <p>Choose a distant resource clump. Building a hall provides shelter, not new people.</p>
+        <p>A hall gives shelter, not people.</p>
         {(s.communities || []).filter(c=>c.team===0).map(c=><p key={c.hall}>{c.name} · {c.status} · {people.filter(u=>u.homeHall===c.hall).length} residents</p>)}
         {people.map(u=>{const traits=predisposition(u);return <p key={u.id}><strong>{personName(u)}</strong> · {isDependent(g,u)?"young":"adult"} · {u.workReason || u.order}
           {u.expedition && ` · ${u.expedition.food.toFixed(1)} journey food`}
@@ -464,31 +450,29 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
       </section>
       <section>
         <h3>Farming tools</h3>
-        <p>Fresh stone hoes speed sowing and tending by 25%; copper tools by 50%; iron tools by 70%. Field work wears them down. Broken tools allow hand work; paid repairs need a real work place. Stone hoes can be made and repaired at a hearth, town hall or crafting shelter; the shelter is faster. Metal sets need compatible metalworking facilities. Fields still need seeds, water and labor.</p>
+        <p>Stone hoes: 25% faster. Copper 50%. Iron 70%. They wear out.</p>
         {people.filter(u=>u.farmTool||u.farmToolWork).map(u=><p key={u.id}>{personName(u)} · {u.farmTool?`${FARM_TOOLS[u.farmTool].name} · ${Math.round(farmToolCondition(u)*100)}%`:"Basic hand tools"}{u.farmToolWork&&<> · {u.farmToolWork.mode==='repair'?'repairing':'making'} {FARM_TOOLS[u.farmToolWork.kind].name.toLowerCase()} {Math.floor(100*u.farmToolWork.progress/u.farmToolWork.duration)}%{u.farmToolWork.paused&&<button onClick={()=>{resumeFarmToolWork(g,u);engine.pushHud();}}>{u.farmToolWork.mode==='repair'?'Resume paid repair':'Resume toolmaking'}</button>}</>}</p>)}
         <h3>Carrying equipment</h3>
-        <p>Make a sled at a hearth or crafting shelter. Its owner carries twice as much. After 60 goods have actually arrived by sled, a crafting shelter can replace a sled with a handcart carrying three times as much.</p>
+        <p>A sled carries twice as much. After 60 goods it can become a handcart: three times.</p>
         <p>{Math.floor(t.haulagePractice||0)}/60 goods delivered by sled.</p>
-        <p>Build a dugout at a fishing dock (20 logs, 2 stone, 75 seconds). Its maker can paddle across water with twice the hand-carried load, then portage on land at 80% walking speed. Select the carrier and order a destination or recall them as usual. Canoes can also fish known offshore grounds.</p>
-        <p>Tame a discovered wild goat from a hearth or crafting shelter (10 food, 2 logs, 60 seconds). Its handler carries twice as much without a hauling speed penalty. Goats graze in warm seasons and need more village feed in winter. Movement or combat pauses taming; use the same action to resume without paying again.</p>
+        <p>A dugout crosses water with twice the load. Built at a dock.</p>
+        <p>A tamed goat carries for its keeper. 10 food, 2 logs.</p>
         {people.filter(u=>u.haulage||u.haulageWork).map(u=><p key={u.id}>{personName(u)} · {u.haulage?HAULAGE[u.haulage].name:"Hand carrying"}{u.haulageWork&&<> · making {HAULAGE[u.haulageWork.kind].name.toLowerCase()} {Math.floor(100*u.haulageWork.progress/u.haulageWork.duration)}%{u.haulageWork.paused&&<button onClick={()=>{if(!resumeHaulageWork(g,u,undefined,'direct'))g.banner("Need empty hands and a reachable crafting workplace to resume",4);engine.pushHud();}}>Resume transport work</button>}</>}</p>)}
         <h3>Weapons and village defense</h3>
         <p>{t.spears} spears · {t.bows} bows · {t.blades} blades in stores. Equip empty-handed adults near a hall, store or barracks. They remain members of your village.</p>
-        <p>Select a hearth to craft outdoors (three times slower), or build a crafting shelter for efficient spear and bow making. Crafting uses a resident’s working time; forge copper blades, iron swords or later steel blades for close combat.</p>
+        <p>Any hearth will do. A crafting shelter is three times faster.</p>
         <button className="my-2 block min-h-12 w-full rounded-md border border-bronze/30 bg-ink-soft px-3 py-2 text-left" onClick={()=>{const b=g.state.buildings.find(b=>b.team===0&&b.type==="workshop"&&g.finished(b))||g.state.buildings.find(b=>b.team===0&&b.type==="townhall"&&g.finished(b));if(b){g.clearSelect();b.selected=true;g.state.selBld=b;engine.view.look.set(b.x,b.y,b.z);close();engine.pushHud();}}}>Choose crafting shelter or hearth · recipes are on the building</button>
         {g.state.buildings.some(b=>b.team===0&&b.type==="forge"&&g.finished(b))&&<button className="my-2 block min-h-12 w-full rounded-md border border-bronze/30 bg-ink-soft px-3 py-2 text-left" onClick={()=>{const b=g.state.buildings.find(b=>b.team===0&&b.type==="forge"&&g.finished(b))!;g.clearSelect();b.selected=true;g.state.selBld=b;engine.view.look.set(b.x,b.y,b.z);close();engine.pushHud();}}>Choose forge · make metal blades</button>}
         {people.filter(u=>u.weaponWork).map(u=><p key={u.id}>{personName(u)} · {WEAPONS[u.weaponWork!.kind].name} {Math.floor(100*u.weaponWork!.progress/u.weaponWork!.duration)}% · {u.order==='hold'&&!u.weaponWork!.paused?'assigned':'paused by another order'}{(u.order!=='hold'||u.weaponWork!.paused)&&<button onClick={()=>{resumeWeaponWork(engine.game,u);engine.pushHud();}}>Resume weapon making</button>}</p>)}
         <button className="my-2 block min-h-12 w-full rounded-md border border-bronze/30 bg-ink-soft px-3 py-2 text-left disabled:opacity-50" onClick={()=>engine.callToArms()}>Gather army · those picked, or everyone free</button>
         <button className="my-2 block min-h-12 w-full rounded-md border border-bronze/30 bg-ink-soft px-3 py-2 text-left disabled:opacity-50" disabled={!militia.length} onClick={()=>engine.standDown()}>Stand down militia · return to work</button>
-        <p>Sea raids grow over the early waves, then level off. Their size is limited by your surviving adults, health, weapons and defenses. Losses bring a longer recovery interval and reduced pressure on the next wave. Raids never overlap another sea band, including its retreat.</p>
-        <p>Select a group, then Pillage a discovered camp, or right-click a target. Relations turn hostile when the raid arrives. Move away or sound the recall horn to withdraw. Raiders carry supplies from ruined stores home; supplies are never granted remotely.</p>
+        <p>Sea raids grow at first, then level off. Heavy losses keep them away longer.</p>
+        <p>Pick a group, then right-click a camp. They carry home what they take.</p>
         {s.buildings.filter(b=>b.hp<=0&&b.lootTeam===0&&b.raidLoot&&Object.values(b.raidLoot).some(n=>(n||0)>0)&&g.exploredAt(b.x,b.z)).map(b=><button key={b.id} className="my-2 block min-h-12 w-full rounded-md border border-bronze/30 bg-ink-soft px-3 py-2 text-left disabled:opacity-50" onClick={()=>{g.issuePillage(b);close();engine.pushHud();}}>Recover remaining loot from {g.tribe(b.team).name} ruins</button>)}
         {people.filter(u=>(u.combatXP||0)>0).map(u=><p key={u.id}>{personName(u)} · combat practice {Math.round((combatPractice(u)-1)*100)}% damage bonus</p>)}
       </section>
       <p className="mt-4 text-sm">
-        Nearby danger triggers sheltering and an armed militia response. Returning militia resume
-        civilian work after the danger passes.
-      </p>
+        In danger people take shelter and the armed ones fight.</p>
       <button className="guide-close" onClick={close}>
         Return to the village
       </button>

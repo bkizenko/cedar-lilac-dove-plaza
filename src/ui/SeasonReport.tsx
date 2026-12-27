@@ -100,6 +100,6 @@ export function SeasonLedger({game}:{game:Game}){
     })}
    </ol>
   </>}
-  <p className="text-xs text-parchment-dim">Meals made counts completed cooking, smoking and baking. Ready receipts also include gathered food and trade; do not add them to meals made. Ready food excludes unprocessed grain and fresh fish. Food counts are physical units; nourishment includes bread’s 20% bonus. Gross receipts include intermediate grain and finished meals and must not be added to ready-food receipts. * Recording began partway through this season.</p>
+  <p className="text-xs text-parchment-dim">* Counted from partway through the season.</p>
  </section>;
 }

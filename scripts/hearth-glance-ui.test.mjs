@@ -83,6 +83,6 @@ test('help: every group has icon, title and keys; the old banner keys are all th
 
 test('priority stack: first-needs strip shows icon, word and reason for each unmet starting need',()=>{
  const g=world(),html=renderToStaticMarkup(h(PriorityStack,{hud:hud(g,{idleWorkers:0}),engine:engine(g),alerts:[],onOpen(){},hidden:false}));
- assert.match(html,/hw-firstneeds/);assert.match(html,/First needs/);
+ assert.match(html,/hw-firstneeds/);assert.match(html,/aria-label="First needs"/);
  for(const w of ['Water','Fire','Shelter','Food'])if(new RegExp('aria-label="'+w+':').test(html))assert.match(html,new RegExp(w+':[^"]{8,}'));
 });

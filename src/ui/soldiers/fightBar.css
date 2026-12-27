@@ -21,3 +21,8 @@
 
 .fb-shape{height:44px;padding:0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.22);background:#1b1511;color:#fff;font:600 14px/1 inherit;font-family:inherit;cursor:pointer}
 .fb-shape{align-self:center}
+
+/* in the village the same row stands over the dock, and the card of the picked makes room for it */
+.fb.fb-home{bottom:112px;flex-direction:column-reverse;align-items:center;gap:6px;z-index:12}
+body:has(.fb-home:not(.is-more)) .hw-sel:is([data-kind=unit],[data-kind=units]){display:none!important}
+body:has(.fb-home) .hw-hint{display:none!important}

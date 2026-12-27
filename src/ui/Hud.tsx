@@ -885,7 +885,7 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
         {!selMin&&engine&&sel.kind==='building'&&sel.team===0&&sel.completed&&<BuildingActionItems engine={engine} buildingName={sel.name||sel.type||''}/>}
         {sel.kind==='building'&&sel.type==='townhall'&&sel.team!==0&&sel.buildingId&&<div className="mt-2">
           <button type="button" className="min-h-11 w-full rounded-md border border-bronze/40 px-3 py-2 text-left" onClick={()=>{if(engine){massRaid(engine.game,sel.buildingId!);engine.pushHud();}}}>Mass raid · send all armed residents</button>
-          {!selMin&&<p className="text-xs text-parchment-dim">Carriers unload first. Unarmed workers stay home. Civilian militia return to work when their raid ends.</p>}
+          {!selMin&&<p className="text-xs text-parchment-dim">Carriers unload first. Fighters go back to work after the raid.</p>}
         </div>}
         {/* a wild animal: what can be done with it, nothing else. People: the rare things behind one word. */}
         {!selMin&&engine&&sel.kind==='resource'&&(engine.game.selectedCritter||engine.game.selectedCritters.length>1)?<WildAnimalCapture engine={engine}/>

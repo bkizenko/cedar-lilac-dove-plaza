@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {AlignJustify,ChevronsRight,Flame,Grip,Hand,PencilLine,Shield,Swords,Triangle,Undo2,Users} from 'lucide-react';
+import {AlignJustify,ChevronsRight,Ellipsis,Flame,Footprints,Hammer,Sword,Grip,Hand,PencilLine,Shield,Swords,Triangle,Undo2,Users} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import type {Unit} from '@/game/types';
 import {nerveOf} from '@/game/battle';
@@ -40,13 +40,14 @@ export function Troops({army,pick}:{army:Army;pick:(kind?:FieldKind)=>void}){
   {army.tiles.map(k=><button key={k.kind} type="button" className={'fb-troop'+(k.nerve<.35?' is-shaken':'')} aria-pressed={k.on} aria-label={`${kindName(k.kind)}, ${k.n}`} title={kindName(k.kind)} onClick={()=>pick(k.kind)}><TroopIcon art={artOf(k.kind)}/><b>{k.n}</b><i style={{transform:`scaleX(${k.health})`}}/></button>)}
  </div>;
 }
-type Orders={flying:number;picked:number;run:boolean;attack:boolean;back:boolean;shape:string;/** guns among the picked: may they shoot */fire:boolean|null;groups:{n:number;count:number;on:boolean}[];saved:boolean};
+type Orders={flying:number;picked:number;run:boolean;attack:boolean;back:boolean;guard:boolean;patrol:boolean;drill:boolean;/** villagers are picked too: their card stays */mixed:boolean;shape:string;/** guns among the picked: may they shoot */fire:boolean|null;groups:{n:number;count:number;on:boolean}[];saved:boolean};
 const SHAPES:[FormationKind,string,typeof Shield][]=[['line','Line · steady',AlignJustify],['wedge','Wedge · hits hardest',Triangle],['shieldWall','Shields · slow',Shield],['loose','Loose · fast',Grip]];
+const dutyOf=(g:Engine['game'],id:number)=>g.state.guardDuties?.find(d=>d.team===0&&d.unitId===id)?.kind;
 function ordersNow(engine:Engine):Orders{
- const g=engine.game,shapes=new Set<string>(),sel=new Set<number>();let attack=0,back=0;
- for(const u of g.state.units)if(u.selected&&playerCombatant(u)){sel.add(u.id);if(u.assault||u.order==='attack')attack++;if(u.withdraw)back++;shapes.add(formationOf(g,u)?.kind??'');}
+ const g=engine.game,shapes=new Set<string>(),sel=new Set<number>();let attack=0,back=0,guard=0,patrol=0,drill=0;
+ for(const u of g.state.units)if(u.selected&&playerCombatant(u)){sel.add(u.id);if(u.assault||u.order==='attack')attack++;if(u.withdraw)back++;if(u.drilling)drill++;const duty=dutyOf(g,u.id);if(duty==='post')guard++;else if(duty==='patrol')patrol++;shapes.add(formationOf(g,u)?.kind??'');}
  const picked=sel.size,cards=g.state.guns&&picked?gunCards(g,g.selectedUnits()):[],groups=engine.soldierGroups().map(q=>({n:q.n,count:q.ids.length,on:q.ids.length===picked&&q.ids.every(i=>sel.has(i))}));
- return{flying:pickedCraft(g).length,picked,groups,saved:groups.some(q=>q.on),run:engine.runOrders,attack:engine.attackMoveArmed||picked>0&&attack>picked/2,back:picked>0&&back===picked,shape:shapes.size===1?[...shapes][0]:'',fire:cards.length?cards.some(c=>!c.quiet):null};
+ return{flying:pickedCraft(g).length,picked,groups,saved:groups.some(q=>q.on),run:engine.runOrders,attack:engine.attackMoveArmed||picked>0&&attack>picked/2,back:picked>0&&back===picked,guard:picked>0&&guard===picked,patrol:picked>0&&patrol===picked,drill:picked>0&&drill===picked,mixed:g.selectedUnits().length>picked,shape:shapes.size===1?[...shapes][0]:'',fire:cards.length?cards.some(c=>!c.quiet):null};
 }
 /** Reads something of the running game a few times a second. */
 export function useNow<T>(look:()=>T,ms=150):T|null{
@@ -55,18 +56,20 @@ export function useNow<T>(look:()=>T,ms=150):T|null{
  return v;
 }
 /** The army and its orders in one row at the foot of the screen. A troop is picked by its picture, by a box or by a click; what is picked can be told what to do and kept as a group. */
-export function FightBar({engine}:{engine:Engine}){
+export function FightBar({engine,home=false}:{engine:Engine;/** in the village: only while soldiers are picked, with the orders of quiet days */home?:boolean}){
+ const [more,setMore]=useState(false);
  const v=useNow(()=>({army:armyNow(engine,0,[]),orders:ordersNow(engine),fp:!!engine.firstPerson?.active}));
- if(!v||v.fp||!v.army.men)return null;const {army,orders:o}=v,g=engine.game;
+ if(!v||v.fp||!v.army.men||home&&!v.orders.picked&&!v.orders.flying)return null;const {army,orders:o}=v,g=engine.game;
  const pick=(kind?:FieldKind)=>isAirKind(kind)?engine.pickCraft(kind):engine.pickSoldiers(g.state.units.filter((u:Unit)=>playerCombatant(u)&&(!kind||kindOfUnit(g,u)===kind)).map(u=>u.id));
  const say=(word:string,label:string,on:boolean,Icon:typeof Shield,go:()=>void,cls?:string)=><button key={label} type="button" className={'fb-do'+(cls?' '+cls:'')} aria-pressed={on} aria-label={label} title={label} onClick={go}><Icon size={24}/><small>{word}</small></button>;
- return <div className="fb" role="toolbar" aria-label="Army">
+ return <div className={'fb'+(home?' fb-home':'')+(more||o.mixed?' is-more':'')} role="toolbar" aria-label="Army">
   <Troops army={army} pick={pick}/>
   {(o.picked>0||o.flying>0)&&<div className="fb-row">
    {o.flying>0&&o.picked===0&&<>{say('Attack','Attack',false,Swords,()=>engine.tellCraft('free'),'is-attack')}{say('Return','Come home',false,Undo2,()=>engine.tellCraft('stop'))}</>}
    {o.picked>0&&<>
     {say('Attack','Attack',o.attack,Swords,()=>engine.attack(),'is-attack')}{say('Stop','Stop',false,Hand,()=>engine.halt())}{say('Retreat','Fall back',o.back,Undo2,()=>engine.fallBack())}
-    <span className="fb-gap"/>{say('Draw line','Draw line: drag where they shall stand',engine.lineArmed,PencilLine,()=>engine.toggleUnfold())}<select className="fb-shape" aria-label="Formation" value={o.shape??''} onChange={ev=>{const k=SHAPES.find(([k])=>k===ev.target.value)?.[0];if(k)engine.formUp(k);ev.target.blur();}}><option value="" disabled>Formation</option>{SHAPES.map(([k,label])=><option key={k} value={k}>{label.split(' ·')[0]}</option>)}</select></>}
+    {home&&<><span className="fb-gap"/>{say('Guard','Guard this spot',o.guard,Shield,()=>engine.soldierOrder('guard'))}{say('Patrol','Walk a loop round this spot',o.patrol,Footprints,()=>engine.soldierOrder('patrol'))}{say('Drill','Train until told to stop',o.drill,Sword,()=>engine.soldierOrder('drill'))}{say('Work','Put the arms away and work',false,Hammer,()=>engine.soldierOrder('stand-down'))}</>}
+    <span className="fb-gap"/>{say('Draw line','Draw line: drag where they shall stand',engine.lineArmed,PencilLine,()=>engine.toggleUnfold())}<select className="fb-shape" aria-label="Formation" value={o.shape??''} onChange={ev=>{const k=SHAPES.find(([k])=>k===ev.target.value)?.[0];if(k)engine.formUp(k);ev.target.blur();}}><option value="" disabled>Formation</option>{SHAPES.map(([k,label])=><option key={k} value={k}>{label.split(' ·')[0]}</option>)}</select>{home&&say('More','Everything else',more,Ellipsis,()=>setMore(m=>!m))}</>}
   </div>}
  </div>;
 }
