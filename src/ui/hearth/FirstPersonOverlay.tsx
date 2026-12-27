@@ -28,8 +28,10 @@ export function WalkOverlay({engine}:{engine:Engine}){
    id=requestAnimationFrame(frame);const w=engine.fighterView,r=root.current;if(!w||!r)return;
    const set=(n:string,x:number)=>r.style.setProperty(n,x.toFixed(3));set('--hp',w.health);set('--air',w.breath);set('--draw',w.drawn);set('--side',w.side);set('--load',w.gun?.loading??0);set('--hurt',Math.max(w.hurt*.8,w.health<.3?.35:0));
    for(const el of r.querySelectorAll<HTMLElement>('.hw-walk-compass [data-to]')){const at=onCompass(w.yaw,+el.dataset.to!);el.style.visibility=at===null?'hidden':'visible';if(at!==null){el.style.left=50+at*50+'%';el.style.opacity=String(1-Math.abs(at)**4);}}
+   // two names in one place: the nearer keeps its name, the other only its mark
+   {const taken:number[]=[];for(const el of [...r.querySelectorAll<HTMLElement>('.hw-walk-compass b')].filter(e=>e.style.visibility!=='hidden').sort((a,b)=>+a.dataset.far!-+b.dataset.far!)){const x=parseFloat(el.style.left),full=taken.some(q=>Math.abs(q-x)<21);el.classList.toggle('is-tight',full);if(!full)taken.push(x);}}
    // React only hears of what changes the words, the marks or the shapes.
-   const sig=[w.name,w.guard,w.shield,w.far,w.mark,w.hit,w.order,w.company,w.seen?.word,w.seen?.can,w.working,w.out,w.things.map(t=>t.key+t.on).join(),w.arrows,w.torch,w.gun&&[w.gun.name,w.gun.mag,w.gun.spare,w.gun.loading!==null].join(),w.scope,w.crouch,w.shoulder,w.wheel?.pick,!!w.wheel,w.paused,w.load,w.places.map(p=>p.name+Math.round(Math.atan2(p.x-w.x,-(p.z-w.z))*20)+Math.round(Math.hypot(p.x-w.x,p.z-w.z)/5)).join(),engine.firstPersonCursorFree,engine.mouseWanted].join('|');
+   const sig=[w.name,w.foe&&[w.foe.name,Math.round(w.foe.health*50),w.foe.since<.35,w.foe.down].join(),w.guard,w.shield,w.far,w.mark,w.hit,w.order,w.company,w.seen?.word,w.seen?.can,w.working,w.out,w.things.map(t=>t.key+t.on).join(),w.arrows,w.torch,w.gun&&[w.gun.name,w.gun.mag,w.gun.spare,w.gun.loading!==null].join(),w.scope,w.crouch,w.shoulder,w.wheel?.pick,!!w.wheel,w.paused,w.load,w.places.map(p=>p.name+Math.round(Math.atan2(p.x-w.x,-(p.z-w.z))*20)+Math.round(Math.hypot(p.x-w.x,p.z-w.z)/5)).join(),engine.firstPersonCursorFree,engine.mouseWanted].join('|');
    if(sig!==last){last=sig;setV(w);}
   };
   id=requestAnimationFrame(frame);return()=>cancelAnimationFrame(id);
@@ -40,10 +42,12 @@ export function WalkOverlay({engine}:{engine:Engine}){
   <div className="hw-walk-hurt" aria-hidden="true"/>
   <div className="hw-walk-compass" aria-hidden="true">
    {WINDS.map((n,i)=><span key={n} data-to={i*TURN/8} className={i%2?'is-half':''}>{n}</span>)}
-   {v.places.map((p,i)=><b key={i} data-to={Math.atan2(p.x-v.x,-(p.z-v.z))} className={'is-'+p.kind}><i/>{p.name}<small>{Math.round(Math.hypot(p.x-v.x,p.z-v.z))} m</small></b>)}
+   {v.places.map((p,i)=><b key={i} data-to={Math.atan2(p.x-v.x,-(p.z-v.z))} data-far={Math.hypot(p.x-v.x,p.z-v.z)} className={'is-'+p.kind}><i/>{p.name}<small>{Math.round(Math.hypot(p.x-v.x,p.z-v.z))} m</small></b>)}
   </div>
   <i className={'hw-fighter-aim'+(v.mark?' is-on':'')+(v.crouch?' is-low':'')} aria-hidden="true"/>
   <i className="hw-walk-draw" aria-hidden="true"/>
+  {v.foe&&<div className={'hw-walk-foe'+(v.foe.down?' is-down':'')} role="status"><b>{v.foe.name}</b><span><i style={{width:v.foe.health*100+'%'}}/></span></div>}
+  {v.foe&&v.foe.since<.35&&<i className={'hw-walk-struck'+(v.foe.down?' is-down':'')} aria-hidden="true"/>}
   {v.hit&&<b className="hw-fighter-hit" role="status">{v.hit}</b>}
   {word&&(v.working||v.seen?.can?<p className="hw-walk-word" role="status"><kbd>E</kbd>{word}</p>:<p className="hw-walk-word is-name">{word}</p>)}
   {(engine.firstPersonCursorFree||engine.mouseWanted)&&<p className="hw-walk-free" role="status">Click to look around</p>}

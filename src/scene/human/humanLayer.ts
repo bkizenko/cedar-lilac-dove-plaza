@@ -38,6 +38,12 @@ type Person={x:number;z:number;time:number;speed:number;gait:number;variation:Re
 const _a=newPose(),_b=newPose(),_c=newPose(),_d=newPose(),_e=newPose();
 /** the seat and legs of a pose */const LEGS=[0,1,2,3,4,5,...Array.from({length:P.kneeR-P.footL+1},(_,i)=>P.footL+i)];
 /** how long an arrow stays in, seconds */const STICK_SECONDS=60;
+/** Who goes with a torch tonight (world.ts says), and where the head of each torch is, from the feet of its bearer, metres. */
+export const torchBearers=new Set<number>(),torchTips=new Map<number,{x:number;y:number;z:number}>();
+const TORCH_HAND={x:.36,y:1.2,z:.34,ax:.16,ay:1,az:.22} as const,TORCH_TOP=.6;
+function holdTorch(o:Pose){const T=TORCH_HAND,h=P.handL;o[h]=o[P.pelvis]+T.x;o[h+1]=T.y+(o[P.pelvis+1]-.95)*.8;o[h+2]=o[P.pelvis+2]+T.z;o[h+3]=.2;const l=Math.hypot(T.ax,T.ay,T.az);o[P.axisL]=T.ax/l;o[P.axisL+1]=T.ay/l;o[P.axisL+2]=T.az/l;o[P.axisL+3]=1;}
+function tipOf(o:Pose,sc:readonly [number,number,number],up:number,yaw:number){const h=P.handL,x=(o[h]+o[P.axisL]*TORCH_TOP)*sc[0]*UNIT,y=(o[h+1]+o[P.axisL+1]*TORCH_TOP)*sc[1]*UNIT+up,z=(o[h+2]+o[P.axisL+2]*TORCH_TOP)*sc[2]*UNIT,s=Math.sin(yaw),c=Math.cos(yaw);return{x:x*c+z*s,y,z:-x*s+z*c};}
+const floorNow=(u:UnitLike,t:number)=>!!u.floored&&t<u.floored.until;
 export class HumanLayer{
  readonly stage:HumanStage;private blocks:BlockDresser|null=null;private scene:THREE.Scene;private people=new Map<number,Person>();private world:PeopleWorld|null=null;private camera=new THREE.Vector3();private shadows=false;private frame=0;private real=0;private lastReal=0;private count=[0,0,0,0];private disposed=false;
  private blowsSeen=0;readonly deaths=new DeathTracker();nearLimit=Infinity;midLimit=Infinity;/** ground height, for feet on a slope */heightAt:((x:number,z:number)=>number)|null=null;
@@ -102,12 +108,14 @@ export class HumanLayer{
    else{p.work+=dt/Math.max(1,speedUp*.5);phase=(act.productionPhase==='working'&&project?project.progress/Math.max(1,speedUp*.5):p.work)/m.period*p.variation.speed+p.variation.phaseOffset;}
    phase-=Math.floor(phase);if((sel.clip==='chop'||sel.clip==='quarry')&&dt>0&&crossedImpact(p.last,phase))queueWorkImpact(sel.clip==='chop'?'axe':'pick',u.x,u.z,u.id);p.last=phase;}
   p.phase=phase;p.choice=choice;
+  const lit=torchBearers.has(u.id)&&!carry&&!seat&&choice.motion===null&&choice.left==null&&!u.haulage&&!(shield&&(u.order==='attack'||u.order==='attackmove'));
   // ---- the pose, as often as it can be seen
   {p.posed=now;const n=p.now;
    if(q<=2&&this.heightAt&&!u.boat&&now-p.slopeAt>.12){p.slopeAt=now;const s=Math.sin(u.facing),c=Math.cos(u.facing),h=this.heightAt,e=.45,f=(h(u.x+s*e,u.z+c*e)-h(u.x-s*e,u.z-c*e))/(2*e),l=(h(u.x+c*e,u.z-s*e)-h(u.x-c*e,u.z+s*e))/(2*e),lim=(x:number)=>Math.max(-.8,Math.min(.8,Number.isFinite(x)?x:0));p.up+=(lim(f)-p.up)*.5;p.side+=(lim(l)-p.side)*.5;}
    const g:GaitInput={phase:p.gait,speed:mv,load:carry?.mass??0,up:p.up,side:p.side,carry:carry?.style??null,sway:p.r,swing:(p.r*7)%1,weapon:choice.hold,shield:shield&&!carry,woman:o.female,old:cls==='elder'?1:0,child:cls==='child',pull:choice.pull&&!seat&&u.haulage!=='pack',wrapped:o.pieces[0].includes('mantle:poncho')};
    if(key==='go')gait(_a,g);else if(choice.motion){sample(_a,choice.motion,phase);onSlope(_a,p.up,p.side,!!MOTIONS[choice.motion].low);}else stand(_a,w.time/Math.max(1,speedUp*.5)+p.r*60,p.r,g);
    if(seat)rideOver(_a,seat.phase,!choice.motion&&choice.hold==='spear',shield);
+   if(lit&&!seat)holdTorch(_a);
    if(p.blend<1){const t=p.blend*p.blend*(3-2*p.blend);mixPose(_a,p.from,_a,t);}
    const b=p.blow,big=!!b?.heavy&&b.kind==='hit',hit=p.hitAt===undefined?0:flinchWeight((w.time-p.hitAt)/speedUp*(big?.55:1));
    if(hit>0){const side=sideOf(b,u.facing);sample(_b,b?.kind==='block'?'knock':side==='back'?'flinchFore':side==='left'?'flinchR':side==='right'?'flinchL':big&&!seat?'stagger':'flinch',.3);if(seat)for(const k of LEGS)_b[k]=_a[k];for(let k=P.axisL;k<P.cape;k++)if(b?.kind!=='block'||k>=P.axisR&&k<P.faceL||k>=P.faceR)_b[k]=_a[k];/* what the fists hold stays as it was */mixPose(_a,_a,_b,Math.min(1,hit*(big?1.15:.9)));}
@@ -117,6 +125,8 @@ export class HumanLayer{
   }
   const item=(h:string|undefined|null):Held|null=>{if(!h)return null;if(h==='standard'||h==='staff'||h==='shield')return this.emblem(h as ItemId,u,w,gear);const held=w.heldOf?.(u,h as ItemId)??null;return {id:h,skin:look.id,era:held?.era??itemEraForAge(w.era),condition:held?.condition};};
   const show=p.show={id:u.id,pieces:o.pieces[q],pose:p.now,build:o.build,female:o.female,x:sx,y:u.y+bob+lift,z:sz,yaw:u.facing,scale:sc,q,toolR:carry?null:item(choice.right),toolL:carry||choice.left===null?null:item(choice.left??(shield?'shield':null)),props:q<=2&&p.blend>.5?choice.props:undefined,phase,slide:choice.slide,load:choice.motion?null:p.load,hold:false,seconds:this.lastReal%10000} as Performer;
+  // a torch is held up and away in the free hand; where its head is, the fire stands
+  if(lit&&!floorNow(u,w.time)){show.toolL={id:'torchStick',skin:look.id,era:0};torchTips.set(u.id,tipOf(p.now,sc,bob+lift,u.facing));}else torchTips.delete(u.id);
   if(p.block){show.blocks=carry&&!choice.motion?[p.block.sets,this.blocks!.load(quantizeChoice(carry),p.tier as 0|1|2)]:[p.block.sets];show.cls=cls;show.light=_brightness*(1-(p.ind?.dirt??0));}
   const floor=!!u.floored&&w.time<u.floored.until;if(floor){show.toolR=show.toolL=null;show.props=undefined;if(!u.floored!.crawl)show.beside=this.beside(p,u.id);}else if(!carry&&(show.toolR||show.toolL)&&(choice.hold||choice.fight||shield))p.arms=[show.toolR??null,show.toolL??null];
   if(p.sticks){for(let i=p.sticks.length-1;i>=0;i--)if(w.time>p.sticks[i].until||w.time<p.sticks[i].until-STICK_SECONDS)p.sticks.splice(i,1);show.sticks=p.sticks;}p.lift=lift;

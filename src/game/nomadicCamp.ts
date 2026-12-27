@@ -7,6 +7,8 @@ import {predisposition} from './people';
 import {difficulty} from './difficulty';
 import {SURVIVAL_RULES} from './survivalNeeds';
 import {hasTaskCommitment} from './workCommitments';
+import {BUILDINGS} from './constants';
+import {recycleBuildingStore} from './buildingStores';
 import {connectedForUnit} from './waterTravel';
 import {supplyApproach,supplyReached,type CampAnchor} from './campAnchor';
 
@@ -28,9 +30,15 @@ function change(g:Game,key:string,n:number){const t=g.tribe(0);if(key==='water')
 function anchor(g:Game,p:{x:number;z:number}):CampAnchor{return {kind:'camp',team:0,x:p.x,z:p.z,y:g.height(p.x,p.z),radius:3};}
 function at(g:Game,u:Unit,p:{x:number;z:number}){const a=anchor(g,p),spot=supplyApproach(g,u,a);return !!spot&&supplyReached(g,u,a,spot);}
 function available(g:Game,u:Unit,existing=false){return u.team===0&&u.hp>0&&!u.prisoner&&!u.militia&&u.type==='worker'&&u.escortId===undefined&&!['occupy','capture'].includes(u.conflictIntent||'')&&!u.expedition&&!u.visit&&!u.trade&&!u.recalled&&!u.tributeJourney&&!u.foundingJourney&&!u.emergency&&(!hasTaskCommitment(u,'campMoveId')||isDependent(g,u))&&(existing||['idle','hold','gather','explore','move','return'].includes(u.order));}
+/** What comes down in an hour and goes along on people's backs. */
+export const TENTS:ReadonlySet<string>=new Set(['hut','hearth','dryrack','snare']);
+const STRUCK=.8,standing=(g:Game)=>g.state.buildings.filter(b=>b.team===0&&b.hp>0);
+/** Is there a camp here that could be packed up: nothing heavier than huts and hearths? */
+export const campIsLight=(g:Game)=>standing(g).every(b=>TENTS.has(b.type));
+function strikeTents(g:Game){const t=g.tribe(0);for(const b of standing(g)){const d=BUILDINGS[b.type],done=b.plannedCost?0:STRUCK;for(const u of g.state.units)if(u.shelterId===b.id){delete u.shelterId;}t.wood+=Math.round((d.wood||0)*done);t.stone+=Math.round((d.stone||0)*done);recycleBuildingStore(g,b);b.queue=[];b.hp=0;b.dismantled=true;}g.workBoard.reset();g.state.walkDirty=true;}
 export function campRelocationIssue(g:Game,x:number,z:number){
  if(move(g))return 'Finish or cancel the current camp move first';
- if(g.state.buildings.some(b=>b.team===0&&b.hp>0))return 'Only a camp without buildings can move as a nomadic household';
+ {const heavy=standing(g).find(b=>!TENTS.has(b.type));if(heavy)return `The ${BUILDINGS[heavy.type]?.name.toLowerCase()??heavy.type} cannot be carried. Only huts and hearths come down`;}
  if(!Number.isFinite(x)||!Number.isFinite(z)||!g.exploredAt(x,z))return 'Explore the new campsite first';
  if(!g.walkable(x,z)||g.height(x,z)<=g.waterAt(x,z)+.3)return 'Choose dry, walkable ground for the cache';
  const home=g.campOf(0);if(Math.hypot(x-home.x,z-home.z)<CAMP_MOVE_RULES.minimumDistanceMeters)return 'Choose a campsite at least 12 metres away';
@@ -43,7 +51,7 @@ export function campRelocationIssue(g:Game,x:number,z:number){
  if(!people.every(u=>supplyApproach(g,u,anchor(g,home))&&supplyApproach(g,u,anchor(g,{x,z}))))return 'Both camps need reachable loading ground';
  return null;
 }
-export function beginCampRelocation(g:Game,x:number,z:number){const issue=campRelocationIssue(g,x,z);if(issue){g.banner(issue,4);return false;}const source=g.campOf(0),people=g.state.units.filter(u=>u.team===0&&u.hp>0);for(const u of people)g.interruptMission(u);const m:CampMove={version:1,id:g.state.nextId++,team:0,source:{x:source.x,z:source.z},destination:{x,z},phase:'moving',resumePhase:'moving',actors:people.map(u=>({id:u.id,cargo:{},food:0,water:0,phase:isDependent(g,u)?'deliver':'collect'})),cache:{},started:g.state.time,blockedReason:'',metrics:{distanceMeters:0,loadsDelivered:0,foodConsumed:0,waterConsumed:0,foodSpoiled:0,lost:{}}};g.state.campMove=m;for(const u of people){u.campMoveId=m.id;u.order='hold';u.jobLock=true;u.target=null;u.node=null;g.invalidateRoute(u);}g.banner('Moving camp: people will carry the existing cache to the new site',4);return true;}
+export function beginCampRelocation(g:Game,x:number,z:number){const issue=campRelocationIssue(g,x,z);if(issue){g.banner(issue,4);return false;}const source=g.campOf(0);strikeTents(g);const people=g.state.units.filter(u=>u.team===0&&u.hp>0);for(const u of people)g.interruptMission(u);const m:CampMove={version:1,id:g.state.nextId++,team:0,source:{x:source.x,z:source.z},destination:{x,z},phase:'moving',resumePhase:'moving',actors:people.map(u=>({id:u.id,cargo:{},food:0,water:0,phase:isDependent(g,u)?'deliver':'collect'})),cache:{},started:g.state.time,blockedReason:'',metrics:{distanceMeters:0,loadsDelivered:0,foodConsumed:0,waterConsumed:0,foodSpoiled:0,lost:{}}};g.state.campMove=m;for(const u of people){u.campMoveId=m.id;u.order='hold';u.jobLock=true;u.target=null;u.node=null;g.invalidateRoute(u);}g.banner('Moving camp: people will carry the existing cache to the new site',4);return true;}
 export function pauseCampRelocation(g:Game,reason='Camp move paused; supplies remain with their actual carriers and caches'){const m=move(g);if(!m)return false;if(m.phase!=='paused')m.resumePhase=m.phase as 'moving'|'cancelling';m.phase='paused';m.blockedReason=reason;return true;}
 export function interruptCampRelocation(g:Game,u:Unit){if(u.campMoveId)pauseCampRelocation(g,'A direct order paused the camp move; resume when the household is ready');}
 export function resumeCampRelocation(g:Game){const m=move(g);if(!m)return false;const people=m.actors.map(a=>g.state.units.find(u=>u.id===a.id&&u.hp>0)).filter((u):u is Unit=>!!u);if(people.some(u=>!available(g,u,true))){m.blockedReason='A household member is occupied by combat, custody, travel or paid work';return false;}if(!people.some(u=>!isDependent(g,u))){m.blockedReason='No living adult remains to carry the cache';return false;}m.phase=m.resumePhase;m.blockedReason='';for(const u of people){u.order='hold';u.target=null;u.node=null;g.invalidateRoute(u);}return true;}

@@ -38,7 +38,7 @@ export const HAND_RULES={/** a hand that has not moved for this long lets go */l
  /** the company */companyMeters:26,followBack:3.5,/** the enemy this near to him is theirs too, and so far they go after them */joinMeters:15,strayMeters:26,followAhead:7,lineAhead:4,refreshSeconds:.6} as const;
 const R=HAND_RULES;
 type Point={x:number;z:number};
-export type Hand={/** nothing in them, and ready to punch */fists:boolean;/** the eye along the bow or the barrel */aim:boolean;/** up and down, as the eye looks */pitch:number;/** height above the ground in a jump, and speed upward */lift:number;up:number;crouch:boolean;/** weapon drawn or put away */out:boolean;/** when the button went down, for a heavy blow or a drawn bow */heldAt:number;/** a blow asked for before the arm was ready */next:{heavy:boolean;until:number}|null;/** how hard the blow now falling is */force:number;/** the ordinary rules move this one for a while: a piece of work the player began */work:boolean;/** where they stood and what they did before */was:{order:Unit['order'];x:number;z:number;job:Unit['job'];jobLock:Unit['jobLock'];hunts:Unit['huntOnly']};heavy:boolean;yaw:number;run:boolean;guard:boolean;strike:boolean;at:number;moved:number;px:number;pz:number;/** last blow that met someone, for the picture */hitAt:number;swungAt:number;said:string};
+export type Hand={/** nothing in them, and ready to punch */fists:boolean;/** the eye along the bow or the barrel */aim:boolean;/** up and down, as the eye looks */pitch:number;/** height above the ground in a jump, and speed upward */lift:number;up:number;crouch:boolean;/** weapon drawn or put away */out:boolean;/** when the button went down, for a heavy blow or a drawn bow */heldAt:number;/** a blow asked for before the arm was ready */next:{heavy:boolean;until:number}|null;/** how hard the blow now falling is */force:number;/** the ordinary rules move this one for a while: a piece of work the player began */work:boolean;/** where they stood and what they did before */was:{order:Unit['order'];x:number;z:number;job:Unit['job'];jobLock:Unit['jobLock'];hunts:Unit['huntOnly']};heavy:boolean;yaw:number;run:boolean;guard:boolean;strike:boolean;at:number;moved:number;px:number;pz:number;/** last blow that met someone, for the picture */hitAt:number;swungAt:number;said:string;/** whom the last blow that landed struck, and what it took */struck?:{unit:Unit;at:number;took:number}};
 const hands=new WeakMap<Unit,Hand>();
 /** What a person moved by hand is said to be doing. If it is ever found without a hand (a save made on the way), that person goes back to work. */
 export const BY_HAND='You';
@@ -133,7 +133,7 @@ function strike(g:Game,u:Unit,h:Hand,heavy:boolean,draw:number){
   u.target=t;u.cd=strikeRecovery(g,u,t)*(heavy?R.heavyRest:1);const before=t.hp;h.force=(heavy?R.heavyForce:R.ownForce)*(!far&&u.type==='cavalry'?R.saddle*(h.moved>7?R.gallop:1):1);
   try{if(shoots(u)&&far)g.fireArrow(u,t);else g.dealDamage(u,t);}finally{h.force=1;}
   noteSwing(g,u);swingCue(g,u);h.swungAt=now;if(!far)tire(g,u,heavy?R.heavyBreath:R.blowBreath);
-  if(!far&&t.hp<before){h.hitAt=now;if(heavy&&t.hp>0)stagger(g,u,t);mark(g,u,t);}
+  if(t.hp<before)h.struck={unit:t,at:now,took:before-Math.max(0,t.hp)};if(!far&&t.hp<before){h.hitAt=now;if(heavy&&t.hp>0)stagger(g,u,t);mark(g,u,t);}
   return;
  }
  if(far){if(!shoots(u)){u.cd=u.rof;swingCue(g,u);noteSwing(g,u);h.swungAt=now;h.said='';}return;} // a gun goes off whether or not anybody stands before it
@@ -159,9 +159,9 @@ function layGun(g:Game,u:Unit,h:Hand):boolean{
 }
 /** The button goes down: the arm goes back, or the bow is drawn. A weapon put away is taken out first. */
 export function pressStrike(g:Game,u:Unit):'drawn'|'ready'|null{
- const h=hands.get(u);if(!h||h.work||g.state.paused)return null;if(!h.out){h.out=true;return'drawn';}if(h.guard)return null;if(layGun(g,u,h))return'ready';if(holdsGun(g,u)){h.strike=true;if(u.cd<=0)blow(g,u,h,false,0);return'ready';} // a gun goes off at the press, and a quick one again and again
+ const h=hands.get(u);if(!h||h.work||g.state.paused)return null;const drew=!h.out;if(drew){h.out=true;if(handRange(u)>=8)return'drawn';}if(h.guard)return null;if(layGun(g,u,h))return'ready';if(holdsGun(g,u)){h.strike=true;if(u.cd<=0)blow(g,u,h,false,0);return'ready';} // a gun goes off at the press, and a quick one again and again
  if(drawsBow(u)&&arrowsOf(u)<=0){h.said='No arrows';h.hitAt=g.state.time;return null;} // nothing to lay on the string
- h.heldAt=g.state.time;return'ready';
+ h.heldAt=g.state.time;return drew?'drawn':'ready';
 }
 const drawTime=(u:Unit)=>Math.max(.45,u.rof*R.drawShare);
 /** 0 to 1: how far the bow is drawn, or how ready the heavy blow is. */

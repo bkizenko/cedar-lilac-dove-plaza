@@ -14,20 +14,20 @@
         "x": -284,
         "z": -420
       },
-      "elapsedSeconds": 14.199999999999966,
+      "elapsedSeconds": 14.399999999999965,
       "livingPeople": 5,
       "metrics": {
-        "distanceMeters": 329.2643528584714,
-        "loadsDelivered": 17,
-        "foodConsumed": 2.515953969614435,
-        "waterConsumed": 0.5504000000000075,
-        "foodSpoiled": 0.04539635689777734,
+        "distanceMeters": 329.3251260577086,
+        "loadsDelivered": 18,
+        "foodConsumed": 2.501812261540507,
+        "waterConsumed": 0.5608000000000078,
+        "foodSpoiled": 0.04942162723171782,
         "lost": {}
       },
       "woodRemaining": 58,
       "stoneRemaining": 16,
-      "foodRemaining": 117.36597973419427,
-      "waterRemaining": 23.449599999999847,
+      "foodRemaining": 117.3745690694798,
+      "waterRemaining": 23.439199999999843,
       "saveRoundtrip": true
     },
     {
@@ -43,20 +43,20 @@
         "x": -564,
         "z": -320
       },
-      "elapsedSeconds": 14.299999999999965,
+      "elapsedSeconds": 15.79999999999996,
       "livingPeople": 5,
       "metrics": {
-        "distanceMeters": 331.6956549636641,
-        "loadsDelivered": 17,
-        "foodConsumed": 2.7588916868883753,
-        "waterConsumed": 0.5544000000000077,
-        "foodSpoiled": 0.04622186355547527,
+        "distanceMeters": 331.270252577286,
+        "loadsDelivered": 18,
+        "foodConsumed": 3.067444373605908,
+        "waterConsumed": 0.6152000000000094,
+        "foodSpoiled": 0.04918593681401576,
         "lost": {}
       },
       "woodRemaining": 58,
       "stoneRemaining": 16,
-      "foodRemaining": 117.12411193032139,
-      "waterRemaining": 23.445599999999853,
+      "foodRemaining": 116.7925894029058,
+      "waterRemaining": 23.384799999999863,
       "saveRoundtrip": true
     }
   ]

@@ -23,6 +23,7 @@
 .hw-walk-compass b{top:58px;font-weight:600;font-size:14px;display:grid;justify-items:center;line-height:1.15}
 .hw-walk-compass b i{width:8px;height:8px;margin-bottom:3px;rotate:45deg;background:#f3e6c4;box-shadow:0 0 3px #000}
 .hw-walk-compass b.is-foe i{background:#ff6a50}.hw-walk-compass b.is-home i{background:#a9d58c}.hw-walk-compass b.is-quest i{background:var(--metal-hi,#f0d79a)}
+.hw-walk-compass b.is-tight{font-size:0}.hw-walk-compass b.is-tight small{display:none}
 .hw-walk-compass small{font-weight:500;font-size:13px;opacity:.8}
 .hw-walk-self{position:absolute;left:22px;bottom:20px;width:230px;display:grid;gap:6px}
 .hw-walk-self b{font:600 20px/1 var(--serif,Georgia,serif);color:var(--metal-hi,#f0d79a)}
@@ -50,3 +51,11 @@
 body:has(.hw-walk) :is(.hw-sel,.hw-dock,.hw-tray,.hw-rail,.hw-mapdock,.hw-status,.hw-top,.hw-battle-open,.hw-notes,.hw-realm-host){display:none}
 body:has(.hw-walk) .hw::before,body:has(.hw-walk) .hw::after{opacity:.4}
 body:has(.hw-walk) :is([role=tooltip],.hw-res-pop){display:none!important}
+
+/* whoever he fights: name and what is left of them; and a mark the moment a blow lands */
+.hw-walk-foe{position:absolute;left:50%;top:124px;transform:translateX(-50%);width:min(280px,40vw);text-align:center;color:#fff;font-size:15px;text-shadow:0 1px 3px #000}
+.hw-walk-foe span{display:block;height:8px;margin-top:4px;border-radius:4px;background:#000a;overflow:hidden}
+.hw-walk-foe i{display:block;height:100%;background:#d8452f;transition:width .12s}
+.hw-walk-foe.is-down b::after{content:' is down'}
+.hw-walk-struck{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;background:linear-gradient(45deg,transparent 46%,#fff 46% 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,#fff 46% 54%,transparent 54%);-webkit-mask:radial-gradient(circle,transparent 5px,#000 6px);mask:radial-gradient(circle,transparent 5px,#000 6px)}
+.hw-walk-struck.is-down{filter:sepia(1) saturate(9) hue-rotate(-35deg);transform:scale(1.35)}

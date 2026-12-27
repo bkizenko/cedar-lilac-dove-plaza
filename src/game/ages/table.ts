@@ -8,6 +8,7 @@ import {ELECTRIC_ERA_SERVICES} from '../eras/electric/table';
 import {ATOMIC_SERVICES} from '../eras/atomic/table';
 import {INFORMATION_SERVICES} from '../eras/information/table';
 import {SOLAR_SERVICES} from '../eras/solar/table';
+import {CIVIC_BUILDINGS} from '../eras/society/table';
 import {CROP_BUILDINGS} from '../eras/society/crops';
 import {RENAISSANCE_BUILDINGS,RENAISSANCE_SERVICES} from '../eras/renaissance/table';
 import {INDUSTRIAL_BUILDINGS,INDUSTRIAL_SERVICES} from '../eras/industrial/table';
@@ -18,6 +19,8 @@ export const AGE_BUILDINGS={
  pumpHouse:D('Pump house',{wood:50,stone:60,iron:12},420,1,30,'forge','Industry',1,'workshop','A steam pump beside a flooded pit. It burns the coal seam next to it and smokes.'),
  // No age of its own: any people beside the water
  fishpond:D('Fish pond',{wood:14,stone:44},260,0,26,'greatCistern','Food',1,'storage','A stone wall keeps fish in and lets the tide through. Take only what grows, and it feeds two people for ever.'),
+ // No age of its own: the soil decides (eras/society/tastes.ts)
+ ...CROP_BUILDINGS,
  // Iron
  bloomery:D('Bloomery yard',{wood:40,stone:50},340,2,26,'forge','Industry',2,'workshop','Smelts three loads of iron ore in one fire. Takes less charcoal and time than the forge.'),
  smithy:D('Smithy',{wood:50,stone:30},340,2,24,'workshop','Industry',1,'workshop','Forges nails and iron tools. Nails make building work a quarter faster.'),
@@ -47,7 +50,7 @@ export const AGE_BUILDINGS={
  armoury:D('Armoury',{wood:80,stone:90,iron:4},480,4,30,'workshop','Defense',1,'workshop','Forges swords six at a time, in iron or steel. Arms a whole company in one season.'),
  // Electric to Solar, one folder to an age (src/game/eras)
  ...FUTURE_BUILDINGS,
- ...CROP_BUILDINGS,
+ ...CIVIC_BUILDINGS,
  ...RENAISSANCE_BUILDINGS,
  ...INDUSTRIAL_BUILDINGS,
 } as const satisfies Record<string,AgeBuildingDef>;

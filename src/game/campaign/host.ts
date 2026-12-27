@@ -1,6 +1,7 @@
 /** A host goes as one body under one mind. It gathers outside its own town, marches by stages with the head waiting for the tail, halts in sight of the mark, looks at what stands
  *  against it, and storms together. Whoever leads it weighs the whole host against all that stands there; no handful of men sends the rest home.
  *  One rule for every people. Called once a second for a live campaign (rivalInvasion.ts); the orders themselves are the ordinary ones. */
+import {LADDER_WOOD,stormWall,timberNear} from '../wallTop';
 import type {Game} from '../sim';
 import type {Building,Unit} from '../types';
 import {fighter,isLeaving,oddsInSight,strength,withdrawFighters,orderAssault} from '../battle';
@@ -62,7 +63,14 @@ const bold=(g:Game,team:number)=>(rulerOf(g,team)?.ruler?.traits.boldness??50)/1
 function storm(g:Game,c:InvasionCampaign,men:readonly Unit[],hall:Building,goal:TownGoal){
  const regulars=men.filter(u=>u.type!=='worker'||(u.combatXP||0)>=10),far=regulars.filter(u=>u.range>5).length,slots=regulars.length>=4?assignFormation(g,[...regulars],hall.x,hall.z,false,far*3>=regulars.length?'line':'shieldWall'):undefined;
  for(const u of men){const s=slots?.[regulars.indexOf(u)],p=s?{x:hall.x+s.ox,z:hall.z+s.oz}:hall;goIn(g,u,hall,goal,p);}
- c.stormAt=g.state.time;
+ c.stormAt=g.state.time;overTheWall(g,men,hall);
+}
+/** The way in is shut: those on foot take ladders to the stretch nearest to them, as the player's soldiers do; the bows cover them. Whoever has no timber, or too few people, breaks in as before. */
+function overTheWall(g:Game,men:readonly Unit[],hall:Building):boolean{
+ const t=g.tribe(men[0]?.team??-1);if(!t||t.age<1||!men.length||t.wood<LADDER_WOOD&&!timberNear(g,men[0]).length)return false;const foot=men.filter(u=>u.range<8&&u.type!=='cavalry'&&u.type!=='tank'&&!u.boat&&!u.prisoner&&u.hp>0);if(foot.length<8)return false;
+ const at=heartOfHost([...foot]),door=g.interactionSpot(foot[0],hall);if(door&&g.workBoard.connected(g,at.x,at.z,door.x,door.z))return false;
+ const wall=wallsRound(g,hall).filter(b=>b.type==='palisade'||b.type==='stonewall').sort((a,b)=>dist(a,at)-dist(b,at))[0];if(!wall||dist(wall,at)>70)return false;
+ const goals=new Map(men.map(u=>[u.id,u.townGoal]));const n=stormWall(g,men.filter(u=>!busyFighting(u)),wall);for(const u of men)if(goals.get(u.id))u.townGoal=goals.get(u.id);return n>0;
 }
 function goIn(g:Game,u:Unit,hall:Building,goal:TownGoal,p:P){
  u.townGoal=goal;u.pillage=hall.team;u.returnAfterCombat=true;u.jobLock=true;u.stationOnArrival=undefined;u.node=null;if(busyFighting(u))return;
@@ -163,7 +171,7 @@ export function leadHost(g:Game,c:InvasionCampaign,hall:Building,help:HostHelp):
   next('storm');storm(g,c,free.length?free:men,hall,help.goal);return 'arrived';
  }
  // storm: whoever stands about goes back in
- if(Math.floor(now)%HOST.call===0)for(const u of free)if(!busyFighting(u)&&!u.conflictIntent&&u.carry<=0&&u.order!=='attack'&&u.order!=='attackmove'&&u.order!=='return'&&dist(u,hall)>12)goIn(g,u,hall,help.goal,hall);
+ if(Math.floor(now)%HOST.call===0)for(const u of free)if(!busyFighting(u)&&!u.wallStand&&!u.storm&&!u.conflictIntent&&u.carry<=0&&u.order!=='attack'&&u.order!=='attackmove'&&u.order!=='return'&&dist(u,hall)>12)goIn(g,u,hall,help.goal,hall);
  return 'arrived';
 }
 /** What the threatened people do when a host comes near: the stronger goes out to meet it, the weaker stays behind its walls. The player's own fighters wait for the player. */

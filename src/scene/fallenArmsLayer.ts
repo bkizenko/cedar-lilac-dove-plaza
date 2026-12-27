@@ -9,7 +9,7 @@ const MODEL:Record<string,string>={spearman:'spear',swordsman:'bladeSword',arche
 const MOST=28,FAR=70;
 export class FallenArmsLayer{
  readonly root=new T.Group();private shown=new Map<FallenArm,T.Group>();private at=-1e9;
- constructor(private scene:T.Scene){this.root.name='fallen-arms';scene.add(this.root);}
+ private scene:T.Scene;constructor(scene:T.Scene){this.scene=scene;this.root.name='fallen-arms';scene.add(this.root);}
  sync(g:Game,look:{x:number;z:number},now:number){
   if(now-this.at<.25&&now>=this.at)return;this.at=now;
   const l=(g.state as {fallenArms?:FallenArm[]}).fallenArms??[],near=l.length?l.map(a=>({a,d:Math.hypot(a.x-look.x,a.z-look.z)})).filter(o=>o.d<FAR&&g.visibleAt(o.a.x,o.a.z)).sort((p,q)=>p.d-q.d).slice(0,MOST).map(o=>o.a):[],keep=new Set(near);

@@ -180,6 +180,7 @@ import {buildingNight} from './buildingTextures';
 import {buildCarvedMesh} from './carvedMesh';
 import {buildingGroundSupports} from './buildingGrounding';
 import {TORCH} from '../game/nightRaid';
+import {torchBearers,torchTips} from './human/humanLayer';
 import * as THREE from "three";
 import {BlowLayer,blowOn} from './blows';
 import {LooseHorses,type Mounted} from './looseHorses';
@@ -3104,7 +3105,7 @@ export class WorldView {
     };
     // Point-light count controls the Three shader loop. Keep it stable for a
     // graphics tier even when individual flames turn on/off.
-    applyVillagePointLightBudget(this.quality,this.hearth,this.torchLights);
+    applyVillagePointLightBudget(this.quality,this.hearth,this.torchLights,this.walker?.hands?.item==='torch');
     const count=Math.min(this.smokePos.length/3,sources.length*budget.puffs);
     this.smokeGeo.setDrawRange(0,count);
     for(let i=0;i<count;i++){
@@ -3132,7 +3133,7 @@ export class WorldView {
         _p.set(h.x+1.2,h.y+(night?1.35:.28),h.z+(h.type==='townhall'?4.2:1.4));
         _e.set(0,fi,0);_q.setFromEuler(_e);_s.set(.55,flicker,.55);_m.compose(_p,_q,_s);this.flames.setMatrixAt(fi++,_m);
       }
-      let pi=0;
+      const torchPools:Game['state']['units']=[];let pi=0;
       for(const h of halls){if(pi>=instCap(this.pits))break;_p.set(h.x+1.6,h.y,h.z+4.2);_q.set(0,0,0,1);_s.setScalar(1);_m.compose(_p,_q,_s);this.pits.setMatrixAt(pi++,_m);}
       if(night)for(const u of game.state.units){
         if(fi>=instCap(this.flames)||pi>=instCap(this.pits))break;
@@ -3143,21 +3144,29 @@ export class WorldView {
       upload(this.pits,pi);
       // By day only a raider's torch shows.
       if (night || game.state.raidWar === 1) {
-        let torches = 0;
+        const able:{u:Game["state"]["units"][number];d:number}[]=[];
         for (const u of game.state.units) {
-          if (fi >= instCap(this.flames) || torches >= budget.personTorches) break;
           if (!night && !TORCH.has(u) && u.workReason !== 'Running with a torch' && u.workReason !== 'Setting the roof alight') continue;
           if (u.hp <= 0 || u.shelterId || u.team!==0&&!game.visibleAt(u.x,u.z)||this.residency&&!this.residency.effect(u.x,u.y,u.z)) continue;
-          const flicker = 0.7 + Math.sin(game.state.time * 14 + u.id) * 0.2;
-          _p.set(u.x + Math.sin(u.facing) * 0.35, u.y + 1.15, u.z + Math.cos(u.facing) * 0.35);
+          // whoever works with both hands leaves the torch at home; the walker's own is in his hand before the eye
+          const sent=TORCH.has(u)||(u.workReason??'').includes('torch');
+          if(u.type==='tank'||u.id===this.hiddenUnitId||!sent&&!(Math.hypot(u.vx??0,u.vz??0)>.4||u.order==='hold'))continue;
+          // one in two carries one, always the same people: nobody lights a torch for each man of a crowd
+          if(!sent&&u.id%2&&!u.standingGuard)continue;
+          able.push({u,d:(u.x-this.look.x)**2+(u.z-this.look.z)**2-(torchBearers.has(u.id)?60:0)-(sent?1e6:0)});
+        }
+        able.sort((a,b)=>a.d-b.d);torchBearers.clear();
+        for(const {u} of able.slice(0,Math.min(budget.personTorches,instCap(this.flames)-fi))){
+          torchBearers.add(u.id);const tip=torchTips.get(u.id);if(!tip)continue;
+          const flicker = 0.85 + Math.sin(game.state.time * 14 + u.id) * 0.12;
+          _p.set(u.x + tip.x, u.y + tip.y-.05, u.z + tip.z);torchPools.push(u);
           _e.set(0, u.facing, 0);
           _q.setFromEuler(_e);
-          _s.set(0.28, flicker * 0.55, 0.28);
+          _s.set(0.17, flicker * 0.5, 0.17);
           _m.compose(_p, _q, _s);
           this.flames.setMatrixAt(fi++, _m);
-          torches++;
         }
-      }
+      }else torchBearers.clear();
       if (this.lawnGlow) {
         // one pool per lit hearth, hall firepit and night camp; breathes with the same flicker bands as the hearth light
         const t = game.state.time, fl = Math.sin(t * 9) * .14 + Math.sin(t * 23.7 + 1.3) * .09 + Math.sin(t * 5.1 + 2.1) * .07;
@@ -3171,10 +3180,12 @@ export class WorldView {
         };
         for (const b of hearths) put(b.x, foundationProfile(game, b).level, b.z, 8);
         for (const h of halls) put(h.x + 1.6, h.y, h.z + 4.2, 9);
+        if(night)for (const u of torchPools) put(u.x, u.y, u.z, 3.6);
         upload(this.lawnGlow,gi);
       }
       upload(this.flames,fi);
       const spots: { x: number; y: number; z: number }[] = [];
+      const own=this.walker?.hands?.item==='torch'?this.walker.unit:undefined;if(own)spots.push({x:own.x+Math.sin(own.facing)*.6,y:own.y+2,z:own.z+Math.cos(own.facing)*.6});
       for (const h of torchBlds) {
         if(spots.length>=budget.pointTorches)break;
         if (
@@ -3194,7 +3205,7 @@ export class WorldView {
         }
         L.position.set(s.x, s.y, s.z);
         L.intensity = night
-          ? 1.55 + Math.sin(game.state.time * 9 + i) * 0.25
+          ? (own&&i===0?13:1.55) + Math.sin(game.state.time * 9 + i) * 0.25
           : i === 0
             ? 0.45
             : 0.12;

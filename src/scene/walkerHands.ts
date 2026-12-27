@@ -3,6 +3,7 @@ import type {Game} from '../game/sim';
 import type {Unit} from '../game/types';
 import {hasShield} from '../game/arms/shields';
 import {itemGeometry,itemMaterial} from './itemGeometry';
+import {flameMaterial} from './flame';
 import {itemEraForAge,modelIdFor,SHIELD_KIND_ERA} from './itemRegistry';
 import {itemDef} from './itemModels';
 import {sightAt,walkerGun} from './walkerGuns';
@@ -50,6 +51,16 @@ export class WalkerHands{
  private block(m:THREE.Material,x:number,y:number,z:number){const b=new THREE.Mesh(this.box,m);b.scale.set(x,y,z);b.frustumCulled=false;b.castShadow=false;b.receiveShadow=false;return b;}
  private arm(){const g=new THREE.Group(),fore=this.block(this.skin,.075,.075,.24),sleeve=this.block(this.cloth,.115,.115,.42);fore.position.z=.13;sleeve.position.z=.42;g.add(fore,sleeve);return g;}
  private gun(kind:string){for(const m of walkerGun(kind))this.held.add(m);}
+ /** Stick, wrapped head, and a fire that lives on it. */
+ private torch(){
+  const add=(g:THREE.BufferGeometry,color:string,glow=false)=>{const m=new THREE.Mesh(g,glow?new THREE.MeshBasicMaterial({color}):new THREE.MeshStandardMaterial({color,roughness:.95}));m.frustumCulled=false;this.held.add(m);return m;};
+  const stick=new THREE.CylinderGeometry(.021,.017,.72,8);stick.translate(0,.16,0);add(stick,'#6d4a2b');
+  const head=new THREE.LatheGeometry([[0,.4],[.03,.41],[.05,.45],[.055,.53],[.043,.6],[.015,.63],[0,.63]].map(([x,y])=>new THREE.Vector2(x,y)),10);add(head,'#2a1c13');
+  for(const [y,t] of [[.44,.2],[.5,-.15],[.56,.12]]){const r=new THREE.TorusGeometry(.053,.007,5,12);r.rotateX(Math.PI/2+t);r.translate(0,y,0);add(r,'#8a7450');}
+  const embers=new THREE.SphereGeometry(.036,8,6);embers.translate(0,.6,0);add(embers,'#ff8a2c',true);
+  const plane=new THREE.PlaneGeometry(1,1);plane.translate(0,.5,0);const fire=new THREE.InstancedMesh(plane,flameMaterial(),2);fire.frustumCulled=false;fire.renderOrder=6;
+  const put=(i:number,w:number,h:number,y:number)=>fire.setMatrixAt(i,new THREE.Matrix4().compose(new THREE.Vector3(0,y,0),new THREE.Quaternion(),new THREE.Vector3(w,h,w)));put(0,.24,.46,.54);put(1,.15,.3,.55);fire.instanceMatrix.needsUpdate=true;this.held.add(fire);
+ }
  private item(id:string|null,era:number,skin:string|null,variant?:string):THREE.Mesh|null{
   const model=id&&modelIdFor(id);if(!model||!itemDef(model))return null;const geo=itemGeometry({id:model,era,skin,condition:.88,seed:7,lod:0,variant});if(!geo)return null;
   const m=new THREE.Mesh(geo,itemMaterial());m.frustumCulled=false;m.rotation.y=Math.PI;return m;
@@ -62,6 +73,7 @@ export class WalkerHands{
    this.cloth.color.set(uniform??(u.garment?look?.dyes.cloth[0]??'#8d7a58':u.type==='worker'?'#8d7a58':look?.dyes.cloth[0]??'#7a5c46'));
    if(p.item&&/^(gun|bayonet)/.test(p.item))this.gun(p.item.split(':')[1]||'matchlock');
    else if(p.item==='bow'){const b=this.item('bow',era,skin,'bare');if(b)this.left.add(b);this.arrow=this.item('arrow',era,skin);if(this.arrow)this.held.add(this.arrow);}
+   else if(p.item==='torch')this.torch();
    else if(p.item==='sunBlade')for(const m of sunBlade())this.held.add(m);
    else{const m=this.item(p.item,era,skin);if(m)this.held.add(m);}
   }

@@ -35,9 +35,13 @@ export function manWall(g:Game,units:readonly Unit[],at:Building,now=false):numb
   u.wallStand={b:f.b.id,side:f.side};if(now){u.wallStand.top=true;set(g,u,stand(f.b,inward(g,f.b),f.side),topOf(f.b));}u.order='hold';u.stationOnArrival=true;u.target=null;u.node=null;u.assault=undefined;u.attackDestination=null;u.pillage=-1;delete u.playerTactical;delete u.withdraw;g.invalidateRoute(u);}
  return n+up;
 }
+/** Trees a stone's throw from the host. */
+export const timberNear=(g:Game,p:P)=>g.state.trees.filter(w=>w.amount>=LADDER_WOOD&&dist(w,p)<70);
 /** Ladders are knocked together for an assault, out of the people's own timber: one for every eight on foot. */
 function cutLadders(g:Game,go:readonly Unit[]){
- const team=go[0].team,t=g.tribe(team),L=g.state.ladders??={list:[],left:{}},want=Math.min(8,Math.ceil(go.filter(melee).length/8))-(L.left[team]??0),n=t?Math.max(0,Math.min(want,Math.floor(t.wood/LADDER_WOOD))):0;if(n>0&&t.age>=1){t.wood-=n*LADDER_WOOD;L.left[team]=(L.left[team]??0)+n;}
+ const team=go[0].team,t=g.tribe(team),L=g.state.ladders??={list:[],left:{}},want=Math.min(8,Math.ceil(go.filter(melee).length/8))-(L.left[team]??0),n=t?Math.max(0,Math.min(want,Math.floor(t.wood/LADDER_WOOD))):0;if(!t||t.age<1)return;if(n>0){t.wood-=n*LADDER_WOOD;L.left[team]=(L.left[team]??0)+n;}
+ // an army without timber cuts what stands about
+ let more=want-Math.max(0,n);for(const w of timberNear(g,go[0])){while(more>0&&w.amount>=LADDER_WOOD){w.amount-=LADDER_WOOD;more--;L.left[team]=(L.left[team]??0)+1;}if(more<=0)break;}
 }
 export const LADDER_WOOD=6;
 /** Sent at a wall of theirs: the foot spreads over several pieces, each with its ladder; bows stand off and shoot at those on top; horse waits behind them. */

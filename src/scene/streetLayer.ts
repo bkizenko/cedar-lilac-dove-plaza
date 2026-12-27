@@ -55,7 +55,8 @@ export class StreetLayer{
   const vertex=(x:number,z:number,a:number,kind:number)=>{P.push(x,g.height(x,z)+STREET.lift,z);C.push(Math.max(0,a));K.push(kind);};
   /** A frame of ground round a rectangle, whole at the wall and gone at its outer edge. */
   const apron=(b:Building,wide:number,kind:number,strength:number)=>{
-   const rows=kind>0?[[-.25,strength],[wide,strength],[wide+.3,0]]:[[-.25,strength],[wide*.45,strength*.85],[wide,0]],N=Math.max(16,Math.round((b.w+b.d)*1.1)),ring=(k:number,i:number):[number,number,number]=>{
+   // under the house as well: walls are round or narrower than the plot, and a green rim showed between them and the mud
+   const deep=-Math.min(b.w,b.d)/2+.05,rows=kind>0?[[deep,strength],[wide,strength],[wide+.3,0]]:[[deep,strength],[-.1,strength],[wide*.5,strength*.8],[wide+.5,0]],N=Math.max(16,Math.round((b.w+b.d)*1.1)),ring=(k:number,i:number):[number,number,number]=>{
     const u=((i%N)+.5)/N*Math.PI*2,c=Math.cos(u),s=Math.sin(u),far=rows[k][0]+(k===rows.length-1&&kind<0?(roll(b.id+i%N,3)-.4)*.9:0),hw=b.w/2+far,hd=b.d/2+far,t=Math.min(hw/Math.max(1e-6,Math.abs(c)),hd/Math.max(1e-6,Math.abs(s)));return[b.x+c*t,b.z+s*t,rows[k][1]];};
    for(let k=1;k<rows.length;k++)for(let i=0;i<N;i++){const a=ring(k-1,i),q=ring(k-1,i+1),c=ring(k,i),d=ring(k,i+1);if([a,q,c,d].some(e=>g.height(e[0],e[1])<g.waterAt(e[0],e[1])+.12))continue;for(const e of [a,q,d,a,d,c])vertex(e[0],e[1],e[2],kind);}
   };
@@ -92,7 +93,10 @@ float sN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(sH(
  float big=sN(vAt*0.7),fine=sN(vAt*3.1);wetGround=0.0;
  if(vLaid>0.0){vec2 q=vec2(vAt.x/0.82,vAt.y/0.54);float row=floor(q.y);q.x+=0.5*mod(row,2.0)+0.25*sH(vec2(row,3.0));vec2 f=fract(q),e=min(f,1.0-f)*vec2(0.82,0.54);float joint=smoothstep(0.015,0.05,min(e.x,e.y)),one=sH(vec2(floor(q.x),row));
   diffuseColor.rgb=mix(vec3(0.17,0.15,0.115),mix(vec3(0.43,0.375,0.285),vec3(0.57,0.515,0.41),one)*(0.88+0.2*fine),joint);diffuseColor.a=vCover*smoothstep(0.02,0.3,vCover+0.15*one);}
- else{float wet=smoothstep(0.58,0.78,big);wetGround=wet;diffuseColor.rgb=mix(vec3(0.2,0.145,0.09)*(0.8+0.45*fine),vec3(0.07,0.06,0.05),wet);diffuseColor.a=clamp(vCover*(0.7+0.7*fine)+0.15*wet*vCover,0.0,0.95);}`)
-  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,0.18,wetGround);');};
- m.customProgramCacheKey=()=>'street-ground-v1';return m;
+ else{float grit=sN(vAt*9.0),wet=smoothstep(0.62,0.9,big)*0.8;wetGround=wet*0.6;
+  diffuseColor.rgb=mix(vec3(0.36,0.262,0.17)*(0.8+0.28*fine+0.2*grit),vec3(0.215,0.165,0.115)*(0.9+0.2*grit),wet);
+  // the edge breaks up into crumbs instead of fading like smoke
+  diffuseColor.a=smoothstep(0.22,0.5,vCover*1.05+(fine-0.5)*0.34*(1.0-vCover*0.5)+(grit-0.5)*0.3*(1.0-vCover*0.5))*0.92;}`)
+  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,0.55,wetGround);');};
+ m.customProgramCacheKey=()=>'street-ground-v2';return m;
 }

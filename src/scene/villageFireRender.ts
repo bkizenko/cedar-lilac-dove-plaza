@@ -10,14 +10,14 @@ import {workingHearths} from './buildingCharacter';
  * when their intensity is zero. Lower tiers therefore physically remove
  * those lights from the render list, not merely turn their intensity down. */
 export const VILLAGE_FIRE_BUDGETS={
- low:{pointHearth:false,pointTorches:0,smokeSources:4,puffs:3,decorativeTorches:10,personTorches:4,glows:12},
- med:{pointHearth:true,pointTorches:2,smokeSources:12,puffs:5,decorativeTorches:24,personTorches:8,glows:28},
- high:{pointHearth:true,pointTorches:6,smokeSources:24,puffs:8,decorativeTorches:40,personTorches:12,glows:48}
+ low:{pointHearth:false,pointTorches:0,smokeSources:4,puffs:3,decorativeTorches:10,personTorches:10,glows:12},
+ med:{pointHearth:true,pointTorches:2,smokeSources:12,puffs:5,decorativeTorches:24,personTorches:18,glows:28},
+ high:{pointHearth:true,pointTorches:6,smokeSources:24,puffs:8,decorativeTorches:40,personTorches:28,glows:48}
 } as const satisfies Readonly<Record<GraphicsQuality,{pointHearth:boolean;pointTorches:number;smokeSources:number;puffs:number;decorativeTorches:number;personTorches:number;glows:number}>>;
-export function applyVillagePointLightBudget(quality:GraphicsQuality,hearth:{visible:boolean},torches:readonly {visible:boolean}[]){
+export function applyVillagePointLightBudget(quality:GraphicsQuality,hearth:{visible:boolean},torches:readonly {visible:boolean}[],own=false){
  const budget=VILLAGE_FIRE_BUDGETS[quality];
  hearth.visible=budget.pointHearth;
- torches.forEach((light,i)=>{light.visible=i<budget.pointTorches;});
+ torches.forEach((light,i)=>{light.visible=i<Math.max(budget.pointTorches,own?1:0);});
 }
 const TORCH_TYPES=new Set(['hut','house','watchtower','keep','lumber','barracks']);
 const BAKING=new Set(['bakeBreadOven','bakeBreadDouble','bakeBreadBulk']);

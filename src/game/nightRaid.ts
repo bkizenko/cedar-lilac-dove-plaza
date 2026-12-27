@@ -1,3 +1,4 @@
+import {edge} from './eras/society/living';
 import type {Game} from './sim';
 import type {Building,ResKind,Unit} from './types';
 import type {ItemKind} from './production';
@@ -38,7 +39,9 @@ export const canRob=(b:Building)=>PLACES.has(b.type)&&b.hp>0&&!b.plannedCost;
 
 export type Load={kind:ResKind|ItemKind;amount:number};
 /** What one person would find there and could carry. */
-export function lootAt(g:Game,u:Unit,b:Building):Load|null{
+/** Those who live by raiding know what to take and how to carry it. */
+export function lootAt(g:Game,u:Unit,b:Building):Load|null{const l=lootThere(g,u,b),k=1+edge(g,u.team,'raids');if(!l||k<=1)return l;const t=g.tribe(b.team),has=l.kind==='food'||(RES as readonly string[]).includes(l.kind)?t[l.kind as ResKind]??0:(t.items as Record<string,number>)?.[l.kind]??0;return{...l,amount:Math.max(l.amount,Math.min(Math.floor(l.amount*k),Math.floor(has)))};}
+function lootThere(g:Game,u:Unit,b:Building):Load|null{
  const t=g.tribe(b.team),items=(t.items??{}) as Partial<Record<ItemKind,number>>;
  if(b.type==='pen')return (g.state.livestock??[]).some(a=>a.pen===b.id&&a.hp>0&&a.ledBy===undefined)?{kind:'food',amount:6}:null;
  const fine=PARCEL_ITEMS.filter(k=>(items[k]??0)>=1).sort((a,c)=>rank(a)-rank(c)||(items[c]??0)-(items[a]??0))[0];

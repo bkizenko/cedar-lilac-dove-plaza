@@ -4,13 +4,13 @@ import {BUILDINGS,TEAM_STYLE} from '../game/constants';
 /** Soft contact shadows where walls meet the ground (painterly look). One low-resolution coverage map of building footprints, read by the
  * terrain shader as extra ambient occlusion, so the shadow hugs the real terrain on slopes and never adds geometry or draw calls.
  * Render-only: it never touches heights, footprints or collision. Hearths, fields, pens, fences and other ground work are skipped. */
-export const CONTACT_RULES={metresPerTexel:2,fadeMetres:2.4,strength:.9} as const;
+export const CONTACT_RULES={metresPerTexel:1,fadeMetres:1.5,strength:.62} as const;
 const SKIP=new Set(['farm','pen','dock','bridge','grove','cairn','cornerstone','palisade','gate','stonewall','trench','moat','hearth','threshingFloor','trainingGround','lumber','quarry']);
 export type ContactBuilding={id?:number;type:string;x:number;z:number;w:number;d:number;hp:number;build:number;team:number};
 export class ContactShadowMap{
  readonly texture:THREE.DataTexture;readonly res:number;readonly size:number;private data:Uint8Array;private key=NaN;
  constructor(size:number){
-  this.size=size;this.res=Math.max(16,Math.min(1024,Math.ceil(size/CONTACT_RULES.metresPerTexel)));
+  this.size=size;this.res=Math.max(16,Math.min(2048,Math.ceil(size/CONTACT_RULES.metresPerTexel)));
   this.data=new Uint8Array(this.res*this.res);
   this.texture=new THREE.DataTexture(this.data,this.res,this.res,THREE.RedFormat,THREE.UnsignedByteType);
   this.texture.minFilter=this.texture.magFilter=THREE.LinearFilter;this.texture.generateMipmaps=false;this.texture.needsUpdate=true;
@@ -31,7 +31,7 @@ export class ContactShadowMap{
    const mw=b.w/nx,md=b.d/nz,localFade=warehouse?.9:fade;
    for(let iz=0;iz<nz;iz++)for(let ix=0;ix<nx;ix++){
     const bx=b.x-b.w/2+mw*(ix+.5),bz=b.z-b.d/2+md*(iz+.5);
-    const hx=mw*.5*(warehouse?.72:st.sx),hz=md*.5*(warehouse?.64:st.sz),co=warehouse?1:Math.cos(st.yaw),si=warehouse?0:Math.sin(st.yaw),reach=Math.hypot(hx,hz)+localFade;
+    const hx=mw*.5*(warehouse?.72:st.sx*.86),hz=md*.5*(warehouse?.64:st.sz*.86),co=warehouse?1:Math.cos(st.yaw),si=warehouse?0:Math.sin(st.yaw),reach=Math.hypot(hx,hz)+localFade;
     const i0=Math.max(0,Math.floor((bx-reach+size/2)/texel)),i1=Math.min(res-1,Math.ceil((bx+reach+size/2)/texel)),j0=Math.max(0,Math.floor((bz-reach+size/2)/texel)),j1=Math.min(res-1,Math.ceil((bz+reach+size/2)/texel));
     for(let j=j0;j<=j1;j++){const z=(j+.5)*texel-size/2-bz;for(let i=i0;i<=i1;i++){const x=(i+.5)*texel-size/2-bx,lx=co*x-si*z,lz=si*x+co*z;
      const qx=Math.abs(lx)-hx,qz=Math.abs(lz)-hz,sd=Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0);

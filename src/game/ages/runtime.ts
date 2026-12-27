@@ -2,6 +2,7 @@
  *  Build: only for a need that is there now, one at a time, with the goods in hand and enough left over, food first.
  *  Work: a batch is begun when its goods lie in store and its product is short; a service when the last one has run out. */
 import {CROP_ITEMS,GROW_OF} from '../eras/society/crops';
+import {wantsPrison} from '../eras/society/crime';
 import {nativeCrop} from '../eras/society/tastes';
 import {birthLarder} from '../foodSafeguards';
 import type {Game} from '../sim';
@@ -107,6 +108,8 @@ const haulers=(c:Look)=>c.g.state.units.filter(u=>u.team===c.team&&u.hp>0&&(u.ha
 /** Is the building worth having, going by what lies in the stores and who lives here? */
 export const AGE_NEEDS:Record<Exclude<AgeBldType,FutureBld>,Need>={
  plantation:c=>c.pop>=14&&!!nativeCrop(c.g,c.team),
+ prison:c=>wantsPrison(c.g,c.team),
+ exchange:c=>c.pop>=30&&c.done('market')&&(c.it.coins??0)>=20,
  fishpond:()=>false, // laid out by sea/ponds.ts, in any age
  tabletHouse:c=>canRead(c.g,c.team)&&memoryLoad(c.g,c.team)>=WRITING.tallies*.7,
  pumpHouse:c=>{const w=wetPits(c.g,c.team)[0];return !!w&&!!seamBy(c.g,w);},
@@ -146,7 +149,7 @@ const soldiersWanted=(c:Look)=>Math.ceil(c.pop/5);
 const watered=(c:Look)=>['well','cistern','greatCistern','aqueduct'].some(t=>c.done(t))||freshWaterNearby(c.g,c.g.campOf(c.team),c.team);
 const ailing=(c:Look)=>c.g.state.units.filter(u=>u.team===c.team&&u.hp>0&&((u.sickUntil??0)>c.g.state.time||u.hp<u.maxHp*.6)).length;
 /** One of each, and another for every eighty people more. */
-const allowed=(pop:number)=>1+Math.floor(pop/80);
+const allowed=(pop:number,type?:string)=>1+Math.floor(pop/(type==='plantation'||type==='prison'||type==='exchange'?200:80));
 export const AGE_PLAN=Object.freeze({buildEvery:20,workEvery:8,reserve:600,workReserve:240,woodLeft:60,adultsPerHand:8,minPop:10});
 /** Where the hills round the old furnaces are bare, the next one goes to standing trees. */
 function woodedPlace(g:Game,team:number,camp:{x:number;z:number}){
@@ -170,12 +173,12 @@ export function planAgeBuilding(g:Game,team:number):AgeBldType|null{
  const next=team===0?undefined:ageCostFor(g,t.age+1),camp=g.campOf(team);let wish:Wish|undefined,least=Infinity;
  for(const type of g.state.away?[...AGE_TYPES].sort((a,b)=>Number(b==='dome')-Number(a==='dome')):AGE_TYPES){ // without air a bed comes before anything else
   const home=type==='lighthouse'?own.find(b=>b.type==='dock')??camp:type==='bloomery'?woodedPlace(g,team,camp):type==='pumpHouse'?wetPits(g,team)[0]??camp:isFutureBuilding(type)?MORE_ROWS.home?.(g,team,type,camp):camp;
-  if(c.has(type)>=(g.state.away?type==='dome'?99:1+Math.floor(c.pop/16):allowed(c.pop))||buildingEraIssue(g,type,team)||!needOf(type)?.(c))continue;
+  if(c.has(type)>=(g.state.away?type==='dome'?99:1+Math.floor(c.pop/16):allowed(c.pop,type))||buildingEraIssue(g,type,team)||!needOf(type)?.(c))continue;
   const place=erasHome(g,team,type);if(place===null||!home)continue;const cost=buildingCost(type,g,team);
   if(!g.canAfford(team,cost)){const lack=(['wood','stone','copper','iron'] as const).reduce((n,k)=>n+Math.max(0,(cost[k]||0)-(t[k]||0))*(k==='copper'||k==='iron'?3:1),0);if(lack<least){least=lack;wish={type,wood:(cost.wood||0)+AGE_PLAN.woodLeft,stone:cost.stone||0,copper:cost.copper||0,iron:cost.iron||0,until:g.state.time+AGE_PLAN.buildEvery*3};}continue;}
   if(!g.state.away&&(t.wood||0)-(cost.wood||0)<AGE_PLAN.woodLeft||!societyMaySpend(g,team,type))continue;
   // a rival saving for its next age spends no more than half of what it has put by
-  if(next&&(['wood','stone'] as const).some(k=>(t[k]||0)-(cost[k]||0)<(next[k]||0)*.5))continue;
+  if(type!=='plantation'&&next&&(['wood','stone'] as const).some(k=>(t[k]||0)-(cost[k]||0)<(next[k]||0)*.5))continue;
   const p=g.findOpenSpot((place??home).x,(place??home).z,type,team);if(!p||!g.placeBuilding(type,p.x,p.z,team))continue;
   if(team===0)g.banner(`Auto work laid out ${/^[AEIOU]/.test(AGE_BUILDINGS[type].name)?'an':'a'} ${AGE_BUILDINGS[type].name.toLowerCase()}`,4);
   return type;
@@ -192,7 +195,8 @@ const bare=(c:Look,...tools:string[])=>tools.reduce((n,k)=>n+(c.it[k]??0),0);
 const coalFree=(c:Look)=>!(c.has('armoury')&&swords(c)<soldiersWanted(c))||(c.it.charcoal??0)>=5;
 /** Per building, the batches it may start, the most useful first. */
 export const AGE_WORK:Record<Exclude<AgeBldType,FutureBld>,Batch[]>={
- plantation:CROP_ITEMS.map(k=>({recipe:GROW_OF[k],want:(c:Look)=>nativeCrop(c.g,c.team)===k&&(c.it[k]??0)<8+Math.ceil(c.pop*.15)&&(c.g.tribe(c.team).survival?.waterLiters??0)>=60+c.pop*3})),
+ plantation:CROP_ITEMS.map(k=>({recipe:GROW_OF[k],want:(c:Look)=>nativeCrop(c.g,c.team)===k&&(c.it[k]??0)<8+Math.ceil(c.pop*.15)&&(c.g.tribe(c.team).survival?.waterLiters??0)>=40+c.pop})),
+ prison:[],exchange:[],
  fishpond:[],
  tabletHouse:[{recipe:'keepAccounts',want:c=>termLeft(c.g.state,'accounts:'+c.team)<20&&memoryLoad(c.g,c.team)>WRITING.seals},{recipe:'writeLetters',want:c=>termLeft(c.g.state,'letters:'+c.team)<20&&c.has('townhall')>1},{recipe:'copyTablet',want:c=>(c.it.tablet??0)<1&&(c.it.book??0)<1}],
  pumpHouse:[{recipe:'pumpMine',want:c=>c.g.state.buildings.some(b=>b.team===c.team&&b.type==='pumpHouse'&&termLeft(c.g.state,'pump:'+b.id)<20)}],

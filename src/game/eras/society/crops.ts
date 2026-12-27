@@ -15,7 +15,7 @@ export const CROPS:Readonly<Record<CropItem,CropRow>>={
  tobacco:{age:5,lands:['meadow','mixed-woodland','dry-scrub'],worth:6,year:.08,calm:2,miss:4,hooks:1.2,harm:.35,why:'Everybody smokes',lack:'Smokers have no tobacco'},
  opium:{age:3,lands:['arid','dry-scrub'],worth:18,year:.03,calm:4,miss:9,hooks:1.8,harm:1,why:'Opium dulls every worry',lack:'Those who smoke opium get none'},
 };
-export const CROP_BUILDINGS={plantation:define('Plantation',{wood:36,stone:8},260,1,22,'fibreWorkshop','Industry',2,'workshop','Grows the one rich crop this land is right for: spices, sugar, tea, coffee, tobacco or opium. Others will pay well for it.')} as const;
+export const CROP_BUILDINGS={plantation:define('Plantation',{wood:40,stone:0},260,1,22,'fibreWorkshop','Industry',2,'workshop','Grows the one rich crop this land is right for: spices, sugar, tea, coffee, tobacco or opium. Others will pay well for it.')} as const;
 export const GROW_OF={spices:'growSpices',sugar:'growSugar',tea:'growTea',coffee:'growCoffee',tobacco:'growTobacco',opium:'growOpium'} as const;
 const grow=(name:string,k:CropItem,n:number,water:number,seconds:number)=>defineRecipe({name,workplace:'plantation',inputs:{},wood:0,water,workSeconds:seconds,outputs:{[k]:n} as Partial<Record<CropItem,number>>,food:0});
 export const CROP_RECIPE_SPECS={

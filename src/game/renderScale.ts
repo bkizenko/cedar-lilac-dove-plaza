@@ -12,7 +12,7 @@ export const RENDER_SCALE_RULES={
  busyMs:12,
  /** frames in the rolling window, and how many must be collected after any change before judging again */
  windowFrames:90,
- steps:[1,.85,.72,.6] as readonly number[],
+ steps:[1,.87,.76] as readonly number[],
  /** seconds of in-budget frames before a step back up is tried; doubled after a failed try, up to the cap */
  holdSeconds:20,holdCapSeconds:240,
  /** Isolated long gaps are hitches; a run of long foreground gaps is sustained load.

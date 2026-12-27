@@ -11,7 +11,7 @@ import {QUIVER_RULES,arrowsOf,takeUpBow} from './quiver';
 export type ArmType='spearman'|'swordsman'|'archer'|'pikeman'|'warden'|'arquebusier'|'rifleman';
 export type FallenArm={x:number;z:number;at:number;type:ArmType;gun?:FirearmKind;/** arrows or loads with it */n?:number};
 export type PackedArm={type:ArmType;gun?:FirearmKind;n?:number};
-export const SPOILS={types:['spearman','swordsman','archer','pikeman','warden','arquebusier','rifleman'] as readonly ArmType[],lieSeconds:420,most:120,/** weapons on the back besides the one in the hand */carry:2,/** when it is quiet, those who hold the field gather them */gatherAfter:45,gatherMeters:34,foeMeters:42} as const;
+export const SPOILS={types:['spearman','swordsman','archer','pikeman','warden','arquebusier','rifleman'] as readonly ArmType[],lieSeconds:900,most:120,/** weapons on the back besides the one in the hand */carry:2,/** when it is quiet, those who hold the field gather them */gatherAfter:240,gatherMeters:34,foeMeters:42} as const;
 type S={fallenArms?:FallenArm[]};
 const st=(g:Game)=>g.state as S;
 const ARM_NAMES:Record<ArmType,string>={spearman:'spear',swordsman:'sword',archer:'bow',pikeman:'pike',warden:'axe',arquebusier:'gun',rifleman:'rifle'};
@@ -42,6 +42,16 @@ export function takeArm(g:Game,u:Unit,a:FallenArm):boolean{
 }
 const STORE:Partial<Record<ArmType,'spears'|'blades'|'bows'>>={spearman:'spears',pikeman:'spears',swordsman:'blades',warden:'blades',archer:'bows'};
 function home(g:Game,team:number,a:PackedArm){const t=g.tribe(team);if(!t)return;const k=STORE[a.type];if(k)t[k]=(t[k]??0)+1;else if(a.type==='rifleman'){const i=(t.items??={}) as Record<string,number>;i.rifle=(i.rifle??0)+1;}}
+/** The people's own weapons, kept in the barracks and the great stores: what stands ready there that this one has not in the hand or on the back. */
+const RACKS=new Set(['barracks','armoury','warehouse','townhall','keep','trainingGround']);
+export function armOnRack(g:Game,u:Unit,type:string):PackedArm|null{
+ if(!RACKS.has(type)||!armsBearer(g,u))return null;const t=g.tribe(u.team),i=(t.items??{}) as Record<string,number>,has=new Set([armInHand(u)?.type,...(u.pack??[]).map(p=>p.type)]);
+ const all:[ArmType,number][]=[['rifleman',i.rifle??0],['swordsman',(t.blades??0)],['spearman',t.spears??0],['archer',t.bows??0]];const a=all.find(([k,n])=>n>=1&&!has.has(k));return a?{type:a[0],...(a[0]==='archer'||a[0]==='rifleman'?{n:QUIVER_RULES.full}:{})}:null;
+}
+export function takeFromRack(g:Game,u:Unit,type:string):boolean{
+ const a=armOnRack(g,u,type);if(!a)return false;const t=g.tribe(u.team);if(a.type==='rifleman')(t.items as Record<string,number>).rifle--;else t[STORE[a.type]!]-=1;
+ takeUpBow(u);const had=armInHand(u);wield(g,u,a);if(had){if((u.pack?.length??0)>=SPOILS.carry)home(g,u.team,had);else(u.pack??=[]).push(had);}return true;
+}
 const swept=new WeakMap<Game,number>();
 export function tickSpoils(g:Game){
  const now=g.state.time,last=swept.get(g);if(last!==undefined&&now>=last&&now-last<8)return;swept.set(g,now);

@@ -51,3 +51,8 @@ test('an ally sends a host only when it has a chance, and is then at war with th
  const r=musterRelief(g,0,c,hall);assert.ok(r&&r.ids.length>=5&&r.ids.length<=12,JSON.stringify(r));assert.ok(g.isFoe(0,1));assert.equal(decodeGame(encodeGame(g)).state.reliefs.length,1);
  c.phase='withdrawn';for(let i=0;i<30;i++)g.step(.1);assert.equal(g.state.reliefs.length,0);assert.ok(g.state.units.every(u=>u.host!==r.id));
 });
+
+test('ladders: a general who storms closed walls at once sends his foot over the top, with ladders cut from the trees about; the same for either people',{timeout:300000},()=>{
+ for(const [attacker,target] of [[1,2],[2,1]]){const {g,c}=world({wall:true,ours:30,theirs:5,age:2,attacker,target});let top=0,ladders=0;const {seen,end}=follow(g,c,1200,n=>{if(n.stage==='halt'){n.plan='storm';g.state.siege.devices=[];for(const t of [1,2])g.tribe(t).wood=0;}ladders=Math.max(ladders,g.state.ladders?.list.length??0);top=Math.max(top,g.state.units.filter(u=>u.team===attacker&&u.wallStand?.foe&&u.wallStand.top).length);});
+  console.log(attacker,seen.join(' '),end.outcome,'ladders',ladders,'on top',top);assert.deepEqual(g.simulationErrors,[]);assert.ok(ladders>0);assert.ok(top>0);}
+});

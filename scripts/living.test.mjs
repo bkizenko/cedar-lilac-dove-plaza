@@ -2,6 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {town} from './helpers/future.mjs';
 import {SECTORS,LIVING,edge,hoursNow,knownFor,livingOf} from '../src/game/eras/society/living.ts';
 import {eraCards,reviewEras} from '../src/game/eras/shared/core.ts';
+import {lootAt} from '../src/game/nightRaid.ts';import {invasionModifiers} from '../src/game/invasionModifiers.ts';
 import {eraPace} from '../src/game/ages/serving.ts';import {tradeSpread} from '../src/game/tradeNeeds.ts';import {ownWork} from '../src/game/commerce/worth.ts';
 import {gameSnapshot,validateGameSave} from '../src/game/persistence.ts';import {yearSecondsOf} from '../src/game/calendarPacing.ts';
 const real=f=>{f.g.state.worldOptions={...f.g.state.worldOptions,flowFieldVersion:1};return f;};
@@ -22,3 +23,8 @@ test('the market says what we live from and what our neighbours are known for; o
  const o=town(0,4,20);years(o.g,0,2,work(o,['wood']));assert.equal(livingOf(o.g,0),null);assert.equal(hoursNow(o.g,0).mines,o.people.length);
 });
 test('a crop that will never grow here is dearer to us than one that does',()=>{const {g}=town(1,8,20);assert.ok(ownWork(g,1,'tea')>8*20);});
+test('those who live by taking carry more home and are struck sooner',()=>{
+ const f=real(town(1,3,20)),{g}=f,o=f.other(2,f.hall.x+90,f.hall.z,8,3);years(g,1,3,()=>f.people.forEach((u,i)=>{u.job=i%2?'food':null;if(!(i%2))u.townGoal='raid';}));assert.equal(knownFor(g,1),'raids');validateGameSave(gameSnapshot(g));
+ g.tribe(2).wood=500;g.tribe(2).food=0;g.tribe(2).items={};const b=o.at('warehouse',8,0);b.build=1;b.hp=b.maxHp;const l=lootAt(g,f.people[0],b),w=livingOf(g,1);const more=l.amount;w.raids=0;assert.ok(more>lootAt(g,f.people[0],b).amount,String(more));
+ const bold=()=>invasionModifiers.reduce((n,m)=>n+m(g,2,1),0),calm=bold();w.raids=.4;assert.ok(bold()>calm);
+});

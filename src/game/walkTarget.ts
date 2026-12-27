@@ -10,7 +10,7 @@ import {isDependent} from './settlement';
 import {PRISONER_RULES,acceptPrisonerSurrender} from './captivity';
 import {isRouted} from './battleState';
 import {DAWN,duskglass,glassOn,pickGlass} from './eras/solar/dawn';
-import {armName,armNear,armsBearer,takeArm} from './arms/spoils';
+import {armName,armNear,armOnRack,armsBearer,takeArm,takeFromRack} from './arms/spoils';
 import {fallenFlag,raiseFlag} from './fallenFlag';
 import {TORCH,canRob,lootAt,loadWords,takeLoad,torchIt,lookRound} from './nightRaid';
 import {beginLootReturn} from './stolenCargo';
@@ -20,7 +20,7 @@ import {isBurning,takesTorch} from './forces/fire';
 export const LOOK_RULES={/** arm's length and a step */reach:3.4,/** names are read from farther */names:22,/** a word needs no arm */talk:5.5,piece:.22,/** things on the ground need no exact eye */floor:1.5} as const;
 const R=LOOK_RULES;
 type P3={x:number;y:number;z:number};
-export type Deed='talk'|'chop'|'quarry'|'mine'|'gather'|'fish'|'work'|'build'|'store'|'butcher'|'arrows'|'arm'|'flag'|'glass'|'steal'|'fire'|'take'|'name';
+export type Deed='talk'|'chop'|'quarry'|'mine'|'gather'|'fish'|'work'|'build'|'store'|'butcher'|'arrows'|'arm'|'rack'|'flag'|'glass'|'steal'|'fire'|'take'|'name';
 export type Seen={deed:Deed;/** what the words in the middle say */word:string;/** false: only a name, too far or nothing to do */can:boolean;id:number;unit?:Unit;node?:ResourceNode|Building|Critter};
 type Cast={deed:Deed;word:string;can:boolean;id:number;unit?:Unit;node?:ResourceNode|Building|Critter};
 const NODE:Partial<Record<string,[Deed,string]>>={tree:['chop','Chop'],stone:['quarry','Quarry'],flint:['quarry','Pick flint'],gold:['mine','Mine gold'],copper:['mine','Mine copper'],iron:['mine','Mine iron'],forage:['gather','Gather'],berry:['gather','Gather'],fish:['fish','Fish']};
@@ -45,7 +45,7 @@ export function lookedAt(g:Game,u:Unit,eye:P3,yaw:number,pitch:number):Seen|null
  const down=(x:number,z:number)=>cross(x,z,g.height(x,z)-.3,g.height(x,z)+.9,R.floor*.6,R.floor*.6,true,R.reach+1)<Infinity;
  if(!best||!(best as Cast).can){
   const c=fallenFlag(g,u.x,u.z,R.reach);if(c&&armsBearer(g,u)&&down(c.lastSeen!.x,c.lastSeen!.z))best={deed:'flag',word:c.team===u.team?'Raise the flag':'Take their flag',can:true,id:c.id};
-  else{const a=armsBearer(g,u)?armNear(g,u.x,u.z,R.reach):undefined;if(a&&down(a.x,a.z))best={deed:'arm',word:'Pick up '+armName(a).toLowerCase(),can:true,id:-2};}
+  else{const a=armsBearer(g,u)?armNear(g,u.x,u.z,R.reach):undefined;if(a&&(!best||down(a.x,a.z)))best={deed:'arm',word:'Pick up '+armName(a).toLowerCase(),can:true,id:-2};}
  }
  if(s.away?.kind==='dawnWorld'&&(!best||!(best as Cast).can))for(const c of duskglass(g)){if(Math.hypot(c.x-u.x,c.z-u.z)>R.reach||!(cross(c.x,c.z,g.height(c.x,c.z)-.3,g.height(c.x,c.z)+2.4,.7,.7,true,R.reach+1)<Infinity))continue;const full=glassOn(u)>=DAWN.carry||u.carry>0;best={deed:c.ripe&&!full?'glass':'name',word:full?'Hands full':c.ripe?'Break off duskglass':'Not ripe yet',can:c.ripe&&!full,id:c.cell};break;}
  // Arrows in the grass: near the feet of whoever looks down at them.
@@ -62,6 +62,7 @@ function houseSeen(g:Game,u:Unit,b:Building,hands:boolean,d:number):Cast{
  const name=BUILDINGS[b.type]?.name??b.type,only:Cast={deed:'name',word:name,can:false,id:b.id,node:b};
  if(d<=R.reach&&TORCH.has(u)&&takesTorch(b)&&g.finished(b)&&!isBurning(g,b.id))return{deed:'fire',word:'Set fire to the '+name.toLowerCase(),can:true,id:b.id,node:b};
  if(b.team!==0&&d<=R.reach&&canRob(b)&&!u.carry&&!Object.values(u.itemCargo??{}).some(n=>(n??0)>0)){const l=lootAt(g,u,b);return l?{deed:'steal',word:'Steal '+loadWords(l),can:true,id:b.id,node:b}:only;}
+ if(b.team===0&&d<=R.reach&&g.finished(b)&&!(hands&&(u.carry>0||Object.values(u.itemCargo??{}).some(n=>(n??0)>0)))){const a=armOnRack(g,u,b.type);if(a)return{deed:'rack',word:'Take a '+armName(a).toLowerCase(),can:true,id:b.id,node:b};}
  if(b.team!==0||!hands||d>R.reach)return only;
  if(!u.carry&&Object.values(u.itemCargo??{}).some(n=>(n??0)>0)&&['warehouse','townhall'].includes(b.type))return{deed:'store',word:'Put down the goods',can:true,id:b.id,node:b};
  if(hasConstructionWork(b)&&!b.plannedCost)return{deed:'build',word:'Build '+name.toLowerCase(),can:true,id:b.id,node:b};
@@ -78,6 +79,7 @@ export function doDeed(g:Game,u:Unit,seen:Seen,begin:()=>void):boolean{
  }
  if(seen.deed==='glass'){const c=duskglass(g).find(c=>c.cell===seen.id);return !!c&&pickGlass(g,u,c);}
  if(seen.deed==='arm'){const a=armNear(g,u.x,u.z,R.reach);if(!a||!takeArm(g,u,a))return false;g.onSfx('drop',{x:u.x,z:u.z});return true;}
+ if(seen.deed==='rack'){if(!takeFromRack(g,u,(seen.node as Building).type))return false;g.onSfx('drop',{x:u.x,z:u.z});return true;}
  if(seen.deed==='flag'){const r=raiseFlag(g,u,seen.id);if(!r)return false;g.onSfx('fight:horn',{x:u.x,z:u.z});g.banner(r,4);return true;}
  if(seen.deed==='take'){const o=seen.unit!,was=u.conflictIntent;u.conflictIntent='capture';const r=acceptPrisonerSurrender(g,o,u.team,true);if(was)u.conflictIntent=was;else delete u.conflictIntent;g.banner(r.accepted?`${o.name||'The prisoner'} walks with you. Lead them home`:r.reason,3);return r.accepted;}
  if(!seen.node)return false;

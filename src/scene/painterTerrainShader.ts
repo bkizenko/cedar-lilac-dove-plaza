@@ -113,14 +113,15 @@ export function painterColor(size:number,biomes:boolean,desert=false){const dbg=
     float pTe=pTm.r*pTrailCfg.y*smoothstep(-.15,.4,pRel)*(1.-pSand*.45);
     float pTj=(pNB-.5)*.9+(pNC-.5)*.7+(pND-.5)*.5+(pNoise(pW*4.3+vec2(7.,2.))-.5)*.4*pNear;
     float pTedge=pTe*(1.-pTe)*4.;
-    float pTG=smoothstep(.03,.42,pTe+pTj*pTedge*.55)*(1.-pRock*.5);
-    float pTW=smoothstep(.2,.62,pTe+pTj*pTedge*.5)*(1.-pRock*.7);
+    float pTd=(pTj+(pNoise(pW*9.+vec2(3.,8.))-.5)*.7*pNear)*pTedge;
+    float pTG=smoothstep(mix(.03,.12,pNear),mix(.42,.34,pNear),pTe+pTd*.55)*(1.-pRock*.5);
+    float pTW=smoothstep(mix(.2,.33,pNear),mix(.62,.47,pNear),pTe+pTd*.6)*(1.-pRock*.7);
     float pTq=pTm.r/max(pTm.a,.02);
     float pRutV=(1.-smoothstep(0.,.14,abs(pTq-.6)))*smoothstep(.9,.99,pTm.a)*pTW*(.5+pNC*.7)*(1.-pSnow*.5);
     float pNND=pNoise(pW*6.3+vec2(4.,1.));
-    float pPud=pTrailCfg.x*(1.-smoothstep(.04,.16,pSlope))*pTW*clamp(pRutV*1.3+smoothstep(.56,.74,pNoise(pW*.95+vec2(2.,6.)))*.55,0.,1.);
+    float pPud=pTrailCfg.x*(1.-smoothstep(.04,.16,pSlope))*pTW*smoothstep(.8,.97,pTm.r)*smoothstep(.66,.74,pNoise(pW*.8+vec2(2.,6.))+pRutV*.05);
     pGrass*=1.-pTG*.92;
-    vec3 pTSoil=mix(pSoilOf(pRW),vec3(.55,.39,.24),.6);
+    vec3 pTSoil=mix(pSoilOf(pRW),vec3(.56,.4,.25),.74);
     pTSoil=mix(pTSoil,vec3(.64,.51,.35),pDry*.35);
     // 1. broad lush / dry patches and layered luminance mottle (soft painted wash, fades with distance)
     float pLush=smoothstep(.32,.7,pNA);
@@ -173,9 +174,17 @@ export function painterColor(size:number,biomes:boolean,desert=false){const dbg=
      pTSoil*=1.-pTrailCfg.x*.3-pDamp*.1;
      pBase=mix(pBase,pBase*vec3(1.12,1.02,.66),pTG*(1.-pTW)*.7);
      float pTcov=pTW*mix(.6,.97,smoothstep(.45,.95,pTm.a))*(.78+.22*smoothstep(.25,.75,pNND));
+     // trodden earth is not a wash of colour: gravel pressed into it, crumbs along the edge, blades of grass that lived
+     if(pNear>.01){
+      vec2 pG1=pStones(pW,2.6,.62),pG2=pStones(pW+5.3,6.4,.5);float pGr=max(pG1.x*step(.62,pHash(floor(pW*2.6))),pG2.x*.7*step(.5,pHash(floor(pW*6.4+5.3))));
+      pTSoil=mix(pTSoil,mix(pRockMean(pRW),vec3(.66,.6,.5),.45)*(.7+pG1.y*.5),pGr*.55*pNear);
+      pTSoil*=1.-(pNoise(pW*13.)-.5)*.16*pNear;
+      pTcov=mix(pTcov,pTW*.98,pNear*.8);
+     }
      pBase=mix(pBase,pTSoil,pTcov);
-     pBase*=1.-pTm.g*.07*pTW-pRutV*.06;
-     pBase=mix(pBase,pBase*vec3(.62,.64,.68)+vec3(.04,.05,.07),pPud*.6);
+     pBase*=1.+pTm.g*.05*pTW-pRutV*.1;
+     // water stands only in the hollows of the busiest ways, and it holds the sky: paler than wet earth, never black
+     pBase=mix(pBase,vec3(.4,.45,.48),pPud*.62);
     }
     // 3c. desert pavement: dark varnished stones over pale fines on flat, dry, thin ground
     float pPave=pDry*smoothstep(.3,.0,pSoilD+pSlope*.8)*(1.-pRock)*(1.-pSand)*(1.-pSnow)*pNear;

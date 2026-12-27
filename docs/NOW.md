@@ -209,3 +209,9 @@ Older requests: `claude/MASTER-LEDGER-2026-12-05.md` and the dated request files
 **26 Dec, evening, live:** peoples grow again (harvest in early winter), six rich crops with tastes and laws (`eras/society/crops.ts`, `tastes.ts`), what a people lives from (`living.ts`), battle plans (`battlePlans.ts`), tanks on the battle page in three ages, rocket launcher, beam rifle, light blade (`arms/heavy.ts`), a Solar time on the battle page.
 - Open: watch the crops being traded over a long game; look at the Plantation on screen; clothes of late ages are still tunics; tanks leave no wreck; rivals still climb walls without ladders.
 - Next: rest of the battle page in the main game and raider camp; crime, courts, prisons; markets, newspapers, spies.
+
+**Boris, 26 Dec, 20:59 (with a screenshot of a village at dusk):** "cant pick up weapons in game. also when i punch a raider i walkjed up to it it did nothing and no indication i hti them. also the torch carrying tjing at night needs to look real rn it just liooks like people holding a fire in their hands (maybe something for later. the element bending like in avatar) road rendering terrible"
+- Later: power over water, earth, fire and air, as an idea of our own.
+
+26 Dec 21:00 (Boris): "graphics very low quality. are you planning on making buildienrs enterable?" (Yes: first person, near the end of the list.)
+26 Dec 21:55 (Boris): "fish and stuff low quality. honestly when you go in first person sm stuff looks worst. the donkeys and wild cattle dont walk properly or run properly their legs dont move"

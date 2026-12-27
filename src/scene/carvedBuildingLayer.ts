@@ -112,8 +112,13 @@ export function createCarvedMaterial():THREE.MeshStandardMaterial{
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vGrain;');  // the map_fragment replacement (legacy grain, or the per-material set) lives in patchBuildingShader
   patchBuildingShader(shader as never,BUILDING_TEX as never);
   patchWealthShader(shader);patchSnowShader(shader);
+  // the underside of an awning or an eave gets light thrown back by the ground; a blue cloth over brown earth was black
+  shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+#if NUM_HEMI_LIGHTS>0
+ reflectedLight.indirectDiffuse+=diffuseColor.rgb*hemisphereLights[0].skyColor*.3*smoothstep(.15,.8,-inverseTransformDirection(normal,viewMatrix).y);
+#endif`);
  };
- m.customProgramCacheKey=()=>'carved-h-grain-snow-v4-'+BUILDING_SHADER_KEY+(m.bumpMap?'-bump':'');
+ m.customProgramCacheKey=()=>'carved-h-grain-snow-v6-'+BUILDING_SHADER_KEY+(m.bumpMap?'-bump':'');
  return m;
 }
 

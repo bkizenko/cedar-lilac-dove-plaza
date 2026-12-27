@@ -27,7 +27,7 @@ const MAKERS:Record<string,{from:number;make:Maker;count?:number}>={
 
  // halls, faith, learning, care
  townhall:{from:4,make:V.townhall},temple:{from:4,make:V.temple},university:{from:4,make:c=>V.college(c)},library:{from:0,make:c=>V.college(c,{books:true})},
- guildHall:{from:0,make:V.guildHall},inn:{from:0,make:V.inn},schoolhouse:{from:4,make:V.schoolhouse},hospital:{from:4,make:V.hospital},countingHouse:{from:0,make:V.countingHouse},lazaret:{from:0,make:V.lazaret},
+ guildHall:{from:0,make:V.guildHall},inn:{from:0,make:V.inn},schoolhouse:{from:4,make:V.schoolhouse},hospital:{from:4,make:V.hospital},countingHouse:{from:0,make:V.countingHouse},lazaret:{from:0,make:V.lazaret},prison:{from:0,make:V.prison},exchange:{from:0,make:V.exchange},
  workersHall:{from:0,make:V.workersHall},newsroom:{from:0,make:V.newsroom},theatre:{from:4,make:V.theatre},monastery:{from:0,make:V.monastery},bathhouse:{from:4,make:V.bathhouse},mootHall:{from:4,make:V.guildHall},
  market:{from:4,make:V.market},barracks:{from:4,make:V.barracks},stables:{from:4,make:V.stables},watchtower:{from:4,make:c=>V.watchtower(c)},keep:{from:4,make:V.keep},
  bellTower:{from:0,make:c=>V.watchtower(c,{bell:true})},lighthouse:{from:4,make:c=>V.watchtower(c,{light:true})},observatory:{from:0,make:c=>V.pavilion(c,'observatory')},

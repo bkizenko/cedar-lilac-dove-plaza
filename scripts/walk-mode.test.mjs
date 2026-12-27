@@ -29,8 +29,8 @@ test('a bow is drawn and loosed: a real arrow leaves the quiver, flies to where 
  assert.equal(arrowsOf(me),n-8);assert.ok(hits>=4,`${hits} of 8 at 14 m went home`);
  h.yaw+=Math.PI/2;run(g,1.6,()=>{h.at=g.state.time;});pressStrike(g,me);run(g,1.2,()=>{h.at=g.state.time;});assert.ok(releaseStrike(g,me),'also at nobody');foe.hp=foe.maxHp;assert.equal(g.state.projectiles.at(-1).target,null);run(g,3,()=>{h.at=g.state.time;}); /* kept in hand: left alone the archer shoots by itself */assert.equal(foe.hp,foe.maxHp);
 });
-test('a weapon put away neither strikes nor guards; the first click takes it out',()=>{
- const {g,me,foe,h}=duel('spearman');sheathe(me);assert.equal(h.out,false);const hp=foe.hp;assert.equal(pressStrike(g,me),'drawn');releaseStrike(g,me);assert.equal(foe.hp,hp);assert.equal(pressStrike(g,me),'ready');
+test('a weapon put away is out at the first click, and that click strikes',()=>{
+ const {g,me,foe,h}=duel('spearman');sheathe(me);assert.equal(h.out,false);const hp=foe.hp;assert.equal(pressStrike(g,me),'drawn');assert.ok(h.out);releaseStrike(g,me);assert.ok(foe.hp<hp,'the first click lands');
  const l=heldThings(g,me);assert.ok(l.length>=2);takeThing(g,me,l.length-1);assert.ok(h.out&&h.fists);takeThing(g,me,0);assert.ok(h.out&&!h.fists);
 });
 test('a punch lands, less than a spear and only at arm\'s length, and the spear is itself again after it',()=>{
