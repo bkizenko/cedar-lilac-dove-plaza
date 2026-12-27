@@ -1,3 +1,4 @@
+import {noteStay} from './strayPeople';
 import {rivalKnowsFn} from './rivalDevelopment';
 import {siteBlocksRegrowth} from './sitePreparation';
 import {campAnchor,supplyApproach,type SupplyDrop} from './campAnchor';
@@ -370,6 +371,7 @@ export function plantingAI(g:Game,u:Unit,dt:number){
  const work=u.plantingWork;if(!work)return false;
  const n=g.state.trees.find(n=>n.id===work.treeId);
  if(!n||n.amount>0||n.planted){cancelPlanting(g,u);return false;}
+ if(Math.hypot(u.x-n.x,u.z-n.z)>2&&(siteBlocksRegrowth(g,n)||!g.walkable(n.x,n.z)||noteStay(g,u)>20)){cancelPlanting(g,u);return false;} // built over since, or no way there
  if(Math.hypot(u.x-n.x,u.z-n.z)>2){u.tx=n.x;u.tz=n.z;u.workReason='Taking a seed basket to the planting site';g.steer(u,dt);return true;}
  u.vx=0;u.vz=0;u.stride+=dt*5;u.workReason='Planting a sapling';work.progress=Math.min(12,work.progress+dt);
  if(work.progress>=12){n.planted=true;n.regenT=120;u.plantingWork=undefined;u.jobLock=false;u.order='idle';g.workBoard.reset();}

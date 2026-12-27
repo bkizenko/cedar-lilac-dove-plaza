@@ -64,7 +64,7 @@ export function rivalSiteClearance(g:Game,u:Unit,b:Building){
  }
  // A tree in the middle of a big plot, that no axe reaches from the edge: it is ringed and burnt out from there, and gives no timber.
  const tree=trees[0],edge=g.nearestWalk(u,tree.x,tree.z);
- if(edge&&!leftAlone(g,u,tree.id)&&Math.hypot(edge.x-tree.x,edge.z-tree.z)<=Math.hypot(hw,hd)+3&&g.workBoard.connected(g,u.x,u.z,edge.x,edge.z)){
+ if(edge&&Math.hypot(edge.x-tree.x,edge.z-tree.z)<=Math.hypot(hw,hd)+3&&g.workBoard.connected(g,u.x,u.z,edge.x,edge.z)){
   const was=burning.get(u),now=g.state.time;u.order='build';u.node=b;u.tx=edge.x;u.tz=edge.z;u.workReason='Burning out a tree in the plot';
   if(Math.hypot(u.x-b.x,u.z-b.z)<=Math.hypot(hw,hd)+5){if(was!==undefined&&now>was&&now-was<2)tree.amount=Math.max(0,tree.amount-(now-was)*BURN_OUT);burning.set(u,now);}
   else g.steer(u,.1);

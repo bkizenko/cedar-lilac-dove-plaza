@@ -1288,7 +1288,7 @@ export class WorldView {
     this.fish.count = 0;
     this.scene.add(this.fish);
     this.fishAdapter?.dispose();this.fishAdapter=null;
-    if(this.animalSet==='rig'){try{this.fishAdapter=new FishAdapter(this.scene);this.fish.visible=false;}catch(e){console.error('fish rig disabled:',e);this.fishAdapter=null;}}
+    if(this.animalSet!=='legacy'){try{this.fishAdapter=new FishAdapter(this.scene);this.fish.visible=false;}catch(e){console.error('fish rig disabled:',e);this.fishAdapter=null;}}
 
     const sites = game.world.dockSites || [];
     if (sites.length) {
@@ -2217,7 +2217,7 @@ export class WorldView {
     if(this.fishAdapter){
       this.fish.visible=false;
       this.fish.count=0;
-      this.fishAdapter.frame(fish,{waterAt:(x,z)=>game.waterAt(x,z)},this.camera.position,t,
+      this.fishAdapter.frame(fish,{waterAt:(x,z)=>game.waterAt(x,z),groundAt:(x,z)=>game.height(x,z)},this.camera.position,t,
         (x,z)=>game.exploredAt(x,z),this.quality==='high'?Infinity:3);
       return;
     }

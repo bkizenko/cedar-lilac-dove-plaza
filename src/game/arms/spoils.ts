@@ -34,7 +34,7 @@ export const armsBearer=(g:Game,u:Unit)=>u.hp>0&&!u.prisoner&&!u.boat&&!isDepend
 export function swapArm(g:Game,u:Unit,n:number):boolean{
  const p=u.pack?.[n];if(!p||!armsBearer(g,u))return false;takeUpBow(u);const had=armInHand(u);wield(g,u,p);if(had)u.pack![n]=had;else u.pack!.splice(n,1);if(!u.pack!.length)delete u.pack;return true;
 }
-export const armNear=(g:Game,x:number,z:number,r:number)=>(st(g).fallenArms??[]).filter(a=>Math.hypot(a.x-x,a.z-z)<r).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0];
+export const armNear=(g:Game,x:number,z:number,r:number,/** nearest to this point rather than to the feet */aim:{x:number;z:number}={x,z})=>(st(g).fallenArms??[]).filter(a=>Math.hypot(a.x-x,a.z-z)<r).sort((a,b)=>Math.hypot(a.x-aim.x,a.z-aim.z)-Math.hypot(b.x-aim.x,b.z-aim.z))[0];
 /** Take it up: into the hand, and the old one onto the back. With no room there the old one is left lying. */
 export function takeArm(g:Game,u:Unit,a:FallenArm):boolean{
  const l=st(g).fallenArms,i=l?.indexOf(a)??-1;if(i<0||!armsBearer(g,u))return false;l!.splice(i,1);takeUpBow(u);const had=armInHand(u);

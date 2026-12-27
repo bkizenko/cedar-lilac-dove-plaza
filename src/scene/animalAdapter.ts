@@ -93,13 +93,13 @@ export class AnimalAdapter{
  }
  dispose(){this.layer.dispose();this.beasts?.dispose();}
 }
-type Water={waterAt(x:number,z:number):number};
+type Water={groundAt?:(x:number,z:number)=>number;waterAt(x:number,z:number):number};
 /** Fish in the fishing grounds, replacing the grey marker wedge. */
 export class FishAdapter{
  readonly layer:AnimalRigLayer;private ripples:THREE.InstancedMesh;private cap=320;
  private scene:THREE.Scene;
  constructor(scene:THREE.Scene){
-  this.scene=scene;this.layer=new AnimalRigLayer(scene,false,{opacity:.88,renderOrder:3});
+  this.scene=scene;this.layer=new AnimalRigLayer(scene,false,{opacity:.72,renderOrder:3});
   const g=new THREE.RingGeometry(.82,1,20);g.rotateX(-Math.PI/2);
   this.ripples=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}),this.cap);
   this.ripples.frustumCulled=false;this.ripples.renderOrder=4;this.ripples.count=0;this.ripples.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(this.cap*3),3);scene.add(this.ripples);
@@ -115,9 +115,11 @@ export class FishAdapter{
    const dist=Math.hypot(n.x-camera.x,n.z-camera.z);if(dist>45)continue;
    const {fish,ripples}=shoalFor(n,now),tier=tierForDistance(dist),surf=water.waterAt(n.x,n.z);
    for(let fi=0;fi<fish.length&&fi<maxPerNode;fi++){const f=fish[fi];
+    // nobody swims up the bank: a fish whose ring leads over it turns in towards the middle
+    if(water.groundAt){let k=1;const ox=f.x-n.x,oz=f.z-n.z;while(k>.05&&water.groundAt(n.x+ox*k,n.z+oz*k)>water.waterAt(n.x+ox*k,n.z+oz*k)-.25)k-=.24;if(k<=.05)k=0;f.x=n.x+ox*k;f.z=n.z+oz*k;if(!k&&fi>0)continue;}
     const e=entryFor(f.kind),rig=e.rig('f',1),posed=tier===2?null:e.pose('f',1,{gait:f.leaping?'swim':'swim',phase:f.phase,t:now,seed:n.id,age:1});
     const sizeK=f.size,y=surf-f.depth;
-    L.add({model:rig,x:f.x,y,z:f.z,facing:f.facing,size:sizeK,mats:posed?.mats,lift:0,tier,rz:f.pitch,coat:{spots:0,winter:0,seed:(n.id%97)/97,tint:[1,1,1],scale:1.4}});
+    L.add({model:rig,x:f.x,y,z:f.z,facing:f.facing,size:sizeK,mats:posed?.mats,lift:0,tier,rz:f.pitch,coat:{spots:0,winter:0,seed:(n.id%97)/97,tint:f.leaping?[1,1,1]:[.5,.66,.68],scale:1.4}});
    }
    for(const r of (RIPPLES_ON?(maxPerNode<fish.length?ripples.slice(0,maxPerNode):ripples):[])){if(ri>=this.cap)break;const k=r.age/r.life,rad=r.radius+r.age*.5;
     this.p.set(r.x,surf+.03,r.z);this.s.set(rad,1,rad);this.q.identity();this.m.compose(this.p,this.q,this.s);this.ripples.setMatrixAt(ri,this.m);

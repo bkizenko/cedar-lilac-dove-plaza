@@ -25,6 +25,7 @@ export type Deed='talk'|'chop'|'quarry'|'mine'|'gather'|'fish'|'work'|'build'|'s
 export type Seen={deed:Deed;/** what the words in the middle say */word:string;/** false: only a name, too far or nothing to do */can:boolean;id:number;unit?:Unit;node?:ResourceNode|Building|Critter;/** a longer piece of work, with its own way to begin and to tell when it is over */offer?:HandOffer};
 type Cast=Seen;
 const NODE:Partial<Record<string,[Deed,string]>>={tree:['chop','Chop'],stone:['quarry','Quarry'],flint:['quarry','Pick flint'],gold:['mine','Mine gold'],copper:['mine','Mine copper'],iron:['mine','Mine iron'],forage:['gather','Gather'],berry:['gather','Gather'],fish:['fish','Fish']};
+/** the weapon on the ground the eye rests on */const meant=new WeakMap<Unit,NonNullable<ReturnType<typeof armNear>>>();
 /** What the eye meets first within `names` metres. */
 export function lookedAt(g:Game,u:Unit,eye:P3,yaw:number,pitch:number):Seen|null{
  const c=Math.cos(pitch),dx=-Math.sin(yaw)*c,dy=Math.sin(pitch),dz=-Math.cos(yaw)*c,s=g.state;let best:Cast|null=null,at:number=R.names;
@@ -47,7 +48,7 @@ export function lookedAt(g:Game,u:Unit,eye:P3,yaw:number,pitch:number):Seen|null
  const down=(x:number,z:number)=>cross(x,z,g.height(x,z)-.3,g.height(x,z)+.9,R.floor*.6,R.floor*.6,true,R.reach+1)<Infinity;
  if(!best||!(best as Cast).can){
   const c=fallenFlag(g,u.x,u.z,R.reach);if(c&&armsBearer(g,u)&&down(c.lastSeen!.x,c.lastSeen!.z))best={deed:'flag',word:c.team===u.team?'Raise the flag':'Take their flag',can:true,id:c.id};
-  else{const a=armsBearer(g,u)?armNear(g,u.x,u.z,R.reach):undefined;if(a&&(!best||down(a.x,a.z)))best={deed:'arm',word:'Pick up '+armName(a).toLowerCase(),can:true,id:-2};}
+  else{const t=dy<-.05?Math.min(R.reach+1,(eye.y-g.height(u.x,u.z))/-dy):R.reach,a=armsBearer(g,u)?armNear(g,u.x,u.z,R.reach,{x:eye.x+dx*t,z:eye.z+dz*t}):undefined;if(a)meant.set(u,a);if(a&&(!best||down(a.x,a.z)))best={deed:'arm',word:'Pick up '+armName(a).toLowerCase(),can:true,id:-2};}
  }
  if(s.away?.kind==='dawnWorld'&&(!best||!(best as Cast).can))for(const c of duskglass(g)){if(Math.hypot(c.x-u.x,c.z-u.z)>R.reach||!(cross(c.x,c.z,g.height(c.x,c.z)-.3,g.height(c.x,c.z)+2.4,.7,.7,true,R.reach+1)<Infinity))continue;const full=glassOn(u)>=DAWN.carry||u.carry>0;best={deed:c.ripe&&!full?'glass':'name',word:full?'Hands full':c.ripe?'Break off duskglass':'Not ripe yet',can:c.ripe&&!full,id:c.cell};break;}
  // Arrows in the grass: near the feet of whoever looks down at them.
@@ -86,7 +87,7 @@ export function doDeed(g:Game,u:Unit,seen:Seen,begin:()=>void):boolean{
   const n=Math.min(Math.floor(f.n),QUIVER_RULES.full-arrowsOf(u));if(n<1)return false;giveArrows(u,n);f.n-=n;if(f.n<1)g.state.fallenArrows=g.state.fallenArrows!.filter(o=>o!==f);g.onSfx('drop',{x:u.x,z:u.z});return true;
  }
  if(seen.deed==='glass'){const c=duskglass(g).find(c=>c.cell===seen.id);return !!c&&pickGlass(g,u,c);}
- if(seen.deed==='arm'){const a=armNear(g,u.x,u.z,R.reach);if(!a||!takeArm(g,u,a))return false;g.onSfx('drop',{x:u.x,z:u.z});return true;}
+ if(seen.deed==='arm'){const m=meant.get(u),a=m&&(g.state as {fallenArms?:unknown[]}).fallenArms?.includes(m)?m:armNear(g,u.x,u.z,R.reach);if(!a||!takeArm(g,u,a))return false;g.onSfx('drop',{x:u.x,z:u.z});return true;}
  if(seen.deed==='rack'){if(!takeFromRack(g,u,(seen.node as Building).type))return false;g.onSfx('drop',{x:u.x,z:u.z});return true;}
  if(seen.deed==='flag'){const r=raiseFlag(g,u,seen.id);if(!r)return false;g.onSfx('fight:horn',{x:u.x,z:u.z});g.banner(r,4);return true;}
  if(seen.deed==='take'){const o=seen.unit!,was=u.conflictIntent;u.conflictIntent='capture';const r=acceptPrisonerSurrender(g,o,u.team,true);if(was)u.conflictIntent=was;else delete u.conflictIntent;g.banner(r.accepted?`${o.name||'The prisoner'} walks with you. Lead them home`:r.reason,3);return r.accepted;}
