@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 27 · The lost coastal voyage’s wood reached its owner after Continue.** Society 4 recovered all 12 wood from native parcel 3112, continued while carrying it, and kept one hall receipt after another reload. The terminal witness is reproducible with the optional export. [Cargo evidence](docs/playtests/cargo-loss-dec27.md)
+
 **Dec 27 · Cargo pickup needs a reachable standing point.** A lower-ID parcel offshore previously reserved the only eligible worker. The worker now delivers 12 wood from the bank and leaves 8 wood offshore. The natural loss replay and original C00 remain separate. [Recovery evidence](docs/playtests/shore-cargo-approach-dec27.md)
 
 **Dec 27 · Nearby stores count regardless of list order.** A distant first warehouse previously blocked recovery beside a working hall. Both orders now deliver 20 wood to the same hall. The remaining paid food had no eligible owner within 70 m across 165 dispatches after berry delivery. [Recovery evidence](docs/playtests/cargo-cache-range-dec27.md)

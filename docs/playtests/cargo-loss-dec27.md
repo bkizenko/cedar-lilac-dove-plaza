@@ -15,4 +15,15 @@ node --experimental-strip-types --import ./scripts/game-loader.mjs scripts/campa
 
 The land witness compares the carrier's lot quantities against the loss receipt and actual parcel increases. The coastal witness checks the added amount against the living carrier's load, including local parcel merges. Terminal strict reloads also compare active cargo ownership and the parcel ledgers.
 
-For V01 and M3-04, the highest-value follow-up is an eligible owner carrying the naturally dropped land food to a real cache, with strict Continue during recovery and one actual deposit receipt. Separately, compare approach to the old afloat parcel and the newer shore parcel to establish which existing recovery routes are reachable. Mature Mac evidence is still pending. C00 remains first when the original `.play/return25/continued.json` is available. Acceptance stays 37/98.
+## Voyage 2754 after the loss
+
+The historical simulation re-created the exact loss with 23 strict checkpoints. The export was then continued on `b92e9224`. Parcel 3112 was on dry ground, 9.51 m from society 4's hall 2282. Resident 3008 claimed it at 2,700.367s automatically, reached the load at 2,708.900s, and delivered all 12 wood to the hall at 2,709.967s. Strict Continue while the load was in hand retained the same owner and worker. The terminal strict reload preserved receipt 30068, and a further normal tick did not duplicate the delivery. The lost voyage issued no delivery or return. The 240-second finder grace period had not elapsed.
+
+The seeded harness now accepts an optional path for one validated terminal export. It refuses to overwrite an existing file. The replay accepts single loads of resources, and observes one normal simulation slice at a time on saves above 16× so a single frame cannot skip the pickup. The independent read-only review identified the exact harness revision and verified that the older browser fixture was a different loss.
+
+```sh
+HW_COASTAL_CAPTURE=/tmp/hearthwild-terminal-3112.json node --experimental-strip-types --import ./scripts/game-loader.mjs scripts/campaign-seasonal-reloads.mjs 123456 5 island --coastal-loss
+node --experimental-strip-types --import ./scripts/game-loader.mjs scripts/cargo-recovery-replay.mjs /tmp/hearthwild-terminal-3112.json 3112
+```
+
+To reproduce these IDs, use the capture-enabled harness in an isolated checkout of `3f6635b6` (same simulation as `e69810dc`), then open the disposable export with the replay on current main. The prior [offshore control](shore-cargo-approach-dec27.md) kept 12 wood intact at a site 1.19 m below water with zero patched trip starts. Keep any actual boat salvage in the existing trade and transport roadmap. For V01 and M3-04, the higher-ranked remaining evidence is the paid fish and tubers finding an ordinary eligible owner in range. C00 remains first when the original `.play/return25/continued.json` is available. Mature Mac proof remains open. Acceptance stays 37/98.
