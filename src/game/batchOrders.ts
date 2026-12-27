@@ -1,3 +1,4 @@
+import {isArmorRecipe} from './armorRules';
 import {hideStation} from './hidePreparation';
 import {foodGuardHolds} from './foodGuard';
 import type {Building} from './types';
@@ -38,7 +39,7 @@ export function stockForOrder(g:Game,recipe:ProductionRecipe){
 export const canWaitForBatch=(issue?:string|null)=>!!issue&&/^(Carriers are loaded|Need an available empty-handed|Need [0-9]|All workplace slots|Wet weather|Below freezing|Material storage is full|Too many unfinished)/.test(issue);
 export function validOrders(q:unknown,eq?:unknown){
  if(eq!==undefined&&(!Array.isArray(eq)||eq.length>64||!eq.every(o=>o&&Number.isSafeInteger(o.site)&&validEquipment(o.kind)&&(o.reason===undefined||typeof o.reason==='string'&&o.reason.length<256))))return false;
- return q===undefined||Array.isArray(q)&&q.length<=64&&q.every(o=>o&&Number.isSafeInteger(o.site)&&(o.plan===undefined||validPlan(o.plan))&&typeof o.recipe==='string'&&Object.hasOwn(PRODUCTION_RECIPES,o.recipe)&&(o.armorFor===undefined||o.recipe==='sewPaddedArmor'&&o.plan===undefined&&Number.isSafeInteger(o.armorFor)&&o.armorFor>0));
+ return q===undefined||Array.isArray(q)&&q.length<=64&&q.every(o=>o&&Number.isSafeInteger(o.site)&&(o.plan===undefined||validPlan(o.plan))&&typeof o.recipe==='string'&&Object.hasOwn(PRODUCTION_RECIPES,o.recipe)&&(o.armorFor===undefined||isArmorRecipe(o.recipe)&&o.plan===undefined&&Number.isSafeInteger(o.armorFor)&&o.armorFor>0));
 }
 const upkeep=new WeakMap<Game['state'],number>();
 function reviewUpkeep(g:Game){

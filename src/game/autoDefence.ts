@@ -1,6 +1,8 @@
 import {placeInPlan} from './mind/ahead';
 import {collectedWaterDemand,emergencyWaterHand,SURVIVAL_RULES} from './survivalNeeds';
 import {sharedAuto} from './autoScope';
+import {isArmorRecipe} from './armorRules';
+import {armorMakers} from './armorRequests';
 import {peacefulFrontierVisitor} from './frontierRaids';
 import {governsItself,warUnderWay} from './warLead';
 import {strategyOf} from './strategy/state';
@@ -512,8 +514,8 @@ export function reviewStandingGuard(g:Game){
     const trainee=liveGuards.filter(u=>dutyOf(g,u)?.kind==='patrol'&&!u.selected&&!u.target&&!u.emergency&&!u.resting&&!u.jobLock&&!hasTaskCommitment(u)&&!u.carry&&u.drill==null).sort((a,b)=>(a.combatXP??0)-(b.combatXP??0)||a.id-b.id)[0];
     if(trainee){const yard=barracks.find(b=>!!g.interactionSpot(trainee,b));if(yard){releaseGuardDuty(g,trainee.id);trainee.drill=0;trainee.drillHall=yard.id;trainee.order='hold';trainee.jobLock=true;}}
    }
-   if(ready>=240&&liveGuards.some(u=>!wornArmor(g,u))&&!s.production?.projects.some(p=>p.team===team&&p.recipe==='sewPaddedArmor'&&!['complete','lost'].includes(p.phase))){
-    const site=localKit.find(b=>b.type==='tailor');if(site){const hand=local.find(u=>u.type==='worker'&&!u.standingGuard&&free(u)&&u.job!=='food'&&!u.foodRole&&!productionIssue(g,'sewPaddedArmor',site.id,u.id));if(hand)beginProduction(g,'sewPaddedArmor',site.id,hand.id);}
+   if(ready>=240&&liveGuards.some(u=>!wornArmor(g,u))&&!s.production?.projects.some(p=>p.team===team&&isArmorRecipe(p.recipe)&&!['complete','lost'].includes(p.phase))){
+    const make=armorMakers(g,liveGuards.find(u=>!wornArmor(g,u))!),site=make.places.find(b=>Math.hypot(b.x-hall.x,b.z-hall.z)<=100);if(site){const hand=local.find(u=>u.type==='worker'&&!u.standingGuard&&free(u)&&u.job!=='food'&&!u.foodRole&&!productionIssue(g,make.recipe,site.id,u.id));if(hand)beginProduction(g,make.recipe,site.id,hand.id);}
    }
   }
   if(missing&&ready>=180)craftWeapons(g,team,armedNow(g,team)+missing,false);

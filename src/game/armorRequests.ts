@@ -9,11 +9,11 @@ import {hasTaskCommitment} from './workCommitments';
 import {isDependent} from './settlement';
 import {onGuardDuty} from './guardDuty';
 import {matchesWorkplace} from './workplaceTypes';
-import {PRODUCTION_RECIPES,ITEM_NAMES,type ItemKind} from './production';
+import {PRODUCTION_RECIPES,ITEM_NAMES,productionIssue,type ItemKind} from './production';
 import {availableInput} from './buildingStores';
+import {ARMOR_RECIPES,isArmorRecipe,type ArmorRecipe} from './armorRules';
 
 const next=new WeakMap<Game['state'],number>();
-const RECIPE='sewPaddedArmor' as const;
 const reply=(accepted:boolean,reason:string)=>({accepted,reason});
 const gap=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 function validPerson(g:Game,u:Unit){return u.hp>0&&!u.prisoner&&!isDependent(g,u)&&u.enslavedFrom===undefined;}
@@ -32,10 +32,13 @@ function approach(g:Game,u:Unit,a:ArmorAsset){
  for(const r of [0,.8,1.4])for(let i=0;i<(r?12:1);i++){const angle=i*Math.PI/6,p={x:h.x+Math.cos(angle)*r,z:h.z+Math.sin(angle)*r};if(g.walkable(p.x,p.z)&&connectedForUnit(g,u,p.x,p.z))return p;}
  return null;
 }
-function tailors(g:Game,u:Unit){
- return g.state.buildings.filter(b=>b.team===u.team&&b.hp>0&&g.finished(b)&&matchesWorkplace(b.type,PRODUCTION_RECIPES[RECIPE].workplace))
-  .sort((a,b)=>gap(a,u)-gap(b,u)||a.id-b.id);
+/** The best armour this people can make now, and where; if nothing can be paid for yet, cloth or hide is waited for. */
+export function armorMakers(g:Game,u:Unit){
+ const places=(r:ArmorRecipe)=>g.state.buildings.filter(b=>b.team===u.team&&b.hp>0&&g.finished(b)&&matchesWorkplace(b.type,PRODUCTION_RECIPES[r].workplace)).sort((a,b)=>gap(a,u)-gap(b,u)||a.id-b.id);
+ const now=ARMOR_RECIPES.flatMap(r=>{const l=places(r).filter(b=>!productionIssue(g,r,b.id,undefined,false,undefined,true));return l.length?[{recipe:r,places:l}]:[];})[0];
+ return now??{recipe:'sewPaddedArmor' as ArmorRecipe,places:places('sewPaddedArmor')};
 }
+const tailors=(g:Game,u:Unit)=>armorMakers(g,u).places;
 function removeUnpaid(g:Game,id:number){
  const q=g.state.batchOrders;if(!q)return;
  for(let i=q.length-1;i>=0;i--)if(q[i].armorFor===id)q.splice(i,1);
@@ -95,13 +98,13 @@ export function reviewArmorRequests(g:Game){
  // and their existing production logic; do not run a second rival planner.
  const outstanding=requests.filter(u=>u.team===0&&u.armorRequested&&!wornArmor(g,u));
  const assets=(g.state.armor?.assets??[]).filter(a=>spare(g,a,0)).length;
- const active=(g.state.production?.projects??[]).filter(p=>p.team===0&&p.recipe===RECIPE&&!['complete','lost'].includes(p.phase)).length;
- const queued=(g.state.batchOrders??[]).filter(o=>o.recipe===RECIPE&&g.state.buildings.some(b=>b.id===o.site&&b.team===0&&g.finished(b)&&b.hp>0)).reduce((n,o)=>n+(o.plan?.mode==='batches'?o.plan.amount:1),0);
+ const active=(g.state.production?.projects??[]).filter(p=>p.team===0&&isArmorRecipe(p.recipe)&&!['complete','lost'].includes(p.phase)).length;
+ const queued=(g.state.batchOrders??[]).filter(o=>isArmorRecipe(o.recipe)&&g.state.buildings.some(b=>b.id===o.site&&b.team===0&&g.finished(b)&&b.hp>0)).reduce((n,o)=>n+(o.plan?.mode==='batches'?o.plan.amount:1),0);
  if(outstanding.length<=assets+active+queued)return;
  const orders=g.state.batchOrders??=[];if(orders.length>=64)return;
  const recipient=outstanding.find(u=>u.armorCollectId===undefined&&!orders.some(o=>o.armorFor===u.id)&&tailors(g,u).length);
  const tailor=recipient&&tailors(g,recipient).find(b=>!!g.interactionSpot(recipient,b));if(!recipient||!tailor)return;
- orders.push({site:tailor.id,recipe:RECIPE,armorFor:recipient.id});
+ orders.push({site:tailor.id,recipe:armorMakers(g,recipient).recipe,armorFor:recipient.id});
 }
 export function armorRequestAI(g:Game,u:Unit,dt:number){
  const id=u.armorCollectId;if(id===undefined)return false;
@@ -121,8 +124,8 @@ export function armorRequestStatus(g:Game,u:Unit){
  if(!canCollect(g,u))return 'Waiting until free';
  const available=(g.state.armor?.assets??[]).some(a=>spare(g,a,u.team));
  if(available)return 'Waiting for an available reachable piece';
- if(g.state.production?.projects.some(p=>p.team===u.team&&p.recipe===RECIPE&&!['complete','lost'].includes(p.phase)))return 'Armor being made';
+ if(g.state.production?.projects.some(p=>p.team===u.team&&isArmorRecipe(p.recipe)&&!['complete','lost'].includes(p.phase)))return 'Armor being made';
  const b=tailors(g,u)[0];if(!b)return 'Build a tailor or clothing shelter';
- for(const [kind,n] of Object.entries(PRODUCTION_RECIPES[RECIPE].inputs))if(availableInput(g,b,kind as ItemKind)<n)return 'Waiting for '+n+' '+ITEM_NAMES[kind as ItemKind];
+ for(const [kind,n] of Object.entries(PRODUCTION_RECIPES[armorMakers(g,u).recipe].inputs) as [string,number][])if(availableInput(g,b,kind as ItemKind)<n)return 'Waiting for '+n+' '+ITEM_NAMES[kind as ItemKind];
  return 'Armor queued for production';
 }

@@ -31,6 +31,7 @@ import {climateAt} from './ecology';
 import {DAIRY_RULES,newDairyBatch,advanceDairy,validDairyBatch,validDairyRecovery,type DairyBatch} from './dairy';
 import {SHEEP_RULES} from './sheep';
 import {ARMOR_RULES} from './armorRules';
+import {ARMOR_MAKES,isArmorRecipe} from './armorRules';
 import {armorStoredUnits,armorDeliveryIssue,deliverProducedArmor} from './armor';
 import{inheritedCacheCapacity}from'./communityCaches';
 import{validHandoverProvenance}from'./communityHandoverValidation';
@@ -102,7 +103,11 @@ export const PRODUCTION_RECIPES={
  brewBeer:recipe({name:'Brew malt beer',workplace:'hearth',inputs:{pottery:1,greenMalt:BREWING_RULES.stages.beer.greenMalt},wood:BREWING_RULES.stages.beer.wood,water:BREWING_RULES.stages.beer.water,workSeconds:BREWING_RULES.stages.beer.preparationSeconds,outputs:{},food:BREWING_RULES.stages.beer.food,foodKind:'beer',preservation:'brewing',exposureSeconds:BREWING_RULES.stages.beer.exposureSeconds}),
  strainCulturedCurd:recipe({name:'Set and strain cultured curd',workplace:'hearth',inputs:{pottery:2,cloth:1},foodInputs:{fermentedMilk:3},wood:0,water:CURD_RULES.waterLiters,workSeconds:CURD_RULES.preparationSeconds,outputs:{},food:0,foodOutputs:{freshCurd:1,whey:1},preservation:'curds',exposureSeconds:CURD_RULES.drainSeconds}),
  fermentMilk:recipe({name:'Ferment milk in a vessel',workplace:'hearth',inputs:{pottery:1},foodInputs:{milk:DAIRY_RULES.milkPerBatch},wood:1,water:1,workSeconds:DAIRY_RULES.preparationSeconds,outputs:{},food:DAIRY_RULES.foodPerBatch,foodKind:'fermentedMilk',preservation:'dairy',exposureSeconds:DAIRY_RULES.fermentSeconds}),
- sewPaddedArmor:recipe({name:'Sew padded torso armor',workplace:'tailor',inputs:{cloth:ARMOR_RULES.cloth,cordage:ARMOR_RULES.cordage},wood:0,water:0,workSeconds:ARMOR_RULES.workSeconds,outputs:{paddedArmor:1},food:0}),
+ sewPaddedArmor:recipe({name:ARMOR_MAKES.sewPaddedArmor.name,workplace:'tailor',inputs:ARMOR_MAKES.sewPaddedArmor.inputs,wood:0,water:0,workSeconds:ARMOR_RULES.workSeconds,outputs:{paddedArmor:1},food:0}),
+ sewHideArmor:recipe({name:ARMOR_MAKES.sewHideArmor.name,workplace:'tailor',inputs:ARMOR_MAKES.sewHideArmor.inputs,wood:0,water:0,workSeconds:ARMOR_RULES.workSeconds,outputs:{paddedArmor:1},food:0}),
+ lashScales:recipe({name:ARMOR_MAKES.lashScales.name,workplace:'forge',inputs:ARMOR_MAKES.lashScales.inputs,wood:0,water:0,workSeconds:ARMOR_RULES.workSeconds,outputs:{paddedArmor:1},food:0}),
+ linkMail:recipe({name:ARMOR_MAKES.linkMail.name,workplace:'forge',inputs:ARMOR_MAKES.linkMail.inputs,wood:0,water:0,workSeconds:ARMOR_RULES.workSeconds,outputs:{paddedArmor:1},food:0}),
+ forgePlate:recipe({name:ARMOR_MAKES.forgePlate.name,workplace:'forge',inputs:ARMOR_MAKES.forgePlate.inputs,wood:0,water:0,workSeconds:ARMOR_RULES.workSeconds,outputs:{paddedArmor:1},food:0}),
  threshCerealHand:recipe({name:'Hand-thresh cereal sheaves',workplace:'hearth',inputs:{grainSheaves:CEREAL_RULES.rawBatch},wood:0,water:0,workSeconds:CEREAL_RULES.handThreshSeconds,outputs:{roughGrain:CEREAL_RULES.roughBatch,straw:CEREAL_RULES.strawPerBatch},food:0}),
  winnowCerealHand:recipe({name:'Hand-winnow threshed grain',workplace:'hearth',inputs:{roughGrain:CEREAL_RULES.roughBatch},wood:0,water:0,workSeconds:CEREAL_RULES.handWinnowSeconds,outputs:{chaff:CEREAL_RULES.chaffPerBatch},food:CEREAL_RULES.cleanGrainPerBatch*(1-CEREAL_RULES.seedFraction),foodKind:'grain'}),
  threshCerealFloor:recipe({name:'Thresh cereal on a prepared floor',workplace:'threshingFloor',inputs:{grainSheaves:CEREAL_RULES.rawBatch},wood:0,water:0,workSeconds:CEREAL_RULES.floorThreshSeconds,outputs:{roughGrain:CEREAL_RULES.roughBatch,straw:CEREAL_RULES.strawPerBatch},food:0}),
@@ -340,6 +345,7 @@ export function productionIssue(g:Game,recipe:ProductionRecipe,workplace:number,
  const r=PRODUCTION_RECIPES[recipe];if(!Object.hasOwn(PRODUCTION_RECIPES,recipe))return 'Unknown physical recipe';const b=g.state.buildings.find(b=>b.id===workplace&&g.finished(b));if(!b||!matchesWorkplace(b.type,r.workplace))return `Finish a ${BUILDINGS[r.workplace].name.toLowerCase()} for this recipe`;
  if(!productionEnabled(g,b.team)&&!r.grain&&r.foodKind!=='bread'&&!r.preservation&&!r.inputs.clay&&!r.inputs.dryWare&&!r.inputs.plantFibre&&recipe!=='sewHideClothes'&&!isWorkToolRecipe(recipe)&&!r.inputs.yarn&&!r.inputs.cloth&&!r.inputs.rawWool&&!r.inputs.cleanWool&&!r.inputs.woolYarn&&!r.inputs.woolCloth&&!r.inputs.felt&&!r.inputs.copperOre&&!r.inputs.ironOre&&!r.inputs.ironBloom&&!r.inputs.ironMetal&&!isBronzeRecipe(recipe)&&!isMasonryRecipe(recipe)&&!isCerealRecipe(recipe)&&!isLadderRecipe(recipe)&&!isAgeRecipe(recipe))return 'Finish a hearth before starting the food and hide processing chain';
  if(recipe==='forgeIronSwords'&&g.tribe(b.team).age<2)return 'Requires Iron Age';
+ if(isArmorRecipe(recipe)&&g.tribe(b.team).age<ARMOR_MAKES[recipe].age)return 'Not in this age yet';
  if((recipe==='smeltIron'||recipe==='consolidateIron'||recipe==='smeltBlooms'||recipe==='forgeBlooms'||recipe==='blastIron')&&!ironOreEnabled(g,b.team))return 'Adopt iron ore processing in Knowledge first; existing iron stays usable';
  {const lateIssue=lateRecipeIssue(g,b.team,recipe);if(lateIssue)return lateIssue;}
  if(recipe==='smeltCopper'&&!copperOreEnabled(g,b.team))return 'Adopt ore smelting in Knowledge first; existing copper stays usable';
