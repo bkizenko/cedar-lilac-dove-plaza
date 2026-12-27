@@ -6,7 +6,9 @@ import {markStolenLoad,tickStolenCargo} from '../src/game/stolenCargo.ts';
 import {escortYieldsWhenOutnumbered} from '../src/game/captivity.ts';
 import {captiveIntel} from '../src/game/captiveDealings.ts';
 import {societyRelation} from '../src/game/societyRelations.ts';
-import {encodeGame,decodeGame} from '../src/game/persistence.ts';
+import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
+import {carriedFoodLots,setCarriedFood} from '../src/game/tradeFood.ts';
+import {carryingCapacity} from '../src/game/haulage.ts';
 
 function ground(g){g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];for(const u of g.state.units)u.y=g.height(u.x,u.z);for(const b of g.state.buildings)b.y=g.height(b.x,b.z);g.rebuildWalk();}
 /** Player hall at 0,38; rival hall at 100,38; a trader at 60,52; one player guard at 30,52 (+ optional second guard). */
@@ -53,6 +55,40 @@ test('rob takes the exact carried resource and bulk items, marks them stolen, an
  assert.equal(g.tribe(1).hostile,true);assert.equal(trader.hp,trader.maxHp,'a robbery is not a killing');
  assert.equal(g.state.droppedCargo?.marks.some(m=>m.unitId===guard[0].id)||false,false,'mark clears on deposit');
 });
+
+for(const [action,fish] of [['rob',5.25],['demand',25.25]]){
+ test(`${action} keeps both fractional food kinds in physical custody through Continue`,()=>{
+  let {g,scout,trader,guard:[carrier]}=fixture((_,u)=>setCarriedFood(u,{berries:20.25,fish}));
+  g.state.raidT=10000;g.calamityT=10000;
+  Object.assign(carrier,{caravanArmed:true,militia:true});
+  const amount=Math.min(20.25+fish,carryingCapacity(carrier,'food'));
+  assert.equal(amount<20.25+fish,action==='demand');
+  const taken={berries:20.25,fish:amount-20.25};
+  const remainder=fish-taken.fish;
+  const left=remainder?{fish:remainder}:{};
+  const actor=carrier.id,victim=trader.id,hall=g.state.buildings[0].id;
+  assert.equal(performContactAction(g,action,victim,scout.id).accepted,true);
+  assert.deepEqual(carriedFoodLots(trader),{berries:20.25,fish},'the order alone moves no food');
+  drive(g,120,()=>!!trader.contactSurrender);
+  assert.ok(trader.contactSurrender,'armed adult reached the contact and carried the food away');
+  validateGameSnapshotForWrite(encodeGame(g));
+  assert.deepEqual(carriedFoodLots(carrier),taken);
+  assert.deepEqual(carriedFoodLots(trader),left);
+  g=decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));
+  ground(g);
+  carrier=g.state.units.find(u=>u.id===actor);
+  trader=g.state.units.find(u=>u.id===victim);
+  assert.deepEqual(carriedFoodLots(carrier),taken);
+  assert.deepEqual(carriedFoodLots(trader),left);
+  let unloaded;
+  g.observeUnloading=(u,store)=>{if(u.id===actor&&store.id===hall)unloaded=carriedFoodLots(u);};
+  const receipt=()=>g.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===actor&&e.storeId===hall);
+  drive(g,120,receipt);
+  assert.deepEqual(unloaded,taken);
+  assert.equal(receipt()?.amount,amount);
+  validateGameSnapshotForWrite(encodeGame(g));
+ });
+}
 
 test('robbing refuses an empty-handed person, a protected child and a switched-off world, with the reason shown',()=>{
  let {g,trader}=fixture();assert.match(robContactIssue(g,trader.id),/nothing to take/);

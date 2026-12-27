@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 27 · Rob and Demand preserve fractional food through Continue.** Both commands previously rejected a strict save after moving a mixed load. The same orders now keep each food kind with its actual carrier, including the partial remainder, and record physical hall delivery. [Custody evidence](docs/playtests/contact-food-custody-dec27.md)
+
 **Dec 27 · The lost coastal voyage’s wood reached its owner after Continue.** Society 4 recovered all 12 wood from native parcel 3112, continued while carrying it, and kept one hall receipt after another reload. The terminal witness is reproducible with the optional export. [Cargo evidence](docs/playtests/cargo-loss-dec27.md)
 
 **Dec 27 · Cargo pickup needs a reachable standing point.** A lower-ID parcel offshore previously reserved the only eligible worker. The worker now delivers 12 wood from the bank and leaves 8 wood offshore. The natural loss replay and original C00 remain separate. [Recovery evidence](docs/playtests/shore-cargo-approach-dec27.md)
