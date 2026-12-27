@@ -31,6 +31,8 @@ export function buildingBlocksTreeRegrowth(g:Game,n:ResourceNode){
  }
  return index.cells.get(`${Math.floor(n.x/CELL)},${Math.floor(n.z/CELL)}`)?.some(b=>treeInsideBuilding(n,b))??false;
 }
+const burning=new WeakMap<Unit,number>();
+/** units of a tree burnt out in a second by one person */const BURN_OUT=.35;
 /** A paid unfinished rival project is still the queued construction intent.
  * Hand it temporarily to ordinary cutters: real chopping time, tree slots,
  * carrying limits and physical cache delivery all use the existing executor.
@@ -59,6 +61,14 @@ export function rivalSiteClearance(g:Game,u:Unit,b:Building){
   if(!reserveTreeWorker(g,tree,u))continue;
   u.order='gather';u.node=tree;u.job=null;u.jobLock=false;u.huntOnly=false;
   u.tx=spot.x;u.tz=spot.z;u.workReason='Felling trees before raising this building';return true;
+ }
+ // A tree in the middle of a big plot, that no axe reaches from the edge: it is ringed and burnt out from there, and gives no timber.
+ const tree=trees[0],edge=g.nearestWalk(u,tree.x,tree.z);
+ if(edge&&!leftAlone(g,u,tree.id)&&Math.hypot(edge.x-tree.x,edge.z-tree.z)<=Math.hypot(hw,hd)+3&&g.workBoard.connected(g,u.x,u.z,edge.x,edge.z)){
+  const was=burning.get(u),now=g.state.time;u.order='build';u.node=b;u.tx=edge.x;u.tz=edge.z;u.workReason='Burning out a tree in the plot';
+  if(Math.hypot(u.x-b.x,u.z-b.z)<=Math.hypot(hw,hd)+5){if(was!==undefined&&now>was&&now-was<2)tree.amount=Math.max(0,tree.amount-(now-was)*BURN_OUT);burning.set(u,now);}
+  else g.steer(u,.1);
+  return true;
  }
  u.workReason='Construction waiting for reachable tree cutters';return true;
 }
