@@ -16,6 +16,8 @@ import {notifySocietyEvent,resolveGate} from './extensions';
 import {noteTraderIncident,isTraderUnit,heldItems,heldGear,robGear,tickTraderIncidents,validTraderIncidentState,traderConsequencesEnabled,traderKnowledgeLines,type ConsequenceTag} from './traderInteraction';
 import {markStolenLoad,stolenMarkRoom,beginLootReturn,PARCEL_ITEMS} from './stolenCargo';
 import {interrogateCaptive,proposeRansom,captiveIntel} from './captiveDealings';
+import {FOOD_KINDS} from './foodKinds';
+import {carriedFoodLots,setCarriedFood,withdrawCarriedFood} from './tradeFood';
 /** Contact requires people actually meeting in sight; remembered maps are insufficient. */
 /** A peaceful stranger on first meeting usually has something to swap: they bring part of their own society's real surplus (finite, taken from its stores), never goods from nowhere. */
 export function equipStrangerForTrade(g:Game,u:Unit){
@@ -237,13 +239,32 @@ export function robContactIssue(g:Game,id:number){
  if(!(u.carryType&&u.carry>0)&&!heldItems(u)&&!heldGear(g,u).total)return 'This person carries nothing to take';if(!g.visibleAt(u.x,u.z))return 'Reach and see this person first';
  if(!captureParty(g,u).some(p=>p.carry===0&&heldItems(p)===0))return 'No free armed adult with empty hands can reach this meeting';return null;
 }
+function takeContactLoad(taker:Unit,victim:Unit){
+ const kind=victim.carryType;
+ if(!kind||victim.carry<=0||taker.carry>0&&taker.carryType!==kind)return null;
+ const amount=Math.min(victim.carry,carryingCapacity(taker,kind)-taker.carry);
+ if(!(amount>0))return null;
+ if(kind==='food'&&(victim.carryFoodLots||taker.carryFoodLots)){
+  const lots=carriedFoodLots(taker);
+  const taken=withdrawCarriedFood(victim,amount);
+  if(!taken)return null;
+  for(const food of FOOD_KINDS){
+   const units=taken[food];
+   if(units)lots[food]=(lots[food]??0)+units;
+  }
+  setCarriedFood(taker,lots);
+ }else{
+  taker.carry+=amount;taker.carryType=kind;taker.carryFood=kind==='food'?victim.carryFood:undefined;
+  victim.carry-=amount;
+  if(victim.carry===0){victim.carryType=null;victim.carryFood=undefined;}
+ }
+ return {kind,amount};
+}
 /** Exact transfer of what the victim's own hands hold (resource load and bulk items) into the robber's hands. Returns a label or null. */
 function robCargo(g:Game,robber:Unit,victim:Unit):string|null{
  if(!stolenMarkRoom(g,robber))return null;const took:string[]=[];
- if(victim.carryType&&victim.carry>0&&(!robber.carry||robber.carryType===victim.carryType)){
-  const kind=victim.carryType,amount=Math.min(victim.carry,Math.max(0,carryingCapacity(robber,kind)-(robber.carry||0)));
-  if(amount>0){robber.carry=(robber.carry||0)+amount;robber.carryType=kind;robber.carryFood=kind==='food'?victim.carryFood:undefined;victim.carry-=amount;if(victim.carry<=1e-9){victim.carry=0;victim.carryType=null;victim.carryFood=undefined;}took.push(`${Math.round(amount*10)/10} ${kind==='wood'?'logs':kind}`);}
- }
+ const load=takeContactLoad(robber,victim);
+ if(load)took.push(`${Math.round(load.amount*10)/10} ${load.kind==='wood'?'logs':load.kind}`);
  let room=8-heldItems(robber);
  for(const kind of PARCEL_ITEMS){const have=victim.itemCargo?.[kind]||0,n=Math.min(have,room);if(!(n>0))continue;robber.itemCargo={...robber.itemCargo,[kind]:(robber.itemCargo?.[kind]||0)+n};victim.itemCargo![kind]=have-n;if(victim.itemCargo![kind]!<=0)delete victim.itemCargo![kind];room-=n;took.push(`${n} ${kind}`);}
  if(victim.itemCargo&&!Object.values(victim.itemCargo).some(n=>(n||0)>0))victim.itemCargo=undefined;
@@ -308,8 +329,10 @@ function tickContactOrders(g:Game){
   g.makeHostile(person.team);
   if(force<Math.max(1,defenders*PRISONER_RULES.superiorityRatio)){p.contactDemand=undefined;p.order='hold';p.workReason='They refused the demand; armed companions resist';raiseAttackAlarm(g,person,p.team);lifeEvent(g,0,`${personName(person)} refused a demand for carried goods; nearby defenders resisted.`);continue;}
   if(work.forced){p.contactDemand=undefined;noteTraderIncident(g,person,'robbed');const cargo=robCargo(g,p,person),gear=robGear(g,p,person),took=[cargo,...gear].filter(Boolean).join(', ');if(!took){p.workReason='Nothing could be taken';continue;}if(!cargo)returnPerson(g,p,'Carrying taken gear home');returnPerson(g,person,'Robbed — withdrawing with what is left');person.contactSurrender={team:p.team,until:g.state.time+CONTACT_RULES.yieldSeconds};lifeEvent(g,0,`${personName(person)} was robbed of ${took}; the taker carries it home and its owner may pursue.`);continue;}
-  const kind=person.carryType as ResKind,amount=Math.min(person.carry,carryingCapacity(p,kind));p.carry=amount;p.carryType=kind;p.carryFood=kind==='food'?person.carryFood:undefined;person.carry-=amount;
-  if(person.carry===0){person.carryType=null;person.carryFood=undefined;if(person.seedSamples){p.seedSamples={...p.seedSamples};for(const [crop,count]of Object.entries(person.seedSamples))p.seedSamples[crop as keyof typeof p.seedSamples]=(p.seedSamples[crop as keyof typeof p.seedSamples]||0)+(count||0);person.seedSamples=undefined;}}
+  const load=takeContactLoad(p,person);
+  if(!load){p.contactDemand=undefined;p.workReason='Nothing could be carried';continue;}
+  const {kind,amount}=load;
+  if(person.carry===0&&person.seedSamples){p.seedSamples={...p.seedSamples};for(const [crop,count]of Object.entries(person.seedSamples))p.seedSamples[crop as keyof typeof p.seedSamples]=(p.seedSamples[crop as keyof typeof p.seedSamples]||0)+(count||0);person.seedSamples=undefined;}
   p.contactDemand=undefined;returnPerson(g,p,'Carrying demanded goods home');returnPerson(g,person,'Yielded carried goods — withdrawing with remaining belongings');person.contactSurrender={team:p.team,until:g.state.time+CONTACT_RULES.yieldSeconds};lifeEvent(g,0,`${personName(person)} yielded ${amount} ${kind}; a real carrier is bringing the goods home.`);
  }
 }
