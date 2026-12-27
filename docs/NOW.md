@@ -234,6 +234,11 @@ Older requests: `claude/MASTER-LEDGER-2026-12-05.md` and the dated request files
 **27 Dec, live:** rivals live within their means and gather from day one; raiders chased; hall not given up while one of ours stands; Neighbours screen with faces; weapons made without end; desert islands; seeds a walk away; boats tied up. First person: put out fires, make, mend, tend herds, lead beasts home, fetch water (`handDeeds.ts`). Raiders must find a village (`bands/finding.ts`); raids are remembered: anger, and wish to leave (`raidMemory.ts`). Armour out of hide, bronze, iron, steel (`armorRules.ts`). Move the town (`townMove.ts`). Stake pits and burial ground (`stakePits.ts`).
 - Next: small bands that go hungry move to better ground; steady 60 fps; fish and small things up close; weapon grabbing checked on screen; pack animals; raider camp life; people flee to the mountains; interiors last.
 
+**27 Dec, fourth update, live.**
+- Beasts of burden: any people on Auto with a breeding herd (more than 3 of a kind) takes one out now and then to carry; donkeys, cattle and horses need a stable. Settled worlds begin with a herd, farms and a pen.
+- A builder called to arms on the way to a house extension stood at its wall for ever; fixed.
+- Seen on screen: the new-world form and "Make camp here" in first person. The half-built camp is now called Camp there.
+
 **27 Dec, third update, live.**
 - Small bands: their town hall was never built when a tree stood in the middle of the plot, and one or two people waited there for ever. They now burn it out. Bands of 4 to 5 at year 1.5 are now 7 to 15.
 - Someone carrying a sapling to a spot that has been built over puts it back instead of walking for ever.

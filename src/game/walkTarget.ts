@@ -65,7 +65,7 @@ function personSeen(g:Game,u:Unit,o:Unit,d:number):Cast{
  return{deed:'talk',word:'Talk to '+name,can:d<=R.talk&&meetableIssue(g,o)===null,id:o.id,unit:o};
 }
 function houseSeen(g:Game,u:Unit,b:Building,hands:boolean,d:number):Cast{
- const name=BUILDINGS[b.type]?.name??b.type,only:Cast={deed:'name',word:name,can:false,id:b.id,node:b};
+ const name=b.ownCamp?'Camp':BUILDINGS[b.type]?.name??b.type,only:Cast={deed:'name',word:name,can:false,id:b.id,node:b};
  if(d<=R.reach&&TORCH.has(u)&&takesTorch(b)&&g.finished(b)&&!isBurning(g,b.id))return{deed:'fire',word:'Set fire to the '+name.toLowerCase(),can:true,id:b.id,node:b};
  if(b.team!==0&&d<=R.reach&&canRob(b)&&!u.carry&&!Object.values(u.itemCargo??{}).some(n=>(n??0)>0)){const l=lootAt(g,u,b);return l?{deed:'steal',word:'Steal '+loadWords(l),can:true,id:b.id,node:b}:only;}
  if(b.team===0&&hands&&d<=R.reach&&isBurning(g,b.id)){const w=houseWork(g,u,b);if(w)return{deed:w.deed,word:w.word,can:true,id:b.id,node:b,offer:w};}

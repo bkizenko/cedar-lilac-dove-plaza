@@ -385,6 +385,8 @@ export function housingAI(g: Game, u: Unit, b: Building, dt: number) {
   }
   if (!adult(g, u)) {
     releaseActor(g, b, u, "Builder unavailable");
+    // someone called to arms on the way is no builder now: do not stand at the wall for ever
+    if(u.order==='build'){if(u.buildOrder===b.id)u.buildOrder=undefined;u.node=null;u.order=u.carry>0?'return':u.militia?'hold':'idle';}
     return true;
   }
   if(u.team!==0&&!p.paid){const missing=housingFundingIssue(g,u.team,p.quote);if(missing){releaseActor(g,b,u,missing);if(u.buildOrder===b.id)u.buildOrder=undefined;u.node=null;u.order=u.carry>0?'return':'idle';u.workReason=missing;return true;}}

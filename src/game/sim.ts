@@ -133,6 +133,7 @@ import {beyondMeans} from './means';
 import './townMove';
 import './arms/jars';
 import './oneManRealm';
+import './autoPack';
 import {layToRest,pitHolds} from './stakePits';
 import {RAID_MEMORY,struckAtHome,wrath} from './raidMemory';
 import {ownsBirthClock,tickRivalBirths,developRivalThreshing} from './rivalGrowth';

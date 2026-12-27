@@ -80,7 +80,6 @@ export function StartScreen({engine,hasSave,onContinue,onBegin,error,onRetry,onA
     </div>}
     <div className="world-setup hw-start-form"><WorldOptionsForm value={opts} onChange={setOptsFromForm} testMode={!!engine?.game.testMode}/><SavedSeedsLine engine={engine} value={opts} onChange={setOpts}/></div>
     {hasSave&&<p className="hw-start-note">Your current village will stay in Saved worlds.</p>}
-    <p className="hw-start-summary" data-summary>{startSummary(mode,opts,p=>PRESETS[p]?.name??p)}</p>
     <button type="button" className="hw-start-go" disabled={!engine} onClick={()=>onBegin(mode,opts)}>{mode==='tutorial'?'Begin the tutorial':'Begin your settlement'}</button>
    </section>}
    {error&&<p className="hw-start-error" role="status">{error}</p>}

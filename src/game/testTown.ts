@@ -1,5 +1,6 @@
 import type {Game} from './sim';
 import type {BldType} from './types';
+import {crop} from './settlement';
 import {BUILDINGS} from './constants';
 import type {ItemStock} from './production';
 import {receiveFood} from './pantry';
@@ -28,9 +29,9 @@ export function labTown(g:Game,age=g.tribe(0).age,team=0,/** a plain town: homes
  Object.assign(t,{wood:t.wood+4000,stone:t.stone+4000,iron:t.iron+800,copper:t.copper+400});labGoods(g,age,team);
  const seen=g.revealMap;g.revealMap=true;g.updateVision(0);// the ground is looked at as if already walked
  const have=(k:string)=>g.state.buildings.filter(b=>b.team===team&&b.type===k&&b.hp>0).length;
- const wanted=(Object.keys(BUILDINGS) as BldType[]).filter(k=>(!plain||PLAIN.has(k))&&!BY_HAND.has(k)&&BUILDINGS[k].age<=age&&(BUILDINGS[k].age>=age-1||['warehouse','workshop','forge','barracks','well','market','temple','university','stables'].includes(k)))
+ const wanted=(Object.keys(BUILDINGS) as BldType[]).filter(k=>(!plain||PLAIN.has(k))&&!BY_HAND.has(k)&&BUILDINGS[k].age<=age&&(plain||BUILDINGS[k].age>=age-1||['warehouse','workshop','forge','barracks','well','market','temple','university','stables'].includes(k)))
   .sort((a,b)=>BUILDINGS[a].age-BUILDINGS[b].age||BUILDINGS[b].w*BUILDINGS[b].d-BUILDINGS[a].w*BUILDINGS[a].d);
- const list:BldType[]=[...(have('townhall')?[]:['townhall' as BldType]),...Array.from({length:Math.max(0,(plain?5+age:10+age*2)-have('house')-have('hut'))},()=>'house' as BldType),...wanted.filter(k=>!have(k))];
+ const list:BldType[]=[...(have('townhall')?[]:['townhall' as BldType]),...Array.from({length:Math.max(0,(plain?5+age:10+age*2)-have('house')-have('hut'))},()=>'house' as BldType),...wanted.filter(k=>!have(k)),...(plain&&age>0?['farm','farm'] as BldType[]:[])];
  for(const k of list){if(put(k))out.built.push(k);else out.left.push(k);}
  g.state.walkDirty=true;g.rebuildWalk();
  const need=Math.max(0,Math.min(plain?14+age*5:30+age*8,g.popCap(team))-g.popNow(team)),hall=g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0);
@@ -40,7 +41,7 @@ export function labTown(g:Game,age=g.tribe(0).age,team=0,/** a plain town: homes
   const step=3,d=BUILDINGS[k],home1=k==='house',ask:BldType=home1?'hut':k;
   for(let r=Math.max(9,d.w);r<=150;r+=step)for(let i=0,n=Math.ceil(r*6.283/6);i<n;i++){const a=i/n*6.283+r,x=Math.round(home.x+Math.cos(a)*r),z=Math.round(home.z+Math.sin(a)*r);
    if(!g.withinWorld(x,z,8)||g.placementIssue(ask,x,z,team)!==null||home1&&[[3,0],[-3,0],[0,3],[0,-3]].some(([p,q])=>g.placementIssue(ask,x+p,z+q,team)!==null))continue;
-   const b=g.makeBld(k,x,z,team);b.build=1;b.hp=b.maxHp;delete b.plannedCost;for(const n of [...g.state.trees,...g.state.stones,...g.state.forage])if(n.amount>0&&Math.abs(n.x-x)<d.w/2+1.5&&Math.abs(n.z-z)<d.d/2+1.5)n.amount=0;g.state.buildings.push(b);g.state.walkDirty=true;g.rebuildWalk();return true;}
+   const b=g.makeBld(k,x,z,team);b.build=1;b.hp=b.maxHp;delete b.plannedCost;if(k==='farm'){b.cropType='grain';crop(g,b);}for(const n of [...g.state.trees,...g.state.stones,...g.state.forage])if(n.amount>0&&Math.abs(n.x-x)<d.w/2+1.5&&Math.abs(n.z-z)<d.d/2+1.5)n.amount=0;g.state.buildings.push(b);g.state.walkDirty=true;g.rebuildWalk();return true;}
   return false;
  }
 }
