@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 26 · Warning Horn and selected Repel in the browser.** Both trusted clicks mobilized twelve residents. The same borrower returned a spear and delivered 40 food after each wave. The first warning’s card clipped at rest with its Horn still reachable. The second warning was absent and selected Repel worked. C00 still needs the original two-town checkpoint. [Browser and custody evidence](docs/playtests/combat-field-dec26/defense-warning.md)
+
 **Dec 26 · Double-click uses pointer time.** A 40-on-40 browser run lost the whole selection after two trusted releases 0.1 ms apart were handled 677 ms apart. The gesture now uses pointer time. Both sizes accepted all three battle orders after box selection. Cloud rendering missed the FPS target. C00 still needs the original two-town checkpoint. [Browser evidence](docs/playtests/combat-field-dec26/browser-command-timing.md)
 
 **Dec 26 · Campaign drill and individual routs.** On `24e807a9`, an untrained recruit fled at 4.48s and a drilled recruit held through 12s on either side. The first review sent one of fourteen wavering fighters away. All four checks rejected the previous campaign rules. C00 still needs the original two-town checkpoint. [Campaign replay](docs/playtests/combat-field-dec26/campaign-discipline.md)
