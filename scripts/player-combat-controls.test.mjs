@@ -37,15 +37,20 @@ test('drag prioritizes only owned fighters, retains a plain worker/raider fallba
  assert.deepEqual(boxPlayerCombatants(g.state.units,screen,project),[spear.id,other.id,archer.id,worker.id]);
  assert.ok(!boxPlayerCombatants(g.state.units,screen,project).includes(foe.id));
 });
-test('double-click selects same kind in viewport, excludes offscreen and foreign units',()=>{
+test('double-click uses input time and selects only the same kind in view',t=>{
+ let handledAt=1200;
+ t.mock.method(performance,'now',()=>handledAt);
  const f=fixture(),{g,spear,other,archer,worker,foe}=f;
  const hidden=g.spawnUnit('spearman',37,38,0);hidden.shelterId=1;
  assert.deepEqual(sameKindOnScreen(g.state.units,spear,screen,project),[spear.id,other.id]);
  assert.deepEqual(sameKindOnScreen(g.state.units,foe,screen,project),[]);
  for(const workerSession of [false,true]){
   const x=engine(f,workerSession);g.clearSelect();x.aim(spear);
-  assert.equal(x.e.groupDoubleClick(30,38,false),false);
-  assert.equal(x.e.groupDoubleClick(30,38,false),true);
+  assert.equal(x.e.groupDoubleClick(30,38,false,100),false);
+  handledAt+=677;
+  assert.equal(x.e.groupDoubleClick(30,38,false,101),true,'render stalls do not split a double-click');
+  assert.equal(x.e.groupDoubleClick(30,38,false,600),false);
+  assert.equal(x.e.groupDoubleClick(30,38,false,951),false,'slow input stays two separate clicks even if processed together');
   if(workerSession)assert.deepEqual(x.selection.at(-1).selectedUnitIds,[spear.id,other.id]);
   else assert.deepEqual(g.selectedUnits().map(u=>u.id),[spear.id,other.id]);
  }

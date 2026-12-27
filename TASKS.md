@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 26 · Double-click uses pointer time.** A 40-on-40 browser run lost the whole selection after two trusted releases 0.1 ms apart were handled 677 ms apart. The gesture now uses pointer time. Both sizes accepted all three battle orders after box selection. Cloud rendering missed the FPS target. C00 still needs the original two-town checkpoint. [Browser evidence](docs/playtests/combat-field-dec26/browser-command-timing.md)
+
 **Dec 26 · Campaign drill and individual routs.** On `24e807a9`, an untrained recruit fled at 4.48s and a drilled recruit held through 12s on either side. The first review sent one of fourteen wavering fighters away. All four checks rejected the previous campaign rules. C00 still needs the original two-town checkpoint. [Campaign replay](docs/playtests/combat-field-dec26/campaign-discipline.md)
 
 **Dec 26 · Rally, Hold and renewed Attack.** Three seed-5 order regressions stopped before exercising their commands on `bb0be557`. The controlled replacement kept Hold stationary for 20s and measured a targeted hit for 15.33 HP at 3.65s after renewed Attack. Explicit Retreat and judged fallback controls also passed. C00 still needs the original two-town checkpoint. [Native command evidence](docs/playtests/combat-field-dec26/rally-commands.md)

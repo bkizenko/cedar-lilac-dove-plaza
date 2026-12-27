@@ -633,13 +633,13 @@ export class Engine {
     else void this.dispatch({kind:'move',unitIds:ids,x:point.x,z:point.z,attackMove:true}).catch(error=>this.presentationNotice(String(error),4));
     this.pushHud();return true;
   }
-  private groupDoubleClick(cx:number,cy:number,additive:boolean){
+  private groupDoubleClick(cx:number,cy:number,additive:boolean,at:number){
     if(additive||this.attackMoveArmed||this.moveMode||this.loggingMode||this.firebreakMode||this.waterDraft||this.game.state.placing){this.lastPlayerClick=null;return false;}
     const hit=this.view.pickEntity(cx,cy,this.game);
     if(hit?.kind!=='unit'||hit.team!==0){this.lastPlayerClick=null;return false;}
-    const at=performance.now(),previous=this.lastPlayerClick;
+    const previous=this.lastPlayerClick;
     this.lastPlayerClick={id:hit.id,at,x:cx,y:cy};
-    if(!previous||previous.id!==hit.id||at-previous.at>350||Math.hypot(cx-previous.x,cy-previous.y)>8)return false;
+    if(!previous||previous.id!==hit.id||at<previous.at||at-previous.at>350||Math.hypot(cx-previous.x,cy-previous.y)>8)return false;
     this.lastPlayerClick=null;
     const ids=sameKindOnScreen(this.game.state.units,hit,{minx:0,miny:0,maxx:this.canvas.clientWidth,maxy:this.canvas.clientHeight},(x,y,z)=>this.view.project(x,y,z));
     if(!ids.length)return false;
@@ -1480,7 +1480,7 @@ export class Engine {
           else if(this.loggingMode)this.game.banner("No trees in the box — drag across the trunks or crowns",3);
         }
       } else {
-        if(!this.groupDoubleClick(p.x,p.y,e.shiftKey||e.altKey))this.leftClick(p.x,p.y,e.shiftKey);
+        if(!this.groupDoubleClick(p.x,p.y,e.shiftKey||e.altKey,e.timeStamp))this.leftClick(p.x,p.y,e.shiftKey);
       }
       this.drag = null;
       this.pushHud();
