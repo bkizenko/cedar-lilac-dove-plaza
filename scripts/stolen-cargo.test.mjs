@@ -83,6 +83,45 @@ test('the owner’s nearest free adult walks there, picks up, returns to the rea
  assert.ok(Math.hypot(runner.x-hall.x,runner.z-hall.z)<14,'deposit happened at the hall');assert.equal(g.state.droppedCargo.trips.length,0);
 });
 
+test('automatic recovery skips a disconnected nearer adult and delivers by the reachable route',()=>{
+ const {g,hall,people,raider}=fixture({adults:2});
+ const [nearer,reachable]=people;
+ hall.x=-48;
+ Object.assign(raider,{x:-24,z:-52});
+ nearer.x=18;
+ reachable.x=-72;
+ for(let x=0;x<=SEGS;x++){
+  if(Math.abs((x/SEGS-.5)*g.world.size)>8)continue;
+  for(let z=0;z<=SEGS;z++)g.world.heights[z*(SEGS+1)+x]=-20;
+ }
+ g.rebuildWalk();
+ assert.equal(g.workBoard.connected(g,nearer.x,nearer.z,raider.x,raider.z),false);
+ assert.equal(g.workBoard.connected(g,reachable.x,reachable.z,raider.x,raider.z),true);
+
+ reachable.jobLock=true;
+ const before=total(g,'wood');
+ g.tribe(0).wood-=20;
+ steal(g,raider);
+ kill(g,raider);
+ const [parcel]=droppedParcels(g);
+ assert.equal(parcel.lastReason,'unreachable');
+ assert.equal(parcel.claimedBy,undefined);
+
+ reachable.jobLock=false;
+ drive(g,STOLEN_CARGO_RULES.scanSeconds+2,()=>parcel.claimedBy!==undefined);
+ assert.equal(parcel.claimedBy,reachable.id,'the connected adult should receive the automatic assignment');
+ assert.equal(nearer.cargoRecoveryId,undefined);
+ drive(g,60,()=>reachable.carry>0);
+ assert.equal(reachable.carry,20);
+ assert.equal(total(g,'wood'),before-20);
+ const delivery=()=>g.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===reachable.id&&e.storeId===hall.id);
+ drive(g,120,delivery);
+ assert.equal(delivery()?.amount,20);
+ assert.equal(total(g,'wood'),before);
+ assert.equal(g.state.droppedCargo.ledger.depositedByOwner,20);
+ assert.equal(droppedParcels(g).length,0);
+});
+
 test('a parcel larger than one carry capacity takes several real trips and conserves every unit',()=>{
  const {g,people,raider}=fixture({adults:1});const before=total(g,'stone'),cap=24;
  // Two carriers fall in the same spot. The unrelated living raider from the

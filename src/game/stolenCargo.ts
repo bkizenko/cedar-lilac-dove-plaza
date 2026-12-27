@@ -218,7 +218,7 @@ function dispatch(g:Game){
   // A numerical food remainder must not reserve an adult ahead of usable goods.
   if(p.claimedBy!==undefined||p.amount<=PARCEL_EPSILON)continue;
   const owner=g.tribe(p.originalOwnerTeam),home=owner?.alive?sites(p.originalOwnerTeam)[0]:undefined;
-  let best:Unit|undefined,bestD=Infinity,sawOwner=false;
+  let best:Unit|undefined,bestD=Infinity,sawOwner=false,blockedRoute=false;
   for(const u of available()){
    const d=distance(u,p);
    if(u.team===p.originalOwnerTeam){
@@ -231,9 +231,11 @@ function dispatch(g:Game){
    }
    // The owner is always preferred over a finder at similar distance.
    const rank=d+(u.team===p.originalOwnerTeam?0:40);
-   if(rank<bestD){best=u;bestD=rank;}
+   if(rank>=bestD)continue;
+   if(!connectedForUnit(g,u,p.x,p.z)){blockedRoute=true;continue;}
+   best=u;bestD=rank;
   }
-  if(!best){if(!sawOwner)note(g,'no-owner-adult',p);else note(g,'too-far',p);continue;}
+  if(!best){note(g,blockedRoute?'unreachable':sawOwner?'too-far':'no-owner-adult',p);continue;}
   if(claimParcel(g,best,p.id))available().delete(best);
  }
  // Bounded pursuit: owner adults near a living carrier of their goods.
