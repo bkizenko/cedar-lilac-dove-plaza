@@ -54,12 +54,17 @@ export function initializeCultivation(g:Game,legacy=false){
   }
   // A viable starter patch is still unknown until somebody actually gathers it.
   const home=g.campOf(0),near=g.state.forage.filter(n=>Math.hypot(n.x-home.x,n.z-home.z)<35);
-  if(near.length&&!near.some(n=>n.cropCandidate))near[0].cropCandidate=habitatKindAt(g,near[0].x,near[0].z)==='forest'?"tubers":"grain";
+  const far=!legacy&&g.world.options?.climateVersion===1;
+  // Newer worlds: the wild stands are a walk away, so somebody has to go out and find them. One is always within a day's round.
+  if(far){for(const c of g.world.camps)for(const n of g.state.forage)if(n.cropCandidate&&Math.hypot(n.x-c.x,n.z-c.z)<WILD_STANDS.from)delete n.cropCandidate;
+   for(const c of g.world.camps){const out=g.state.forage.map(n=>({n,d:Math.hypot(n.x-c.x,n.z-c.z)})).filter(q=>q.d>=WILD_STANDS.from).sort((a,b)=>a.d-b.d||a.n.id-b.n.id);
+    if(out.length&&!out.some(q=>q.n.cropCandidate&&q.d<WILD_STANDS.to)){const n=out[0].n,k=habitatKindAt(g,n.x,n.z);n.cropCandidate=k==='forest'?"tubers":k==='hills'?"pulses":"grain";}}}
+  else if(near.length&&!near.some(n=>n.cropCandidate))near[0].cropCandidate=habitatKindAt(g,near[0].x,near[0].z)==='forest'?"tubers":"grain";
   }
   // FOOD1: a new band arrives with a handful of the wild seed it already knows, so the first trial and the first field can start in the first spring
   // instead of waiting for gatherers to find 8 wild crop food (tour seed: first samples at t750 under Auto work, the sowing deadline is ~t540).
   // Fresh worlds only (the cultivation version is set below, so a loaded game never gains it); team 0 only; no field, crop or practice is granted.
-  if(g.state.cultivationVersion!==1&&!legacy){
+  if(g.state.cultivationVersion!==1&&!legacy&&g.world.options?.climateVersion!==1){
    const t=g.tribe(0);
    if(t&&!t.cultivated?.length&&!CROPS.some(k=>(t.cropSamples?.[k]||0)>0)){
     const home=g.campOf(0),near=g.state.forage.filter(n=>n.cropCandidate&&Math.hypot(n.x-home.x,n.z-home.z)<70).sort((a,b)=>Math.hypot(a.x-home.x,a.z-home.z)-Math.hypot(b.x-home.x,b.z-home.z))[0];
@@ -69,6 +74,8 @@ export function initializeCultivation(g:Game,legacy=false){
   g.state.cultivationVersion=1;
 }
 export const STARTING_SAMPLES=4;
+/** Metres from a first camp: nothing to sow grows nearer than this, and one stand lies within the second. */
+export const WILD_STANDS={from:55,to:130};
 /** CROP1 (BT8-3): samples a paid trial costs. The first crop is the hard one (4); a second crop for a village that already farms is cheaper (2), so a manual player who
  * has fields can learn a second crop in one short gather. Rival societies keep 4 (their trial path is unchanged). */
 export const SECOND_CROP_SAMPLES=2;

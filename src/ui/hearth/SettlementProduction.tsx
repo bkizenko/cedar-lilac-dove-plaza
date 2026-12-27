@@ -79,7 +79,7 @@ function SiteWork({engine,site,send,busy}:{engine:Engine;site:Worksite;send:Send
   })}
   {site.gear.map((o,i)=>{
    const name=choices.find(r=>r.key===o.kind)?.name??o.kind;
-   return <div key={`e${i}`} className="hw-production-task"><div><b>{name}</b><p>{o.reason||'Queued'}</p></div>
+   return <div key={`e${i}`} className="hw-production-task"><div><b>{name}</b><p>{o.repeat?'↻ '+(o.reason||'Keeps going'):o.reason||'Queued'}</p></div>
     <button disabled={busy} type="button" aria-label={'Cancel '+name} onClick={()=>send({kind:'equipment-order',workplaceId:b.id,item:o.kind,cancel:true})}>Cancel</button></div>;
   })}
   {pick&&<div className="hw-production-order">

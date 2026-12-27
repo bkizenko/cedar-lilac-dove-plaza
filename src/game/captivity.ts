@@ -1,3 +1,4 @@
+import {chaseHook} from './pursuitHook';
 import {withdrawCarriedFood} from './tradeFood';
 import {noteRaidDefenseResidentHome,noteRaidDefenseResidentDelivered} from './warPrestige';
 import {snapshotCapturedMethods,type CapturedMethodSnapshot} from './capturedKnowledge';
@@ -273,7 +274,7 @@ export function validPrisonerState(state:unknown){
 /** A replacement guard is assigned explicitly and must actually reach the person. */
 export function assignPrisonerGuard(g:Game,id:number,guardId?:number){
  const u=g.state.units.find(p=>p.id===id&&p.hp>0) as PrisonerUnit|undefined;if(!u?.prisoner||u.prisoner.phase==='released')return {accepted:false,reason:'Choose a person currently in custody'};
- const guard=g.state.units.filter(p=>(guardId===undefined||p.id===guardId)&&armedPrisonerGuard(g,p,u.prisoner!.captorTeam)&&!p.emergency&&!p.envoy&&!p.expedition&&!p.visit&&!p.trade&&!p.boat&&(!p.escortId||guardLoad(g,p.id)>0)&&guardLoad(g,p.id)<PRISONER_RULES.guardCapacity&&['idle','hold','move'].includes(p.order)&&g.workBoard.connected(g,p.x,p.z,u.x,u.z)).sort((a,b)=>Number(b.selected)-Number(a.selected)||Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];
+ const guard=g.state.units.filter(p=>(guardId===undefined||p.id===guardId)&&armedPrisonerGuard(g,p,u.prisoner!.captorTeam)&&!p.emergency&&!p.envoy&&!p.expedition&&!p.visit&&!p.trade&&!p.boat&&(!p.escortId||guardLoad(g,p.id)>0)&&guardLoad(g,p.id)<PRISONER_RULES.guardCapacity&&(['idle','hold','move'].includes(p.order)||guardId!==undefined&&chaseHook.of(g,p)!==undefined)&&g.workBoard.connected(g,p.x,p.z,u.x,u.z)).sort((a,b)=>Number(b.selected)-Number(a.selected)||Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];
  if(!guard)return {accepted:false,reason:'Need an available armed guard with capacity and a reachable route'};
  const previousGuardId=u.prisoner.guardId;
  if(guardLoad(g,guard.id)===0)interruptForCustody(g,guard);

@@ -15,3 +15,6 @@ test('jumps are jumps, the short way round is taken, newcomers stand where they 
  u.x+=1;g.note(s,400);assert.throws(()=>g.show(s,420,()=>{throw Error('x');}));assert.equal(u.x,GLIDE_RULES.jumpMetres+2);
  const other={units:[man(9)]};g.show(other,430,()=>assert.equal(other.units[0].x,9));
 });
+test('boats and the herd glide like the people do, so nobody hops about on his own deck',()=>{
+ const g=new Glide(),u=man(),b=man(),h=man(),s={units:[u],wildlife:[],boats:[b],livestock:[h]};g.note(s,0);for(const o of [u,b,h])o.x=2;g.note(s,100);let seen;g.show(s,150,()=>seen=[u.x,b.x,h.x]);assert.equal(seen[0],seen[1]);assert.equal(seen[0],seen[2]);assert.ok(seen[0]>0&&seen[0]<2);assert.equal(b.x,2);
+});

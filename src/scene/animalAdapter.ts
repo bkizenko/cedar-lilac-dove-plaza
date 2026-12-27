@@ -61,7 +61,8 @@ export class AnimalAdapter{
    else{
     const px=sm.x,pz=sm.z;sm.x+=(c.x-sm.x)*kp;sm.z+=(c.z-sm.z)*kp;sm.y+=(c.y-sm.y)*kp;
     const pf=sm.f,py=sm.y;if(Math.hypot(c.vx??0,c.vz??0)>.05||Math.abs(Math.atan2(Math.sin(c.facing-sm.f),Math.cos(c.facing-sm.f)))>1.2)sm.f=turnToward(sm.f,c.facing,dtw,TURN_RATE[mot.gait==='trot'?1:mot.gait==='gallop'?2:0],9);void kf;if(r.rider!==undefined)sm.f=c.facing;
-    if(!bird&&!corpse&&mot.gait!=='idle'){const st=this.beasts&&QUADS[look.species as QuadId]?beastStride(anatomy(QUADS[look.species as QuadId]),mot.gait as BeastGait,mot.speed/look.size)*look.size:e.gait.stride[mot.gait==='walk'?0:mot.gait==='trot'?1:2];const dd=Math.hypot(sm.x-px,sm.z-pz);sm.phase=advancePhase(sm.phase,dd,st);if(dtw>0){sm.pitch=easeTo(sm.pitch,slopePitch(sm.y-py,dd),dtw,5);const tr=angleDiff(sm.f,pf)/dtw;sm.roll=easeTo(sm.roll,turnLean(tr,dd/dtw),dtw,6);}}else if(!bird&&!corpse){sm.pitch=easeTo(sm.pitch,0,dtw,5);sm.roll=easeTo(sm.roll,0,dtw,6);}
+    if(!bird&&!corpse&&mot.gait!=='idle'){const st=this.beasts&&QUADS[look.species as QuadId]?beastStride(anatomy(QUADS[look.species as QuadId]),mot.gait as BeastGait,mot.speed/look.size)*look.size:e.gait.stride[mot.gait==='walk'?0:mot.gait==='trot'?1:2];const dd=Math.hypot(sm.x-px,sm.z-pz);sm.phase=advancePhase(sm.phase,Math.min(dd,st*.17),st); // never more than a sixth of a stride a picture: at fast speeds the legs would seem to stand still
+    if(dtw>0){sm.pitch=easeTo(sm.pitch,slopePitch(sm.y-py,dd),dtw,5);const tr=angleDiff(sm.f,pf)/dtw;sm.roll=easeTo(sm.roll,turnLean(tr,dd/dtw),dtw,6);}}else if(!bird&&!corpse){sm.pitch=easeTo(sm.pitch,0,dtw,5);sm.roll=easeTo(sm.roll,0,dtw,6);}
     if(!bird&&!corpse)phase=sm.phase;
    }
    const size=look.size;

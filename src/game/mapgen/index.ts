@@ -161,7 +161,7 @@ function* finishSteps(seed: number, requestedSeed: number, size: number, segs: n
   }
   yield 0.8;
   // ---- biomes ---------------------------------------------------------------------------------------------
-  const ecology = buildBiomes({ seed, size, terrain, climate, desert: (request.region ?? spec.id) === 'desert', hydro, lakes: hf.lakes, height: sample, water: level, waterY });
+  const ecology = buildBiomes({ seed, size, terrain, climate, desert: (request.region ?? spec.id) === 'desert', ...(request.climateVersion === 1 && request.region === 'desert' && spec.id !== 'desert' ? { harsh: true } : {}), hydro, lakes: hf.lakes, height: sample, water: level, waterY });
   yield 0.88;
   // ---- features for the renderer and old survey code -------------------------------------------------------
   const features: LandFeature[] = [];
@@ -209,6 +209,7 @@ function* finishSteps(seed: number, requestedSeed: number, size: number, segs: n
     ...(forestEcology ? { forestEcologyVersion: 1 as const } : {}),
     ...(request.outerIslesVersion === 1 ? { outerIslesVersion: 1 as const } : {}),
     ...(request.ownShoresVersion === 1 ? { ownShoresVersion: 1 as const } : {}),
+    ...(request.climateVersion === 1 ? { climateVersion: 1 as const } : {}),
     ...(request.mountainVersion === 1 ? { mountainVersion: 1 as const } : {}),
     ...(request.startSiteVersion === 1 ? { startSiteVersion: 1 as const } : {}),
     ...(request.chunkTerrainVersion === 1 ? { chunkTerrainVersion: 1 as const, ...(request.chunkTerrainScale && request.chunkTerrainScale > 1 ? { chunkTerrainScale: request.chunkTerrainScale } : {}) } : {}),

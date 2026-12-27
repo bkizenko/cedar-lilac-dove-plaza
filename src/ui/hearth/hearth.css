@@ -825,6 +825,7 @@ span[data-mood=bad]{background-image:repeating-linear-gradient(135deg,rgba(0,0,0
 .hw-recipe small,.hw-recipe span span{font-size:var(--hw-fs-s);color:var(--hw-dim)}
 .hw-recipe small{grid-column:1/-1}
 .hw .hw-legacy .hw-recipe .hw-cancel-order{display:block;color:var(--hw-gold);text-align:center}
+.hw .hw-legacy .hw-recipe .hw-steady{display:block;width:100%;min-height:32px;color:var(--hw-gold);text-align:center}
 
 .hw-many{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
 .hw .hw-legacy .hw-many button,.hw-many button{display:inline-block;width:auto;min-width:var(--hw-hit);min-height:var(--hw-hit);padding:.2rem .5rem;margin:0;text-align:center}

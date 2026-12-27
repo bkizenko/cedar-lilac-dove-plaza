@@ -179,7 +179,7 @@ export type EngineDispatchCommand=
  |{kind:'begin-traded-teaching';learnerId:number;teacherId:number;siteId:number;methodId:ProductionRecipe;good:ResKind;qty:number}
  |{kind:'cancel-traded-teaching';learnerId:number}
  |{kind:'begin-copper-study';workplaceId:number;fuel:'logs'|'charcoal'}
- |{kind:'equipment-order';workplaceId:number;item:Equipment;cancel?:boolean}
+ |{kind:'equipment-order';workplaceId:number;item:Equipment;cancel?:boolean;repeat?:boolean}
  |{kind:'building-repair';buildingId:number;action:'queue'|'pause'|'priority';priority?:0|1|2}
  |{kind:'train-unit';unitType:UnitType;buildingId?:number}
  |{kind:'cancel-recruit';buildingId:number}
@@ -396,7 +396,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     g.clearSelect();for(const u of units)g.selectEntity(u!,true);
     const n=g.issueRetreat();return n?{accepted:true,reason:`${n} falling back home`}:no('Select fighters who can walk home');
    }
-   case 'equipment-order':return orderEquipment(g,command.workplaceId,command.item,command.cancel);
+   case 'equipment-order':return orderEquipment(g,command.workplaceId,command.item,command.cancel,command.repeat);
    case 'building-repair':{
     const b=g.state.buildings.find(b=>b.id===command.buildingId&&b.team===0&&b.hp>0);if(!b)return no('Building unavailable');
     if(command.action==='queue')return queueBuildingRepair(g,b.id);
@@ -760,7 +760,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'begin-copper-study':{workplaceId:id,fuel:v=>v==='logs'||v==='charcoal'},
   'begin-traded-teaching':{learnerId:id,teacherId:id,siteId:id,methodId:v=>typeof v==='string'&&Object.hasOwn(PRODUCTION_RECIPES,v),good:v=>['food','wood','stone','copper','iron'].includes(v as string),qty:v=>Number.isSafeInteger(v)&&Number(v)>=1&&Number(v)<=TRADED_TEACHING_RULES.maximumPayment},
   'cancel-traded-teaching':{learnerId:id},
-  'equipment-order':{workplaceId:id,item:validEquipment,cancel:v=>v===undefined||bool(v)},
+  'equipment-order':{workplaceId:id,item:validEquipment,cancel:v=>v===undefined||bool(v),repeat:v=>v===undefined||bool(v)},
   'building-repair':{buildingId:id,action:v=>['queue','pause','priority'].includes(v as string),priority:v=>v===undefined||[0,1,2].includes(v as number)},
   'train-unit':{unitType:v=>typeof v==='string'&&Object.hasOwn(UNITS,v),buildingId:optionalId},
   'cancel-recruit':{buildingId:id},

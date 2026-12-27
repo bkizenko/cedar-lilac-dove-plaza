@@ -13,6 +13,8 @@ export type BiomeInputs = {
   terrain: Terrain;
   climate: Climate;
   desert?: boolean;
+  /** Desert on islands: water is near everywhere there, so only its very banks are green. */
+  harsh?: boolean;
   hydro: Hydrology;
   lakes: LakeShape[];
   /** World height and local water surface functions (metres, game coordinates). */
@@ -75,7 +77,7 @@ export function buildBiomes(inp: BiomeInputs): EcologicalProvinceGrid & { treeli
   // local rain. Flats green up farther from the bank than steep canyon walls.
   const groundwater = inp.desert ? new Float32Array(total) : undefined;
   if (groundwater) for (let id = 0; id < total; id++) {
-    const extent = 42 + 14 * noiseB.fbm(px(id) / 80, pz(id) / 80, 3);
+    const extent = inp.harsh ? 17 + 6 * noiseB.fbm(px(id) / 80, pz(id) / 80, 3) : 42 + 14 * noiseB.fbm(px(id) / 80, pz(id) / 80, 3);
     groundwater[id] = (1 - smoothstep(6, extent, freshM[id])) * (1 - smoothstep(0.09, 0.35, slope[id]));
   }
   const kinds = new Uint8Array(total).fill(255);
@@ -85,16 +87,16 @@ export function buildBiomes(inp: BiomeInputs): EcologicalProvinceGrid & { treeli
     const jitT = noiseA.fbm(u * 5 + 1, v * 5, 3) * 2.4, jitR = noiseB.fbm(u * 6 - 3, v * 6 + 2, 3) * 0.16, mosaic = noiseC.fbm(u * 9, v * 9 + 5, 3);
     const T = temperatureC[id] + jitT, P = rain[id] + jitR, h = elev[id], g = slope[id], fd = freshM[id], cd = coastDist[id] * cell;
     let kind: ProvinceKind;
-    const swamp = wetness[id] > 0.22 + (mosaic - 0.05) * 0.25 && P > 0.3 + 0.1 * (g > 0.1 ? 1 : 0) && (aboveWater[id] < 3.2);
+    const swamp = !inp.harsh && wetness[id] > 0.22 + (mosaic - 0.05) * 0.25 && P > 0.3 + 0.1 * (g > 0.1 ? 1 : 0) && (aboveWater[id] < 3.2);
     let inDelta = false;
     for (const d of hydro.deltas) if (Math.hypot(x - d.x, z - d.z) < d.radius && h < 3.2 && g < 0.1 && mosaic > -0.12) inDelta = true;
-    const coastalMarsh = inDelta || cd < 90 && h < 3.4 && g < 0.08 && fd < 70 && P > 0.35 && mosaic > 0.04;
+    const coastalMarsh = !inp.harsh && inDelta || !inp.harsh && cd < 90 && h < 3.4 && g < 0.08 && fd < 70 && P > 0.35 && mosaic > 0.04;
     if (swamp || coastalMarsh) kind = 'wetland';
     else if (T < 2.8 || h > 72 || (g > 0.78 && h > 38)) kind = 'alpine';
     else if (groundwater) {
       if (groundwater[id] > 0.9 && aboveWater[id] < 1.6) kind = 'wetland';
       else if (groundwater[id] > 0.38) kind = 'meadow';
-      else if (groundwater[id] > 0.06 || P > 0.24 || g > 0.4) kind = 'dry-scrub';
+      else if (groundwater[id] > 0.06 || P > (inp.harsh ? 0.55 : 0.24) || g > (inp.harsh ? 0.6 : 0.4)) kind = 'dry-scrub';
       else kind = 'arid';
     }
     else if (P < 0.2) kind = T > 11 ? 'arid' : 'dry-scrub';

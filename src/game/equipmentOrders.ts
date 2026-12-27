@@ -10,7 +10,7 @@ import {ironOreEnabled} from './ironMetallurgy';
 import {beginProduction,productionIssue} from './production';
 
 export type Equipment=keyof typeof FARM_TOOLS|Exclude<keyof typeof HAULAGE,'pack'>|keyof typeof WEAPONS;
-export type EquipmentOrder={site:number;kind:Equipment;reason?:string};
+export type EquipmentOrder={site:number;kind:Equipment;reason?:string;/** made again and again until it is stopped */repeat?:1};
 export const validEquipment=(v:unknown):v is Equipment=>typeof v==='string'&&v!=='pack'&&[FARM_TOOLS,WEAPONS,HAULAGE].some(t=>Object.hasOwn(t,v));
 
 /** The forge can make the iron from a delivered bloom or from ore. Show
@@ -64,15 +64,18 @@ export function equipmentAt(g:Game,b:Building){
  }
  return rows;
 }
-export function orderEquipment(g:Game,site:number,kind:Equipment,cancel=false){
+export function orderEquipment(g:Game,site:number,kind:Equipment,cancel=false,repeat?:boolean){
  const b=g.state.buildings.find(p=>p.id===site&&p.hp>0&&p.team===0&&g.finished(p));
  const row=b&&equipmentAt(g,b).find(r=>r.kind===kind);
  if(!row)return {accepted:false,reason:'Workplace unavailable'};
  const q=g.state.equipmentOrders??=[];
- if(cancel){const i=q.findIndex(o=>o.site===site&&o.kind===kind);if(i<0)return {accepted:false,reason:'Already started'};q.splice(i,1);return {accepted:true,reason:'Cancelled'};}
+ const steady=q.findIndex(o=>o.site===site&&o.kind===kind&&o.repeat);
+ if(repeat===false){if(steady<0)return {accepted:false,reason:'Not running'};q.splice(steady,1);return {accepted:true,reason:'Stopped'};}
+ if(repeat&&steady>=0)return {accepted:true,reason:'Already running'};
+ if(cancel){const single=q.findIndex(o=>o.site===site&&o.kind===kind&&!o.repeat),i=single<0?steady:single;if(i<0)return {accepted:false,reason:'Already started'};q.splice(i,1);return {accepted:true,reason:'Cancelled'};}
  if(row.issue&&kind!=='cart')return {accepted:false,reason:row.issue};
  if(q.length>=64)return {accepted:false,reason:'Order list full'};
- q.push({site,kind});return {accepted:true,reason:'Queued'};
+ q.push({site,kind,...(repeat?{repeat:1 as const}:{})});return {accepted:true,reason:repeat?'Made until you stop it':'Queued'};
 }
 export function reviewEquipment(g:Game){
  const q=g.state.equipmentOrders;if(!q?.length)return;
@@ -110,7 +113,7 @@ export function reviewEquipment(g:Game){
   const k=needsSled?'sled':o.kind;
   const ok=k==='cart'||k==='canoe'||k==='sled'?g.craftHaulage(k,o.site):
    k==='bow'||k==='spear'||k==='blade'||k==='arrows'||k==='shield'?g.craftWeapon(k,o.site):g.craftFarmTool(k,o.site);
-  if(ok&&!needsSled)q.splice(q.indexOf(o),1);
+  if(ok&&!needsSled){q.splice(q.indexOf(o),1);if(o.repeat){delete o.reason;q.push(o);}}
   else o.reason=ok?'Making sled':'Waiting for worker';
   if(!ok){q.splice(q.indexOf(o),1);q.push(o);}
   return;

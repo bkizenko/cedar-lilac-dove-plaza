@@ -196,7 +196,7 @@ export function spillSeed(g:Game,team:number,kind:CropKind,food:number,at?:P,sur
  const old=plotsOf(g,team).find(p=>p.spill&&p.kind===kind&&dist(p,from)<20);if(old){m.set(key,0);return null;}
  if(!sure&&n<PLOT.spillFood){m.set(key,n);return null;}m.set(key,0);
  const turn=((Math.imul(g.state.seed^team*7919^kind.length*131,0x45d9f3b)>>>0)%628)/100;
- for(const r of at?[2.5,4,6]:[7,8.5,10,12,15])for(let i=0;i<10;i++){const a=turn+i*Math.PI/5,p={x:from.x+Math.cos(a)*r,z:from.z+Math.sin(a)*r};if(plotIssue(g,p))continue;
+ for(const r of at?[2.5,4,6]:g.world.options?.climateVersion===1?[22,25,28,32]:[7,8.5,10,12,15])for(let i=0;i<10;i++){const a=turn+i*Math.PI/5,p={x:from.x+Math.cos(a)*r,z:from.z+Math.sin(a)*r};if(plotIssue(g,p))continue;
   const plot:Plot={id:g.id(),team,kind,x:p.x,z:p.z,spill:1,seed:PLOT.spillSeed,dug:1,at:g.state.time,grow:0,health:1,care:0,loss:{}};(g.state.foragers!.plots??=[]).push(plot);return plot;}
  return null;
 }
@@ -207,7 +207,7 @@ function idea(g:Game,team:number,kind:CropKind,how:IdeaHow,at:P,u?:Unit,from?:nu
  if(from!==undefined)for(const l of cropLine(g,from,kind)?.lessons??[])if(!line.lessons.includes(l))line.lessons.push(l);
  if(from!==undefined&&how!=='midden')for(const l of ['weeds','cold'] as const)if(!line.lessons.includes(l))line.lessons.push(l);
  const name=cropName(g,team,kind),who=u?personName(u):'Somebody',head=team===0?'':g.tribe(team).name+': ',them=from!==undefined?g.tribe(from).name:'';
- lifeEvent(g,team,head+(how==='midden'?`${who} found ${name} growing by our heap, where it was spilled.`:how==='saw'?`${who} saw how ${them} grow ${name}.`:how==='came'?`${who} came from ${them} and knows how to grow ${name}.`:`${who} heard how ${them} grow ${name}.`),at.x,at.z);return true;
+ lifeEvent(g,team,head+(how==='midden'?`${who} found ${name} growing where seed had been spilled.`:how==='saw'?`${who} saw how ${them} grow ${name}.`:how==='came'?`${who} came from ${them} and knows how to grow ${name}.`:`${who} heard how ${them} grow ${name}.`),at.x,at.z);return true;
 }
 function lookRound(g:Game){
  const people=g.state.units.filter(u=>u.hp>0&&u.team!==3&&u.type==='worker'&&!isDependent(g,u));
@@ -239,7 +239,7 @@ export function seedStory(g:Game,kind:CropKind,team=0):string{
  const l=cropLine(g,team,kind);if(!l)return '';const them=l.idea?.from!==undefined?g.tribe(l.idea.from)?.name??'neighbours':'neighbours';
  if(l.works)return `${l.works.who??'Somebody'} was the first here to grow it.`;
  if(l.fail&&!plotsOf(g,team).some(p=>p.kind===kind&&!p.spill&&!p.dead))return `The last try ${FAILED[l.fail.why]}. ${LEARNT[l.fail.why]}.`;
- if(l.idea)return l.idea.how==='midden'?`${l.idea.who??'Somebody'} found it growing by our heap.`:l.idea.how==='saw'?`${l.idea.who??'Somebody'} saw ${them} grow it.`:l.idea.how==='came'?`${l.idea.who??'Somebody'} came from ${them} and knows it.`:`We heard how ${them} grow it.`;
+ if(l.idea)return l.idea.how==='midden'?`${l.idea.who??'Somebody'} found it growing where seed was spilled.`:l.idea.how==='saw'?`${l.idea.who??'Somebody'} saw ${them} grow it.`:l.idea.how==='came'?`${l.idea.who??'Somebody'} came from ${them} and knows it.`:`We heard how ${them} grow it.`;
  return '';
 }
 export const plotNear=(g:Game,x:number,z:number,r=2.4)=>plotsOf(g).filter(p=>Math.hypot(p.x-x,p.z-z)<r&&(p.team===0?g.exploredAt(p.x,p.z):g.visibleAt(p.x,p.z))).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0];

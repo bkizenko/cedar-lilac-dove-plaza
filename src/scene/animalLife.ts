@@ -64,10 +64,11 @@ export class MotionTracker{
   const dt=now-s.t;this.seen.add(id);
   if(dt>1e-4){
    const d=Math.hypot(x-s.x,z-s.z),inst=Math.min(d/dt,12),k=1-Math.exp(-dt*8);
-   s.speed=d>3?0:s.speed+(inst-s.speed)*k;      // a teleport (spawn, pen move) is not locomotion
+   const far=Math.max(3,dt*16);s.speed=d>far?0:s.speed+(inst-s.speed)*k; // at fast speeds one step of the world is long: a gallop is no jump
+        // a teleport (spawn, pen move) is not locomotion
    const g:Gait=s.speed<.08?'idle':s.speed<sp.walkMax?'walk':s.speed<sp.trotMax?'trot':'gallop';
    const stride=g==='walk'?sp.stride[0]:g==='trot'?sp.stride[1]:sp.stride[2];
-   if(g!=='idle'&&d<3)s.phase=(s.phase+d/stride)%1;
+   if(g!=='idle'&&d<far)s.phase=(s.phase+d/stride)%1;
    s.gait=g;s.x=x;s.z=z;s.t=now;
   }
   if(s.gait==='idle'){
