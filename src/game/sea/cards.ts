@@ -1,4 +1,5 @@
 /** What the player can decide about the sea, on the dock's own card: fighting ships and pirates. A few lines, a few buttons. */
+import {bunkerIssue} from './bunkers';
 import type {Game} from '../sim';
 import {registerEraPart} from '../eras/shared/registry';
 import {boatCrew} from '../boats';
@@ -20,7 +21,7 @@ registerEraPart({id:'fleet',
   if(choice==='build')return buildWarship(g,team,b.id).reason;const mine=warships(g,team);
   if(choice==='home'){for(const s of mine)if(s.war)goHome(g,s);return'The ships are called home';}
   const s=mine.find(s=>!s.war&&dockAt(g,s,team)?.id===b.id);if(!s)return null;const t=seaTasks(g,s).find(t=>t.kind===choice);if(!t)return'There is nothing of the kind near';
-  if(!boatCrew(g,s.id).length&&!manShip(g,s))return'Too few people are free, or there are no weapons for them';sendShip(g,s,t,true);return t.words;}});
+  const dry=bunkerIssue(g,s);if(dry)return dry;if(!boatCrew(g,s.id).length&&!manShip(g,s))return'Too few people are free, or there are no weapons for them';sendShip(g,s,t,true);return t.words;}});
 const known=(g:Game,team:number)=>(g.state.sea?.pirates??[]).filter(p=>p.known.includes(team));
 const price=(g:Game,p:PirateBand,team:number,hire=false)=>{const q=piratePrice(g,p,team,hire);return q.pay?q.pay.map(l=>`${Math.ceil(l.amount)} ${l.kind}`).join(', '):null;};
 const targets=(g:Game,team:number)=>g.state.tribes.filter(t=>t.id!==team&&t.id!==3&&t.alive&&!!knownSettlementSite(g,t.id,team)).sort((a,b)=>Number(foes(g,team,b.id))-Number(foes(g,team,a.id))||a.id-b.id).slice(0,3);

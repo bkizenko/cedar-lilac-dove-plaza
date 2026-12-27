@@ -6,6 +6,14 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 
 
 
+
+## Eleventh update (27 Dec)
+- Late ships have hulls of their own (they were stretched cogs): ocean ship, gun ship, steamer, freighter. New: ironclad, destroyer, battleship, submarine (src/game/ships/steel.ts, src/scene/lateHulls.ts). Submarines are unseen until close; destroyers hear them.
+- Fighting ships burn coal or motor fuel as they go and crawl when it is gone (sea/bunkers.ts). Planes already needed motor fuel. Funnel smoke, gun smoke.
+- Pax (src/game/pax.ts): a power far stronger than the rest thins out robber bands and wars among the others; a young land has up to 1.6 times as many bands and quicker quarrels.
+- Measured: in a later-age start 3 of 10 of the player's people stand waiting because Auto work is off at the start (design rule 15, his own). Asked him whether to change it.
+- Not there yet: aircraft carriers, passenger planes, torpedo tracks in the water.
+
 ## Tenth update (27 Dec)
 - Long spears (every second spearman once a people knows the hoplite's trade) and curved swords (steppan, sandrill, vedara peoples): src/game/meleeKinds.ts. Pikemen carry a pike that is seen.
 - Phalanx as a shape; every shape is learnt by standing in it (Unit.ranks, formations.ts practiceIn). 14 battles of 42 spears each: line won 0, shields 9, phalanx unpractised 9, practised 11 with nearly twice as many left.

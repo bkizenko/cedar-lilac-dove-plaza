@@ -6,13 +6,16 @@ import * as THREE from'three';import{mergeGeometries}from'three/addons/utils/Buf
  * castles, oar ports, shields, a ram). The recipes are plain data so a test can prove every design is distinct.
  * Convention: +z is the bow (matches boat facing and crew seating), the waterline is y=0, 1 unit = 1 metre.
  */
-export type HullFeature=
+import {lateHulls} from './lateHulls';
+export type HullFeature=({/** its own colour, for iron and paint */c?:string})&(
+ |{k:'funnel';z:number;h:number;r:number;band?:string}
+ |{k:'turret';z:number;r:number;h:number;/** barrels: how long, how many */len:number;n:number;back?:boolean}
  |{k:'mast';z:number;h:number;r:number}
  |{k:'yard';z:number;y:number;len:number;pitch?:number}
  |{k:'box';z:number;y:number;x?:number;w:number;h:number;d:number;mirror?:boolean;rz?:number}
  |{k:'row';span?:boolean;n:number;z0:number;z1:number;dx:number;dy:number;w:number;h:number;d:number;rz?:number}
  |{k:'barrels';n:number;z0:number;z1:number;r:number;h:number}
- |{k:'ram';len:number;r:number};
+ |{k:'ram';len:number;r:number});
 export type HullRecipe={
  id:string;length:number;beam:number;draft:number;freeboard:number;sheerBow:number;sheerStern:number;rocker:number;
  bowLen:number;bowPow:number;bowTip:number;sternLen:number;sternPow:number;sternTip:number;fullness:number;floor:number;
@@ -44,6 +47,7 @@ export const HULL_RECIPES:Readonly<Record<string,HullRecipe>>=Object.freeze({
  /** Cargo knarr: deep, beamy, both ends rising, an open cargo well with a half-deck forward, mast and steering oar. */
  knarr:r({id:'knarr',length:6.6,beam:3.1,freeboard:.8,sheerBow:.4,sheerStern:.3,tone:'#9a7b50',draft:.38,bowLen:.4,bowPow:2.1,bowTip:.08,sternLen:.35,sternPow:2.1,sternTip:.12,fullness:1.6,floor:.45,strakes:5,lap:.04,deckDrop:.5,wall:.1,rocker:.1,oarOut:.2,stations:14,
   features:[{k:'barrels',n:5,z0:-1.4,z1:1.0,r:.24,h:.5},{k:'box',z:2.2,y:.05,w:1.9,h:.1,d:1.2},{k:'box',z:-2.1,y:.05,w:1.6,h:.1,d:.9},{k:'mast',z:.4,h:3.6,r:.09},{k:'yard',z:.4,y:3.2,len:2.6},{k:'box',z:-2.4,y:.5,x:1.35,w:.1,h:.1,d:1.5,rz:0},{k:'box',z:-1.1,y:.2,w:1.4,h:.45,d:.9}]}),
+ ...lateHulls(r),
 });
 /** Design ids that have their own recipe: every id in SHIP_DESIGNS must appear (a test enforces this). */
 /** E2: oar banks are drawn by the animated oar layer (src/scene/boatOars.ts), pairs per side for each design. */
@@ -92,11 +96,14 @@ function featureGeometries(rc:HullRecipe,p:ReturnType<typeof profile>){
  const paint=(from:number,c:RGB)=>{for(let i=from;i<out.length;i++)paintGeometry(out[i],c);},SHIELD=['#a8452f','#d8b45a','#3f6a86'];
  for(const f of rc.features){const from=out.length;
   if(f.k==='box'){const y=deckAt(f.z)+f.y;for(const sx of f.mirror?[-1,1]:[1])box(f.w,f.h,f.d,sx*(f.x??0),y,f.z,f.rz??0);}
+  else if(f.k==='funnel'){const y=deckAt(f.z),g=new THREE.CylinderGeometry(f.r*.92,f.r,f.h,8);g.translate(0,y+f.h/2,f.z);out.push(g);paint(from,shadeOf(f.c??'#2b2e31',1));if(f.band){const b=new THREE.CylinderGeometry(f.r*1.04,f.r*1.04,f.h*.16,8);b.translate(0,y+f.h*.8,f.z);out.push(paintGeometry(b,shadeOf(f.band,1)));}continue;}
+  else if(f.k==='turret'){const y=deckAt(f.z),g=new THREE.CylinderGeometry(f.r*.86,f.r,f.h,8);g.translate(0,y+f.h/2,f.z);out.push(g);const s=f.back?-1:1;for(let i=0;i<f.n;i++){const b=new THREE.CylinderGeometry(f.r*.09+.03,f.r*.11+.04,f.len,5);b.rotateX(Math.PI/2);b.translate((i-(f.n-1)/2)*f.r*.55,y+f.h*.68,f.z+s*(f.r*.6+f.len/2));out.push(b);}paint(from,shadeOf(f.c??'#4b5156',1));continue;}
   else if(f.k==='mast'){const g=new THREE.CylinderGeometry(f.r*.75,f.r,f.h,6);g.translate(0,deckAt(f.z)+f.h/2,f.z);out.push(g);}
   else if(f.k==='yard'){const g=new THREE.BoxGeometry(f.pitch===undefined?f.len:.07,.07,f.pitch===undefined?.07:f.len);if(f.pitch!==undefined)g.rotateX(f.pitch);g.translate(0,deckAt(f.z)+f.y,f.z);out.push(g);}
   else if(f.k==='ram'){const g=new THREE.ConeGeometry(f.r,f.len,6);g.rotateX(Math.PI/2);g.translate(0,.12,rc.length/2-f.len/2);out.push(g);}
   else if(f.k==='barrels'){for(let i=0;i<f.n;i++){const z=f.n===1?f.z0:f.z0+(f.z1-f.z0)*i/(f.n-1),g=new THREE.CylinderGeometry(f.r,f.r,f.h,6);g.translate((i%2?.3:-.3)*(p.half/1.5),deckAt(z)+f.h/2,z);out.push(g);}}
   else{for(let i=0;i<f.n;i++){const z=f.n===1?f.z0:f.z0+(f.z1-f.z0)*i/(f.n-1),t=p.tOf(z);const wide=f.d>3;if(f.span){box(f.w,f.h,f.d,0,p.deck(t)+f.dy,z);continue;}for(const sx of[-1,1]){if(wide){box(f.w,f.h,f.d,sx*(p.width(.5)+f.dx),p.gunwale(.5)+f.dy,(f.z0+f.z1)/2);break;}box(f.w,f.h,f.d,sx*(p.width(t)+f.dx+(f.rz?f.w/2*Math.cos(f.rz):0)),p.gunwale(t)+f.dy,z,sx*(f.rz??0));}if(f.dx===0&&f.d<.3&&f.dy<0){/* thwart spans the trough */}}}
+  if(f.c){paint(from,shadeOf(f.c,1));continue;}
   // shields along the rail in the colours of their owners; spars dark, castles and cabins lighter, cargo in its own staves
   if(f.k==='row'&&!f.span&&f.w<=.06&&f.h>=.3)for(let i=from;i<out.length;i++)paintGeometry(out[i],shadeOf(SHIELD[(i-from>>1)%3],1));
   else paint(from,f.k==='mast'||f.k==='yard'?shadeOf('#6d4c30',1):f.k==='ram'?shadeOf('#b08a4a',1):f.k==='barrels'?shadeOf('#a87c4a',1):f.k==='box'&&f.h<=.14&&f.w>1.4?shadeOf(rc.tone,1.35):f.k==='box'&&f.w>1?shadeOf(rc.tone,.98,.05):shadeOf(rc.tone,.7));

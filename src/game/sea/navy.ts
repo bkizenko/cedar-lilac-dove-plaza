@@ -1,6 +1,7 @@
 /** A people's own fighting ships: built when what they guard is worth more than they cost, manned from the people who are there, and sent where they do most good:
  * beside a rich cargo, after pirates on the route, or before an enemy's harbour. Auto and every other people think the same way; the player can order the same by hand. */
 import type {Game} from '../sim';
+import {bunkerIssue} from './bunkers';
 import type {Building,Unit} from '../types';
 import {boardRiverboat,boatCrew,riverboatDestination,riverboatWaterPoint,type Riverboat} from '../boats';
 import {PLAN_TEMPLATES,sectionDef,type PlanTemplate} from '../ships/sections';
@@ -52,7 +53,7 @@ function arm(g:Game,u:Unit){if(u.type!=='worker'||u.militia)return;const t=g.tri
  const d=UNITS[kind];u.type=kind;u.militia=true;u.caravanArmed=true;u.range=d.range;u.dmg=weaponDamage(kind,t.age);u.rof=d.rof;}
 /** Man a ship lying at the quay. Returns how many go. */
 export function manShip(g:Game,b:Riverboat,want:number=R.crewMost):number{
- if(!lying(g,b))return boatCrew(g,b.id).length;const crew=crewFor(g,b,Math.min(want,b.capacity));if(crew.length<R.crewLeast||!supplyDrops(g,b.team).length)return 0;
+ if(!lying(g,b))return boatCrew(g,b.id).length;if(bunkerIssue(g,b))return 0;const crew=crewFor(g,b,Math.min(want,b.capacity));if(crew.length<R.crewLeast||!supplyDrops(g,b.team).length)return 0;
  const n=boardRiverboat(g,b.id,crew,b.team,true,170);if(n)for(const u of crew)if(u.boat?.id===b.id){arm(g,u);u.order='hold';u.target=null;u.node=null;}return n;
 }
 export type SeaTask={kind:'guard'|'hunt'|'hold';target?:number;x?:number;z?:number;worth:number;words:string};

@@ -35,6 +35,10 @@ function puff(g:Game,u:Unit,f:Firearm,yaw:number,flash=true){
  const dx=Math.sin(yaw),dz=Math.cos(yaw),wind=Math.max(.3,weatherFactors(g.state.weather).wind);
  l.push({x:u.x+dx*1.2,y:u.y+1.35,z:u.z+dz*1.2,dx,dz,at:now,size:f.smoke,lasts:Math.max(.5,R.lasts*Math.min(1,f.smoke)*.6/wind),flash});if(l.length>R.mostClouds)l.splice(0,l.length-R.mostClouds);
 }
+/** Smoke that no hand gun made: a ship's guns, a funnel. */
+export function smokeAt(g:Game,x:number,y:number,z:number,yaw:number,size:number,lasts:number,flash=false){
+ let l=clouds.get(g);if(!l)clouds.set(g,l=[]);if(l.length>=R.mostClouds)return;l.push({x,y,z,dx:Math.sin(yaw),dz:Math.cos(yaw),at:g.state.time,size,lasts,flash});
+}
 /** 0.5..1: what the shooter still sees through the powder smoke before them. */
 export function throughSmoke(g:Game,u:Unit,t:{x:number;z:number}):number{
  const l=clouds.get(g);if(!l?.length)return 1;const now=g.state.time,d=Math.hypot(t.x-u.x,t.z-u.z)||1,fx=(t.x-u.x)/d,fz=(t.z-u.z)/d;let n=0;

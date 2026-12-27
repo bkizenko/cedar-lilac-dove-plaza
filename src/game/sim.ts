@@ -318,6 +318,7 @@ import {nightRaidAI,tickNightRaids} from './nightRaid';
 import {storeLootAI} from "./storeLoot";
 import {intoTheEnemy} from "./intoTheEnemy";
 import {makeBlow} from "./meleeKinds";
+import {unrest} from "./pax";
 import {strikeTogether} from "./strikeTogether";
 import {keepToOrder,release as releaseOrder,standOrder} from "./standingOrder";
 import {breakRustlingAtContact,releaseRustledAnimal,rustlerAI} from "./rustling";
@@ -2998,7 +2999,7 @@ export class Game {
     removeDepartedFrontierRaiders(this);tickBands(this);
     finishSeaRaid(this);
     if(!canScheduleSeaRaid(this))return;
-    this.state.raidT -= dt;
+    this.state.raidT -= dt*unrest(this);
     if (this.state.raidT > 0) return;
     if(this.state.units.filter(u=>u.team===3&&u.hp>0&&!u.prisoner).length<4){
       // Avoid scanning the entire coastline repeatedly when isolated geography has no route.

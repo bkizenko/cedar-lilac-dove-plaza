@@ -15,6 +15,7 @@ import {bandTargets,townAt,type Choice} from './targets';
 import {byLand,byWater,passageTo,type Passage} from './passage';
 import {UNITS} from '../constants';
 import {ROAD} from './road';
+import {unrest} from '../pax';
 import {demandPay,errandAI,mayBeTold,reviewDealings} from './deals';
 import {receiveFood} from '../pantry';
 
@@ -29,7 +30,7 @@ const yearFood=(g:Game,people:number)=>people*FOOD_PER_PERSON_SECOND*yearSeconds
 export const homeBeyond=(g:Game,b:RaiderBand)=>{const r=g.world.size*.62;return{x:Math.sin(b.bearing)*r,z:Math.cos(b.bearing)*r};};
 const startOf=(g:Game,b:RaiderBand)=>campOfBand(g,b)??homeBeyond(g,b);
 /** How many bands this land breeds beyond its edge. */
-export const bandsWanted=(g:Game)=>Math.min(8,Math.max(1,Math.round((R.bands+g.state.buildings.filter(b=>b.type==='townhall'&&b.team!==3&&b.hp>0).length/R.townsPerBand)*Math.min(1.7,difficulty(g).raid))));
+export const bandsWanted=(g:Game)=>Math.min(8,Math.max(1,Math.round((R.bands+g.state.buildings.filter(b=>b.type==='townhall'&&b.team!==3&&b.hp>0).length/R.townsPerBand)*Math.min(1.7,difficulty(g).raid)*unrest(g))));
 
 function found(g:Game){
  const beyond=bandsOf(g).filter(b=>b.camp===undefined).length,want=bandsWanted(g),size=(k:number)=>(R.size[0]+luck(g,k,21)*(R.size[1]-R.size[0]))*Math.max(.6,Math.min(1.6,difficulty(g).band));

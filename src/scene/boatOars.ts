@@ -4,6 +4,7 @@ import type {Game} from '../game/sim';
 import type {Riverboat} from '../game/boats';
 import type {SceneResidency} from './sceneResidency';
 import {boatClass} from '../game/boatClasses';
+import {driveOf} from '../game/boats';
 import {sailInSight} from '../game/sea/sight';
 import {shipDesign} from '../game/navalClasses';
 import {sailingWind} from '../game/boatSailing';
@@ -25,7 +26,7 @@ export function liveBoatPose(g:Game,b:Riverboat){const rig=b.sailRig,raised=!!ri
 /** World matrix of a live hull with heel, bob and pitch: shared by the hull, rig and oar layers so they move together. */
 export function liveHullMatrix(g:Game,b:Riverboat,out:THREE.Matrix4,lift=-.12){const p=liveBoatPose(g,b);return hullMatrix(out,b.x,g.waterAt(b.x,b.z)+lift+p.y,b.z,b.facing,p.heel,p.pitch);}
 /** Hull envelope used to lay out oars: a commissioned design's length and beam, else the base class. */
-export function hullEnvelope(g:Game,b:Riverboat){const v=(g.state as {naval?:{vessels?:{boatId:number;design:string}[]}}).naval?.vessels?.find(x=>x.boatId===b.id),d=v&&shipDesign(v.design);if(d)return{length:d.length,beam:d.beam,pairs:HULL_OAR_PAIRS[d.id]};const c=boatClass(b);return{length:c.length*.85,beam:c.beam*.8,pairs:undefined as number|undefined};}
+export function hullEnvelope(g:Game,b:Riverboat){const v=(g.state as {naval?:{vessels?:{boatId:number;design:string}[]}}).naval?.vessels?.find(x=>x.boatId===b.id),d=v&&shipDesign(v.design);if(d)return{length:d.length,beam:d.beam,pairs:HULL_OAR_PAIRS[d.id]};const c=boatClass(b);return{length:c.length*.85,beam:c.beam*.8,pairs:driveOf(b.planId)?.oars===false?0:undefined as number|undefined};}/* a ship built without benches shows no oars */
 
 /** All vessel layers consume the same sight check. A remembered inlet cannot
  * reveal a live foreign crew through its hull, oars, sail or shadow. */

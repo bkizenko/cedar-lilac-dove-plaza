@@ -30,7 +30,7 @@ export const SECTION_DEFS:Readonly<Record<string,SectionDef>>=Object.freeze({
 export const sectionDef=(id:string)=>Object.hasOwn(SECTION_DEFS,id)?SECTION_DEFS[id]:undefined;
 
 /** Fixed plans the yard proposes (no free-form designer, design section 6). baseHull = the existing class it sails as in SHP1. */
-export type PlanTemplate={id:string;name:string;sections:readonly string[];medium:HullMedium;baseHull:NewBoatClass;note:string;/** drawing it borrows, and how much larger */art?:string;scale?:number;/** built to fight */war?:true;/** coal for one voyage */fuel?:number};
+export type PlanTemplate={id:string;name:string;sections:readonly string[];medium:HullMedium;baseHull:NewBoatClass;note:string;/** drawing it borrows, and how much larger */art?:string;scale?:number;/** built to fight */war?:true;/** coal for one voyage */fuel?:number;/** what her engines eat, if not coal */burns?:'motorFuel'};
 export const PLAN_TEMPLATES:Readonly<Record<string,PlanTemplate>>=Object.freeze({
  ...SHIP_PLANS,
  plankBoat:{id:'plankBoat',name:'Planked rowing boat',sections:['keel.timber','shell.plank','propulsion.oars','steering.oar'],medium:'water',baseHull:'freightPunt',note:'Keel on the slipway, one run of strakes, oar benches and a steering oar'},

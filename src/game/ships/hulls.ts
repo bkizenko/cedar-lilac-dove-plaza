@@ -4,9 +4,11 @@
  * Cargo is in carried-load units, two to one person's load. Pure data. */
 import type {SectionDef} from './schema';
 import type {PlanTemplate} from './sections';
+import {STEEL_PLANS,STEEL_SECTIONS} from './steel';
 const S=(d:Omit<SectionDef,'lengthM'|'beamM'|'draftM'|'hp'|'seats'|'crew'|'cargo'|'speed'|'seaworthiness'|'yard'|'maxPerHull'>&Partial<SectionDef>):SectionDef=>({lengthM:0,beamM:0,draftM:0,hp:0,seats:0,crew:0,cargo:0,speed:1,seaworthiness:1,yard:[],maxPerHull:1,...d});
 const pay=(wood:number,cordage=0,more:Partial<SectionDef['cost']>={})=>({wood,stone:0,cordage,copper:0,...more});
 export const HULL_SECTIONS:Readonly<Record<string,SectionDef>>=Object.freeze({
+ ...STEEL_SECTIONS,
  // Any age
  'keel.logs':S({id:'keel.logs',slot:'keel',name:'Lashed logs',method:'hull.dugout',lengthM:5,beamM:2.4,draftM:.25,hp:120,seats:4,crew:1,cargo:24,speed:.62,wear:.004,cost:pay(26,2),workSeconds:70}),
  'keel.dugoutPair':S({id:'keel.dugoutPair',slot:'keel',name:'Two dugout hulls',method:'hull.dugout',lengthM:9,beamM:3.4,draftM:.45,hp:240,seats:10,crew:2,cargo:34,speed:1.02,seaworthiness:1.15,wear:.003,cost:pay(58,12),workSeconds:170}),
@@ -37,6 +39,7 @@ export const HULL_SECTIONS:Readonly<Record<string,SectionDef>>=Object.freeze({
  'propulsion.screw':S({id:'propulsion.screw',slot:'propulsion',name:'Engine and screw',method:'hull.steelFreighter',crew:2,draftM:.15,hp:80,speed:2.1,cost:pay(6,0,{items:{steamEngine:1,steel:6}}),workSeconds:240}),
 });
 export const SHIP_PLANS:Readonly<Record<string,PlanTemplate>>=Object.freeze({
+ ...STEEL_PLANS,
  logRaft:{id:'logRaft',name:'Log raft',sections:['keel.logs'],medium:'water',baseHull:'freightPunt',note:'Slow and cheap; carries much for its price'},
  doubleCanoe:{id:'doubleCanoe',name:'Voyaging canoe',sections:['keel.dugoutPair','rig.clawSail'],medium:'water',baseHull:'scoutCanoe',art:'scoutCanoe',scale:1.75,note:'Two hulls and a deck between them: whole families cross open sea'},
  longCanoe:{id:'longCanoe',name:'Long war canoe',sections:['keel.longDugout'],medium:'water',baseHull:'scoutCanoe',art:'warCanoe',scale:1.55,war:true,note:'Twelve paddlers, quick to land and gone again'},
@@ -47,8 +50,8 @@ export const SHIP_PLANS:Readonly<Record<string,PlanTemplate>>=Object.freeze({
  roundShip:{id:'roundShip',name:'Round ship',sections:['keel.timber','shell.round','rig.squareSail','steering.oar'],medium:'water',baseHull:'freightPunt',art:'knarr',scale:1.5,note:'Slow and deep: grain, oil and stone by the shipload'},
  cog:{id:'cog',name:'Cog',sections:['keel.timber','shell.cog','rig.great','steering.rudder'],medium:'water',baseHull:'freightPunt',art:'sunCog',scale:1.25,note:'High sides are hard to board; few hands sail a great cargo'},
  castleCog:{id:'castleCog',name:'Fighting cog',sections:['keel.timber','shell.cog','fighting.castles','rig.great','steering.rudder'],medium:'water',baseHull:'freightPunt',art:'sunCog',scale:1.3,war:true,note:'Archers shoot down from high castles; needs the wind'},
- oceanShip:{id:'oceanShip',name:'Ocean ship',sections:['keel.timber','shell.ocean','rig.threeMasts','steering.rudder'],medium:'water',baseHull:'freightPunt',art:'sunCog',scale:1.55,note:'Three masts and a deep hold for the open sea'},
- gunShip:{id:'gunShip',name:'Gun ship',sections:['keel.timber','shell.ocean','rig.threeMasts','fighting.guns','steering.rudder'],medium:'water',baseHull:'freightPunt',art:'greatGalley',scale:1.4,war:true,note:'Guns that reach far beyond a bowshot'},
- steamer:{id:'steamer',name:'Steamer',sections:['keel.timber','shell.steamer','propulsion.steam','steering.rudder'],medium:'water',baseHull:'freightPunt',art:'sunCog',scale:1.75,fuel:4,note:'Goes in any wind and eats coal'},
- freighter:{id:'freighter',name:'Steel freighter',sections:['keel.timber','shell.steel','propulsion.screw','steering.rudder'],medium:'water',baseHull:'freightPunt',art:'sunCog',scale:2.1,fuel:7,note:'A whole town’s trade in one hull, and hardly anyone aboard'},
+ oceanShip:{id:'oceanShip',name:'Ocean ship',sections:['keel.timber','shell.ocean','rig.threeMasts','steering.rudder'],medium:'water',baseHull:'freightPunt',art:'oceanShip',note:'Three masts and a deep hold for the open sea'},
+ gunShip:{id:'gunShip',name:'Gun ship',sections:['keel.timber','shell.ocean','rig.threeMasts','fighting.guns','steering.rudder'],medium:'water',baseHull:'freightPunt',art:'shipOfLine',war:true,note:'Guns that reach far beyond a bowshot'},
+ steamer:{id:'steamer',name:'Steamer',sections:['keel.timber','shell.steamer','propulsion.steam','steering.rudder'],medium:'water',baseHull:'freightPunt',art:'steamship',fuel:4,note:'Goes in any wind and eats coal'},
+ freighter:{id:'freighter',name:'Steel freighter',sections:['keel.timber','shell.steel','propulsion.screw','steering.rudder'],medium:'water',baseHull:'freightPunt',art:'freighter',fuel:7,note:'A whole town’s trade in one hull, and hardly anyone aboard'},
 });
