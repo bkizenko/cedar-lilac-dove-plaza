@@ -217,14 +217,14 @@ function dispatch(g:Game){
  for(const p of [...s.parcels].sort((a,b)=>a.id-b.id)){
   // A numerical food remainder must not reserve an adult ahead of usable goods.
   if(p.claimedBy!==undefined||p.amount<=PARCEL_EPSILON)continue;
-  const owner=g.tribe(p.originalOwnerTeam),home=owner?.alive?sites(p.originalOwnerTeam)[0]:undefined;
+  const owner=g.tribe(p.originalOwnerTeam),ownerSites=owner?.alive?sites(p.originalOwnerTeam):[];
+  const withinCacheRange=!ownerSites.length||ownerSites.some(site=>distance(site,p)<=R.ownerHomeMeters);
   let best:Unit|undefined,bestD=Infinity,sawOwner=false,blockedRoute=false;
   for(const u of available()){
    const d=distance(u,p);
    if(u.team===p.originalOwnerTeam){
     sawOwner=true;
-    if(d>R.ownerRecoveryMeters)continue;
-    if(home&&distance(home,p)>R.ownerHomeMeters)continue;
+    if(d>R.ownerRecoveryMeters||!withinCacheRange)continue;
    }else{
     if(g.state.time-p.droppedAt<R.finderGraceSeconds||d>R.finderMeters)continue;
     if(!sites(u.team).length)continue;

@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {SEGS} from '../src/game/constants.ts';
 import {deliverProductionCargo} from '../src/game/production.ts';
-import {supplyApproach} from '../src/game/campAnchor.ts';
+import {supplyApproach,supplyDrops} from '../src/game/campAnchor.ts';
 import {setCarriedFood} from '../src/game/tradeFood.ts';
 import {initializeSurvival} from '../src/game/survivalNeeds.ts';
 import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
@@ -121,6 +121,51 @@ test('automatic recovery skips a disconnected nearer adult and delivers by the r
  assert.equal(g.state.droppedCargo.ledger.depositedByOwner,20);
  assert.equal(droppedParcels(g).length,0);
 });
+
+for(const layout of ['near hall first','distant warehouse first','all stores distant']){
+ test(`owner recovery uses a local cache (${layout})`,()=>{
+  const {g,hall,people,raider}=fixture({adults:1});
+  const [worker]=people;
+  const warehouse=g.makeBld('warehouse',-200,-52,0);
+  if(layout==='near hall first')g.state.buildings.push(warehouse);
+  else g.state.buildings.unshift(warehouse);
+  hall.x=layout==='all stores distant'?200:24;
+  hall.z=-66;
+  raider.x=10;
+  raider.z=-52;
+  flat(g);
+
+  const sites=supplyDrops(g,0);
+  assert.deepEqual(sites.map(site=>site.id),layout==='near hall first'?[hall.id,warehouse.id]:[warehouse.id,hall.id]);
+  assert.ok(Math.hypot(warehouse.x-raider.x,warehouse.z-raider.z)>STOLEN_CARGO_RULES.ownerHomeMeters);
+  assert.equal(g.workBoard.connected(g,worker.x,worker.z,raider.x,raider.z),true);
+  const hasNearbyHall=layout!=='all stores distant';
+  assert.equal(Math.hypot(hall.x-raider.x,hall.z-raider.z)<=STOLEN_CARGO_RULES.ownerHomeMeters,hasNearbyHall);
+
+  const stock=total(g,'wood');
+  g.tribe(0).wood-=20;
+  steal(g,raider);
+  kill(g,raider);
+  const [parcel]=droppedParcels(g);
+  if(!hasNearbyHall){
+   drive(g,STOLEN_CARGO_RULES.scanSeconds+2);
+   assert.equal(parcel.lastReason,'too-far');
+   assert.equal(parcel.claimedBy,undefined);
+   assert.equal(parcel.amount,20);
+   return;
+  }
+  assert.equal(parcel.claimedBy,worker.id);
+  drive(g,60,()=>worker.carry>0);
+  assert.equal(worker.carry,20);
+  assert.equal(total(g,'wood'),stock-20);
+  const receipt=()=>g.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===worker.id&&e.storeId===hall.id);
+  drive(g,120,receipt);
+  assert.equal(receipt()?.amount,20);
+  assert.equal(total(g,'wood'),stock);
+  assert.equal(g.state.droppedCargo.ledger.depositedByOwner,20);
+  assert.equal(droppedParcels(g).length,0);
+ });
+}
 
 test('a parcel larger than one carry capacity takes several real trips and conserves every unit',()=>{
  const {g,people,raider}=fixture({adults:1});const before=total(g,'stone'),cap=24;
