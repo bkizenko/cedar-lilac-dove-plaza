@@ -36,7 +36,7 @@ export function makeCamp(g:Game,ids:readonly number[]):{accepted:boolean;reason:
  camp.ownCamp=1;camp.maxHp=120;camp.hp=Math.min(camp.hp,40);const sites=[camp];
  for(const u of c.people){if(!hasTaskCommitment(u)||u.type!=='worker')g.interruptMission(u);u.camper=camp.id;u.jobLock=false;u.job=null;if(u.type!=='worker'){u.order='hold';u.node=null;u.target=null;}}
  // the fire, then shelters for all, as far as the stores allow
- const round=(type:BldType,k:number)=>{for(let i=0;i<10;i++){const a=(k+i*.37)*2.1,r=7+i*.8,p={x:spot.x+Math.cos(a)*r,z:spot.z+Math.sin(a)*r};if(!g.placementValid(type,p.x,p.z,0)||!g.canAfford(0,{wood:BUILDINGS[type].wood,stone:BUILDINGS[type].stone}))continue;const b=put(type,p.x,p.z);if(b){if(type==='hut'&&b.fabric)b.fabric.built.camp=true;sites.push(b);}return;}};
+ const round=(type:BldType,k:number)=>{for(let i=0;i<10;i++){const a=(k+i*.37)*2.1,r=7+i*.8,p={x:spot.x+Math.cos(a)*r,z:spot.z+Math.sin(a)*r};if(!g.placementValid(type,p.x,p.z,0)||!g.canAfford(0,{wood:BUILDINGS[type].wood,stone:BUILDINGS[type].stone}))continue;const b=put(type,p.x,p.z);if(b){if(type==='hut'&&b.fabric){b.fabric.built.camp=true;b.fabric.built.era=0;}sites.push(b);}return;}};
  round('hearth',0);for(let k=1,n=Math.min(4,Math.ceil(c.people.length/Math.max(1,BUILDINGS.hut.pop)));k<=n;k++)round('hut',k);
  for(const b of sites)queueConstruction(g,b,hands);
  lifeEvent(g,0,`${c.people.length===1?(lead.name??'Someone')+' makes':c.people.length+' people make'} a camp of their own`,spot.x,spot.z);
