@@ -1,3 +1,5 @@
+import {LEAD_FRONT,ledInFront} from './leadFront';
+import {release,underOrder} from './standingOrder';
 import {missionMayTargetCivilian} from './conflictIntent';
 import {hasShield} from './arms/shields';
 import {quiverAI} from './arms/quiver';
@@ -180,6 +182,7 @@ function reviewNerve(g:Game,dt:number){
   if(homes.get(u.team)!.some(h=>dist(h,u)<45))fear*=R.homeGround*(amongTheirDead(g,u)?1-GRAVES.heart:1);
   if(u.target&&u.target.kind==='unit'){const w=wrath(g,u.team,u.target.team);if(w>0){fear*=1-RAID_MEMORY.heart*w;heart+=.02*w*dt;}} // these are the ones who came to our homes
   fear/=tuningOf(g,u.team).nerve;
+  if(ledInFront(g,u)){fear*=LEAD_FRONT.fear;heart+=LEAD_FRONT.heart*dt;u.discipline=Math.min(1,(u.discipline??0)+LEAD_FRONT.order*dt);}
   if(g.fieldOnly)fear*=.5*(1-.72*clamp(u.discipline??0,0,1)); // what drill and old wars are for
   else fear*=1-.45*clamp(u.discipline??0,0,1);
   const hard=dauntless(u),next=clamp(old+heart-fear,hard?R.dauntless:0,1);setNerve(u,next);if(next>=1)causes.delete(u);else causes.set(u,cause);
@@ -221,7 +224,7 @@ export function safetyFrom(g:Game,u:Unit,foes:readonly Point[]):Point{
 const bannerAt=new WeakMap<Game,number>();
 function tell(g:Game,text:string){if(g.state.time-(bannerAt.get(g)??-1e9)<12)return;bannerAt.set(g,g.state.time);g.banner(text,4);}
 export function breakAndRun(g:Game,u:Unit,why:string){
- if(u.rout||!fighter(u))return;
+ if(u.rout||!fighter(u)||underOrder(u))return; // sent by the player: they stand
  const to=safetyFrom(g,u,foesAround(g,u,R.senseMeters));
  const back=u.withdraw;
  // A shared mission or campaign keeps its own books; everything private is dropped on the spot.
@@ -289,7 +292,8 @@ function routAI(g:Game,u:Unit,dt:number){
 // -- orderly retreat --------------------------------------------------------------------------------------------------
 /** Break off and go home together. Used by the player's order and by leaders who judge the odds bad. */
 export function withdrawFighters(g:Game,units:readonly Unit[],by:'order'|'judged',to?:Point){
- const list=units.filter(u=>fighter(u)&&!isDependent(g,u));if(!list.length)return 0;
+ if(by==='order')for(const u of units)release(u);
+ const list=units.filter(u=>fighter(u)&&!isDependent(g,u)&&!underOrder(u));if(!list.length)return 0;
  let cx=0,cz=0;for(const u of list){cx+=u.x;cz+=u.z;}cx/=list.length;cz/=list.length;
  const homes=ownHomes(g,list[0].team).sort((a,b)=>Math.hypot(a.x-cx,a.z-cz)-Math.hypot(b.x-cx,b.z-cz)),home=to??homes[0];if(!home)return 0;
  const dx=cx-home.x,dz=cz-home.z,d=Math.hypot(dx,dz)||1,stand=to?0:Math.min(9,d);

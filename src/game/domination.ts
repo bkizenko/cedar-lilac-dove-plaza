@@ -2,7 +2,7 @@ import {isTribute,loadTribute,setTributeDown,tributeWord} from './tributeGoods';
 import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
-import {isDependent} from './settlement';
+import {isDependent,FOOD_PER_PERSON_SECOND} from './settlement';
 import {hasTaskCommitment} from './workCommitments';
 import {queueStandDown} from './demobilization';
 import {declareSocietyHostility} from './societyRelations';
@@ -37,7 +37,7 @@ export type DominationState={version:1;list:Domination[]};
 export const DOMINATION_RULES={version:1,communityRadiusMeters:40,autonomyRadiusMeters:120,
  terms:{tribute:{amount:10,intervalSeconds:120,requiredLeverage:1},puppet:{amount:6,intervalSeconds:120,requiredLeverage:.75},autonomy:{amount:4,intervalSeconds:180,requiredLeverage:.5}},
  /** a bigger town owes more: this much a head each time */perHead:{tribute:1,puppet:.6,autonomy:.4},
- lapseSeconds:180,annexAfterSeconds:900,annexMaxResistance:20,resistanceLowLeverage:.4,resistanceDefault:.15,resistanceUnanswered:.3,resistanceRecovery:.05,minimumDefense:.5,civilianDefense:.25,carryTimeoutSeconds:600,maximumCarry:30,maximum:128,maximumGarrison:64} as const;
+ lapseSeconds:180,annexAfterSeconds:900,annexMaxResistance:20,resistanceLowLeverage:.4,resistanceDefault:.15,resistanceUnanswered:.3,resistanceRecovery:.05,minimumDefense:.5,/** townsfolk without weapons, before armed men */civilianDefense:.15,carryTimeoutSeconds:600,maximumCarry:40,maximum:128,maximumGarrison:64} as const;
 const R=DOMINATION_RULES;
 const st=(g:Game)=>g.state as Game['state']&{dominations?:DominationState};
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -63,13 +63,13 @@ export function createDomination(g:Game,o:{overlord:number;subject:number;hallId
  recordConflict(g,'domination_started',o.overlord,1,{targetId:o.hallId,reason:o.terms});
  return{accepted:true as const,reason:'Domination established',id:d.id};
 }
-/** Pure leverage measurement from bodies present now. */
+/** Pure leverage measurement from bodies present now. Men under arms who have accepted terms keep to them until the town has come to resent its masters. */
 export function measureLeverage(g:Game,d:Domination){
  const hall=g.state.buildings.find(b=>b.id===d.hallId);if(!hall||hall.hp<=0)return{hall,leverage:0,overlordPower:0,subjectPower:0,threats:0,overlordPresent:0};
  const radius=d.terms==='autonomy'?R.autonomyRadiusMeters:R.communityRadiusMeters;
  const over=g.state.units.filter(u=>u.team===d.overlord&&free(u)&&armed(u)&&!isDependent(g,u)&&dist(u,hall)<=radius);
  const sub=g.state.units.filter(u=>u.team===d.subject&&free(u)&&!isDependent(g,u)&&dist(u,hall)<=R.communityRadiusMeters);
- const overlordPower=over.reduce((s,u)=>s+cond(u),0),subjectPower=sub.reduce((s,u)=>s+cond(u)*(armed(u)?1:R.civilianDefense),0);
+ const overlordPower=over.reduce((s,u)=>s+cond(u),0),subjectPower=sub.reduce((s,u)=>s+cond(u)*(armed(u)?R.civilianDefense+(1-R.civilianDefense)*(d.terms==='autonomy'?1:Math.min(1,d.resistance/60)):R.civilianDefense),0);
  const threats=g.state.units.filter(u=>u.team!==d.subject&&u.team!==d.overlord&&free(u)&&armed(u)&&dist(u,hall)<=R.communityRadiusMeters&&g.isFoe(u.team,d.subject)).length;
  const localOver=over.filter(u=>dist(u,hall)<=R.communityRadiusMeters).length;
  return{hall,leverage:overlordPower/Math.max(R.minimumDefense,subjectPower),overlordPower,subjectPower,threats,overlordPresent:localOver};
@@ -119,10 +119,16 @@ export function tickDomination(g:Game){
    refoundSociety(g,d.subject,'a dominated community threw off its overlord');continue;}
   if(d.leverageLowSeconds>=R.lapseSeconds){end(g,d,'lapsed','No leverage remained; obligations lapsed');continue;}
   d.reason=low?`Leverage weak (${m.leverage.toFixed(2)} < ${need}); lapses in ${Math.ceil(R.lapseSeconds-d.leverageLowSeconds)}s`:m.threats>0&&!m.overlordPresent?'Raiders threaten the community and no overlord force answers':'Obligations enforced by present force';
+  if(!low)billet(g,d,dt);
   while(g.state.time>=d.obligation.nextDueAt){d.obligation.owed+=d.obligation.amount;d.obligation.dueCount++;d.obligation.nextDueAt+=d.obligation.intervalSeconds;}
   reconcileCarry(g,d,hall);
   if(isRivalTeam(d.overlord)&&villagePersonality(g,d.overlord).boldness>=1&&!annexIssue(g,d.id)){annexDominated(g,d.id,d.overlord);return;}// state may have been replaced by the handover
  }
+}
+/** The garrison lives at the town's table, not at ours: what it eats there is made good out of the town's store. */
+function billet(g:Game,d:Domination,dt:number){
+ const there=g.state.units.filter(u=>u.team===d.overlord&&u.hp>0&&d.garrisonIds.includes(u.id)&&g.state.buildings.some(b=>b.id===d.hallId&&dist(b,u)<=R.communityRadiusMeters)).length;if(!there)return;
+ const n=Math.min(there*FOOD_PER_PERSON_SECOND*dt,Math.max(0,g.tribe(d.subject).food-10));if(n>0){g.tribe(d.subject).food-=n;g.tribe(d.overlord).food+=n;}
 }
 const carrierBusy=(g:Game,u:Unit)=>u.carry>0||hasTaskCommitment(u)||!!u.societyMissionId||u.tradeNeedsId!==undefined||!!u.tributeJourney||!!u.emergency||!!u.recalled||!!u.trade||!!u.visit||!!u.scout||!!u.expedition||!!u.envoy||!!u.foundingJourney||!!u.buildOrder||!['idle','gather','hold'].includes(u.order)||u.militia||u.type!=='worker'||isDependent(g,u)||!!(u as PrisonerUnit).prisoner||u.boat!==undefined&&u.boat!==null;
 function overlordStore(g:Game,d:Domination,u:Unit){return g.state.buildings.filter(b=>b.team===d.overlord&&b.type==='townhall'&&b.hp>0&&g.finished(b)).sort((a,b)=>dist(a,u)-dist(b,u)).find(b=>!!g.interactionSpot(u,b));}

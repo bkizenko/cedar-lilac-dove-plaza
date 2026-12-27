@@ -13,6 +13,7 @@ import {DAWN,duskglass,glassOn,pickGlass} from './eras/solar/dawn';
 import {armName,armNear,armOnRack,armsBearer,takeArm,takeFromRack} from './arms/spoils';
 import {fallenFlag,raiseFlag} from './fallenFlag';
 import {TORCH,canRob,lootAt,loadWords,takeLoad,torchIt,lookRound} from './nightRaid';
+import {atDoor,canEnter} from './roomPlan';
 import {beginLootReturn} from './stolenCargo';
 import {isBurning,takesTorch} from './forces/fire';
 import {bankWork,campWork,beastWork,houseWork,type HandOffer,type HandWork} from './handDeeds';
@@ -21,7 +22,7 @@ import {bankWork,campWork,beastWork,houseWork,type HandOffer,type HandWork} from
 export const LOOK_RULES={/** arm's length and a step */reach:3.4,/** names are read from farther */names:22,/** a word needs no arm */talk:5.5,piece:.22,/** things on the ground need no exact eye */floor:1.5} as const;
 const R=LOOK_RULES;
 type P3={x:number;y:number;z:number};
-export type Deed='talk'|'chop'|'quarry'|'mine'|'gather'|'fish'|'work'|'build'|'store'|'butcher'|'arrows'|'arm'|'rack'|'flag'|'glass'|'steal'|'fire'|'take'|'name'|HandWork;
+export type Deed='talk'|'chop'|'quarry'|'mine'|'gather'|'fish'|'work'|'build'|'store'|'butcher'|'arrows'|'arm'|'rack'|'flag'|'glass'|'steal'|'fire'|'take'|'name'|'enter'|HandWork;
 export type Seen={deed:Deed;/** what the words in the middle say */word:string;/** false: only a name, too far or nothing to do */can:boolean;id:number;unit?:Unit;node?:ResourceNode|Building|Critter;/** a longer piece of work, with its own way to begin and to tell when it is over */offer?:HandOffer};
 type Cast=Seen;
 const NODE:Partial<Record<string,[Deed,string]>>={tree:['chop','Chop'],stone:['quarry','Quarry'],flint:['quarry','Pick flint'],gold:['mine','Mine gold'],copper:['mine','Mine copper'],iron:['mine','Mine iron'],forage:['gather','Gather'],berry:['gather','Gather'],fish:['fish','Fish']};
@@ -67,7 +68,10 @@ function personSeen(g:Game,u:Unit,o:Unit,d:number):Cast{
 function houseSeen(g:Game,u:Unit,b:Building,hands:boolean,d:number):Cast{
  const name=b.ownCamp?'Camp':BUILDINGS[b.type]?.name??b.type,only:Cast={deed:'name',word:name,can:false,id:b.id,node:b};
  if(d<=R.reach&&TORCH.has(u)&&takesTorch(b)&&g.finished(b)&&!isBurning(g,b.id))return{deed:'fire',word:'Set fire to the '+name.toLowerCase(),can:true,id:b.id,node:b};
- if(b.team!==0&&d<=R.reach&&canRob(b)&&!u.carry&&!Object.values(u.itemCargo??{}).some(n=>(n??0)>0)){const l=lootAt(g,u,b);return l?{deed:'steal',word:'Steal '+loadWords(l),can:true,id:b.id,node:b}:only;}
+ // before the door one goes in; the work of the house is taken up at any other side
+ if(atDoor(u,b)&&canEnter(g,b)&&(b.team===0?!isBurning(g,b.id):!g.isFoe(0,b.team))&&!(u.carry>0&&atSupplyDrop(g,u)))return{deed:'enter',word:'Go in',can:true,id:b.id,node:b};
+ if(b.team!==0&&g.isFoe(0,b.team)&&d<=R.reach+1&&!TORCH.has(u)&&takesTorch(b)&&g.finished(b)&&!canRob(b)&&!isBurning(g,b.id))return{...only,word:`${name} · T for a torch, then E burns it`};
+ if(b.team!==0&&d<=R.reach&&canRob(b)&&!u.carry&&!Object.values(u.itemCargo??{}).some(n=>(n??0)>0)){const l=lootAt(g,u,b);return l?{deed:'steal',word:'Steal '+loadWords(l)+(g.isFoe(0,b.team)&&takesTorch(b)?' · T torch':''),can:true,id:b.id,node:b}:only;}
  if(b.team===0&&hands&&d<=R.reach&&isBurning(g,b.id)){const w=houseWork(g,u,b);if(w)return{deed:w.deed,word:w.word,can:true,id:b.id,node:b,offer:w};}
  if(b.team===0&&d<=R.reach&&g.finished(b)&&!(hands&&(u.carry>0||Object.values(u.itemCargo??{}).some(n=>(n??0)>0)))){const a=armOnRack(g,u,b.type);if(a)return{deed:'rack',word:'Take a '+armName(a).toLowerCase(),can:true,id:b.id,node:b};}
  if(b.team!==0||!hands||d>R.reach)return only;

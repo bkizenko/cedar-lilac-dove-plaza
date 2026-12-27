@@ -1,11 +1,12 @@
 /** Nobody walks into a town one by one. A party sent against it stops just out of sight of its houses until those behind have come up, and goes in together. The same for every people. */
 import type {Game} from './sim';
 import type {Unit} from './types';
+import {underOrder} from './standingOrder';
 export const TOGETHER={/** metres from what they came for */from:62,to:100,/** nobody waits for one who is further behind than this, or longer than this */behind:12,far:170,seconds:35,/** an enemy with a weapon this near ends the waiting */danger:32,least:3} as const;
 const R=TOGETHER,since=new WeakMap<Unit,{key:string;at:number;done?:true}>();
 const party=(u:Unit)=>u.hp>0&&!u.prisoner&&u.pillage>=0&&u.order==='attackmove'&&!!u.attackDestination;
 export function strikeTogether(g:Game,u:Unit):boolean{
- if(u.team===3||!party(u)||u.carry>0||g.fieldOnly||!(u.returnAfterCombat||u.societyMissionId))return false;
+ if(u.team===3||!party(u)||u.carry>0||g.fieldOnly||!(u.returnAfterCombat||u.societyMissionId||underOrder(u)))return false;
  const a=u.attackDestination!,d=Math.hypot(u.x-a.x,u.z-a.z);if(d<R.from||d>R.to)return false;
  const key=`${u.pillage}:${Math.round(a.x/40)}:${Math.round(a.z/40)}`;let w=since.get(u);if(!w||w.key!==key)since.set(u,w={key,at:g.state.time});if(w.done)return false;
  const go=()=>{w!.done=true;return false;};if(g.state.time-w.at>R.seconds)return go();

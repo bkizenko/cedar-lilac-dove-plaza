@@ -1,3 +1,4 @@
+import {endLead,setLead} from './leadFront';
 import {sunBladeOf} from './arms/heavy';
 import {ESCORT,OWN_HAND} from './ownHand';
 import {tellPace} from './looseBody';
@@ -35,7 +36,7 @@ export const HAND_RULES={/** a hand that has not moved for this long lets go */l
  /** a bow: share of the pause between shots spent drawing, least draw that lets an arrow go, what a short draw is worth, how far the eye aims, how wide a beginner's hand wanders */drawShare:.5,drawLeast:.25,drawFloor:.4,aimMeters:55,wander:.02,/** an arrow of a full bow, metres a second; it is held just high enough for this many metres and falls short beyond */arrowSpeed:60,flatMeters:35,/** how much steadier with the eye along the weapon */steady:.4,
  /** a punch: reach, weight, pause, and how far a blow by hand sets the other back */fist:{range:1.6,dmg:15,rof:.85},shoveMeters:.28,friendCone:.97,
  /** metres a second upward, and what pulls down */jump:4.3,fall:12.5,jumpBreath:.06,/** crouched: pace, and at what share of the usual distance man and beast take notice */crouchPace:.5,unseen:.4,
- /** the company */companyMeters:26,followBack:3.5,/** the enemy this near to him is theirs too, and so far they go after them */joinMeters:15,strayMeters:26,followAhead:7,lineAhead:4,refreshSeconds:.6} as const;
+ /** the company */companyMeters:26,followBack:8,/** the enemy this near to him is theirs too, and so far they go after them */joinMeters:15,strayMeters:26,followAhead:7,lineAhead:4,refreshSeconds:.6} as const;
 const R=HAND_RULES;
 type Point={x:number;z:number};
 export type Hand={/** nothing in them, and ready to punch */fists:boolean;/** the eye along the bow or the barrel */aim:boolean;/** up and down, as the eye looks */pitch:number;/** height above the ground in a jump, and speed upward */lift:number;up:number;crouch:boolean;/** weapon drawn or put away */out:boolean;/** when the button went down, for a heavy blow or a drawn bow */heldAt:number;/** a blow asked for before the arm was ready */next:{heavy:boolean;until:number}|null;/** how hard the blow now falling is */force:number;/** the ordinary rules move this one for a while: a piece of work the player began */work:boolean;/** where they stood and what they did before */was:{order:Unit['order'];x:number;z:number;job:Unit['job'];jobLock:Unit['jobLock'];hunts:Unit['huntOnly']};heavy:boolean;yaw:number;run:boolean;guard:boolean;strike:boolean;at:number;moved:number;px:number;pz:number;/** last blow that met someone, for the picture */hitAt:number;swungAt:number;said:string;/** whom the last blow that landed struck, and what it took */struck?:{unit:Unit;at:number;took:number}};
@@ -48,13 +49,13 @@ export const facingOf=(yaw:number)=>Math.atan2(-Math.sin(yaw),-Math.cos(yaw));
 export const handOf=(u:Unit)=>hands.get(u);
 export const byHand=(g:Game,u:Unit)=>{const h=hands.get(u);return !!h&&g.state.time-h.at<=R.letGo&&h.at<=g.state.time;};
 OWN_HAND.is=(g,u)=>byHand(g,u)&&!hands.get(u)!.work;
-export function takeHand(g:Game,u:Unit):Hand{
+export function takeHand(g:Game,u:Unit):Hand{setLead(g,u);
  const old=hands.get(u),was=old?.was??{order:u.order,x:u.x,z:u.z,job:u.job,jobLock:u.jobLock,hunts:u.huntOnly};
  const h:Hand={fists:old?.fists??false,aim:false,pitch:0,lift:0,up:0,crouch:old?.crouch??false,out:old?.out??fightsFor(u),heldAt:-1,next:null,force:1,work:false,was,heavy:false,yaw:old?.yaw??0,run:false,guard:false,strike:false,at:g.state.time,moved:0,px:u.x,pz:u.z,hitAt:-1e9,swungAt:-1e9,said:''};hands.set(u,h);
  if(old)sameTrade(u,was);g.interruptMission(u);delete u.rout;u.target=null;u.node=null;u.pillage=-1;u.order='hold';u.stationOnArrival=true;u.tx=u.x;u.tz=u.z;u.workReason=BY_HAND;return h;
 }
 /** Back to their own life: who works finds work again, who fights stands and waits, at the old post if one was left. */
-export function dropHand(g:Game,u:Unit){
+export function dropHand(g:Game,u:Unit){endLead(g,u);
  const h=hands.get(u);if(!h)return;hands.delete(u);chooseTool(u,null);const w=h.was;if(u.hp<=0)return;sameTrade(u,w);if(h.work&&u.workReason!==BY_HAND)return;letGo(g,u);
  if(!fightsFor(u)||g.fieldOnly||w.order!=='hold'||Math.hypot(u.x-w.x,u.z-w.z)<3)return;
  u.order='move';u.tx=w.x;u.tz=w.z;u.workReason='Back to the post';g.invalidateRoute(u);

@@ -1554,6 +1554,8 @@ export class WorldView {
     if(!this.walker){if(this.walkerHands)this.walkerHands.show(game,this.camera,null,dt);return;}
     const dress=this.people?.dressOf(game,this.walker.unit.team);(this.walkerHands??=new WalkerHands(this.scene)).show(game,this.camera,this.walker,dt,dress?.look,dress?.uniform);
   }
+  /** The inside of a house, drawn alone while the player is in it. */
+  room:{scene:THREE.Scene;camera:THREE.PerspectiveCamera}|null=null;
   setEyePose(p:{x:number;y:number;z:number;yaw:number;pitch:number;roll?:number;fov?:number}|null){
     const wasFp=this.eyePose!==null;this.eyePose=p;
     if(!!p!==wasFp){
@@ -1736,6 +1738,14 @@ export class WorldView {
     return _ray.ray.intersectPlane(_ground,_hit)?_hit.clone():null;
   }
 
+  private ripples:{at:number;mesh:THREE.Mesh<THREE.RingGeometry,THREE.MeshBasicMaterial>;big:number}[]=[];
+  /** A ring runs out over the ground where the player clicked: gold for a place, red for an enemy, pale for a choice. */
+  ripple(x:number,z:number,tone:'go'|'foe'|'pick'){
+    const y=Math.max(this.ghostGame?.height(x,z)??0,this.ghostGame?.waterAt(x,z)??-99),now=performance.now();
+    for(const late of tone==='pick'?[0]:[0,140]){let r=this.ripples.find(r=>now-r.at>900);if(!r){if(this.ripples.length>9)return;const mesh=new THREE.Mesh(new THREE.RingGeometry(.86,1,44).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({transparent:true,depthTest:false,depthWrite:false}));mesh.name='click-ripple';mesh.renderOrder=21;mesh.frustumCulled=false;r={at:0,mesh,big:1};this.ripples.push(r);}
+      if(r.mesh.parent!==this.scene)this.scene.add(r.mesh);r.at=now+late;r.big=tone==='pick'?1.1:2.5;r.mesh.position.set(x,y+.2,z);r.mesh.material.color.set(tone==='foe'?'#e8503a':tone==='go'?'#ffd873':'#f4efe0');r.mesh.visible=false;}
+  }
+  private runRipples(){const now=performance.now();for(const r of this.ripples){const k=(now-r.at)/650;r.mesh.visible=k>=0&&k<1;if(!r.mesh.visible)continue;const s=r.big*(.25+.75*(1-(1-k)*(1-k)))*Math.max(.8,Math.min(3,this.dist/38));r.mesh.scale.set(s,1,s);r.mesh.material.opacity=.95*(1-k);}}
   private sowSpot:THREE.Mesh<THREE.RingGeometry,THREE.MeshBasicMaterial>|null=null;
   /** The ring under the pointer while a place for seed is being chosen. */
   setSowSpot(p:{x:number;z:number;tone:'good'|'poor'|'no'}|null){
@@ -3235,13 +3245,15 @@ export class WorldView {
     if (this.lost || this.disposed) return;
     // no automatic draw-distance easing here: the settings controller (src/game/graphicsSettings.ts) is the only thing that may ease, and only knobs on Auto
     {const now=performance.now(),gap=this.lastFrameAt?now-this.lastFrameAt:0;this.lastFrameAt=now;if(observeFrameGap&&this.renderScale&&this.renderScale.observe(gap,!document.hidden,this.frameWorkMs)!==null)this.applyRenderScale();}
+    if(this.ripples.length)this.runRipples();
     this.updateGroundViews();
     beginRendererFrame(this.renderer.info);
     if (this.nextQuality && this.warmth.prepared(this.scene, this.camera)) this.applyQuality(this.nextQuality);
     this.warmth?.begin();
     try {
     try {
-      if (this.composer && this.quality !== "low") this.composer.render();
+      if (this.room) {this.renderer.setRenderTarget(null);this.renderer.render(this.room.scene,this.room.camera);}
+      else if (this.composer && this.quality !== "low") this.composer.render();
       else this.renderer.render(this.scene, this.camera);
     } catch {
       this.composer?.dispose();

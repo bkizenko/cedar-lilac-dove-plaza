@@ -240,6 +240,46 @@ When i sakd be a raider i mkre meant as a village you should be able to survive 
 
 27 Dec 08:45 (Boris): "Ig we can keep the raider camp mode u made but i also want player to be able to do it organixally"
 
+27 Dec 12:28 (Boris): "Ur doegetting master plan like maling nuildings enterable and stuff"
+
+27 Dec 12:30 (Boris): "Substack article i sent is really good. Like pax of some nation shoukd bring stability wnd all that.
+
+Beginning of game should be more chaotic"
+
+27 Dec 16:10 (Boris): "how can we visually make the game a lot more epic. analyze the game. missing anything?
+
+did you finish making all the units? we are missing naval units and stuff. sailing, all the types of ships throughout the ages, planes, etc. all these will need fuel"
+
+27 Dec 16:13 (Boris): "also common snse things like breached hewole in the wall, but peopel still climbing on latters. also if u take food u can no longer use ur weapon for some reason"
+
+27 Dec 16:14 (Boris): "also fix this: when u pick up a weapon ur not allowed to use it fr. also in first person unclear how u ligth sokething on fire"
+
+27 Dec 16:14 (Boris): "all my ppl be flitching out in the town likke horsemen just be sitting in the back idk why they arent attacking"
+
+27 Dec 16:15 (Boris): "if i give asn order people should do it until i send a new one"
+
+27 Dec 16:17 (Boris): "like ppl; shoujdl not stop attacking until everyone is slaightered or town is taken/burned/surrendered"
+
+27 Dec 16:27 (Boris): "youj leading people in front lines should give morale and damage boost and icnreas eorder
+
+do the simplest things first. 
+
+want to be able to have things like phalanxes, different formations that you can get better at over time. 
+
+also people get stuck and jammed and gltiching too much. way too many people idle. also we don't have enough cacophany. also i think there shuld be long spears as well that have longer range. you know curved sowrds maybe those are faster. 
+
+the game is missing like middle eastern tribal people. game is missing nomads in general"
+
+27 Dec 16:32 (Boris): "should visually show in game when you click something or somewhere like some radiating circle or seomtuing idkj
+
+when u click follow em they are way too close"
+
+27 Dec 16:34 (Boris): "hurry tf up"
+
+27 Dec 16:37 (Boris): "theres no animation for reloading. combat needs to be a lot smoother and feel like profesisonal game. 
+
+also needs to be more strategy. playing the battle sim rn. people cant een cross over bridges wtf. enemy in battle should never just be idel thats stupid"
+
 **27 Dec, seventh update, live.**
 - Cattle raids: a robber opens a pen and leads a beast home on its feet; it joins the herd if a pen has room, else it is slaughtered. Every people. Seen on screen.
 - Robbers head for the stores as soon as the party goes in (reach 80 m, was 55). Eight test raids: 148 goods a raid, with the beasts' meat (was about 85).

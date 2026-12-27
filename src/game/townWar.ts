@@ -1,5 +1,6 @@
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
+import {standOrder} from './standingOrder';
 import {ensureFireState,takesTorch,igniteBuilding,isBurning} from './forces/fire';
 import {FORCES} from './forces/rules';
 import {isDependent,reserveSeconds} from './settlement';
@@ -53,6 +54,7 @@ export function sendAtTown(g:Game,hallId:number,goal:TownGoal):{accepted:boolean
   if(!g.marchMilitary(hall.x,hall.z,hall,'attackmove',true))return{accepted:false,reason:'Select warriors first'};
   for(const u of party){u.pillage=hall.team;u.returnAfterCombat=true;}
  }
+ standOrder(g,party,hall,hall.team,goal);
  for(const u of party){u.townGoal=goal;u.workReason={raid:`Raiding ${name}`,prisoners:`Taking prisoners at ${name}`,conquer:`Marching to take ${name}`,burn:`Marching to burn ${name}`}[goal];}
  g.onSfx('move');return{accepted:true,reason:`${party.length} sent: ${{raid:'raid',prisoners:'take prisoners',conquer:'conquer',burn:'burn down'}[goal]} ${name}`};
 }

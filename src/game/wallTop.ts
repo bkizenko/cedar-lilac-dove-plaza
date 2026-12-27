@@ -119,6 +119,7 @@ const melee=(u:Unit)=>u.range<8&&u.type!=='cavalry'&&u.type!=='worker'&&u.type!=
 /** Someone on foot whose way is barred by a wall: help set a ladder there, or go up one that stands. */
 function joinLadder(g:Game,u:Unit,dt:number):boolean{
  const L=g.state.ladders,t=u.target;if(!L||!t||t.kind!=='building'||!TOPS.has(t.type)||t.team===u.team||!melee(u)||u.order!=='attack'&&u.order!=='attackmove')return false;
+ if(throughHole(g,u))return false;
  if(dist(u,t)>R.grab)return false;const near=L.list.filter(l=>l.team===u.team&&dist(l,u)<R.grab).sort((a,b)=>dist(a,u)-dist(b,u))[0];
  if(!near){if((L.left[u.team]??0)<=0||t.type==='gate')return false;let mates=0;eachNear(g,u.x,u.z,6,o=>{if(o.team===u.team&&melee(o))mates++;});if(mates<R.crew||L.list.some(l=>l.b===t.id))return false;const p=foot(t,inward(g,t),0,true);L.left[u.team]--;L.list.push({id:g.id(),team:u.team,b:t.id,x:p.x,z:p.z,up:R.raiseSeconds,next:0});return false;}
  const b=wallOf(g,near.b);if(!b)return false;const d=dist(u,near);
@@ -126,8 +127,21 @@ function joinLadder(g:Game,u:Unit,dt:number):boolean{
  if(near.up>0||g.state.time<near.next){u.workReason=near.up>0?'Raising a ladder':'Waiting at the ladder';return true;}
  near.next=g.state.time+R.between;u.wallStand={b:near.b,side:((u.id&1)*2-1) as -1|1,climb:R.climbSeconds,ladder:near.id,foe:true};u.target=null;return true;
 }
+/** Holes in a wall. Nobody climbs where one can walk in. */
+const holes=new WeakMap<Game,{x:number;z:number;team:number;i:P}[]>(),stood=new WeakMap<Game,Map<number,{x:number;z:number;team:number;i:P}>>(),counted=new WeakMap<Game,number>();
+function lookForHoles(g:Game){
+ if(g.state.time-(counted.get(g)??-9)<.7&&g.state.time>=(counted.get(g)??0))return;counted.set(g,g.state.time);const was=stood.get(g),now=new Map<number,{x:number;z:number;team:number;i:P}>(),list=holes.get(g)??[];
+ for(const b of g.state.buildings)if(b.hp>0&&TOPS.has(b.type)&&g.finished(b))now.set(b.id,was?.get(b.id)??{x:b.x,z:b.z,team:b.team,i:inward(g,b)});
+ if(was)for(const [id,h] of was)if(!now.has(id)&&!list.some(o=>dist(o,h)<1))list.push(h);stood.set(g,now);
+ holes.set(g,list.filter(h=>g.walkable(h.x,h.z)&&![...now.values()].some(b=>dist(b,h)<2)));
+}
+/** Off to the hole in the wall, if there is one near enough to run to. */
+function throughHole(g:Game,u:Unit):boolean{
+ const h=holes.get(g)?.filter(h=>h.team!==u.team&&dist(h,u)<60).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(!h)return false;const inside=(u.x-h.x)*h.i.x+(u.z-h.z)*h.i.z>1;if(inside)return false;
+ const to={x:h.x+h.i.x*7,z:h.z+h.i.z*7};u.target=null;u.order='attackmove';u.tx=to.x;u.tz=to.z;u.attackDestination=to;u.workReason='Through the breach';return true;
+}
 export function tickLadders(g:Game,dt:number){
- const L=g.state.ladders;if(!L)return;L.list=L.list.filter(l=>wallOf(g,l.b));for(const l of L.list)if(l.up>0){let hands=0;eachNear(g,l.x,l.z,3.5,o=>{if(o.team===l.team&&melee(o))hands++;});if(hands>=2)l.up=Math.max(0,l.up-dt);}
+ const L=g.state.ladders;if(!L)return;lookForHoles(g);L.list=L.list.filter(l=>wallOf(g,l.b));for(const l of L.list)if(l.up>0){let hands=0;eachNear(g,l.x,l.z,3.5,o=>{if(o.team===l.team&&melee(o))hands++;});if(hands>=2)l.up=Math.max(0,l.up-dt);}
 }
 /** A man on a wall and one on the ground cannot touch each other hand to hand. */
 export const outOfHand=(a:Unit,b:Unit)=>a.range<8&&onTop(a)!==onTop(b);

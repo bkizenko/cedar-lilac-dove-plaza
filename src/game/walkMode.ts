@@ -18,6 +18,11 @@ import {BattleFeel} from './battleFeel';
 import {shoulderEye,stride,trunksNear,type Trunk} from './walkMove';
 import {questsView} from './quests/index';
 import {doDeed,lookedAt,type Seen} from './walkTarget';
+import {canEnter,roomPlan,roomSeen,roomStep,type RoomPlan} from './roomPlan';
+import {isBurning} from './forces/fire';
+import {armName,armOnRack,takeFromRack} from './arms/spoils';
+import type {Building} from './types';
+import type {Room} from '../scene/room';
 
 /** The player in the body of one of the people: keys, mouse, eye and what the picture over the view shows. The rules are elsewhere: blows in fighterHands, walking in walkMove, deeds in walkTarget.
  * The same in a village and on a battle field, for fighters and for everybody else. Nothing here is saved. */
@@ -39,6 +44,8 @@ export class WalkMode{
  readonly feel=new BattleFeel();
  private e:Engine;private host:Host;private vx=0;private vz=0;private eyeUp:number=EYE.stand;private dip=0;private kick=0;private hurtAt=-9;private hp=0;private trunks:Trunk[]=[];private trunksAt=0;private seenAt=0;private places:Place[]=[];private placesAt=0;
  private deed:Seen|null=null;private wheel:{x:number;y:number;pick:number}|null=null;private was:{speed:number;paused:boolean}|null=null;private guardKey=false;/** a short click on the right button keeps the eye along the barrel until the next one: on a trackpad nobody can hold it and shoot */private aimKept=false;private downAt=0;private back=0;private loadFrom=0;
+ /** The house the player is in: the body waits at the door, the eye walks the room. */
+ private inside:{b:Building;plan:RoomPlan;room:Room|null;x:number;z:number;step:number;saw:ReturnType<typeof roomSeen>;hp:number}|null=null;
  constructor(e:Engine,host:Host){this.e=e;this.host=host;try{this.shoulder=localStorage.getItem(SHOULDER_KEY)==='1';}catch{/* a preference only */}}
  get hand():Hand|undefined{return this.band?handOf(this.band.leader):undefined;}
  /** Into this very person. Nobody else is told anything. */
@@ -50,7 +57,7 @@ export class WalkMode{
   if(g.fieldOnly&&this.leads(u)&&companyOf(g,this.band).length)orderCompany(g,this.band,'follow',h.yaw); // they come with him from the first step
  }
  leave(){
-  const b=this.band;if(!b)return;const g=this.host.whole();this.band=null;this.seen=this.deed=null;this.wheel=null;dropHand(g,b.leader);
+  const b=this.band;if(!b)return;this.goOut();const g=this.host.whole();this.band=null;this.seen=this.deed=null;this.wheel=null;dropHand(g,b.leader);
   this.e.view.walker=null;
   // Back above, whoever was walked is picked, and with them the company that got an order.
   g.clearSelect();for(const u of b.at>-1e8?[b.leader,...companyOf(g,b)]:[b.leader])if(u.hp>0)g.selectEntity(u,true);
@@ -61,7 +68,7 @@ export class WalkMode{
   this.e.audio.play(o==='charge'?'horn':'move');if(n)this.e.audio.play(o==='charge'?'fight:roar':'fight:cry',{x:b.leader.x,z:b.leader.z});if(!n)this.e.presentationNotice('Nobody is near to hear you',2);this.host.crossed();
  }
  /** Buttons of the mouse. */
- press(button:number){const u=this.band?.leader;if(!u)return;const g=this.host.whole();if(button===0){if(handOf(u)?.work)this.takeBack(g,u);if(pressStrike(g,u)==='drawn')this.host.crossed();}else if(button===2){if(handOf(u)?.work)this.takeBack(g,u);this.guardKey=true;this.downAt=performance.now();const h=handOf(u);if(h)h.out=true;}}
+ press(button:number){const u=this.band?.leader;if(!u||this.inside)return;const g=this.host.whole();if(button===0){if(handOf(u)?.work)this.takeBack(g,u);if(pressStrike(g,u)==='drawn')this.host.crossed();}else if(button===2){if(handOf(u)?.work)this.takeBack(g,u);this.guardKey=true;this.downAt=performance.now();const h=handOf(u);if(h)h.out=true;}}
  release(button:number){const u=this.band?.leader;if(!u)return;if(button===0){if(releaseStrike(this.host.whole(),u))this.kick=Math.min(this.kick,-.012);}else if(button===2){this.guardKey=false;if(handRange(u)>=8)this.aimKept=!this.aimKept&&performance.now()-this.downAt<280;}}
  /** What the ears hear the body feels too. */
  heard(name:string,at?:{x:number;z:number}){const u=this.band?.leader;if(u&&at&&this.e.firstPerson.active)this.feel.bang(name,Math.hypot(at.x-u.x,at.z-u.z));}
@@ -72,7 +79,7 @@ export class WalkMode{
   w.x=Math.max(-90,Math.min(90,w.x+dx));w.y=Math.max(-90,Math.min(90,w.y+dy));const n=COMPANY_ORDERS.length;
   w.pick=Math.hypot(w.x,w.y)<28?-1:Math.round(((Math.atan2(w.x,-w.y)+Math.PI*2)%(Math.PI*2))/(Math.PI*2)*n)%n;return true;
  }
- scroll(by:number){const u=this.band?.leader;if(!u)return;const g=this.host.whole(),l=allThings(g,u);if(l.length<2)return;const at=Math.max(0,l.findIndex(t=>t.on));takeThing(g,u,(at+(by>0?1:-1)+l.length)%l.length);this.host.crossed();}
+ scroll(by:number){const u=this.band?.leader;if(!u||this.inside)return;const g=this.host.whole(),l=allThings(g,u);if(l.length<2)return;const at=Math.max(0,l.findIndex(t=>t.on));takeThing(g,u,(at+(by>0?1:-1)+l.length)%l.length);this.host.crossed();}
  /** True: this key belongs to the person and to nothing else. */
  key(ev:KeyboardEvent,down:boolean):boolean{
   const b=this.band;if(!b||!this.e.firstPerson.active||ev.metaKey||ev.ctrlKey||ev.altKey)return false;const K=WALK_KEYS,c=ev.code,u=b.leader;
@@ -84,6 +91,7 @@ export class WalkMode{
   const n=/^Digit([1-9])$/.exec(c);if(n){const i=+n[1]-1;if(this.wheel){if(COMPANY_ORDERS[i]){this.wheel=null;this.order(COMPANY_ORDERS[i][0]);}}else{takeThing(this.host.whole(),u,i);this.host.crossed();}return true;}
   const page=this.host.world().fieldOnly?undefined:WALK_PANELS.find(([k])=>k===c);if(page){if(!this.e.firstPersonCursorFree)this.e.toggleFirstPersonCursor();window.dispatchEvent(new CustomEvent(WALK_PANEL_EVENT,{detail:page[1]}));return true;}
   if(c===K.shoulder){this.shoulder=!this.shoulder;try{localStorage.setItem(SHOULDER_KEY,this.shoulder?'1':'0');}catch{/* a preference only */}return true;}
+  if(this.inside){if(c===K.deed)this.useInside(u);return true;}
   const g=this.host.whole(),h=handOf(u);if(!h)return true;
   if(c===K.jump){if(h.work)this.takeBack(g,u);leap(g,u);}
   else if(c===K.crouch){if(h.lift<=0)h.crouch=!h.crouch;}
@@ -97,8 +105,28 @@ export class WalkMode{
  private use(g:Game,u:Unit,h:Hand){
   if(h.work){this.takeBack(g,u);return;}
   const b=this.e.firstPerson.body,seen=lookedAt(g,u,this.eye(u,h),b.yaw,b.pitch);if(!seen?.can||h.lift>0)return;
+  if(seen.deed==='enter'){this.goIn(g,u,seen.node as Building);return;}
   if(seen.deed==='talk'){this.e.firstPersonTalk(seen.id);return;}
   const from=u.carry;if(doDeed(g,u,seen,()=>handToWork(u))&&h.work){this.deed=seen;this.loadFrom=from;this.vx=this.vz=0;}
+ }
+ private goIn(g:Game,u:Unit,b:Building){
+  const plan=roomPlan(g,b);if(!plan)return;const stay={b,plan,room:null as Room|null,x:0,z:plan.d/2-(plan.round?1.1:.9),step:0,saw:null,hp:u.hp};this.inside=stay;this.vx=this.vz=0;this.seen=null;this.e.firstPerson.body.yaw=0;this.e.firstPerson.body.pitch=0;relax(u);this.guardKey=this.aimKept=false;this.e.audio.play('place',{x:u.x,z:u.z});
+  void import('../scene/room').then(m=>{if(this.inside!==stay)return;stay.room=new m.Room(plan,g,b.team);this.e.view.room=stay.room;}).catch(()=>{if(this.inside===stay)this.goOut();});
+ }
+ private goOut(){const s=this.inside;if(!s)return;this.inside=null;this.e.view.room=null;s.room?.dispose();this.seen=null;this.seenAt=0;this.e.firstPerson.body.yaw=Math.PI;this.e.firstPerson.body.pitch=0;const u=this.band?.leader;if(u)this.hp=u.hp;}
+ private useInside(u:Unit){
+  const s=this.inside!,w=s.saw;if(!w)return;if(w.what==='door'){this.goOut();return;}
+  if(w.what==='rack'){const g=this.host.whole();if(s.b.team===0&&takeFromRack(g,u,s.b.type)){this.e.audio.play('drop',{x:u.x,z:u.z});this.host.crossed();}}
+ }
+ /** One picture inside a house. */
+ private indoors(g:Game,u:Unit,body:FirstPersonBody,input:{forward:number;strafe:number;run:boolean},t:number,still:boolean):FirstPersonBody{
+  const s=this.inside!;if(u.hp<s.hp-.5||!canEnter(g,s.b)||isBurning(g,s.b.id)){this.e.presentationNotice(u.hp<s.hp-.5?'You are attacked at the door':'You run out of the house',3);this.goOut();return{...body,yaw:Math.PI,pitch:0};}
+  const len=Math.hypot(input.forward,input.strafe),pace=still||!len?0:input.run?3.4:2.1,f=input.forward/(len||1),q=input.strafe/(len||1),sin=Math.sin(body.yaw),cos=Math.cos(body.yaw),k=1-Math.exp(-t*12);
+  this.vx+=((-sin*f+cos*q)*pace-this.vx)*k;this.vz+=((-cos*f-sin*q)*pace-this.vz)*k;const n=roomStep(s.plan,s.x,s.z,this.vx*t,this.vz*t);s.step+=Math.hypot(n.x-s.x,n.z-s.z);s.x=n.x;s.z=n.z;
+  s.saw=roomSeen(s.plan,s.x,s.z,body.yaw,id=>{const o=g.state.units.find(o=>o.id===id);return o?.name||(o?.type==='leader'?'The ruler':'Somebody');});
+  const arm=s.saw?.what==='rack'&&s.b.team===0?armOnRack(g,u,s.b.type):null,go=s.saw?.what==='door';this.seen=s.saw?{deed:go?'enter':'name',word:arm?`Take a ${armName(arm).toLowerCase()}`:s.saw.word,can:go||!!arm,id:s.saw.id}:null;
+  const h=handOf(u);if(h){h.at=g.state.time;h.run=h.guard=h.aim=false;}
+  const bob=this.e.firstPerson.bobEnabled?Math.sin(s.step*4.4)*.03:0,c=this.e.view.camera;s.room?.look(s.x,s.z,EYE.stand+bob,body.yaw,Math.max(-1.35,Math.min(1.35,body.pitch)),66,c.aspect,t);this.e.view.walker=null;return body;
  }
  private takeBack(g:Game,u:Unit){if(handOf(u)?.work){const yaw=this.e.firstPerson.body.yaw;takeHand(g,u).yaw=yaw;}this.deed=null;}
  /** Whether the piece of work the player began is over, or has turned into something the player did not ask for. */
@@ -120,6 +148,7 @@ export class WalkMode{
   }
   let h=handOf(u);if(!h){g=this.host.whole();h=takeHand(g,u);h.yaw=body.yaw;}
   const now=performance.now(),still=g.state.paused||!!g.state.encounter,t=Math.min(dt,.12);h.at=g.state.time;
+  if(this.inside)return this.indoors(g,u,body,input,t,still);
   if(now-this.trunksAt>300){this.trunksAt=now;this.trunks=trunksNear(g,u.x,u.z);}
   const moving=!still&&(input.forward!==0||input.strafe!==0);
   if(h.work){

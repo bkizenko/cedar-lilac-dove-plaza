@@ -317,6 +317,7 @@ import {tickLadders} from './wallTop';
 import {nightRaidAI,tickNightRaids} from './nightRaid';
 import {storeLootAI} from "./storeLoot";
 import {strikeTogether} from "./strikeTogether";
+import {keepToOrder,release as releaseOrder,standOrder} from "./standingOrder";
 import {rustlerAI} from "./rustling";
 import {combatLevel,type WeaponKind,combatDefence,beginWeaponWork,weaponWorkAI,raidLootAI,campLootAI,lootableCamp,combatPractice,spoilRuinSupplies} from "./warfare";
 import {tickCommunities,foundingJourneyAI,lifeEvent} from "./communities";
@@ -2514,7 +2515,7 @@ export class Game {
     cancelHenTrip(u,this.state.time);
     releaseArmorCollection(this,u);
     if(u.recruitingAt!==undefined){delete u.recruitingAt;u.jobLock=false;}
-    delete u.playerTactical;delete u.withdraw;delete u.townGoal;delete u.prowl;delete u.nab;delete u.assault;delete u.disbanding;delete u.drilling;delete u.onCall;if(reason!=='defense-return')delete u.called;
+    releaseOrder(u);delete u.playerTactical;delete u.withdraw;delete u.townGoal;delete u.prowl;delete u.nab;delete u.assault;delete u.disbanding;delete u.drilling;delete u.onCall;if(reason!=='defense-return')delete u.called;
     delete u.autoDefenseHunt;
     delete u.wildlifeStandDown;
     // A newer order supersedes the walk to the armoury, including an automatic call.
@@ -2654,6 +2655,7 @@ export class Game {
       u.order='attack';const p=tacticalApproach(this,u,target,t);u.tx=p.x;u.tz=p.z;
       u.workReason='Attacking the selected target';
     });
+    standOrder(this,units,target,target.team);
     this.onSfx('move');return true;
   }
 
@@ -2666,7 +2668,7 @@ export class Game {
     for(const u of units)releaseGuardDuty(this,u.id);
     // Against a band they come on in their ranks; at one man or a wall they go straight.
     if('kind' in at&&(!target||at.kind==='unit'&&units.length>5)&&inBand(this,at as Unit|Building))at={x:at.x,z:at.z};
-    const n=orderAssault(this,units,at);if(n)this.onSfx("move");return n;
+    const n=orderAssault(this,units,at);if(n)this.onSfx("move");{const foe=owner??nearestEnemy(this,units)?.team;if(n&&foe!==undefined&&foe!==3)standOrder(this,units,at,foe);}return n;
   }
   /** Break off and go home together: the player's own order, by the same rule every people uses. */
   issueRetreat(){
@@ -2693,6 +2695,7 @@ export class Game {
     if (target.team !== 0 && (anyMil || !selected.length)) {
       if (this.marchMilitary(target.x, target.z, target, "attack")) {
         for(const u of this.commandedMilitary())u.pillage=target.team;
+        standOrder(this,this.commandedMilitary(),target,target.team);
         this.onSfx("move");
         return;
       }
@@ -2802,6 +2805,7 @@ export class Game {
       return;
     }
     for (const u of mil) {u.pillage = target.team;u.returnAfterCombat=true;}
+    standOrder(this,mil,target,target.team);
     const name = this.tribe(target.team)?.name || "the camp";
     this.banner(mil.length + " villagers raid " + name + " — move or stop to withdraw", 2.2);
     this.onSfx("pillage");
@@ -7445,10 +7449,13 @@ export class Game {
             if(hullLossRecoveryAI(this,u,sdt))continue;
             if(u.stuckT>=5||Math.floor(this.state.time+u.id%5)!==Math.floor(this.state.time-sdt+u.id%5))recoverGroundedActor(this,u);
             if(prisonerAI(this,u,sdt))continue;
+            const told=u.team===0&&!this.fieldOnly?keepToOrder(this,u):null;
             if(battleAI(this,u,sdt))continue;
+            if(told==='stay'){this.combatAI(u,sdt);continue;}
+            if(told==='fight'){if(strikeTogether(this,u)||storeLootAI(this,u,sdt))continue;if(u.order==='attack'||u.order==='attackmove'||u.playerTactical){this.combatAI(u,sdt);continue;}}
             if(seaRaiderReturnAI(this,u,sdt))continue;
             if(riverboatAI(this,u,sdt))continue;
-            if (emergencyResponse(this, u, sdt)) {
+            if (!told&&emergencyResponse(this, u, sdt)) {
               cancelMethodRecordPickup(this,u,'Record pickup stopped — this resident is answering a local alarm');
               cancelTownEquipment(this,u,'Equipment collection stopped — responding to the local alarm');
               cancelMethodRecordTrade(this,u,'Record purchase stopped — this resident is answering a local alarm');
@@ -7483,7 +7490,7 @@ export class Game {
             if(captureIntentAI(this,u,sdt))continue;
             if(occupationActorAI(this,u,sdt))continue;
             if (massRaidAI(this,u,sdt)) continue;
-            if (demobilizationAI(this,u,sdt)) continue;
+            if (!told&&demobilizationAI(this,u,sdt)) continue;
             recoverCaravanEquipment(this,u);
             if(u.recalled){this.workerAI(u,sdt);continue;}
             if(tributeJourneyAI(this,u,sdt))continue;

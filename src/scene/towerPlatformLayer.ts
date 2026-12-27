@@ -20,6 +20,7 @@ export class TowerPlatformLayer{
  private rotation=new THREE.Quaternion();
  private scale=new THREE.Vector3(1,1,1);
  private color=new THREE.Color();
+ private tint=new THREE.Color();
  private scene:THREE.Scene;
  private mats:MatKit;
  constructor(scene:THREE.Scene,mats:MatKit){this.scene=scene;this.mats=mats;}
@@ -40,7 +41,7 @@ export class TowerPlatformLayer{
    const bucket=this.bucket(b.towerPlatform);if(!bucket||bucket.owners.length>=TOWER_PLATFORM_LAYER_RULES.instancesPerConfiguration)continue;
    const i=bucket.owners.length,progress=b.plannedCost?.08:b.build>=1?1:.22+.78*Math.max(0,b.build);
    this.position.set(b.x,foundationProfile(game,b).level,b.z);this.scale.set(1,progress,1);this.matrix.compose(this.position,this.rotation,this.scale);
-   for(const part of bucket.parts){part.mesh.setMatrixAt(i,this.matrix);this.color.set(b.plannedCost?'#87b7cb':part.stone?'#aaa494':(TEAM_STYLE[raisedBy(b)]||TEAM_STYLE[0]).timber);part.mesh.setColorAt(i,this.color);}
+   for(const part of bucket.parts){part.mesh.setMatrixAt(i,this.matrix);this.color.set(b.plannedCost?'#87b7cb':part.stone?'#aaa494':'#9b7a55');if(!b.plannedCost&&!part.stone)this.color.lerp(this.tint.set((TEAM_STYLE[raisedBy(b)]||TEAM_STYLE[0]).timber),.12);/* wood is wood: the people's colour only shades it */part.mesh.setColorAt(i,this.color);}
    bucket.owners.push(b);
   }
   for(const bucket of this.buckets.values())for(const {mesh}of bucket.parts){mesh.count=bucket.owners.length;mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;}

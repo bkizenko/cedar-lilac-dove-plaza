@@ -1,3 +1,4 @@
+import {LEAD_FRONT,ledInFront} from './leadFront';
 import type {Game} from './sim';
 import type {Unit} from './types';
 import type {Riverboat as Boat} from './boats';
@@ -233,6 +234,7 @@ export function fleetAuraFor(g:Game,b:Pick<Boat,'id'|'x'|'z'>):Aura|null{
 }
 /** Applies attacker and defender auras to a matchup as one bounded factor with a readable reason. */
 export function commanderMatchup(g:Game,attacker:Unit|undefined,target:Unit,base:Matchup,/** the blow comes out of a run */running=false,shotAttack?:number):Matchup{
+ if(attacker&&ledInFront(g,attacker))base={multiplier:base.multiplier*LEAD_FRONT.blow,reasons:[...base.reasons,`You lead from the front ×${LEAD_FRONT.blow}`]};
  if(!shotAttack&&!st(g).commanders?.roster.length)return base;
  const a=attacker?auraOver(g,attacker):null,d=auraOver(g,target),attack=shotAttack??a?.attack??0;if(!attack&&!a&&!d)return base;
  const reasons=[...base.reasons];let m=base.multiplier;
