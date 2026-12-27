@@ -72,7 +72,7 @@ export class HumanLayer{
  }
  private emblem(id:ItemId,u:UnitLike,w:PeopleWorld,gear:RigGear):Held{const who=w.identity(u.team);return emblem(id,who.culture,who.teamColor,who.look??LOOKS.aureline,w.era,gear);}
  write(u:UnitLike,scale:readonly [number,number,number],bob:number,_brightness:number,_tint:number):boolean{
-  const w=this.world;if(this.disposed||!w)return false;const cls=bodyClassFor(u,w.time),p=this.person(u,w),dist=Math.hypot(u.x-this.camera.x,u.y-this.camera.y,u.z-this.camera.z),q=this.detail(dist),now=this.lastReal,every=q<=1?0:q===2?1/HUMAN_LOD.midHz:1/HUMAN_LOD.farHz,due=!p.show||p.posed<0||now-p.posed>=every*(.85+.3*p.r)||p.show.q!==q;
+  const w=this.world;if(this.disposed||!w)return false;if(u.type==='tank')return true; /* inside the steel: engineLayer.ts draws it */const cls=bodyClassFor(u,w.time),p=this.person(u,w),dist=Math.hypot(u.x-this.camera.x,u.y-this.camera.y,u.z-this.camera.z),q=this.detail(dist),now=this.lastReal,every=q<=1?0:q===2?1/HUMAN_LOD.midHz:1/HUMAN_LOD.farHz,due=!p.show||p.posed<0||now-p.posed>=every*(.85+.3*p.r)||p.show.q!==q;
   if(!due){const s=p.show!,m=w.mountOf?.(u);s.x=u.x+(m?Math.sin(u.facing)*m.z:0);s.y=u.y+bob+(m?m.y-(p.block?.27:.5*UNIT)*s.scale[1]:0);s.z=u.z+(m?Math.cos(u.facing)*m.z:0);s.yaw=u.facing;s.hold=true;this.stage.person(s);this.stats.people++;this.stats.tiers[Math.min(2,Math.max(0,q-1))]++;return true;}
   const tier=this.blocks?dist>=this.midLimit?2:dist<this.nearLimit?personTierAt(dist):Math.max(1,personTierAt(dist)):-1;
   if(!p.outfit||now-p.dressed>.4||tier!==p.tier||p.block&&p.block.sets.epoch!==this.blocks!.epoch){p.tier=tier;p.dressed=now;this.wear(u,p,cls,w);}

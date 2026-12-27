@@ -23,7 +23,7 @@ export const HAND_POSES:Record<Grip,{rest:V6;away:V6;wind:V6;/** the blow: secon
  bow:{rest:[.3,-.62,-.55,-.4,0,0],away:[.4,-.95,-.5,0,0,0],wind:[.3,-.62,-.55,-.4,0,0],cut:[],heavyWind:[.3,-.62,-.55,-.4,0,0],heavy:[],guard:[.3,-.62,-.55,-.4,0,0]},
  gun:{rest:[.26,-.36,-.5,-1.5,.06,0],away:[.42,-.95,-.5,-.6,0,0],wind:[.14,-.26,-.46,-1.57,0,0],cut:[[0,[.14,-.24,-.34,-1.4,0,0]],[.12,[.18,-.28,-.44,-1.5,0,0]]],heavyWind:[.14,-.26,-.46,-1.57,0,0],heavy:[[0,[.14,-.24,-.34,-1.4,0,0]]],guard:[.26,-.36,-.5,-1.5,.06,0]},
 };
-const GRIP:Record<string,Grip>={blade:'blade',spear:'spear',pike:'spear',axe:'axe',pick:'axe',hoe:'axe',sickle:'blade',knife:'blade',hammer:'axe',mallet:'axe',staff:'axe',club:'axe',bow:'bow',gun:'gun'};
+const GRIP:Record<string,Grip>={blade:'blade',sunBlade:'blade',spear:'spear',pike:'spear',axe:'axe',pick:'axe',hoe:'axe',sickle:'blade',knife:'blade',hammer:'axe',mallet:'axe',staff:'axe',club:'axe',bow:'bow',gun:'gun'};
 const LEFT:{rest:V6;away:V6;fists:V6;shield:V6;shieldUp:V6;bow:V6;bowUp:V6;haft:V6}={rest:[-.4,-.85,-.55,-.2,0,0],away:[-.42,-.95,-.5,0,0,0],fists:[-.22,-.27,-.74,-.3,0,0],shield:[-.44,-.5,-.62,.1,.35,0],shieldUp:[-.12,-.2,-.6,.02,.08,0],bow:[-.2,-.46,-.72,-.25,0,-.55],bowUp:[-.07,-.13,-1,0,0,-.2],haft:[-.08,-.44,-.92,-.2,0,0]};
 const mixV=(a:V6,b:V6,k:number):V6=>a.map((v,i)=>v+(b[i]-v)*k) as V6;
 const soft=(t:number)=>t*t*(3-2*t);
@@ -31,6 +31,12 @@ const soft=(t:number)=>t*t*(3-2*t);
 export function alongCut(cut:readonly [number,V6][],t:number,rest:V6,back:number):V6{
  if(!cut.length||t<0)return rest;for(let i=1;i<cut.length;i++)if(t<cut[i][0])return mixV(cut[i-1][1],cut[i][1],(t-cut[i-1][0])/(cut[i][0]-cut[i-1][0]));
  const [end,last]=cut[cut.length-1];return mixV(last,rest,soft(Math.min(1,(t-end)/back)));
+}
+let sun:[THREE.BufferGeometry,THREE.Material][]|null=null;
+/** The light blade from its holder's own eyes: a dark hilt, a white core, a glow round it. */
+function sunBlade():THREE.Mesh[]{
+ sun??=([[.017,.017,.24,-.02,new THREE.MeshStandardMaterial({color:'#2d3338',roughness:.4,metalness:.4})],[.045,.045,.025,.11,new THREE.MeshStandardMaterial({color:'#b9a05a',roughness:.4,metalness:.4})],[.006,.011,.86,.55,new THREE.MeshBasicMaterial({color:'#fffbe6'})],[.016,.026,.88,.55,new THREE.MeshBasicMaterial({color:'#ffc45a',transparent:true,opacity:.42,depthWrite:false})]] as [number,number,number,number,THREE.Material][]).map(([a,b,l,y,m])=>{const g=new THREE.CylinderGeometry(a,b,l,10);g.translate(0,y,0);return[g,m] as [THREE.BufferGeometry,THREE.Material];});
+ return sun.map(([g,m])=>{const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.castShadow=o.receiveShadow=false;return o;});
 }
 const NEAR=.35;
 export class WalkerHands{
@@ -56,6 +62,7 @@ export class WalkerHands{
    this.cloth.color.set(uniform??(u.garment?look?.dyes.cloth[0]??'#8d7a58':u.type==='worker'?'#8d7a58':look?.dyes.cloth[0]??'#7a5c46'));
    if(p.item&&/^(gun|bayonet)/.test(p.item))this.gun(p.item.split(':')[1]||'matchlock');
    else if(p.item==='bow'){const b=this.item('bow',era,skin,'bare');if(b)this.left.add(b);this.arrow=this.item('arrow',era,skin);if(this.arrow)this.held.add(this.arrow);}
+   else if(p.item==='sunBlade')for(const m of sunBlade())this.held.add(m);
    else{const m=this.item(p.item,era,skin);if(m)this.held.add(m);}
   }
   const s=hasShield(u)&&!p.bow?u.shield!.kind:'',sk=s+era+skin;if(sk!==this.shieldKey){this.shieldKey=sk;if(this.shield)this.left.remove(this.shield);this.shield=s?this.item('shield',SHIELD_KIND_ERA[s]??1,skin):null;if(this.shield){this.shield.position.z=-.09;this.left.add(this.shield);}}

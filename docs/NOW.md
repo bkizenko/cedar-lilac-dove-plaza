@@ -205,3 +205,7 @@ Older requests: `claude/MASTER-LEDGER-2026-12-05.md` and the dated request files
 - Answer with measurements: biome coverage; how much each system is really used by the peoples of long saves.
 - Solar: energy blades. A harsh far world with one precious thing needed for the interstellar engine: own idea, own names, nothing of that book.
 - Economies differ: farming, extraction, industry, finance peoples, out of land and history, not by script.
+
+**26 Dec, evening, live:** peoples grow again (harvest in early winter), six rich crops with tastes and laws (`eras/society/crops.ts`, `tastes.ts`), what a people lives from (`living.ts`), battle plans (`battlePlans.ts`), tanks on the battle page in three ages, rocket launcher, beam rifle, light blade (`arms/heavy.ts`), a Solar time on the battle page.
+- Open: watch the crops being traded over a long game; look at the Plantation on screen; clothes of late ages are still tunics; tanks leave no wreck; rivals still climb walls without ladders.
+- Next: rest of the battle page in the main game and raider camp; crime, courts, prisons; markets, newspapers, spies.

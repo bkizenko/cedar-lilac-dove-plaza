@@ -15,6 +15,7 @@ import {aimNow,noteShot,watchAim} from './aim';
 import {arrowsOf,drawKnife,pistolRounds,spendArrow,spendPistol} from './quiver';
 import {strikeFriend} from './friendly';
 import {gunOf,type Firearm} from './firearms';
+import {blast,HEAVY,noteBeam,steelInReach} from './heavy';
 import {pistolOf,sideArmOf} from './sideArms';
 
 /** One pull of the trigger, for every people: does it go off, is a friend in the way, whom does the ball meet, and what stays in the air afterwards. */
@@ -54,7 +55,7 @@ const roundsOf=(u:Unit,f:Firearm,part:number)=>f.own&&u.bowAside?.gun?pistolRoun
 function spendRound(g:Game,u:Unit,f:Firearm,s:Gun,pull=1):boolean{
  if(f.own&&u.bowAside?.gun)return spendPistol(u,u.bowAside.gun);
  if(arrowsOf(u)<=0){spendArrow(u);return false;}
- s.part+=pull;const n=f.perLoad??1;if(s.part>=n-1e-6){s.part-=n;if(Math.abs(s.part)<1e-6)s.part=0;spendArrow(u);}return true;
+ s.part+=pull;const n=f.perLoad??1;while(s.part>=n-1e-6){s.part-=n;if(Math.abs(s.part)<1e-6)s.part=0;spendArrow(u);}return true;
 }
 /** After a pull: time to the next one, or a fresh magazine. */
 function chamber(g:Game,u:Unit,f:Firearm,s:Gun,pull=1){
@@ -111,6 +112,8 @@ export function shootAlong(g:Game,u:Unit,yaw:number,steady:number,meet:(side:num
  spendRound(g,u,f,s,pull);
  const skill=armsLevel(u,'gunnery'),aim=Math.max(.25,aimNow(g,u,true)*throughSmoke(g,u,{x:u.x+Math.sin(yaw)*20,z:u.z+Math.cos(yaw)*20}));noteShot(g,u);learnArms(g,u,'gunnery',ARMS_RULES.arrow/(f.held??1)/(f.balls??1)*2);
  puff(g,u,f,yaw);cue(g,'fight:gun',u,{weapon:'gun',team:u.team,heavy:u.firearm==='handCannon'||u.firearm==='shotgun'});
+ if(u.firearm==='rocketLauncher'&&!u.bowAside){const o=meet(0,0,f.reach*R.beyond),far=o?0:44;blast(g,u,o?.x??u.x+Math.sin(yaw)*far,o?.z??u.z+Math.cos(yaw)*far,HEAVY.rocket,o);return true;}
+ if(u.firearm==='beamRifle'&&!u.bowAside){const o=meet(0,0,f.reach*R.beyond),far=f.reach;noteBeam(g,u,o?.x??u.x+Math.sin(yaw)*far,o?o.y+1.1:u.y+1.3,o?.z??u.z+Math.cos(yaw)*far);}
  for(let k=0;k<balls;k++){
   const off=.4/(f.half+f.skill*skill)/aim*steady*Math.sqrt(roll(g,u,20+k)),a=roll(g,u,40+k)*Math.PI*2,sx=Math.cos(a)*off,sy=Math.sin(a)*off,past=new Set<Unit>(),full=u.dmg;
   // near by a ball strikes with all its force; far out it is spent. The strong cartridges go through one body into the next.
@@ -125,7 +128,7 @@ export const spent=(f:Pick<Firearm,'reach'>,d:number)=>Math.max(R.least,1-(1-R.l
 const volleys=new WeakMap<object,number>();
 /** The shooter has the mark in reach and a loaded gun. Sets the time to the next pull itself. */
 export function shoot(g:Game,u:Unit,t:Unit|Building):void{
- const f=gunOf(g,u);if(!f)return g.dealDamage(u,t);
+ const f=gunOf(g,u);if(!f)return g.dealDamage(u,t);if(u.firearm==='rocketLauncher'&&!u.bowAside&&(t.kind!=='unit'||t.type!=='tank'))t=steelInReach(g,u)??t;
  const now=g.state.time,s=gunState(g,u,f),dx=t.x-u.x,dz=t.z-u.z,d=Math.hypot(dx,dz)||.01,yaw=Math.atan2(dx,dz),fx=dx/d,fz=dz/d,stance=watchAim(g,u);u.facing=yaw;
  if(f.setUp&&now-stance.at<f.setUp){u.cd=.2;u.workReason='Setting up';return;}
  const line=formationOf(g,u),friend=inTheWay(g,u,fx,fz,Math.min(d-1.2,14),R.clear,o=>o.team===u.team&&!(Math.hypot(o.x-u.x,o.z-u.z)<(line&&line===formationOf(g,o)?R.kneelRanks:R.kneel)));
@@ -136,7 +139,9 @@ export function shoot(g:Game,u:Unit,t:Unit|Building):void{
  spendRound(g,u,f,s);
  const skill=armsLevel(u,'gunnery'),aim=aimNow(g,u,true)*throughSmoke(g,u,t);noteShot(g,u);learnArms(g,u,'gunnery',ARMS_RULES.arrow/(f.held??1)/(f.balls??1)*2);
  puff(g,u,f,yaw);cue(g,'fight:gun',u,{weapon:'gun',team:u.team,heavy:u.firearm==='handCannon'});
- frighten(g,u,t,f);
+ frighten(g,u,t,f);const light=u.firearm==='beamRifle'&&!u.bowAside;
+ if(u.firearm==='rocketLauncher'&&!u.bowAside){const wide=roll(g,u,3)<gunHit(f,skill,d,aim)*(t.kind==='unit'&&t.type==='tank'?1.5:1)?.4:(roll(g,u,20)-.5)*d*.16,far=(roll(g,u,40)-.5)*Math.abs(wide)*1.5;blast(g,u,t.x+fz*wide+fx*far,t.z-fx*wide+fz*far,HEAVY.rocket);return;}
+ if(light)noteBeam(g,u,t.x+(roll(g,u,20)-.5)*.6,g.height(t.x,t.z)+1.1,t.z+(roll(g,u,40)-.5)*.6);
  for(let k=0;k<(f.balls??1);k++){
   if(t.kind==='building'){if(t.hp>0)g.dealDamage(u,t);continue;}
   const pace=Math.hypot(t.vx,t.vz),rides=unitCombatRole(t)==='mounted',A=ARCHERY_RULES,moving=isRunning(t)?rides?A.riding*1.4:A.running*1.2:pace>.5?.92:1,home=t.hp>0&&roll(g,u,3+k)<Math.min(1,gunHit(f,skill,d,aim)*moving*(rides?R.horse:1));

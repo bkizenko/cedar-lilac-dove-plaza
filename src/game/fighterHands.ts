@@ -1,3 +1,4 @@
+import {sunBladeOf} from './arms/heavy';
 import {ESCORT,OWN_HAND} from './ownHand';
 import {tellPace} from './looseBody';
 import {gunOf as crewGun} from './guns/state';
@@ -224,7 +225,7 @@ export function heldThings(g:Game,u:Unit):Held[]{
   const age=g.tribe(u.team)?.age??0,all=toolArms(u,age),now=heldTool(u,age);
   return all.map(a=>({key:a.kind,name:a.name,item:TOOL_ITEM[a.kind]??null,on:out?a===now||a.kind===now?.kind&&a.name===now.name:a.kind==='hands'}));
  }
- const fists=out&&!!h?.fists,gun=u.firearm&&gunOf(g,u)?FIREARMS[u.firearm]:undefined,[name,item]=gun?[gun.name,GUN_ITEM(u)]:ARM[u.type]??['Spear','spear'],l:Held[]=[{key:'arm',name,item,on:out&&!fists&&!u.bowAside}];
+ const fists=out&&!!h?.fists,gun=u.firearm&&gunOf(g,u)?FIREARMS[u.firearm]:undefined,[name,item]=gun?[gun.name,GUN_ITEM(u)]:sunBladeOf(g,u)?['Light blade','sunBlade']:ARM[u.type]??['Spear','spear'],l:Held[]=[{key:'arm',name,item,on:out&&!fists&&!u.bowAside}];
  const side=gun?pistolOf(g,u)?.gun:undefined;if(side)l.push({key:'pistol',name:PISTOL_NAME[side],item:'gun:'+side,on:out&&!fists&&!!u.bowAside?.gun});
  if(gun||bowman(u))l.push({key:'knife',...(gun?u.firearm==='matchlock'?{name:'Sword',item:'blade'}:u.firearm==='flintlock'||u.firearm==='rifledMusket'||u.firearm==='boltRifle'?{name:'Bayonet',item:'bayonet:'+u.firearm}:{name:'Butt',item:'bayonet:'+u.firearm}:{name:'Knife',item:'knife'}),on:out&&!fists&&!!u.bowAside&&!u.bowAside.gun});l.push({key:'hands',name:BARE_HANDS.name,item:null,on:fists});return l;
 }

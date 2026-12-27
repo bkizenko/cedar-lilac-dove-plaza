@@ -22,7 +22,7 @@ function last():Pick{
  try{const p=JSON.parse(localStorage.getItem(KEEP)??'null') as Pick|null;if(p&&GROUNDS.some(g=>g[0]===p.place)&&p.sides?.length===2&&p.sides.every(s=>TIMES[s.time]&&s.n&&Object.entries(s.n).every(([k,n])=>ALL.includes(k as FieldKind)&&Number.isFinite(n))&&Object.values(s.n).some(n=>n!>0)&&COMBAT_RANKS[s.skill]))return p;}catch{/* a page that keeps nothing */}
  return plain();
 }
-const settingsOf=(p:Pick):FieldSettings=>{const armies=p.sides.map(s=>armyOf(s.n,s.skill)) as FieldSettings['armies'];return{...fieldSettings(),place:p.place,enemy:usualEnemy(p.place),armies,age:ageOfArmies(armies),tune:plainTune()};};
+const settingsOf=(p:Pick):FieldSettings=>{const armies=p.sides.map(s=>armyOf(s.n,s.skill)) as FieldSettings['armies'];return{...fieldSettings(),place:p.place,enemy:usualEnemy(p.place),armies,age:Math.max(ageOfArmies(armies),...p.sides.map(s=>TIMES[s.time].age??0)),tune:plainTune()};};
 const kindsOf=(s:SideNow)=>[...new Set([...TIMES[s.time].kinds,...(Object.keys(s.n) as FieldKind[]).filter(k=>s.n[k]!>0)])];
 /** Where fresh people come up: behind their own side. */
 function behind(engine:Engine,side:0|1){

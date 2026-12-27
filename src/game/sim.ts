@@ -1,4 +1,5 @@
 import {edge} from './eras/society/living';
+import {sunBladeOf,tankShot,throughSteel} from './arms/heavy';
 import {storedSeconds} from './settlement';
 import {OWN_HAND} from './ownHand';
 import {noTimber} from './eras/solar/airless';
@@ -6107,7 +6108,7 @@ export class Game {
     if(target.kind==='unit'&&bow&&this.state.combatDoctrine?.counters)dmg*=Math.hypot(bow.x-target.x,bow.z-target.z)>BATTLE_RULES.armsLength?BATTLE_RULES.arrowPace:BATTLE_RULES.fightPace;
     else if(target.kind==='unit'&&source&&this.state.combatDoctrine?.counters)dmg*=source.range<8?(target.rout&&!target.prisoner?BATTLE_RULES.chasePace:BATTLE_RULES.fightPace):['gun','artillery'].includes(unitCombatRole(source))?BATTLE_RULES.shotPace:Math.hypot(source.x-target.x,source.z-target.z)>BATTLE_RULES.armsLength?BATTLE_RULES.arrowPace:BATTLE_RULES.fightPace;
     if(target.kind==='unit'&&(bow||source&&source.range>=8)&&this.state.siege?.devices.length)dmg*=1-coverOf(this,target);
-    if(target.kind==='unit')dmg=armorCombatDamage(this,target,dmg);
+    if(target.kind==='unit')dmg=throughSteel(this,source,target,source&&sunBladeOf(this,source)?dmg:armorCombatDamage(this,target,dmg));
     if(target.kind==='unit'&&target.team!==3){dmg/=combatDefence(target);}
     // what each of them happens to carry (arms/quality.ts)
     if(target.kind==='unit'){
@@ -6311,6 +6312,7 @@ export class Game {
         u.facing = Math.atan2(t.x - u.x, t.z - u.z);
         if ((u.type === "archer" || u.type === "ranger")&&u.range>=8) this.fireArrow(u, t);
         else if(unitCombatRole(u)==='gun'&&u.range>=8){shoot(this,u,t);return;}
+        else if(u.type==='tank'&&u.range>=8)tankShot(this,u,t);
         else this.dealDamage(u, t);
         noteSwing(this,u);swingCue(this,u);
       }
@@ -6431,6 +6433,7 @@ export class Game {
           u.cd = strikeRecovery(this,u,t);
           if ((u.type === "archer" || u.type === "ranger")&&u.range>=8) this.fireArrow(u, t);
           else if(unitCombatRole(u)==='gun'&&u.range>=8){shoot(this,u,t);return;}
+          else if(u.type==='tank'&&u.range>=8)tankShot(this,u,t);
           else this.dealDamage(u, t);
           noteSwing(this,u);swingCue(this,u);
         }

@@ -574,7 +574,7 @@ export const UNITS: Record<
     name: "Tank",
     hp: 760,
     speed: 5.6,
-    range: 22,
+    range: 60,
     dmg: 66,
     rof: 3.4,
     food: 60,

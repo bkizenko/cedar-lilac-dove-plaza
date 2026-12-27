@@ -31,7 +31,7 @@ import type {BldType,ResourceNode,Unit,UnitType} from './types';
 export const FIELD={size:1040,segs:512,land:150,water:.42,/** most on one side */most:500,rival:1,raiders:3} as const;
 export const PLACES=[['field','Open field'],['ford','River ford'],['hill','Take the hill'],['attack','Attack the walls'],['defend','Hold the walls'],['land','Raiders by land'],['boat','Raiders by boat'],['forest','Forest ambush'],['pass','Mountain pass'],['bridge','The bridges'],['beach','Beach landing'],['desert','Escort in the desert'],['street','Village streets'],['night','Night rescue']] as const;
 export type Place=typeof PLACES[number][0];
-export const FIELD_KINDS=['spearman','archer','swordsman',...HORSE_KINDS,'cavalry','hoplite','pikeman','arquebusier','rifleman',...FIREARM_KINDS] as const satisfies readonly (UnitType|FirearmKind|HorseFieldKind)[];
+export const FIELD_KINDS=['spearman','archer','swordsman',...HORSE_KINDS,'cavalry','hoplite','pikeman','arquebusier','rifleman','tank',...FIREARM_KINDS] as const satisfies readonly (UnitType|FirearmKind|HorseFieldKind)[];
 /** People by the head, artillery by the piece: each comes with its whole crew. */
 export type FieldKind=typeof FIELD_KINDS[number]|GunKind|AirKind;
 /** From stone to the age of rifles and tanks; later ones bring no new arms for people on foot. */
@@ -59,7 +59,7 @@ export const fairArmies=(place:Place):[Army,Army]=>{
 };
 /** Every hand gun is a kind of its own here. */
 export const bodyOf=(k:Exclude<FieldKind,GunKind|AirKind>):UnitType=>isHorseKind(k)?'cavalry':isFirearm(k)?FIREARMS[k].body:k;
-export const kindSays=(k:FieldKind)=>isAirKind(k)?AIRCRAFT[k].line:isGunKind(k)?GUNS[k].line:isFirearm(k)?FIREARMS[k].says:isHorseKind(k)?HORSES[k].says:'';
+export const kindSays=(k:FieldKind)=>isAirKind(k)?AIRCRAFT[k].line:isGunKind(k)?GUNS[k].line:isFirearm(k)?FIREARMS[k].says:isHorseKind(k)?HORSES[k].says:k==='tank'?'Bullets do nothing to it. Rockets, guns and mines do':'';
 /** The first age that has it. The old names for gunners still open a shared battle, but are not offered: they mean the usual gun of the age. */
 export const ageOfKind=(k:FieldKind)=>isAirKind(k)?AIRCRAFT[k].age:isGunKind(k)?GUNS[k].age:isFirearm(k)?FIREARMS[k].age:isHorseKind(k)?HORSES[k].age:UNITS[k].age;
 /** How many people one of this kind brings. */
@@ -72,7 +72,7 @@ export const mostGuns=12;
 export const kindsAt=(age:number):FieldKind[]=>[...FIELD_KINDS.filter(k=>k!=='arquebusier'&&k!=='rifleman'&&ageOfKind(k)<=Math.max(1,age)),...GUN_KINDS.filter(k=>GUNS[k].age<=age&&age<=GUNS[k].until),...AIR_KINDS.filter(k=>AIRCRAFT[k].age<=age&&age<=AIRCRAFT[k].until)];
 /** For the setup: what it is called, by how many the buttons count, and what it becomes in another age. */
 export const kindName=(k:FieldKind)=>isAirKind(k)?AIRCRAFT[k].name:isGunKind(k)?GUNS[k].name:isFirearm(k)?FIREARMS[k].name:isHorseKind(k)?HORSES[k].name:UNITS[k].name;
-export const kindStep=(k:FieldKind)=>isGunKind(k)||isAirKind(k)?1:5;
+export const kindStep=(k:FieldKind)=>isGunKind(k)||isAirKind(k)||k==='tank'?1:5;
 export const kindIn=(k:FieldKind,age:number):FieldKind=>{const all=kindsAt(age);if(all.includes(k))return k;if(isAirKind(k)){const c=all.filter(isAirKind);if(c.length)return c.find(o=>!!AIRCRAFT[o].bombs===!!AIRCRAFT[k].bombs)??c[0];}const guns=all.filter(isGunKind);return isGunKind(k)&&guns.length?guns.find(c=>GUNS[c].lay===GUNS[k].lay)??guns[0]:'spearman';};
 
 const clamp=(v:number)=>Math.max(0,Math.min(1,v)),smooth=(v:number)=>{const t=clamp(v);return t*t*(3-2*t);},hill=(x:number,z:number,cx:number,cz:number,r:number,h:number)=>h*Math.exp(-((x-cx)**2+(z-cz)**2)/(r*r));

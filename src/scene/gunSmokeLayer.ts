@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type {Game} from '../game/sim';
 import {cloudsOf} from '../game/arms/gunfire';
+import {beamsOf} from '../game/arms/heavy';
 import {windNow} from '../game/wind';
 
 /** What powder leaves in the air: a flash at the muzzle for a blink, then several soft low puffs that roll out of the barrel, sink, spread, drift with the wind and thin away.
@@ -9,7 +10,7 @@ const PUFFS=6,MOST=720,FLASHES=48;
 const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),p=new THREE.Vector3(),s=new THREE.Vector3();
 const part=(n:number)=>{const v=Math.sin(n*127.1)*43758.5453;return v-Math.floor(v);};
 export class GunSmokeLayer{
- private smoke:THREE.Mesh;private flash:THREE.InstancedMesh;private scene:THREE.Scene;private geo:THREE.InstancedBufferGeometry;private at:THREE.InstancedBufferAttribute;private look:THREE.InstancedBufferAttribute;private light={value:1};
+ private smoke:THREE.Mesh;private flash:THREE.InstancedMesh;private beam:THREE.InstancedMesh;private scene:THREE.Scene;private geo:THREE.InstancedBufferGeometry;private at:THREE.InstancedBufferAttribute;private look:THREE.InstancedBufferAttribute;private light={value:1};
  constructor(scene:THREE.Scene){
   this.scene=scene;const plane=new THREE.PlaneGeometry(2,2),g=this.geo=new THREE.InstancedBufferGeometry();g.index=plane.index;g.setAttribute('position',plane.attributes.position);
   this.at=new THREE.InstancedBufferAttribute(new Float32Array(MOST*4),4);this.look=new THREE.InstancedBufferAttribute(new Float32Array(MOST*2),2);
@@ -21,13 +22,15 @@ export class GunSmokeLayer{
   this.smoke.frustumCulled=false;this.smoke.renderOrder=3;this.smoke.raycast=()=>{};this.smoke.visible=false;this.smoke.name='gun-smoke';scene.add(this.smoke);
   this.flash=new THREE.InstancedMesh(new THREE.OctahedronGeometry(1,0),new THREE.MeshBasicMaterial({color:'#ffd27a'}),FLASHES);
   this.flash.count=0;this.flash.frustumCulled=false;this.flash.raycast=()=>{};this.flash.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(this.flash);
+  this.beam=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:'#c8f7ff',transparent:true,opacity:.85,depthWrite:false}),120);this.beam.count=0;this.beam.frustumCulled=false;this.beam.raycast=()=>{};scene.add(this.beam);
  }
+ private light2(g:Game){let n=0;const now=g.state.time;for(const b of beamsOf(g)){const age=now-b.at;if(age<0||age>.12||n>=120)continue;const dx=b.tx-b.x,dy=b.ty-b.y,dz=b.tz-b.z,l=Math.hypot(dx,dy,dz)||1,w=.05*(1-age/.12)+.012;m.compose(p.set(b.x+dx/2,b.y+dy/2,b.z+dz/2),q.setFromEuler(e.set(-Math.asin(dy/l),Math.atan2(dx,dz),0,'YXZ')),s.set(w,w,l));e.order='XYZ';this.beam.setMatrixAt(n++,m);}this.beam.count=n;this.beam.visible=n>0;if(n)this.beam.instanceMatrix.needsUpdate=true;}
  /** Kept when the world is built anew. */
- get meshes():THREE.Object3D[]{return[this.smoke,this.flash];}
+ get meshes():THREE.Object3D[]{return[this.smoke,this.flash,this.beam];}
  /** Puffs drawn just now. */
  get drawn(){return this.geo.instanceCount;}
  sync(g:Game,look:{x:number;z:number}){
-  const list=cloudsOf(g),now=g.state.time;let n=0,f=0;if(!list.length){this.geo.instanceCount=0;this.smoke.visible=false;this.flash.count=0;return;}
+  this.light2(g);const list=cloudsOf(g),now=g.state.time;let n=0,f=0;if(!list.length){this.geo.instanceCount=0;this.smoke.visible=false;this.flash.count=0;return;}
   const wind=windNow(g.state),wx=Math.sin(wind.toward)*wind.strength,wz=Math.cos(wind.toward)*wind.strength;this.light.value=g.isNight()?.35:1;
   for(let i=list.length-1;i>=0;i--){
    const c=list[i],age=now-c.at;if(age<0||age>c.lasts||Math.hypot(c.x-look.x,c.z-look.z)>130||!g.visibleAt(c.x,c.z))continue;
@@ -42,5 +45,5 @@ export class GunSmokeLayer{
   }
   this.geo.instanceCount=n;this.smoke.visible=n>0;this.at.needsUpdate=this.look.needsUpdate=n>0;this.flash.count=f;this.flash.instanceMatrix.needsUpdate=f>0;
  }
- dispose(){this.scene.remove(this.smoke,this.flash);this.geo.dispose();(this.smoke.material as THREE.Material).dispose();this.flash.geometry.dispose();(this.flash.material as THREE.Material).dispose();this.flash.dispose();}
+ dispose(){this.scene.remove(this.smoke,this.flash,this.beam);this.beam.geometry.dispose();(this.beam.material as THREE.Material).dispose();this.beam.dispose();this.geo.dispose();(this.smoke.material as THREE.Material).dispose();this.flash.geometry.dispose();(this.flash.material as THREE.Material).dispose();this.flash.dispose();}
 }

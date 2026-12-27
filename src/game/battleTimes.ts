@@ -1,12 +1,13 @@
 import {ageOfKind,type Army,type FieldKind} from './battleField';
 /** The troops each time offers on the battle page, and how many stand ready. Ships and planes are kinds like the rest. */
-export const TIMES:{name:string;kinds:FieldKind[];ready:number[]}[]=[
+export const TIMES:{name:string;kinds:FieldKind[];ready:number[];/** the people are of this age, whatever they carry */age?:number}[]=[
  {name:'Ancient',kinds:['spearman','swordsman','archer','lightHorse','stoneThrower','ram'],ready:[40,20,20,12,2,1]},
  {name:'Medieval',kinds:['pikeman','swordsman','archer','lancer','trebuchet','ram'],ready:[30,20,25,20,1,1]},
  {name:'Gunpowder',kinds:['pikeman','swordsman','matchlock','cavalry','cannon'],ready:[25,10,40,15,3]},
  {name:'Industrial',kinds:['rifledMusket','repeater','cavalry','howitzer','balloon'],ready:[50,10,12,3,1]},
- {name:'Modern',kinds:['boltRifle','machineGun','submachineGun','shotgun','sniperRifle','cavalry','quickGun','heavyHowitzer','airGun','biplane','biplaneBomber'],ready:[50,4,10,0,3,0,2,0,2,3,1]},
- {name:'Atomic',kinds:['assaultRifle','machineGun','marksmanRifle','sniperRifle','submachineGun','shotgun','modernHowitzer','airGun','fighter','bomber'],ready:[50,4,6,2,0,0,2,2,2,1]}];
+ {name:'Modern',kinds:['boltRifle','machineGun','submachineGun','shotgun','sniperRifle','cavalry','quickGun','heavyHowitzer','airGun','biplane','biplaneBomber','tank'],ready:[50,4,10,0,3,0,2,0,2,3,1,2]},
+ {name:'Atomic',kinds:['assaultRifle','machineGun','marksmanRifle','sniperRifle','submachineGun','shotgun','modernHowitzer','airGun','fighter','bomber','tank','rocketLauncher'],ready:[50,4,6,2,0,0,2,2,2,1,3,4]},
+ {name:'Solar',age:10,kinds:['beamRifle','swordsman','sniperRifle','machineGun','rocketLauncher','tank','modernHowitzer','airGun','fighter','bomber'],ready:[45,20,2,4,5,4,2,2,2,1]}];
 export const ageOfArmies=(armies:readonly Army[])=>Math.max(3,...armies.flatMap(a=>a.groups.map(g=>ageOfKind(g.type))));
 export const armyOf=(n:Partial<Record<FieldKind,number>>,skill:number):Army=>({skill,groups:(Object.keys(n) as FieldKind[]).filter(k=>n[k]!>0).map(type=>({type,count:n[type]!}))});
 export const readyOf=(time:number)=>Object.fromEntries(TIMES[time].kinds.map((k,i)=>[k,TIMES[time].ready[i]])) as Partial<Record<FieldKind,number>>;
