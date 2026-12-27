@@ -317,7 +317,7 @@ import {tickLadders} from './wallTop';
 import {nightRaidAI,tickNightRaids} from './nightRaid';
 import {storeLootAI} from "./storeLoot";
 import {strikeTogether} from "./strikeTogether";
-import {releaseRustledAnimal,rustlerAI} from "./rustling";
+import {breakRustlingAtContact,releaseRustledAnimal,rustlerAI} from "./rustling";
 import {combatLevel,type WeaponKind,combatDefence,beginWeaponWork,weaponWorkAI,raidLootAI,campLootAI,lootableCamp,combatPractice,spoilRuinSupplies} from "./warfare";
 import {tickCommunities,foundingJourneyAI,lifeEvent} from "./communities";
 import {beginExpedition,expeditionAI,routineRest} from "./journeys";
@@ -7449,6 +7449,7 @@ export class Game {
             if(battleAI(this,u,sdt))continue;
             if(seaRaiderReturnAI(this,u,sdt))continue;
             if(riverboatAI(this,u,sdt))continue;
+            breakRustlingAtContact(this,u);
             if (emergencyResponse(this, u, sdt)) {
               cancelMethodRecordPickup(this,u,'Record pickup stopped — this resident is answering a local alarm');
               cancelTownEquipment(this,u,'Equipment collection stopped — responding to the local alarm');

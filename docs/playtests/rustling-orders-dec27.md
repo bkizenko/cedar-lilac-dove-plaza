@@ -14,4 +14,10 @@ node --experimental-strip-types --import ./scripts/game-loader.mjs --test --test
 
 One read-only specialist traced the order-precedence and separate ordinary escort paths. The lead reproduced the failures and ran checks sequentially. The same rules apply to all societies on their existing orders and use no new controls or save fields.
 
-Under C00, the next adjacent case is a renewed village alarm while a party is still leading a live animal. Preserve the earlier task until a real superseding order or custody changes it. Under M3-04, the new store raid's scalar pantry withdrawal and ownership provenance need a separate play witness coordinated through issue #4. Paid fish and tuber recovery remains open. The original `.play/return25/continued.json` and mature Mac are unavailable. Acceptance stays 37/98.
+## A renewed alarm while leading the animal
+
+On `47ecdb05`, a real hall horn and a strict Continue kept the rustler's attack and the original cow tether together at 2.5 m. Emergency combat consumed the turn before the cattle route could check its 4 m release rule. The same check now runs before emergency combat. At 2.5 m the rustler fights and the living cow stays with its original owner and pen. At 12 m the alarm leaves the rope intact. Both checks preserve the borrowed spear in hand. The lead ran native turns and strict saves. A read-only specialist isolated the ordering and identified the distant response case below.
+
+The contact rule applies to every society by default. It uses the existing proximity to an armed enemy, makes no change to controls or visuals and retains the same save fields. A player sees a threatened fighter drop the rope where they stand before responding.
+
+The next C00 check, after the original owner replay, is whether a horn more than 35 m from a committed rustler should divert that actor while other defenders respond. The existing distant-duty filter omits rustling, so the 12 m control here does not settle that longer response. Next under V01/M3-04, coordinate the store raid's scalar pantry withdrawal and ownership provenance through issue #4. Paid fish and tuber recovery remains open. The original `.play/return25/continued.json` and mature Mac are unavailable. Acceptance stays 37/98.

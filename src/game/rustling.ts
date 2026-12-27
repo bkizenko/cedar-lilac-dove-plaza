@@ -19,6 +19,13 @@ export function releaseRustledAnimal(g:Game,u:Rustler){
  if(animal)delete animal.ledBy;
  delete u.rustling;
 }
+/** Combat can take the turn before the route moves. Rope custody still ends on close contact. */
+export function breakRustlingAtContact(g:Game,u:Rustler){
+ if(u.rustling===undefined)return;
+ const enemyNearby=g.state.units.some(e=>e.hp>0&&!e.prisoner&&e.type!=='leader'&&
+  (e.militia||e.type!=='worker')&&(e.x-u.x)**2+(e.z-u.z)**2<RUSTLING.drop**2&&g.isFoe(u.team,e.team));
+ if(enemyNearby)releaseRustledAnimal(g,u);
+}
 export const penWorthRobbing=(g:Game,b:Building)=>b.type==='pen'&&penAnimals(g,b.id).length>0;
 export function rustle(g:Game,u:Unit,pen:Building):boolean{
  const a=penAnimals(g,pen.id).sort((p,q)=>(CARCASS_MEAT[q.species]??0)-(CARCASS_MEAT[p.species]??0)||p.id-q.id)[0];if(!a)return false;
@@ -31,7 +38,6 @@ function done(u:Rustler){delete u.rustling;u.order=u.team===0?'hold':'idle';u.st
 export function rustlerAI(g:Game,u:Rustler,dt:number):boolean{
  if(u.rustling===undefined)return false;const a=led(g,u);if(!a||u.prisoner||u.boat){releaseRustledAnimal(g,u);return false;}
  const let_go=()=>{releaseRustledAnimal(g,u);return false;};
- if(g.state.units.some(e=>e.hp>0&&!e.prisoner&&e.type!=='leader'&&(e.militia||e.type!=='worker')&&g.isFoe(u.team,e.team)&&(e.x-u.x)**2+(e.z-u.z)**2<RUSTLING.drop**2))return let_go();
  const home=supplyDrops(g,u.team).map(d=>({d,spot:supplyApproach(g,u,d)})).filter(v=>v.spot).sort((p,q)=>Math.hypot(p.d.x-u.x,p.d.z-u.z)-Math.hypot(q.d.x-u.x,q.d.z-u.z))[0];if(!home)return let_go();
  u.emergency=undefined;u.demobilizing=undefined;u.target=null;u.order='move';u.workReason=`Driving a ${a.species} home`;
  const gap=Math.hypot(a.x-u.x,a.z-u.z);if(gap>40)return let_go();

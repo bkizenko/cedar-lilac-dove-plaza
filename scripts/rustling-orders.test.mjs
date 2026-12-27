@@ -148,3 +148,41 @@ test('a continuing livestock raid is not an idle borrower at automatic alarm rev
  assert.equal(cow.ledBy,actor,'ordinary escort holds through the same Move');
  assert.equal(raider.rustling,undefined);
 });
+
+for(const distance of [2.5,12])test(`a renewed alarm ${distance} metres from a rustler respects the rope release distance after Continue`,t=>{
+ let {g,actor,animal,hall}=cattleRaid(t);
+ let raider=g.state.units.find(u=>u.id===actor);
+ const intruder=g.spawnUnit('spearman',raider.x,raider.z-distance,3);
+ g.tribe(3).alive=true;
+ intruder.order='attack';intruder.target=raider;
+ assert.ok(g.isFoe(0,3));
+ const alarm=applyEngineCommand(g,{kind:'defense-horn',hall});
+ assert.equal(alarm.accepted,true,alarm.reason);
+ assert.equal(raider.target,intruder);
+ assert.ok(raider.emergency?.horn);
+ g=strict(g);
+ raider=g.state.units.find(u=>u.id===actor);
+ const cow=g.state.livestock.find(a=>a.id===animal);
+ const before={x:cow.x,z:cow.z,pen:cow.pen};
+ assert.equal(cow.ledBy,actor);
+ assert.ok(raider.emergency?.horn,'the actual alarm survives Continue');
+ g.step(.1);
+ assert.deepEqual(g.simulationErrors,[]);
+ assert.equal(raider.order,'attack');
+ assert.equal(raider.target?.id,intruder.id);
+ assert.equal(raider.militia,true);
+ assert.equal(g.tribe(0).spears,0);
+ assert.equal(cow.team,1);
+ assert.equal(cow.pen,before.pen);
+ assert.ok(cow.hp>0);
+ if(distance<4){
+  assert.equal(raider.rustling,undefined,'a close enemy breaks the raid tether even when emergency combat owns the turn');
+  assert.equal(cow.ledBy,undefined);
+  assert.ok(Math.hypot(cow.x-before.x,cow.z-before.z)<1);
+ }else{
+  assert.equal(raider.rustling,animal,'an alarm by itself does not drop the animal');
+  assert.equal(cow.ledBy,actor);
+ }
+ validateGameSnapshotForWrite(encodeGame(g));
+ console.log('alarm during raid',JSON.stringify({distance,actor,animal,enemy:intruder.id,order:raider.order,ledBy:cow.ledBy,cowHp:cow.hp,spears:g.tribe(0).spears}));
+});
