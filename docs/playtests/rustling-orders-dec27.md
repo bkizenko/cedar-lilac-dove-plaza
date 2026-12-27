@@ -44,4 +44,10 @@ On `29d29480`, the new standing order erased the flag that keeps a borrowed spea
 
 No new control, asset or save field is used. The finite physical return remains shared. At the hall, the player sees a villager put the equipment back and get to work after bringing the load home.
 
-The original `.play/return25/continued.json` remains the first C00 witness when available. The next C00 case from the read-only review is a newer civilian order immediately after slaughter, before the regular return handler can start. Verify that the newer job wins and the same cargo and borrowed spear reach the hall. Under V01/M3-04, verify the stale plunder tag on a later civilian delivery after releasing or penning a live cow. The scalar store-raid withdrawal remains a separate Claude issue. Paid fish and tuber recovery and mature Mac play remain open. Acceptance stays 37/98.
+## A newer civilian job on the first loaded return turn
+
+On `328c5bb8`, the first strict Continue after picking up 60 meat restored a pending campaign return. Stone refused the loaded villager. Hunt was accepted but cleared the order to return the borrowed spear. The civilian order now begins the existing stand-down path before storing the new job. Wood, Stone and Hunt keep the same meat delivery and weapon return. The Wood case also produces a new timber delivery with Auto off. Hunt keeps its hunt-only assignment after the handoff.
+
+The eligibility check uses the existing mission, custody and standing-service rules. It requires an actual homeward load and does not replace ongoing campaigns or explicit standing attacks. It uses current controls, art and save fields. The player can give the next job while the villager is bringing the goods home.
+
+The original `.play/return25/continued.json` remains the first C00 witness when available. The read-only specialist identified two C01 and C00 controls for the new long spears. Check why trained early-age recruits are skipped while borrowers get the reach bonus, and verify reach returns to normal immediately after a borrower returns the weapon. Under V01/M3-04, verify the stale plunder tag on a later civilian delivery after releasing or penning a live cow. The scalar store-raid withdrawal remains a separate Claude issue. Paid fish and tuber recovery and mature Mac play remain open. Acceptance stays 37/98.

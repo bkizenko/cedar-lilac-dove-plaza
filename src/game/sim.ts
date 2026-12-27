@@ -272,7 +272,7 @@ import {reconcileTreeWorkers,treeHasRoom} from "./workAllocation";
 import {hasTradeReservation,releaseTradeReservation,reconcileTradeReservations} from "./tradeReservations";
 import {fieldProductionSummary} from "./productionReport";
 import {explicitArmedOrder,raiseAttackAlarm,tickVillageDefense,soundDefenseHorn,resetDefenseMobilization,activeRaider} from "./defense";
-import {standDownMilitia,demobilizationAI,approachFallbackBarracks,hasCivilianReturn,civilianWorkEligible,protectedStandingService} from './demobilization';
+import {standDownMilitia,demobilizationAI,approachFallbackBarracks,prepareCivilianReturn,civilianWorkEligible,protectedStandingService} from './demobilization';
 import {tickSquads} from './squads';
 import {stepField} from './fieldStep';
 import {guardTurns,handForce,noticeShare} from './fighterHands';
@@ -3578,7 +3578,7 @@ export class Game {
     if(civilianOrder){
       const next=job==="auto"?null:job==="hunt"?"food":job;
       units=units.filter(u=>{
-        if(!hasCivilianReturn(this,u))return true;
+        if(!prepareCivilianReturn(this,u))return true;
         pauseConstructionQueue(this,u);
         u.job=next;
         u.jobLock=next!==null;

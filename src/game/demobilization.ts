@@ -11,6 +11,7 @@ import {hasPrisonerGuardDuty} from './prisonerGuardQueries';
 import {dismountRider} from './siege/riding';
 import {hasActiveRustling} from './rustling';
 import {workOf} from './calledUp';
+import {underOrder} from './standingOrder';
 
 export function militiaStoresReached(g:Game,u:Unit){
  const camp=supplyDrops(g,u.team).find(drop=>drop.kind==='camp');
@@ -76,10 +77,21 @@ export function canReturnAfterDefense(g:Game,u:Unit){
   !u.visit&&!u.trade&&!u.envoy&&!u.scout&&!u.expedition&&!u.foundingJourney&&!u.tributeJourney&&!u.boat&&u.escortId===undefined&&
   (!u.huntOnly||!!u.demobilizing||!!u.emergency?.autoArmed||!!u.autoDefenseHunt)&&!hasPrisonerGuardDuty(g,u.id);
 }
-// The weapon changes a civilian's unit type until the physical handoff.
-// Only an active return or an actual emergency loan grants work controls.
+// The load can start home a turn before campaign demobilization runs.
+function loadedCampaignReturn(g:Game,u:Unit){
+ if(!u.returnAfterCombat||u.emergency||u.order!=='return'||u.carry<=0||u.townGoal||underOrder(u))return false;
+ const war=warUnderWay(g.state,u.team);
+ return !war||war.phase!=='marching'&&war.phase!=='siege'||!war.armyIds.includes(u.id);
+}
+// A loan changes a civilian's unit type until the physical handoff.
 export function hasCivilianReturn(g:Game,u:Unit){
- return !!(u.demobilizing||u.emergency?.autoArmed)&&canReturnAfterDefense(g,u);
+ return !!(u.demobilizing||u.emergency?.autoArmed||loadedCampaignReturn(g,u))&&canReturnAfterDefense(g,u);
+}
+export function prepareCivilianReturn(g:Game,u:Unit){
+ if(!hasCivilianReturn(g,u))return false;
+ // Consume the old campaign assignment before applying the newer work order.
+ if(!u.demobilizing&&!u.emergency)queueStandDown(g,u);
+ return true;
 }
 export function civilianWorkEligible(g:Game,u:Unit){
  return u.host===undefined&&(u.type==='worker' ? !u.militia||!protectedStandingService(g,u) : hasCivilianReturn(g,u));

@@ -29,7 +29,7 @@ function strict(g){
  restored.state.paused=false;
  return restored;
 }
-function cattleRaid(t,{fromLockedJob=false,paid=false}={}){
+function cattleRaid(t,{fromLockedJob=false,paid=false,priorJob='wood'}={}){
  const old=Math.random;
  Math.random=mulberry32(7291);
  t.after(()=>{Math.random=old;});
@@ -52,11 +52,11 @@ function cattleRaid(t,{fromLockedJob=false,paid=false}={}){
  ground(g);
  assert.equal(assignGuardDuty(g,guard.id,'post',guard.x,guard.z).accepted,true);
  if(fromLockedJob){
-  g.clearSelect();g.selectEntity(raider);g.assignJob('wood');
-  assert.equal(raider.job,'wood');assert.equal(raider.jobLock,true);
+  g.clearSelect();g.selectEntity(raider);g.assignJob(priorJob);
+  assert.equal(raider.job,priorJob);assert.equal(raider.jobLock,true);
   g.callToArms();
   run(g,70,()=>raider.militia);
-  assert.equal(raider.called?.job,'wood');assert.equal(raider.called?.jobLock,true);
+  assert.equal(raider.called?.job,priorJob);assert.equal(raider.called?.jobLock,true);
  }else if(paid){
   const barracks=g.makeBld('barracks',12,52,0);
   g.state.buildings.push(barracks);g.rebuildWalk();
@@ -137,6 +137,37 @@ for(const [mode,withAlarm,legacy] of [['after Continue',false,false],['through a
  assert.equal(g.tribe(0).spears,1);
  validateGameSnapshotForWrite(encodeGame(g));
  console.log('completed raid job',JSON.stringify({actor,animal,withAlarm,meat,wood:receipts('wood')[0].amount,hall,kitReturns}));
+});
+
+for(const job of ['wood','stone','hunt'])test(`the first loaded raid turn accepts ${job} without cancelling the physical return`,t=>{
+ let {g,actor,hall}=cattleRaid(t,{fromLockedJob:true,priorJob:job==='wood'?'food':'wood'});
+ let raider=g.state.units.find(u=>u.id===actor);
+ run(g,120,()=>raider.carryType==='food'&&raider.carry===60);
+ g=strict(g);
+ raider=g.state.units.find(u=>u.id===actor);
+ assert.equal(raider.returnAfterCombat,true);
+ assert.equal(raider.demobilizing,undefined);
+ g.clearSelect();g.selectEntity(raider);
+ const result=applyEngineCommand(g,{kind:'assign-job',job},{selectedUnitIds:[actor]});
+ assert.equal(result.accepted,true,result.reason);
+ assert.equal(raider.carry,60);
+ assert.equal(g.tribe(0).spears,0);
+ assert.ok(raider.returnAfterCombat||raider.demobilizing,'the new job keeps the borrowed spear due at the hall');
+ g=strict(g);
+ raider=g.state.units.find(u=>u.id===actor);
+ const returns=[];
+ g.observeDefenseKit=(action,u,store)=>{if(action==='return'&&u.id===actor)returns.push(store.id);};
+ run(g,120,()=>!raider.militia);
+ const receipts=(resource)=>g.state.simulationEvents?.recent.filter(e=>e.kind==='cargo_delivered'&&e.actorId===actor&&e.storeId===hall&&e.resource===resource)??[];
+ assert.deepEqual(receipts('food').map(e=>e.amount),[60]);
+ assert.deepEqual(returns,[hall]);
+ assert.equal(g.tribe(0).spears,1);
+ assert.equal(raider.job,job==='hunt'?'food':job);
+ assert.equal(raider.jobLock,true);
+ assert.equal(raider.huntOnly,job==='hunt');
+ if(job==='wood')run(g,240,()=>receipts('wood').length>0);
+ console.log('new job after raid',JSON.stringify({actor,job,food:60,wood:receipts('wood')[0]?.amount,returns}));
+ validateGameSnapshotForWrite(encodeGame(g));
 });
 
 test('an ordinary Attack stays ordered after Continue and still yields to Move',()=>{

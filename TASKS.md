@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 27 · A new job can be given on the first loaded raid turn.** The villager saves the newer assignment and still brings the raid cargo and borrowed weapon to the hall. Original C00 remains open. [Raid evidence](docs/playtests/rustling-orders-dec27.md)
+
 **Dec 27 · Finite raids return to civilian work after the standing-order merge.** The merged Attack rules had cleared the borrowed weapon's return flag. Town Raid and loot orders now keep their finite handoff. A loaded Continue from the affected build restores that handoff. Ordinary Attack remains persistent. Original C00 remains open. [Raid evidence](docs/playtests/rustling-orders-dec27.md)
 
 **Dec 27 · A renewed alarm keeps a raid spear due back at the cache.** Continue with a loaded raider under a fresh horn no longer turns the borrowed spear into personal reserve kit. The villager delivers the meat, returns the spear and resumes the locked job. Original C00 remains open. [Raid evidence](docs/playtests/rustling-orders-dec27.md)
