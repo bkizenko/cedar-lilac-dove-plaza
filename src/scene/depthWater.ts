@@ -148,6 +148,12 @@ export function smoothRiverPoints(points:{x:number;y:number;z:number;w?:number}[
   for(let i=0;i<pts.length;i++){if(i)run+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z);const t=Math.min(1,run/taperLen),k=.5+.5*t*t*(3-2*t);pts[i].w*=k;}}
  return pts;
 }
+/** Render-only: a river that ends at a lake runs on into it, so that a slanting shore leaves no dry corner between them. What lies in the lake is clipped away again. */
+export function intoLakes<P extends {x:number;y:number;z:number;w?:number}>(pts:readonly P[],width:number,lakes:Extract<LocalWaterBody,{kind:'lake'}>[]):P[]{
+ const out=[...pts];if(pts.length<2||!lakes.length)return out;
+ const on=(end:P,from:P):P|null=>{const w=end.w??width,d=Math.hypot(end.x-from.x,end.z-from.z)||1,ux=(end.x-from.x)/d,uz=(end.z-from.z)/d;for(const k of [.6,1.1]){const p={...end,x:end.x+ux*w*k,z:end.z+uz*w*k};const l=lakes.find(l=>Math.abs(l.surfaceY-end.y)<.7&&lakeContains(l,p.x,p.z));if(l){p.x=end.x+ux*w*1.1;p.z=end.z+uz*w*1.1;p.y=l.surfaceY;return p;}}return null;};
+ const a=on(out[0],out[1]),b=on(out[out.length-1],out[out.length-2]);if(a)out.unshift(a);if(b)out.push(b);return out;
+}
 /** Only a tributary whose tip actually lands within another channel fades.
  * The generator snaps its last point onto the receiving centreline. Preserve
  * free ends, round springs and lakes. The byte follows the real strip UV,
@@ -188,7 +194,7 @@ export function* addLocalWatersSteps(group:THREE.Group,bodies:RenderWaterBody[],
    else {geo=new THREE.CircleGeometry(body.rx,64);geo.rotateX(-Math.PI/2);geo.scale(1,1,body.rz/body.rx);mesh=new THREE.Mesh(geo,waterMaterial);mesh.position.set(body.x,body.surfaceY,body.z);}
   }else{
    if(body.pts.length<2)continue;
-   const geo=clippedRiverGeometry(body.surfaceVersion===2?body.pts:smoothRiverPoints(body.pts,body.width),body.width,lakes,body.surfaceVersion===2?body:undefined);
+   const pts=intoLakes(body.pts,body.width,lakes),geo=clippedRiverGeometry(body.surfaceVersion===2?pts:smoothRiverPoints(pts,body.width),body.width,lakes,body.surfaceVersion===2?body:undefined);
    fadeTributary(geo,body,bodies);
    mesh=new THREE.Mesh(geo,riverMaterial);
   }

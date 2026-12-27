@@ -234,6 +234,12 @@ Older requests: `claude/MASTER-LEDGER-2026-12-05.md` and the dated request files
 **27 Dec, live:** rivals live within their means and gather from day one; raiders chased; hall not given up while one of ours stands; Neighbours screen with faces; weapons made without end; desert islands; seeds a walk away; boats tied up. First person: put out fires, make, mend, tend herds, lead beasts home, fetch water (`handDeeds.ts`). Raiders must find a village (`bands/finding.ts`); raids are remembered: anger, and wish to leave (`raidMemory.ts`). Armour out of hide, bronze, iron, steel (`armorRules.ts`). Move the town (`townMove.ts`). Stake pits and burial ground (`stakePits.ts`).
 - Next: small bands that go hungry move to better ground; steady 60 fps; fish and small things up close; weapon grabbing checked on screen; pack animals; raider camp life; people flee to the mountains; interiors last.
 
+**27 Dec, third update, live.**
+- Small bands: their town hall was never built when a tree stood in the middle of the plot, and one or two people waited there for ever. They now burn it out. Bands of 4 to 5 at year 1.5 are now 7 to 15.
+- Someone carrying a sapling to a spot that has been built over puts it back instead of walking for ever.
+- Fish were still the old blue markers; now the real ones, and they stay in the water. Rivers run into their lakes without a gap.
+- First person: E takes the weapon you look at, not the one nearest your feet.
+
 **27 Dec, second update, live.**
 - Your own camp: pick people who stand 64 m or more from any hall, "Camp here" (10 wood), or look at the ground in first person. Tent, fire, shelters; they live and work round it. Six who stay can make it a town. Early rivals camp the same way.
 - Carrying: after 60 loads on foot a people weaves baskets (food x1.5), from the Bronze Age and 300 loads pack frames (all goods x1.35). Everyone makes their own at night. Rivals too.

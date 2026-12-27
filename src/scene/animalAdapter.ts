@@ -116,7 +116,7 @@ export class FishAdapter{
    const {fish,ripples}=shoalFor(n,now),tier=tierForDistance(dist),surf=water.waterAt(n.x,n.z);
    for(let fi=0;fi<fish.length&&fi<maxPerNode;fi++){const f=fish[fi];
     // nobody swims up the bank: a fish whose ring leads over it turns in towards the middle
-    if(water.groundAt){let k=1;const ox=f.x-n.x,oz=f.z-n.z;while(k>.05&&water.groundAt(n.x+ox*k,n.z+oz*k)>water.waterAt(n.x+ox*k,n.z+oz*k)-.25)k-=.24;if(k<=.05)k=0;f.x=n.x+ox*k;f.z=n.z+oz*k;if(!k&&fi>0)continue;}
+    if(water.groundAt){let k=1;const ox=f.x-n.x,oz=f.z-n.z;while(k>.05&&water.groundAt(n.x+ox*k,n.z+oz*k)>water.waterAt(n.x+ox*k,n.z+oz*k)-.5)k-=.24;if(k<=.05)k=0;f.x=n.x+ox*k;f.z=n.z+oz*k;if(!k&&fi>0)continue;}
     const e=entryFor(f.kind),rig=e.rig('f',1),posed=tier===2?null:e.pose('f',1,{gait:f.leaping?'swim':'swim',phase:f.phase,t:now,seed:n.id,age:1});
     const sizeK=f.size,y=surf-f.depth;
     L.add({model:rig,x:f.x,y,z:f.z,facing:f.facing,size:sizeK,mats:posed?.mats,lift:0,tier,rz:f.pitch,coat:{spots:0,winter:0,seed:(n.id%97)/97,tint:f.leaping?[1,1,1]:[.5,.66,.68],scale:1.4}});
