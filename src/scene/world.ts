@@ -74,7 +74,7 @@ import {ExcavationLayer} from './excavationLayer';
 import {FireLayer} from './fireLayer';
 import {flameClock,flameMaterial,hearthFlameGeometry} from './flame';
 import {excavationTerrain} from '../game/excavation';
-import {WildPlantLayer} from './wildPlants';import {PlotLayer} from './plotLayer';
+import {WildPlantLayer} from './wildPlants';import {PlotLayer} from './plotLayer';import {MooringLayer} from './mooringLayer';
 import {isStoneCamp} from '../game/stoneStages';
 import {wildPlantsEnabled,habitatKindAt} from '../game/ecology';
 import {LandContinuation} from './landContinuation';
@@ -437,7 +437,7 @@ export class WorldView {
   setRenderStyle(style:'current'|'carved'){this.setStyle(style==='carved'?'optionH':'current');}
   getRenderStyle(){return this.renderStyle;}
   private contourFields: ContourFields | null = null;
-  private wildPlantLayer:WildPlantLayer|null=null;private plotLayer:PlotLayer|null=null;
+  private wildPlantLayer:WildPlantLayer|null=null;private plotLayer:PlotLayer|null=null;private moorings:MooringLayer|null=null;
   private landContinuation:LandContinuation|null=null;
   /** land, sea and forest masses beyond the playable square (horizonRing.ts) */
   horizon:HorizonRing|null=null;
@@ -2657,6 +2657,7 @@ export class WorldView {
   private riverboatOwners:Riverboat[]=[];
   private syncRiverboatMeshes(game:Game){
     const boats=visibleBoats(game,this.drawnBoats??=[],this.residency);
+    if(boats.length&&!this.moorings)this.moorings=new MooringLayer(this.scene,this.mats.timber);this.moorings?.sync(game,boats,this.shadowsEnabled);
     this.hullFleet?.sync(game,this.shadowsEnabled,boats);this.harbourParts?.sync(game,this.shadowsEnabled);this.seaFight?.sync(game,boats,this.shadowsEnabled);
     this.sailRigs?.sync(game,this.shadowsEnabled,boats);
     const mesh=this.riverboats;if(!mesh)return;
@@ -3764,7 +3765,7 @@ export class WorldView {
     this.waterVessels?.dispose();this.waterVessels=null;
     this.baskets?.dispose();this.baskets=null;
     this.fibreWork?.dispose();this.fibreWork=null;
-    this.wildPlantLayer?.dispose();this.wildPlantLayer=null;this.plotLayer?.dispose();this.plotLayer=null;this.streets?.dispose();this.streets=null;this.fireLayer?.dispose();this.fireLayer=null;
+    this.wildPlantLayer?.dispose();this.wildPlantLayer=null;this.plotLayer?.dispose();this.plotLayer=null;this.moorings?.dispose();this.moorings=null;this.streets?.dispose();this.streets=null;this.fireLayer?.dispose();this.fireLayer=null;
     this.landContinuation?.dispose();this.landContinuation=null;this.horizon?.dispose();this.horizon=null;this.horizonGame=null;
     this.knownGround=null;this.groundJob=null;this.bankLayer?.dispose();this.bankLayer=null;this.exploredTerrain?.dispose();this.exploredTerrain=null;
     this.excavationLayer?.dispose();this.excavationLayer=null;

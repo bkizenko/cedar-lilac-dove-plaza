@@ -33,7 +33,7 @@ export const CONFLICT_RULES={version:1,controlRadiusMeters:16,settlementScopeMet
 const controls=(g:Game)=>(g.state as ConflictState).occupations??((g.state as ConflictState).occupations=[]);
 // A concealed, badly wounded retreating defender cannot project control over
 // the hall. Healthy sheltered guards and anyone actively attacking still resist.
-const defendsControl=(g:Game,u:Unit,team:number,opponent:number)=>!capitulationYielded(g,u)&&u.hp>u.maxHp*.2&&(armed(g,u,team)&&!(u.shelterId!==undefined&&!!u.emergency&&u.hp<u.maxHp*.3&&u.order!=='attack'&&g.state.buildings.some(b=>b.id===u.shelterId&&b.team===team&&g.finished(b)&&g.buildingWorkReached(u,b))))||u.team===team&&u.hp>0&&!isDependent(g,u)&&u.order==='attack'&&u.target?.team===opponent;
+const defendsControl=(g:Game,u:Unit,team:number,opponent:number)=>!capitulationYielded(g,u)&&u.hp>u.maxHp*.2&&(armed(g,u,team)&&!(u.shelterId!==undefined&&!!u.emergency&&u.hp<u.maxHp*.3&&u.order!=='attack'&&g.state.buildings.some(b=>b.id===u.shelterId&&b.team===team&&g.finished(b)&&g.buildingWorkReached(u,b))))||u.team===team&&u.hp>0&&!isDependent(g,u)&&u.order==='attack'&&u.target?.team===opponent||team===0&&u.team===0&&u.hp>0&&!isDependent(g,u)&&!(u as PrisonerUnit).prisoner;
 const armed=(g:Game,u:Unit,team:number)=>u.team===team&&u.hp>0&&!isRouted(u)&&!isDependent(g,u)&&!(u as PrisonerUnit).prisoner&&(u.militia||!['worker','leader'].includes(u.type));
 /** Intent follows contextual orders, without a mandatory departure modal. */
 export function setPartyIntent(g:Game,actors:Unit[],intent:ConflictIntent){

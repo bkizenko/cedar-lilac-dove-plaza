@@ -12,11 +12,12 @@ import {hasTaskCommitment} from './workCommitments';
 import {onGuardDuty} from './guardDuty';
 import {workerAuto,localTownFoodEmergency} from './settlements/localPolicy';
 import {autoOn,sharedAuto} from './autoScope';
+import {governsItself} from './warLead';
 import {rivalMealFuelShort} from './rivalGrowth';
 
 /** Starvation guard. Runtime-only: it is recomputed from live state every few
  * game seconds, so nothing here is saved or needs persistence validation. */
-export const FOOD_GUARD_RULES={engageSeconds:600,releaseSeconds:900,workerShare:.4,/** BT13-1: shared-routes Auto villages with under this many seconds of ready food hold this share of free hands to food work (building, timber and stone wait) */starvingShare:.20,emergencySeconds:15,emergencyShare:1,recomputeSeconds:3} as const;
+export const FOOD_GUARD_RULES={engageSeconds:600,releaseSeconds:900,workerShare:.4,/** a self-run people that does not yet live from its fields gathers from the first day, not when the bags it came with run low */wild:{engageSeconds:1700,releaseSeconds:2200,workerShare:.4},/** BT13-1: shared-routes Auto villages with under this many seconds of ready food hold this share of free hands to food work (building, timber and stone wait) */starvingShare:.20,emergencySeconds:15,emergencyShare:1,recomputeSeconds:3} as const;
 /** FAM5 (c): collapse guard. Shared-routes Auto worlds: when the larder is empty and the village is shrinking, every adult takes food work (building, timber, stone and far trips stop) until about two minutes of food are back. Runtime-only; recomputed from live state. */
 export const COLLAPSE_GUARD_RULES={foodBelow:1,fallWindowSeconds:240,releaseSeconds:120} as const;
 export const collapseGuardRules=(g:Game,team=0)=>sharedAuto(g,team)&&FAM5_SAFEGUARDS.collapse;
@@ -50,7 +51,8 @@ function compute(g:Game,team:number):Cache{
     residents++;if((u.hunger??0)>=60)starving++;
   }
   const widespread=starving>0&&starving>=residents*FOOD_GUARD_RULES.starvingShare;
-  const active=enabled&&(widespread||(wasActive?reserve<FOOD_GUARD_RULES.releaseSeconds:reserve<FOOD_GUARD_RULES.engageSeconds));
+  const rule=governsItself(g.state,team)&&sharedAuto(g,team)&&g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&b.hp>0&&g.finished(b)).length*5<residents?FOOD_GUARD_RULES.wild:FOOD_GUARD_RULES;
+  const active=enabled&&(widespread||(wasActive?reserve<rule.releaseSeconds:reserve<rule.engageSeconds));
   const held=new Set<number>(),fuel=new Set<number>();
   const focus=team===0&&g.state.laborPolicy==='food';
   const endangered=g.state.units.some(u=>civilian(g,u,team)&&(u.hunger??0)>=45);

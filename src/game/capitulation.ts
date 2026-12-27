@@ -145,7 +145,8 @@ export function tickCapitulation(g:Game){
   f.ringed=ringShare(m.hall,m.attackers);f.score=frontScore(f);
   if(f.defenderTeam===0){
    // The player decides, but is told plainly when the town is lost.
-   f.reason='The community is defending its hall';f.beaten=g.state.time-f.openedAt>=R.minimumPressureSeconds&&f.ratio>=R.minimumRatio&&f.score>=f.threshold&&(f.fightUntil??0)<=g.state.time;
+   f.reason='The community is defending its hall';// The player's people never give up the hall while one of them can still stand there.
+   f.beaten=!m.defenders.some(u=>u.hp>u.maxHp*.2)&&g.state.time-f.openedAt>=R.minimumPressureSeconds&&f.ratio>=R.minimumRatio&&f.score>=f.threshold&&(f.fightUntil??0)<=g.state.time;
    // With full autonomy on, the council does not let the town die waiting for a word.
    if(f.beaten&&governsItself(g.state,0)){const since=beatenAt.get(f)??g.state.time;beatenAt.set(f,since);if(g.state.time-since>=R.councilSeconds){beatenAt.delete(f);answerDefeat(g,f.id,partyGoal(g,f.attackerTeam,m.hall)==='raid'?'pay':'yield');return;}}else beatenAt.delete(f);
    continue;}

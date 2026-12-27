@@ -129,6 +129,7 @@ import{createRaidPlan,finishRaidPlan}from'./raidIntent';
 import {bindLocalWaterChanges,prepareOwnedWaterWorld,ownedWaterIndexValue,waterInCell,INDEXED_WATER_RULES,type LocalWaterIndex} from './indexedLocalWater';
 import {enableRivalCompetence,rivalMultipliers} from './rivalCompetence';
 import {tickRivalConquest} from './rivalConquest';
+import {beyondMeans} from './means';
 import {ownsBirthClock,tickRivalBirths,developRivalThreshing} from './rivalGrowth';
 import {tickRivalHerding} from './rivalHerding';
 import {herderAI} from './commons';
@@ -2047,6 +2048,7 @@ export class Game {
       if (team === 0) this.banner(eraIssue, isStoneCamp(this.state)?4:1.4);
       return false;
     }
+    if(this.ticking&&beyondMeans(this,team,type))return false;
     if(!(team===0&&this.state.placing)&&heldForCraft(this,team,type,buildingCost(type,this,team)))return false;
     if(type==="house")return planAdvancedHome(this,x,z,team);
     if(type==="farm"&&cultivationIssue(this,team)){
@@ -7272,12 +7274,14 @@ export class Game {
     this.finishStep();
     for(const part of this.stepParts(dt,phaseProfile))void part;
   }
+  /** The world is taking its own turn: what is laid out now, a people lays out for itself. */
+  private ticking=false;
   private *stepParts(dt: number, phaseProfile?:SimulationPhaseProfile):Generator<void,void> {
     if (!this.started) return;
     // Preserve 16x movement and combat limits even when fast-forwarding.
     const slices=Math.max(1,simulationSpeed(this.state.speed)/16);
     for(let i=0;i<slices;i++){
-      yield* this.stepSlice(dt/slices,phaseProfile);
+      this.ticking=true;try{yield* this.stepSlice(dt/slices,phaseProfile);}finally{this.ticking=false;}
       if(this.state.paused||this.state.ended)break;
     }
   }

@@ -27,6 +27,7 @@ const profile = (p: {
 /** Seconds of opening food a rival band is endowed with: one full year, so a failed first harvest is survivable. */
 export const RIVAL_FIRST_HARVEST_SECONDS = 1800;
 export const DIFFICULTIES = {
+  // The two easy settings make the neighbours milder, never poorer: they live and grow as at Normal.
   "super-easy": profile({
     name: "Super easy",
     food: 0.55,
@@ -37,12 +38,12 @@ export const DIFFICULTIES = {
     abundance: 1.5,
     climate: 0.55,
     provisions: 1.6,
-    decisionInterval: 2,
+    decisionInterval: 1.15,
     conflictPressure: 0.45,
-    rivalWork: 1.3,
-    rivalGrowth: 0.6,
+    rivalWork: 1,
+    rivalGrowth: 1,
     rivalAggression: 0.5,
-    rivalStock: 0.6,
+    rivalStock: 1,
     description: "Larger opening reserves, milder seasons and more forgiving neighbors.",
   }),
   easy: profile({
@@ -55,12 +56,12 @@ export const DIFFICULTIES = {
     abundance: 1.25,
     climate: 0.8,
     provisions: 1.3,
-    decisionInterval: 1.4,
+    decisionInterval: 1.05,
     conflictPressure: 0.7,
-    rivalWork: 1.15,
-    rivalGrowth: 0.8,
+    rivalWork: 1,
+    rivalGrowth: 1,
     rivalAggression: 0.75,
-    rivalStock: 0.8,
+    rivalStock: 1,
     description: "More opening supplies, milder seasons and lighter attacks.",
   }),
   normal: profile({

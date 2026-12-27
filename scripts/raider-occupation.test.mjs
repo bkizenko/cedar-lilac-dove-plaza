@@ -23,6 +23,8 @@ test('conquest band must hold unopposed, then local assets transfer without glob
  const defender=g.spawnUnit('spearman',22,23,0);
  tickOccupation(g,30);assert.notEqual(c.phase,'held');assert.equal(hall.team,0);
  defender.hp=0;
+ // the player's people do not give up the hall while one of them can stand there
+ tickOccupation(g,30);assert.equal(hall.team,0);assert.notEqual(c.phase,'integrated');resident.x+=90;
  tickOccupation(g,29);assert.equal(hall.team,0);
  tickOccupation(g,1);tickRaiderOccupations(g);
  const result=g.state.occupations.find(o=>o.id===c.id);
