@@ -34,7 +34,9 @@ import {detailScale} from '../../game/detailLevel';
 export const HUMAN_LOD={face:8,near:22,mid:70,/** at most this many at each detail, nearest first */maxFace:7,maxNear:44,maxMid:220,/** poses a second beyond the near ring */midHz:30,farHz:12} as const;
 /** How long one action runs into the next, seconds. */
 const BLEND=.26;
-type Person={x:number;z:number;time:number;speed:number;gait:number;variation:ReturnType<typeof unitVariation>;r:number;act:string;since:number;work:number;last:number;phase:number;from:Pose;now:Pose;blend:number;posed:number;hp?:number;hitAt?:number;blow?:Blow;arms?:[Held|null,Held|null];sticks?:Stick[];lift?:number;outfitKey:string;outfit:Outfit|null;ind:Individual|null;indKey:string;carryKey:string;carry:CarryChoice|null;load:string|null;dressed:number;show:Performer|null;up:number;side:number;slopeAt:number;seen:number;choice:WorkChoice|null;block:BlockDress|null;tier:number};
+/** radians a second: at least, and more the farther they have to turn */
+const TURN={slow:2.5,per:9} as const;
+type Person={x:number;z:number;time:number;speed:number;gait:number;variation:ReturnType<typeof unitVariation>;r:number;act:string;since:number;work:number;last:number;phase:number;from:Pose;now:Pose;blend:number;posed:number;hp?:number;/** changing a magazine: the seconds it takes */swap:number;cd:number;/** where they are seen to face: a body turns, it does not jump */yaw:number;yawAt:number;hitAt?:number;blow?:Blow;arms?:[Held|null,Held|null];sticks?:Stick[];lift?:number;outfitKey:string;outfit:Outfit|null;ind:Individual|null;indKey:string;carryKey:string;carry:CarryChoice|null;load:string|null;dressed:number;show:Performer|null;up:number;side:number;slopeAt:number;seen:number;choice:WorkChoice|null;block:BlockDress|null;tier:number};
 const _a=newPose(),_b=newPose(),_c=newPose(),_d=newPose(),_e=newPose();
 /** the seat and legs of a pose */const LEGS=[0,1,2,3,4,5,...Array.from({length:P.kneeR-P.footL+1},(_,i)=>P.footL+i)];
 /** how long an arrow stays in, seconds */const STICK_SECONDS=60;
@@ -60,8 +62,14 @@ export class HumanLayer{
   const k=detailScale(),c=this.count;let q:Q=d<HUMAN_LOD.face*k?0:d<HUMAN_LOD.near*k?1:d<HUMAN_LOD.mid*k?2:3;
   if(q===0&&c[0]>=HUMAN_LOD.maxFace*k)q=1;if(q===1&&(c[1]>=HUMAN_LOD.maxNear*k||d>=this.nearLimit&&c[1]>=40))q=2;if(q===2&&(c[2]>=HUMAN_LOD.maxMid*k))q=3;c[q]++;return q;
  }
+ /** A body turns quickly, but it turns. Riders sit as their horse does. */
+ private turned(u:UnitLike,p:Person,seat:boolean):number{
+  const now=this.lastReal,dt=Math.max(0,Math.min(.25,now-p.yawAt));p.yawAt=now;let d=u.facing-p.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));
+  if(seat||!(dt>0)||!Number.isFinite(d)){if(seat||!Number.isFinite(d))p.yaw=u.facing;return p.yaw;}
+  const step=Math.min(Math.abs(d),(TURN.slow+TURN.per*Math.abs(d))*dt*Math.max(1,this.world?.timeScale??1));p.yaw=u.facing-Math.sign(d)*(Math.abs(d)-step);return p.yaw;
+ }
  private person(u:UnitLike,w:PeopleWorld):Person{
-  let p=this.people.get(u.id);if(!p){const v=unitVariation(u.id);p={x:u.x,z:u.z,time:w.time,speed:Math.hypot(u.vx,u.vz),gait:v.phaseOffset,variation:v,r:(hashSeed(u.id,'way')%1000)/1000,act:'',since:0,work:0,last:0,phase:0,from:newPose(),now:newPose(),blend:1,posed:-9,outfitKey:'',outfit:null,ind:null,indKey:'',carryKey:'',carry:null,load:null,dressed:-9,show:null,up:0,side:0,slopeAt:-9,seen:0,choice:null,block:null,tier:-1};this.people.set(u.id,p);}
+  let p=this.people.get(u.id);if(!p){const v=unitVariation(u.id);p={x:u.x,z:u.z,time:w.time,speed:Math.hypot(u.vx,u.vz),gait:v.phaseOffset,variation:v,r:(hashSeed(u.id,'way')%1000)/1000,act:'',swap:0,cd:0,yaw:u.facing,yawAt:0,since:0,work:0,last:0,phase:0,from:newPose(),now:newPose(),blend:1,posed:-9,outfitKey:'',outfit:null,ind:null,indKey:'',carryKey:'',carry:null,load:null,dressed:-9,show:null,up:0,side:0,slopeAt:-9,seen:0,choice:null,block:null,tier:-1};this.people.set(u.id,p);}
   p.seen=this.frame;return p;
  }
  private wear(u:UnitLike,p:Person,cls:BodyClass,w:PeopleWorld):Outfit{
@@ -79,7 +87,7 @@ export class HumanLayer{
  private emblem(id:ItemId,u:UnitLike,w:PeopleWorld,gear:RigGear):Held{const who=w.identity(u.team);return emblem(id,who.culture,who.teamColor,who.look??LOOKS.aureline,w.era,gear);}
  write(u:UnitLike,scale:readonly [number,number,number],bob:number,_brightness:number,_tint:number):boolean{
   const w=this.world;if(this.disposed||!w)return false;if(u.type==='tank')return true; /* inside the steel: engineLayer.ts draws it */const cls=bodyClassFor(u,w.time),p=this.person(u,w),dist=Math.hypot(u.x-this.camera.x,u.y-this.camera.y,u.z-this.camera.z),q=this.detail(dist),now=this.lastReal,every=q<=1?0:q===2?1/HUMAN_LOD.midHz:1/HUMAN_LOD.farHz,due=!p.show||p.posed<0||now-p.posed>=every*(.85+.3*p.r)||p.show.q!==q;
-  if(!due){const s=p.show!,m=w.mountOf?.(u);s.x=u.x+(m?Math.sin(u.facing)*m.z:0);s.y=u.y+bob+(m?m.y-(p.block?.27:.5*UNIT)*s.scale[1]:0);s.z=u.z+(m?Math.cos(u.facing)*m.z:0);s.yaw=u.facing;s.hold=true;this.stage.person(s);this.stats.people++;this.stats.tiers[Math.min(2,Math.max(0,q-1))]++;return true;}
+  if(!due){const s=p.show!,m=w.mountOf?.(u);s.x=u.x+(m?Math.sin(u.facing)*m.z:0);s.y=u.y+bob+(m?m.y-(p.block?.27:.5*UNIT)*s.scale[1]:0);s.z=u.z+(m?Math.cos(u.facing)*m.z:0);s.yaw=this.turned(u,p,!!m);s.hold=true;this.stage.person(s);this.stats.people++;this.stats.tiers[Math.min(2,Math.max(0,q-1))]++;return true;}
   const tier=this.blocks?dist>=this.midLimit?2:dist<this.nearLimit?personTierAt(dist):Math.max(1,personTierAt(dist)):-1;
   if(!p.outfit||now-p.dressed>.4||tier!==p.tier||p.block&&p.block.sets.epoch!==this.blocks!.epoch){p.tier=tier;p.dressed=now;this.wear(u,p,cls,w);}
   const o=p.outfit!,id=w.identity(u.team),look=id.look??LOOKS.aureline,gear=w.gearOf(u);
@@ -96,7 +104,9 @@ export class HumanLayer{
   if(act.moving&&p.speed<.12&&act.order!=='attack'&&act.order!=='attackmove'&&!act.rowing&&!act.hauling)act.moving=false;
   const swing=u.type==='worker'&&(act.order==='attack'||act.order==='attackmove')?toolSwing(u):null;if(swing)act.weapon=swing.weapon;
   const sel=clipForActivity(act),shield=!!gear.shield&&gear.shield.condition>0,plain=workFor(sel.clip,{u,act,age:w.ageOf?.(u.team)??w.era,shield,swing:swing?.item,r:p.r,child:cls==='child',woman:o.female>.5,time:w.time,moving:p.speed>.2});
-  const choice=seat?mounted(plain,u,p.speed>3.2):plain;
+  let choice=seat?mounted(plain,u,p.speed>3.2):plain;
+  // an empty magazine: the wait is longer than between two shots, and it is spent changing it
+  {const cd=u.cd??0,rof=u.rof??0;if(choice.motion!=='fireQuick'||!choice.fight||cd<=.03||cd>p.cd+.05&&cd<=rof*1.03)p.swap=0;else if(cd>rof*1.03||p.swap>0)p.swap=Math.max(p.swap,cd);p.cd=cd;if(p.swap>0)choice={...choice,motion:'swapMagazine'};}
   const going=!seat&&choice.motion===null&&(p.speed>.12&&sel.clip!=='idle'||choice.going===true),key=choice.motion??(going?'go':'stand');
   if(key!==p.act){p.from.set(p.now);p.blend=p.act===''?1:0;p.act=key;p.work=0;p.since=w.time;p.last=0;}
   if(p.blend<1)p.blend=Math.min(1,p.blend+Math.max(this.real||1/60,p.posed>0?now-p.posed:0)/BLEND);
@@ -104,7 +114,7 @@ export class HumanLayer{
   // phase: metres for steps, the work's own seconds for work, the reload for a blow
   const mv=p.speed/Math.max(.2,bodyM),stride=strideAt(mv,carry?.mass??0)*bodyM;let phase=0;
   if(key==='go'){const real=Math.max(dt/speedUp,1e-3);p.gait+=Math.min(moved/stride,MAX_VISUAL_CYCLES_PER_SECOND*real);phase=p.gait;}
-  else if(choice.motion){const m=MOTIONS[choice.motion];if(choice.fight&&(u.rof??0)>0&&(u.cd??-1)>=0){const c=1-Math.min(1,Math.max(0,(u.cd??0)/(u.rof as number)));phase=((c+(m.hit??.5))%1+1)%1;}
+  else if(choice.motion){const m=MOTIONS[choice.motion];if(p.swap>0)phase=Math.min(.999,Math.max(0,1-(u.cd??0)/p.swap));else if(choice.fight&&(u.rof??0)>0&&(u.cd??-1)>=0){const c=1-Math.min(1,Math.max(0,(u.cd??0)/(u.rof as number)));phase=((c+(m.hit??.5))%1+1)%1;}
    else{p.work+=dt/Math.max(1,speedUp*.5);phase=(act.productionPhase==='working'&&project?project.progress/Math.max(1,speedUp*.5):p.work)/m.period*p.variation.speed+p.variation.phaseOffset;}
    phase-=Math.floor(phase);if((sel.clip==='chop'||sel.clip==='quarry')&&dt>0&&crossedImpact(p.last,phase))queueWorkImpact(sel.clip==='chop'?'axe':'pick',u.x,u.z,u.id);p.last=phase;}
   p.phase=phase;p.choice=choice;
@@ -124,7 +134,7 @@ export class HumanLayer{
    n.set(_a);
   }
   const item=(h:string|undefined|null):Held|null=>{if(!h)return null;if(h==='standard'||h==='staff'||h==='shield')return this.emblem(h as ItemId,u,w,gear);const held=w.heldOf?.(u,h as ItemId)??null;return {id:h,skin:look.id,era:held?.era??itemEraForAge(w.era),condition:held?.condition};};
-  const show=p.show={id:u.id,pieces:o.pieces[q],pose:p.now,build:o.build,female:o.female,x:sx,y:u.y+bob+lift,z:sz,yaw:u.facing,scale:sc,q,toolR:carry?null:item(choice.right),toolL:carry||choice.left===null?null:item(choice.left??(shield?'shield':null)),props:q<=2&&p.blend>.5?choice.props:undefined,phase,slide:choice.slide,load:choice.motion?null:p.load,hold:false,seconds:this.lastReal%10000} as Performer;
+  const show=p.show={id:u.id,pieces:o.pieces[q],pose:p.now,build:o.build,female:o.female,x:sx,y:u.y+bob+lift,z:sz,yaw:this.turned(u,p,!!seat),scale:sc,q,toolR:carry?null:item(choice.right),toolL:carry||choice.left===null?null:item(choice.left??(shield?'shield':null)),props:q<=2&&p.blend>.5?choice.props:undefined,phase,slide:choice.slide,load:choice.motion?null:p.load,hold:false,seconds:this.lastReal%10000} as Performer;
   // a torch is held up and away in the free hand; where its head is, the fire stands
   if(lit&&!floorNow(u,w.time)){show.toolL={id:'torchStick',skin:look.id,era:0};torchTips.set(u.id,tipOf(p.now,sc,bob+lift,u.facing));}else torchTips.delete(u.id);
   if(p.block){show.blocks=carry&&!choice.motion?[p.block.sets,this.blocks!.load(quantizeChoice(carry),p.tier as 0|1|2)]:[p.block.sets];show.cls=cls;show.light=_brightness*(1-(p.ind?.dirt??0));}
