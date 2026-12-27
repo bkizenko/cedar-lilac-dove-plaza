@@ -2694,7 +2694,7 @@ export class Game {
     const selected = this.selectedUnits().filter(u=>!u.prisoner);
     const anyMil = selected.some((u) => u.type !== "worker" && u.type !== "leader");
     if (target.kind === "building" && target.team !== 0 && (anyMil || !selected.length)) {
-      this.issuePillage(target);
+      this.issuePillage(target,true);
       return;
     }
     if (target.team !== 0 && (anyMil || !selected.length)) {
@@ -2804,7 +2804,7 @@ export class Game {
     return best;
   }
 
-  issuePillage(target: Building) {
+  issuePillage(target: Building,standingAttack=false) {
     if (target.team === 0 || (target.hp<=0 && !(target.lootTeam===0&&target.raidLoot&&Object.values(target.raidLoot).some(n=>(n||0)>0))) || !this.exploredAt(target.x, target.z)) {
       this.banner("Explore a rival settlement before ordering a raid", 1.8);
       return;
@@ -2816,7 +2816,7 @@ export class Game {
       return;
     }
     for (const u of mil) {u.pillage = target.team;u.returnAfterCombat=true;}
-    standOrder(this,mil,target,target.team);
+    if(standingAttack)standOrder(this,mil,target,target.team);
     const name = this.tribe(target.team)?.name || "the camp";
     this.banner(mil.length + " villagers raid " + name + " — move or stop to withdraw", 2.2);
     this.onSfx("pillage");

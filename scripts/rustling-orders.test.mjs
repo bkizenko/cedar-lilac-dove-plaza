@@ -11,6 +11,7 @@ import {UNITS} from '../src/game/constants.ts';
 import {mulberry32} from '../src/game/rng.ts';
 import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 import {sendAtTown} from '../src/game/townWar.ts';
+import {orderOf} from '../src/game/standingOrder.ts';
 
 function ground(g){
  g.world.heights.fill(4);
@@ -77,7 +78,7 @@ function cattleRaid(t,{fromLockedJob=false,paid=false}={}){
  return {g,actor,animal:cow.id,hall:hall.id,guard:guard.id};
 }
 
-for(const withAlarm of [false,true])test(`a completed cattle raid returns the borrowed weapon and restores the locked civilian job ${withAlarm?'through a renewed horn':'after Continue'}`,t=>{
+for(const [mode,withAlarm,legacy] of [['after Continue',false,false],['through a renewed horn',true,false],['from an earlier standing-raid save',false,true]])test(`a completed cattle raid returns the borrowed weapon and restores the locked civilian job ${mode}`,t=>{
  let {g,actor,animal,hall,guard}=cattleRaid(t,{fromLockedJob:true});
  let raider=g.state.units.find(u=>u.id===actor);
  const cow=g.state.livestock.find(a=>a.id===animal);
@@ -85,6 +86,12 @@ for(const withAlarm of [false,true])test(`a completed cattle raid returns the bo
  assert.equal(cow.hp,0);
  const meat=raider.carry;
  assert.equal(meat,60);
+ if(legacy){
+  // Shape written by the first standing-order build after pickup.
+  const rival=g.state.buildings.find(b=>b.type==='townhall'&&b.team===1);
+  raider.bidden={goal:'raid',team:1,x:rival.x,z:rival.z,hall:rival.id,war:1};
+  delete raider.returnAfterCombat;
+ }
  let enemyId;
  if(withAlarm){
   g.clearSelect();
@@ -114,6 +121,7 @@ for(const withAlarm of [false,true])test(`a completed cattle raid returns the bo
  }
  run(g,120,()=>!raider.militia);
  assert.equal(raider.reserve,undefined,'a campaign loan must reach the cache instead of becoming personal reserve kit');
+ assert.equal(orderOf(raider),undefined);
  const receipts=(resource)=>g.state.simulationEvents?.recent.filter(e=>e.kind==='cargo_delivered'&&e.actorId===actor&&e.storeId===hall&&e.resource===resource)??[];
  assert.deepEqual(receipts('food').map(e=>e.amount),[meat]);
  assert.deepEqual(kitReturns,[{actor,store:hall}]);
@@ -129,6 +137,29 @@ for(const withAlarm of [false,true])test(`a completed cattle raid returns the bo
  assert.equal(g.tribe(0).spears,1);
  validateGameSnapshotForWrite(encodeGame(g));
  console.log('completed raid job',JSON.stringify({actor,animal,withAlarm,meat,wood:receipts('wood')[0].amount,hall,kitReturns}));
+});
+
+test('an ordinary Attack stays ordered after Continue and still yields to Move',()=>{
+ let {g,people:[fighter]}=ageFixture(0,1,3);
+ ground(g);
+ const hall=g.makeBld('townhall',43,48,1);
+ g.state.buildings.push(hall);g.rebuildWalk();
+ g.spawnUnit('spearman',hall.x+6,hall.z,1);
+ Object.assign(g.tribe(0),{spears:1,bows:0,blades:0});
+ assert.equal(armFromStock(g,fighter),true);
+ const actor=fighter.id;
+ g.clearSelect();g.selectEntity(fighter);g.issueAttack(hall);
+ assert.equal(orderOf(fighter)?.hall,hall.id);
+ g=strict(g);
+ fighter=g.state.units.find(u=>u.id===actor);
+ const start=fighter.x;
+ run(g,10,()=>fighter.x>start+2);
+ assert.equal(orderOf(fighter)?.hall,hall.id);
+ assert.equal(fighter.militia,true);
+ assert.equal(g.tribe(0).spears,0);
+ g.clearSelect();g.selectEntity(fighter);g.issueMove(fighter.x-6,fighter.z);
+ assert.equal(orderOf(fighter),undefined);
+ validateGameSnapshotForWrite(encodeGame(g));
 });
 
 test('a paid early-age spear delivers raid cargo and remains enlisted',t=>{

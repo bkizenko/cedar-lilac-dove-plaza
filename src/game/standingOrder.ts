@@ -4,6 +4,7 @@ import type {Building,Unit} from './types';
 import type {TownGoal} from './townGoal';
 import {registerStateSanitizer} from './extensions';
 import {isDependent} from './settlement';
+import {onGuardDuty} from './guardDuty';
 export type Bidden={team:number;x:number;z:number;/** the town they were sent at */hall?:number;goal?:TownGoal;/** it has come to blows: from now on peace ends it */war?:1;/** nothing left to do */done?:1};
 export const STANDING={/** metres round the place, or round a town's hall, that belong to the order */place:45,town:75,/** a foe this near is met first */near:26,/** those who take a town stand this near its hall */hold:9} as const;
 type Told=Unit&{bidden?:Bidden};const R=STANDING;
@@ -14,7 +15,7 @@ export const orderOf=(u:Unit)=>(u as Told).bidden;
 export function release(u:Unit){delete (u as Told).bidden;}
 /** Written down for everyone sent. */
 export function standOrder(g:Game,units:readonly Unit[],at:{x:number;z:number},team:number,goal?:TownGoal){
- if(g.fieldOnly||team===0)return;const hall=g.state.buildings.filter(b=>b.type==='townhall'&&b.hp>0&&b.team===team&&dist(b,at)<R.town).sort((a,b)=>dist(a,at)-dist(b,at))[0];
+ if(g.fieldOnly||team===0||goal==='raid')return;const hall=g.state.buildings.filter(b=>b.type==='townhall'&&b.hp>0&&b.team===team&&dist(b,at)<R.town).sort((a,b)=>dist(a,at)-dist(b,at))[0];
  for(const u of units)if(u.team===0&&u.hp>0&&!u.boat&&u.type!=='leader'&&!isDependent(g,u))(u as Told).bidden={team,x:hall?.x??at.x,z:hall?.z??at.z,...(hall?{hall:hall.id}:{}),...(goal?{goal}:{})};
 }
 const yielded=(g:Game,o:Bidden)=>(g.state as Game['state']&Fronts).capitulation?.fronts.find(f=>f.hallId===o.hall&&f.attackerTeam===0&&(f.phase==='capitulated'||f.phase==='accepted'));
@@ -31,6 +32,13 @@ function look(g:Game,o:Bidden):Sight{
 /** Keeps one person to the order. 'fight': only fighting is on their mind this moment. 'free': the ordinary rules go on (carrying plunder home, holding a hall). 'stay': it is done. */
 export function keepToOrder(g:Game,u:Unit):'fight'|'free'|'stay'|null{
  const o=(u as Told).bidden;if(!o)return null;if(u.prisoner||u.hp<=0||u.boat||u.team!==0){release(u);return null;}
+ // Continue also repairs town Raid orders saved by the first standing-order
+ // build. A finite raid leaves its return and cargo with the raid executor.
+ if(o.goal==='raid'){
+  release(u);
+  if(!onGuardDuty(g,u)&&!u.demobilizing)u.returnAfterCombat=true;
+  return null;
+ }
  if(g.isFoe(0,o.team))o.war=1;
  const s=look(g,o),peace=!!o.war&&!g.isFoe(0,o.team),there=dist(u,o)<(o.hall?R.town:R.place);
  if(peace||s.over||!o.hall&&there&&!s.foes.length&&!(u.target&&u.target.hp>0)){
@@ -43,7 +51,7 @@ export function keepToOrder(g:Game,u:Unit):'fight'|'free'|'stay'|null{
  if(o.done){delete o.done;if(u.order==='hold')u.order='idle';}
  // nothing sends them home
  if(u.rout||u.withdraw||u.emergency||u.demobilizing||u.recalled||u.shelterId!==undefined){delete u.rout;delete u.withdraw;u.emergency=undefined;u.demobilizing=undefined;u.recalled=undefined;u.shelterId=undefined;u.nerve=1;if(u.order==='move')u.order='idle';}
- if(u.carry>0||(u as Unit&{rustling?:number}).rustling!==undefined){if(o.goal!=='raid'&&u.carry>0&&u.order!=='return'&&u.type!=='worker'){/* fights with full hands */}else return'free';}
+ if(u.carry>0||(u as Unit&{rustling?:number}).rustling!==undefined){if(u.carry>0&&u.order!=='return'&&u.type!=='worker'){/* fights with full hands */}else return'free';}
  u.job=null;u.jobLock=false;u.returnAfterCombat=undefined;if(o.goal&&u.townGoal!==o.goal)u.townGoal=o.goal;u.pillage=o.team;
  if((u.order==='attack'||u.order==='attackmove')&&(u.target?u.target.hp>0:u.order==='attackmove'))return'fight';
  if(u.playerTactical&&u.order==='move'&&g.state.time-(since.get(u)??g.state.time)<6)return'fight';
