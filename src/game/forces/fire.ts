@@ -32,7 +32,7 @@ import {bucketFactor,catchHigh,hearthsAbove,sparkFactor} from '../townDensity';
 export const FIRE_RULES=Object.freeze({
  version:1,checkSeconds:6,
  /** burn time in sim seconds from ignition to ruin, by wall material, at no wind and no water */
- burnSeconds:{wattle:70,timberFrame:140,rubbleStone:420,dressedStone:900} satisfies Record<WallMaterial,number>,
+ burnSeconds:{wattle:170,timberFrame:280,rubbleStone:420,dressedStone:900} satisfies Record<WallMaterial,number>,
  /** how readily a material takes fire from embers (0 = never) */
  flammability:{wattle:1,timberFrame:.65,rubbleStone:0,dressedStone:0} satisfies Record<WallMaterial,number>,
  /** a burning building's burn rate is multiplied by 1 + this * wind strength */windBurn:.35,

@@ -27,9 +27,11 @@ import {wallMaterial,collapseStructure} from './buildings';
 import {FIRE_RULES,burningBuildings,douseBurn,flammability,spreadChance,type FireState,type Burn} from './fire';
 import {STRATEGY_RULES,soakOf,addSoak,type Soak} from './fireSoak';
 import {crewUnsafe} from '../raidWar';
+import {isDependent} from '../settlement';
+import {pauseProduction} from '../production';
 
 export {STRATEGY_RULES};
-export type ChainSource={kind:'well'|'cistern'|'river'|'sea';x:number;z:number;/** metres from the source stand to the building edge */len:number;buildingId?:number};
+export type ChainSource={kind:'well'|'cistern'|'river'|'sea'|/** the jars and skins in the hall */'stores';x:number;z:number;/** metres from the source stand to the building edge */len:number;buildingId?:number};
 export type Chain={id:number;bid:number;team:number;src:ChainSource;crew:number[];since:number;/** 0..1 share of the line that is manned, at the last check */strength:number;ordered?:boolean;/** ids of crew carrying a full bucket to the fire (the rest are walking back to the water) */loaded?:number[]};
 export type ChainView={chain:Chain|null;needed:number;inPlace:number;source:ChainSource|null;soak:number;reason:string};
 
@@ -54,6 +56,9 @@ export function chainWater(g:Game,b:Building):ChainSource|null{
   const len=Math.max(0,dist(w,b)-edge);if(len>R.chainReach||(best&&len>=best.len))continue;
   best={kind:w.type==='well'?'well':'cistern',x:w.x,z:w.z,len,buildingId:w.id};
  }
+ // water already carried home is nearest to hand
+ const hall=(g.tribe(b.team)?.survival?.waterLiters??0)>=R.bucketLitres?g.state.buildings.filter(h=>h.team===b.team&&h.type==='townhall'&&standing(g,h)).sort((p,q)=>dist(p,b)-dist(q,b))[0]:undefined;
+ if(hall){const len=Math.max(0,dist(hall,b)-edge);if(len<=R.chainReach&&(!best||len<best.len))best={kind:'stores',x:hall.x,z:hall.z+hall.d/2+1,len,buildingId:hall.id};}
  const sea=seaSurfaceY(g.world);
  for(let k=0;k<R.rays;k++){const a=k*2*Math.PI/R.rays,sx=Math.sin(a),sz=Math.cos(a);let lastDry=-1;
   for(let d=edge+1;d<=edge+R.chainReach;d+=R.rayStep){const x=b.x+sx*d,z=b.z+sz*d;
@@ -76,20 +81,20 @@ export function chainSlot(src:{x:number;z:number},b:Pick<Building,'x'|'z'|'w'|'d
 
 /* ---------------- crew ---------------- */
 const chainReason='Passing water';
-const answers=(u:Unit,explicit:boolean,mine:boolean,sees=false)=>{
- if(u.hp<=0||u.type!=='worker'||u.militia||u.boat)return false;
- if(u.order==='move'&&(u.workReason===chainReason||u.workReason==='Fighting the fire'))return mine;
- if(u.order==='idle'||u.order==='gather'||u.order==='return')return true;
- if(u.order==='hold'&&!u.jobLock&&!u.prisoner&&u.workReason!=='Passing water')return explicit||sees; // anyone standing near who sees the fire helps, Auto work on or off
- return false;
+/** Who drops what for a burning house: 0 whoever is free or at the harvest, 1 whoever is busy at a bench, building or asleep near by, 2 soldiers with nobody to fight. null = never. */
+const answers=(g:Game,u:Unit,near:boolean):0|1|2|null=>{
+ if(u.hp<=0||u.boat||u.prisoner||u.emergency||u.foundingJourney||u.expedition||u.trade||isDependent(g,u))return null;
+ if(u.order==='move'&&(u.workReason===chainReason||u.workReason==='Fighting the fire'))return null;
+ if(u.order==='attack'||u.order==='attackmove'||u.rout)return null;
+ if(u.type!=='worker'||u.militia)return u.type==='tank'||u.type==='cavalry'||!near?null:2;
+ if(u.order==='idle'||u.order==='gather'||u.order==='return')return u.shelterId!==undefined?1:0;
+ return near?1:null;
 };
 function recruit(g:Game,b:Building,need:number,have:Set<number>,explicit:boolean,pick?:readonly number[]):Unit[]{
  const R=STRATEGY_RULES,pool:{u:Unit;d:number;p:number}[]=[],chosen=new Set(pick??[]);
  for(const u of g.state.units){
   if(u.team!==b.team||have.has(u.id))continue;
-  const d=dist(u,b),sel=chosen.has(u.id);if(!sel&&!answers(u,explicit,false,d<=R.seeReach))continue;
-  if(sel&&(u.hp<=0||u.type!=='worker'||u.boat))continue;
-  if(!sel&&d>R.callReach)continue;pool.push({u,d,p:sel?0:1});
+  const d=dist(u,b),sel=chosen.has(u.id);if(!sel&&d>R.callReach)continue;const p=answers(g,u,sel||explicit||d<=R.seeReach);if(p===null)continue;pool.push({u,d,p:sel?-1:p});
  }
  pool.sort((p,q)=>p.p-q.p||p.d-q.d||p.u.id-q.u.id);return pool.slice(0,need).map(x=>x.u);
 }
@@ -97,6 +102,7 @@ const endPoint=(ch:Chain,b:Building)=>chainSlot(ch.src,b,1,2);
 const jit=(id:number)=>((id%5)-2)*.6;
 function goTo(g:Game,u:Unit,x:number,z:number){
  if(u.order==='move'&&u.workReason===chainReason&&Math.abs((u.tx??0)-x)<.5&&Math.abs((u.tz??0)-z)<.5)return;
+ if(u.productionProjectId)pauseProduction(g,u);u.shelterId=undefined;
  u.order='move';u.target=null;u.node=null;u.tx=x;u.tz=z;u.workReason=chainReason;g.invalidateRoute(u);
 }
 function station(g:Game,ch:Chain,_b:Building){
@@ -121,6 +127,7 @@ export function tickWaterCarriers(g:Game,_dt:number){
     if(!full){
      let ok=true;
      if(ch.src.kind==='cistern'&&ch.src.buildingId!==undefined){const c=g.state.buildings.find(x=>x.id===ch.src.buildingId);if(c&&(c.cisternLiters||0)>=R.bucketLitres)c.cisternLiters=(c.cisternLiters||0)-R.bucketLitres;else ok=false;}
+     if(ch.src.kind==='stores'){const s=g.tribe(ch.team)?.survival;if(s&&(s.waterLiters??0)>=R.bucketLitres)s.waterLiters-=R.bucketLitres;else ok=false;}
      if(ok){loaded.push(id);full=true;changed=true;}
     }else{
      let amt=R.pour;if(ch.src.kind==='well'&&g.state.weather==='drought')amt*=FIRE_RULES.droughtWells;
@@ -164,7 +171,7 @@ export function orderWaterChain(g:Game,team:number,bid:number,unitIds?:readonly 
  const short=need-ch.crew.length;
  return{ok:true,reason:short>0?`Water chain from ${sourceWord(src)}: ${ch.crew.length} of ${need} people (${short} more would complete it)`:`Water chain from ${sourceWord(src)}: ${ch.crew.length} people`,crew:ch.crew.length,source:src};
 }
-export const sourceWord=(s:ChainSource)=>s.kind==='well'?'the well':s.kind==='cistern'?'the cistern':s.kind==='sea'?'the sea shore':'the river or pond';
+export const sourceWord=(s:ChainSource)=>s.kind==='well'?'the well':s.kind==='cistern'?'the cistern':s.kind==='stores'?'the hall':s.kind==='sea'?'the sea shore':'the river or pond';
 
 /** Pull down a neighbouring flammable building so the fire has nothing to cross to (thatch first, then the one the fire is likeliest to take). The burning
  *  building and any hall or hearth is never chosen. Returns the cleared building's name, or a refusal. */
@@ -243,7 +250,7 @@ export function sanitizeStrategy(r:Record<string,unknown>):{strategy?:1;chains?:
  const fin=(n:unknown,lo=-1e9,hi=1e9):n is number=>typeof n==='number'&&Number.isFinite(n)&&n>=lo&&n<=hi;
  if(Array.isArray(r.chains)){const out:Chain[]=[];for(const c of r.chains as Record<string,unknown>[]){
   const s=c?.src as Record<string,unknown>|undefined;
-  if(!c||!Number.isInteger(c.id)||!Number.isInteger(c.bid)||!Number.isInteger(c.team)||!Array.isArray(c.crew)||!s||!['well','cistern','river','sea'].includes(s.kind as string)||!fin(s.x)||!fin(s.z)||!fin(s.len,0,1e4)||!fin(c.since)||!fin(c.strength,0,1))continue;
+  if(!c||!Number.isInteger(c.id)||!Number.isInteger(c.bid)||!Number.isInteger(c.team)||!Array.isArray(c.crew)||!s||!['well','cistern','river','sea','stores'].includes(s.kind as string)||!fin(s.x)||!fin(s.z)||!fin(s.len,0,1e4)||!fin(c.since)||!fin(c.strength,0,1))continue;
   out.push({id:c.id as number,bid:c.bid as number,team:c.team as number,src:{kind:s.kind as ChainSource['kind'],x:s.x,z:s.z,len:s.len,...(Number.isInteger(s.buildingId)?{buildingId:s.buildingId as number}:{})},crew:(c.crew as unknown[]).filter(Number.isInteger).slice(0,STRATEGY_RULES.maxCrew) as number[],since:c.since,strength:c.strength,...(c.ordered===true?{ordered:true}:{}),...(Array.isArray(c.loaded)&&c.loaded.some(Number.isInteger)?{loaded:(c.loaded as unknown[]).filter(Number.isInteger).slice(0,STRATEGY_RULES.maxCrew) as number[]}:{})});
   if(out.length>=STRATEGY_RULES.maxChains)break;}
   if(out.length)o.chains=out;}

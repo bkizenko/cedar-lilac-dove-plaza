@@ -490,6 +490,13 @@ export class Engine {
   loggingMode = false;
   /** FIRE2: order a water chain to one of the player's burning buildings (a click on it, or the selection panel / Forces card button). Selected workers go first. No-op unless it is burning in a world with fire strategy. */
   fightFire(id:number,crew?:readonly number[]){const f=this.game.state.fires;if(f?.strategy!==1||!f.burning.some(x=>x.bid===id))return null;const r=orderWaterChain(this.game,0,id,crew&&crew.length?crew:undefined);this.game.banner(r.reason,4);this.pushHud();return r;}
+  /** Everybody picked goes to the nearest fires, shared out among them. Pressed again they hurry and more come. */
+  fightFires(){
+    const f=this.game.state.fires,us=this.game.selectedUnits().filter(u=>u.team===0&&u.hp>0),fires=(f?.burning??[]).filter(b=>b.team===0);if(f?.strategy!==1||!fires.length)return;
+    const groups=new Map<number,number[]>(),share=Math.max(1,Math.ceil(us.length/fires.length));
+    for(const u of us){const to=fires.filter(b=>(groups.get(b.bid)?.length??0)<share).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0]??fires[0];groups.set(to.bid,[...(groups.get(to.bid)??[]),u.id]);}
+    let said='';for(const [bid,ids] of groups){const r=orderWaterChain(this.game,0,bid,ids);if(r.ok||!said)said=r.reason;}this.game.banner(said,3);this.pushHud();
+  }
   /** FIRE2: pull down the neighbouring thatch the fire is likeliest to take, so it has nothing to cross to. */
   clearFirebreakFrom(id:number){const r=clearForBreak(this.game,0,id);this.game.banner(r.reason,4);this.pushHud();return r;}
   /** D2: click the ground to cut a firebreak (state.fires only); Esc or the button again ends it */firebreakMode = false;

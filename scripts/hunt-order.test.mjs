@@ -27,7 +27,7 @@ test('with nobody selected, Hunt picks the nearest two free people and the order
  const ids=new Set(offer.hunters.map(u=>u.id));assert.ok(!ids.has(third.id));
  const out=applyHuntAnimal(g,animal.id,[]);assert.equal(out.accepted,true,out.reason);
  assert.ok(huntersOn(g,animal).length>=1);assert.ok(g.state.units.some(u=>u.huntOnly===true));
- assert.match(render(g),/Clear hunt/);
+ assert.match(render(g),/Call off · \d/);
 });
 test('selected people are the ones sent, whatever their distance',()=>{
  const {g,animal,third}=fixture();third.selected=true;
@@ -36,7 +36,7 @@ test('selected people are the ones sent, whatever their distance',()=>{
 });
 test('the panel renders a Hunt button for a wild deer and the penning note says why it cannot be penned',()=>{
  const {g}=fixture();const html=render(g);
- assert.match(html,/Hunt this deer/);assert.match(html,/Tame \/ Pen: A wild deer cannot be penned or tamed/);assert.doesNotMatch(html,/right-click/);
+ assert.match(html,/Hunt · 2 hunters/);assert.match(html,/A deer cannot be tamed/);assert.doesNotMatch(html,/right-click/);
 });
 test('everyone gathering: an explicit Hunt takes the nearest gatherers off their work',()=>{
  const {g,animal}=fixture();for(const u of g.state.units)u.order='gather';
@@ -78,9 +78,9 @@ test('closing the panel (X, Deselect) really deselects the animal and people',()
  const {g,animal,near}=fixture();near.selected=true;assert.equal(g.snapshot().selection.kind!=='none',true);
  g.clearSelect();assert.equal(g.selectedCritter,null);assert.equal(g.selectedCritters.length,0);assert.equal(near.selected,false);assert.equal(g.snapshot().selection.kind,'none');
 });
-test('the HUD puts the animal orders and Clear inside Contact & orders, and Escape twice clears orders',async()=>{
+test('a wild animal shows what can be done with it at once, and Escape twice clears orders',async()=>{
  const hud=await readFile(new URL('../src/ui/Hud.tsx',import.meta.url),'utf8');
- assert.match(hud,/label="Contact & orders" defaultOpen>.*<WildAnimalCapture engine=\{engine\}\/>.*<SelectionClear engine=\{engine\}\/>/);
+ assert.match(hud,/selectedCritter\|\|engine\.game\.selectedCritters\.length>1\)\?<WildAnimalCapture engine=\{engine\}\/>/);
  const kb=await readFile(new URL('../src/game/keyboard.ts',import.meta.url),'utf8');assert.match(kb,/e\.escapeSelection\(\)/);
  const eng=await readFile(new URL('../src/game/engine.ts',import.meta.url),'utf8');assert.match(eng,/now-prev\.at<700/);
 });

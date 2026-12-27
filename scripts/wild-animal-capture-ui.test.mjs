@@ -17,17 +17,17 @@ const setup=()=>{const g=new Game();g.reset(42,10);g.enterIsland();g.state.time=
 const render=g=>renderToStaticMarkup(React.createElement(WildAnimalCapture,{engine:{game:g,dispatchEpoch:0,pushHud(){},dispatch:async()=>({accepted:true,reason:'',epoch:0})}}));
 test('a selected wild goat without a pen explains the pen it needs',()=>{
  const {g,goat}=setup();
- const offer=wildCaptureOffer(g,goat);assert.match(offer.reason,/pasture pen/);
- assert.match(render(g),/Build a pasture pen first/);assert.doesNotMatch(render(g),/Capture this/);
+ const offer=wildCaptureOffer(g,goat);assert.match(offer.reason,/needs a pen/);
+ assert.match(render(g),/Taming needs a pen/);assert.doesNotMatch(render(g),/Tame ·/);
 });
 test('a selected wild goat near a finished pen offers one real capture button',()=>{
  const {g,w,goat}=setup();const pen=g.makeBld('pen',w.x+10,w.z,0);g.state.buildings.push(pen);
  const offer=wildCaptureOffer(g,goat);assert.equal(offer.penId,pen.id);assert.equal(offer.species,'goat');
- const html=render(g);assert.match(html,/Capture this goat/);assert.match(html,/may refuse/);assert.match(html,/min-h-11/);
+ const html=render(g);assert.match(html,/Tame · \d+ food/);assert.match(html,/min-h-11/);
 });
 test('deer, wolves and carcasses are never offered for capture',()=>{
  const {g,w,goat}=setup();g.state.buildings.push(g.makeBld('pen',w.x+10,w.z,0));
- goat.species='deer';assert.match(wildCaptureOffer(g,goat).reason,/cannot be penned/);
+ goat.species='deer';assert.match(wildCaptureOffer(g,goat).reason,/cannot be tamed/);
  goat.species='goat';goat.hp=0;assert.equal(wildCaptureOffer(g,goat),null);
 });
 test('the 3D view draws a selection circle under a selected wild animal',async()=>{

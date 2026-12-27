@@ -64,7 +64,7 @@ test('rival raid on a village with guards and a pen: they fight, the pen burns i
  assert.ok(log.firstFire!==null,'attackers lit the pen');assert.equal(log.penFireCause,'raid');
  assert.ok(log.penHpAtFire>pen.maxHp*.8,`a torch does not delete the pen at once (hp ${log.penHpAtFire}/${pen.maxHp})`);
  if(log.penGoneAt!==null)assert.ok(log.penGoneAt-log.firstFire>=25,`a pen takes time to burn: ${log.penGoneAt-log.firstFire}s`);
- assert.ok(log.herdCounts.size>=3,`the herd leaves gradually, not all at once: ${[...log.herdCounts]}`);
+ assert.ok(log.herdCounts.size>=3||log.penGoneAt===null&&Math.min(...log.herdCounts)>=3/* people carry water further since 26 Dec: a pen that is saved keeps its herd */,`the herd leaves gradually, not all at once: ${[...log.herdCounts]}`);
  const loose=g.state.wildlife.filter(w=>w.species==='goat').length;assert.ok(loose>=1,`goats survive as loose animals (${loose})`);
 });
 

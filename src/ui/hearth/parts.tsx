@@ -133,11 +133,12 @@ export function Rail({hud,engine,hallId=null,workOpen,onWork}:{hud:HudSnapshot;e
  return <nav className={cx('hw-rail',f.cls)} aria-label="Village commands">
   <FoldMin f={f}/>
   <QuietRow place="rail" items={[
-   {id:'auto',live:true,item:<IconBtn label={selfGoverning?'Local work self-governing':town?(auto?'Local auto work on':'Local auto work off'):council?'Council in charge · Take back control':auto?'Auto work on':'Auto work off'}
-   tip={selfGoverning?'This town has its own work policy.':town?'Let this town assign its own workers.':council?'Stop new council orders. Current projects can finish.':'Assign available workers. Open Village → Work for full autonomy, including construction.'}
+   {id:'auto',live:true,item:<IconBtn label={selfGoverning?'Local work self-governing':town?(auto?'Local auto work on':'Local auto work off'):auto?'Auto work on':'Auto work off'}
+   tip={selfGoverning?'This town has its own work policy.':town?'Let this town assign its own workers.':'Everybody finds work by himself.'}
    active={!selfGoverning&&auto} disabled={selfGoverning} onClick={()=>{if(engine&&!selfGoverning)void engine.dispatch(town?{kind:'town-auto',hall:hallId!,enabled:!auto}:{kind:'set-auto-work',enabled:!auto});}}>
-    {council?<Landmark size={24}/>:<Repeat size={24}/>}
+    <Repeat size={24}/>
   </IconBtn>},
+   {id:'council',live:council,item:<IconBtn label={council?'Full autonomy on':'Full autonomy off'} tip="The council runs everything. Your orders come first." active={council} onClick={()=>{if(engine)void engine.dispatch({kind:'set-full-autonomy',enabled:!council}).then(()=>engine.pushHud());}}><Landmark size={24}/></IconBtn>},
    {id:'load',live:workOpen||load!==null&&load>100,item:<IconBtn label={load===null?"Workload":`Workload ${load}%`} tip={load===null?"Planned work, capacity, blocked tasks":`Work planned is ${load}% of what residents can do. Over 100% means a backlog.`} active={workOpen} onClick={onWork}><span className={cx('hw-rail-load',load!==null&&load>100?'t-bad':load!==null&&load>80?'t-warn':'')}><ClipboardList size={24}/>{load!==null&&<b>{load}%</b>}</span></IconBtn>},
    {id:'trees',live:!!engine?.loggingMode,item:<IconBtn label="Mark trees" tip="Drag over trees to mark them for felling (N)" active={!!engine?.loggingMode} onClick={()=>engine?.toggleLogging()}><Axe size={24}/></IconBtn>},
    {id:'recall',item:<IconBtn label={hallId===null?"Empire recall":"Recall settlement"} tip="Call residents home" onClick={()=>{if(engine)void engine.dispatch({kind:"recall",...(hallId!==null?{hall:hallId}:{})});}}><Home size={24}/></IconBtn>},
@@ -305,19 +306,18 @@ function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
    <Order label="Stop" tip="Stop where they are" icon={<Hand size={26}/>} onClick={()=>engine.halt()}/>
    <Order label="Guard" tip="Hold this spot and fight whoever comes near" icon={<Shield size={26}/>} on={all('post')} onClick={()=>engine.soldierOrder('guard')}/>
    <Order label="Patrol" tip="Walk a loop round this spot" icon={<Footprints size={26}/>} on={all('patrol')} onClick={()=>engine.soldierOrder('patrol')}/>
+   {!engine.game.fieldOnly&&<Order label="Drill" tip="March, hold rank, shoot and spar every day until you press it again. Costs food." icon={<Sword size={26}/>} on={units.length>0&&units.every(u=>u.drilling)} onClick={()=>engine.soldierOrder('drill')}/>}
+   {!engine.game.fieldOnly&&<Order label="Work" tip="Arms go home, they go to work. Call them up again at any time." icon={<Hammer size={26}/>} onClick={()=>engine.soldierOrder('stand-down')}/>}
    <Order label="Retreat" tip="Break off and go home together" icon={<Flag size={26}/>} on={units.length>0&&units.every(u=>u.withdraw)} onClick={()=>engine.fallBack()}/>
    {packed?<Order label="Unfold" tip="Press where the line shall stand and drag the way it shall look" icon={<MoveHorizontal size={26}/>} on={engine.lineArmed} onClick={()=>engine.toggleUnfold()}/>
    :<Order label="Pack up" tip="Fall in as one marching column. Faster on the way, weak in a fight." icon={<MoveVertical size={26}/>} onClick={()=>engine.packUp()}/>}
   </div>
   <CompanyCard engine={engine}/>
   {c?.enabled&&c.flags.formations&&<div className="hw-forms" role="radiogroup" aria-label="Formation">
-   {c.formations.map(f=>{const I=FORMATION_ICON[f.kind];return <button key={f.kind} type="button" role="radio" aria-checked={c.preferred===f.kind} className={cx('hw-form',c.preferred===f.kind&&'is-on')} title={FORMATION_TIP[f.kind]} onClick={()=>engine.formUp(f.kind)}>{I({size:20})}<span>{f.name}</span><small style={{opacity:.75,fontSize:12}}>{paceWord(f.pace)}</small></button>;})}</div>}
+   {c.formations.map(f=>{const I=FORMATION_ICON[f.kind];return <button key={f.kind} type="button" role="radio" aria-checked={c.preferred===f.kind} className={cx('hw-form',c.preferred===f.kind&&'is-on')} title={FORMATION_TIP[f.kind]} onClick={()=>engine.formUp(f.kind)}>{I({size:20})}<span>{f.name}</span></button>;})}</div>}
   <div className="hw-row"><KitChips units={units}/><NerveChip engine={engine}/><MatchupChip engine={engine} hud={hud}/></div>
-  <p className="hw-mil-hint">Click the ground to send them, an enemy to attack.</p>
-  <details className="hw-mil-more"><summary>Drill, squads and more</summary>
+  <details className="hw-mil-more"><summary>More</summary>
    {!engine.game.fieldOnly&&<div className="hw-orders" role="group" aria-label="Army life">
-   <Order label={units.length>0&&units.every(u=>u.drilling)?'Stop drill':'Drill'} tip="March, hold rank, shoot and spar, every day until you stop it. Best on a training ground. Costs food." icon={<Sword size={26}/>} on={units.length>0&&units.every(u=>u.drilling)} onClick={()=>engine.soldierOrder('drill')}/>
-   <Order label="Stand down" tip="Keep arms at home, work until called" icon={<Home size={26}/>} onClick={()=>engine.soldierOrder('stand-down')}/>
    <Order label={sure?`Sure? ${units.length}`:'Disband'} className={sure?'is-sure':undefined} tip="Hand weapons in at the stores and become villagers again" icon={<X size={26}/>} onClick={()=>{if(!sure){setSure(true);return;}setSure(false);engine.soldierOrder('disband');}}/>
    </div>}
    <div className="hw-row">
@@ -410,19 +410,20 @@ export function SelectionCard({hud,engine,hallId=null,onOffer,onTownStores}:{hud
  return <section className={cx('hw-sel',(more||direct)&&'is-open',f.cls)} data-kind={sel.kind} aria-label={`Selected: ${title}`}>
   <header className="hw-sel-head">
    <span className="hw-medal">{icon}</span>
-   <div className="hw-sel-title">{engine&&selectedTown!==null&&townName?<TownName engine={engine} hall={selectedTown} name={townName}/>:<h2>{title}</h2>}
+   <div className="hw-sel-title">{engine&&selectedTown!==null&&townName?<TownName engine={engine} hall={selectedTown} name={townName}/>:<h2 title={sel.info||undefined}>{title}</h2>}
     <div className={cx('hw-bar',hp<35&&'is-low')} role="progressbar" aria-label={`Condition ${hpLabel}`} aria-valuenow={hp} aria-valuemin={0} aria-valuemax={100} title={`Condition ${hpLabel}`}><i style={{width:`${hp}%`}} className={hp<35?'t-bad':''}/></div></div>
    {!direct&&<IconBtn label="Details" tip={sel.info} active={info} onClick={()=>setInfo(v=>!v)} small><Info size={24}/></IconBtn>}
    <IconBtn label="Deselect" tip="Esc" onClick={()=>engine?.clearSelection()} small><X size={24}/></IconBtn>
    <FoldMin f={f}/>
   </header>
   {engine&&person&&<SelectedForeignVerbs engine={engine}/>}
+  {engine&&person&&own&&!!engine.game.state.fires?.burning.some(b=>b.team===0)&&<button type="button" className="hw-primary" onClick={()=>engine.fightFires()}><Droplets size={26}/>Fight fire</button>}
   {stats.length>0&&<div className="hw-sel-meta">{stats.map(s=><Stat key={s.k} icon={s.icon} value={s.value} label={s.label} tone={s.tone} className="hw-chip"/>)}</div>}
   {sel.kind==='unit'&&sel.skills&&<SkillStrip card={sel.skills}/>}
   {own&&sel.kind==='building'&&sel.completed&&engine&&sel.buildingId&&!fire&&<GrowStrip key={sel.buildingId} engine={engine} buildingId={sel.buildingId}/>}
   {own&&sel.kind==='building'&&sel.type==='farm'&&sel.completed&&engine&&fireB&&!fire&&<SelectedFieldOrders key={fireB.id} engine={engine} field={fireB}/>}
   {engine&&sel.kind==='resource'&&(sel.type==='forage'||sel.type==='plot')&&<PlantCard engine={engine}/>}
-  {info&&!!sel.info&&selectedTown===null&&!(own&&(sel.type==='pen'||sel.type==='farm'||sel.type==='house')&&sel.completed)&&<p className="hw-info">{sel.info}</p>}
+  {info&&!!sel.info&&selectedTown===null&&sel.kind==='building'&&!(own&&sel.completed)&&<p className="hw-info">{sel.info}</p>}
   {!direct&&!more&&own&&sel.kind==='building'&&sel.completed&&engine?.game.state.selBld&&(n=>n&&<p className="hw-info" role="status">{n}</p>)(eraNotes(engine.game,engine.game.state.selBld))}
   {tabs.length>1&&<div className="hw-ctx" role="tablist" aria-label="Orders">{tabs.map(t=><GameTooltip key={t.id} title={t.label}><button type="button" role="tab" aria-selected={ctx===t.id} aria-label={t.label} className={cx('hw-ctx-tab',ctx===t.id&&'is-on')} onClick={()=>setTab(t.id)}>{t.icon}<span>{t.label}</span></button></GameTooltip>)}</div>}
   {ctx==='work'&&engine&&engine.game.selectedUnits().some(u=>u.reserve)&&<button type="button" className="hw-btn-wide" title="Take up the arms they keep at home" onClick={()=>engine.soldierOrder('call-up')}><Swords size={24}/>Call up</button>}

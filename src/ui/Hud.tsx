@@ -79,7 +79,6 @@ import {PaidProjects} from './PaidProjects';
 import {NeedsPanel} from './NeedsPanel';
 import {HusbandryControls} from './HusbandryControls';
 import {WildAnimalCapture} from './WildAnimalCapture';
-import {SelectionClear} from './SelectionClear';
 import {BoatControls} from './BoatControls';
 import {cisternStored,cisternInflow,cisternCapacity} from '../game/cisterns';
 import {CopperStudyControl} from './CopperStudyControl';
@@ -888,8 +887,10 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
           <button type="button" className="min-h-11 w-full rounded-md border border-bronze/40 px-3 py-2 text-left" onClick={()=>{if(engine){massRaid(engine.game,sel.buildingId!);engine.pushHud();}}}>Mass raid · send all armed residents</button>
           {!selMin&&<p className="text-xs text-parchment-dim">Carriers unload first. Unarmed workers stay home. Civilian militia return to work when their raid ends.</p>}
         </div>}
-        {!selMin&&engine&&sel.kind!=='none'&&sel.kind!=='boat'&&sel.type!=='waterReach'&&<GameDisclosure key={fighters?"cf":"cw"} label="Contact & orders" defaultOpen={!(lean&&sel.team===0&&(sel.kind==='unit'||sel.kind==='units'))}><ConflictControls engine={engine}/>{sel.kind==="resource"&&(engine.game.selectedCritter||engine.game.selectedCritters.length>1)&&<WildAnimalCapture engine={engine}/>}<SelectionClear engine={engine}/></GameDisclosure>}
-        {!selMin&&engine&&sel.kind!=='none'&&sel.kind!=='boat'&&sel.type!=='waterReach'&&(sel.kind==='building'?<ProductionControls engine={engine}/>:<GameDisclosure key={fighters?"f":"w"} label="Equipment & gathering" defaultOpen={!lean}><ProductionControls engine={engine}/></GameDisclosure>)}
+        {/* a wild animal: what can be done with it, nothing else. People: the rare things behind one word. */}
+        {!selMin&&engine&&sel.kind==='resource'&&(engine.game.selectedCritter||engine.game.selectedCritters.length>1)?<WildAnimalCapture engine={engine}/>
+        :!selMin&&engine&&sel.kind==='building'?<><ConflictControls engine={engine}/><ProductionControls engine={engine}/></>
+        :!selMin&&engine&&(sel.kind==='unit'||sel.kind==='units')&&(lean&&sel.team===0?<GameDisclosure key={fighters?"cf":"cw"} label="More"><ConflictControls engine={engine}/><ProductionControls engine={engine}/></GameDisclosure>:<><ConflictControls engine={engine}/>{sel.team===0&&<ProductionControls engine={engine}/>}</>)}
         {!selMin&&engine&&sel.kind!=='none'&&<SiegeRamControls engine={engine}/>}
         {!hideCommand&&!selMin&&engine&&((sel.kind==='unit'||sel.kind==='units')&&engine.game.selectedUnits().some(u=>u.team===0)||sel.kind==='boat'&&sel.team===0)&&<GameDisclosure label="Command" defaultOpen><CommanderControls engine={engine}/></GameDisclosure>}
         {!selMin && engine && sel.kind==='unit' && sel.team===0 &&
@@ -905,7 +906,7 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
         ) : (
           <>
             {sel.carry ? <div className="text-[11px] text-dawn mt-1">{sel.carry}</div> : null}
-            {lean&&sel.kind!=="none"&&sel.kind!=="resource"?null:sel.kind !== "none" ? (
+            {lean&&sel.kind!=="none"&&!(sel.kind==="resource"&&sel.type==="fish")?null:sel.kind !== "none" ? (
               <>
                 <div className="mt-1.5 text-[11px] text-parchment-dim">{sel.kind==="resource"&&sel.type==="fish"?`${sel.hp} / ${sel.maxHp} fish`:`Condition ${hpPct}%`}</div>
                 <div className="mt-1 h-1.5 rounded-full bg-ink overflow-hidden border border-parchment/10">

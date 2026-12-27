@@ -46,7 +46,7 @@ test('only population worlds can pen a boar; classic worlds keep the old rule an
 
 test('the capture offer for a boar is real (pen, food, hands) and no longer says boars cannot be penned',()=>{
  const{g,pen,a}=fixture();const offer=wildCaptureOffer(g,a);assert.ok(offer&&!('reason' in offer),JSON.stringify(offer));assert.equal(offer.species,'boar');assert.equal(offer.food,8);assert.equal(offer.penId,pen.id);
- const classic=fixture({fauna:false});const no=wildCaptureOffer(classic.g,classic.a);assert.ok('reason' in no&&/click it to hunt/.test(no.reason)&&!/right-click/.test(no.reason),no.reason);
+ const classic=fixture({fauna:false});const no=wildCaptureOffer(classic.g,classic.a);assert.ok('reason' in no&&/cannot be tamed/.test(no.reason)&&!/right-click/.test(no.reason),no.reason);
 });
 
 test('a handler tames a wild boar into a pig: bait paid, wild boar retired, a pig in the pen, save valid and reloadable',()=>{

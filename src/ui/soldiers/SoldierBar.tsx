@@ -20,7 +20,7 @@ export function soldierView(engine:Pick<Engine,'game'|'soldierGroups'>):View{
 export function SoldierBar({engine}:{engine:Engine|null}){
  const [v,setV]=useState<View|null>(null);
  useEffect(()=>{if(!engine)return;const look=()=>{const next=soldierView(engine);setV(old=>JSON.stringify(old)===JSON.stringify(next)?old:next);};look();const id=every(look,250);return()=>stopEvery(id);},[engine]);
- if(!engine||!v||!v.army||engine.firstPerson?.active)return null;
+ if(!engine||!v||!v.army||engine.firstPerson?.active||!engine.game.fieldOnly&&!v.picked)return null; // in the village only while soldiers are picked
  const go=(n:number)=>engine.pickSoldiers(engine.soldierGroups().find(g=>g.n===n)?.ids??[]);
  return <div className="sb" role="toolbar" aria-label="Soldiers">
   <button type="button" className={v.all?'is-on':undefined} title={v.all?'Go to them':'Pick every soldier'} aria-label={`All soldiers, ${v.army}`} onClick={()=>engine.pickSoldiers(engine.army())}><Swords size={20}/><b>{v.army}</b></button>

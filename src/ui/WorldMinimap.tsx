@@ -105,11 +105,11 @@ export function WorldMinimap({hud,engine,overlay,collapse}:{hud:HudSnapshot;engi
   onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))pan(e);else if(engine)setHover(pointAt(e).hall?.id);}}
   onPointerUp={()=>{mapPan.current=null;}} onPointerCancel={()=>{mapPan.current=null;}}
   onPointerLeave={()=>setHover(undefined)}
-  onKeyDown={e=>{if(!engine)return;const map=engine.game.world.size,step=viewport.span/30,p=engine.view.look,dirs:Record<string,[number,number]>={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]};
+  onKeyDown={e=>{if(!engine)return;const map=engine.game.world.size,step=viewport.span/30,p=engine.view.look,dirs:Record<string,[number,number]>={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]},way=({KeyW:'ArrowUp',KeyA:'ArrowLeft',KeyS:'ArrowDown',KeyD:'ArrowRight'} as Record<string,string>)[e.code]??e.key;
    if((e.key==='PageUp'||e.key==='PageDown')&&!e.altKey&&!e.metaKey&&!e.ctrlKey){e.preventDefault();e.stopPropagation();zoomMap(e.key==='PageUp'?2/3:1.5);}
    else if(halls.length&&(e.key==='['||e.key===']')){e.preventDefault();e.stopPropagation();cycle(e.key==='['?-1:1);}
    else if(e.key==='Home'){e.preventDefault();e.stopPropagation();const home=engine.game.campOf(0);engine.focusMinimap(home.x,home.z);setCenter({x:home.x,z:home.z});}
-   else if(dirs[e.key]){e.preventDefault();e.stopPropagation();const[x,z]=dirs[e.key];const q={x:Math.max(-map/2,Math.min(map/2,p.x+x)),z:Math.max(-map/2,Math.min(map/2,p.z+z))};engine.focusMinimap(q.x,q.z);setCenter(q);}
+   else if(dirs[way]&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();e.stopPropagation();const[x,z]=dirs[way];const q={x:Math.max(-map/2,Math.min(map/2,p.x+x)),z:Math.max(-map/2,Math.min(map/2,p.z+z))};engine.focusMinimap(q.x,q.z);setCenter(q);}
   }}/><button type="button" className="world-minimap-north" title="Face north" aria-label="Face north" onClick={()=>{if(engine&&!engine.firstPerson?.active)engine.view.yaw=0;}}>N</button>
   {engine&&<div role="group" aria-label="Map zoom" className="map-camera-zoom">
    <button type="button" aria-label="Zoom out" title="Zoom out · Page Down" disabled={zoom<=1} onClick={()=>zoomMap(1.5)}><Minus size={19}/></button>

@@ -278,6 +278,7 @@
 }
 
 /* Reuse the existing dock sizes, focus treatment and touch targets. */
+.hw-sign{display:inline-block;flex:none;vertical-align:middle}
 .hw .hw-relief{display:inline-block;flex:none;vertical-align:middle;background:url('/hearth/dec22/icons-atlas.png') no-repeat;background-size:800% 800%;filter:brightness(1.85) contrast(.92);pointer-events:none}
 .hw .hw-dock .hw-dock-btn{background:transparent url('/hearth/dec22/medal.png') center/contain no-repeat;border-radius:50%}
 .hw .hw-dock .hw-dock-btn:hover,.hw .hw-dock .hw-dock-btn.is-on{box-shadow:inset 0 0 0 2px var(--hw-gold-2),0 1px 5px #160c07;filter:brightness(1.2);color:var(--hw-gold-2)}
@@ -335,5 +336,6 @@
  .hw .hw-rail{top:calc(92px / var(--hw-k,1));left:calc(var(--hw-s3) / var(--hw-k,1))}
  /* with nobody picked the bar has the whole row beside the map; beside a selection card it stays modest */
  .hw .hw-bottom:not(:has(>.hw-sel))>.hw-dock{grid-column:1/3;justify-self:end;flex-wrap:nowrap}
+ @media(min-width:1300px){.hw .hw-bottom:not(:has(>.hw-sel))>.hw-dock{grid-column:1/-1;justify-self:center}}
  .hw .hw-bottom:has(>.hw-sel)>.hw-dock{zoom:min(var(--hw-k,1),1.15)}
 }
