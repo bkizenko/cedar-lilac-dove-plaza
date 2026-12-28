@@ -177,6 +177,7 @@ function reviewNerve(g:Game,dt:number){
   fear/=1+R.veteranStep*combatLevel(u);if(u.discipline)fear*=1-.4*u.discipline;if(group)fear*=1-.3*group.cohesion;if(group?.commanderId!==undefined||aura){fear*=.85;heart+=.015*dt;}if(aura)fear*=1-Math.min(.5,aura.morale+(contact&&u.order!=='move'?aura.steady:0));
   if(u.frontierArrival)fear/=1+R.raiderHeart*frontierClan(u).courage; // some clans are far harder to shake than others
   if(u.withdraw?.by==='order')fear*=.4; // called back, not beaten
+  if(u.host!==undefined)fear*=R.sentToWar; // they came to take the town, not to look at it
   if(leads(g,u))fear*=R.leader;else if(u.type==='worker')fear*=R.levy;
   if(!homes.has(u.team))homes.set(u.team,ownHomes(g,u.team));
   if(homes.get(u.team)!.some(h=>dist(h,u)<45))fear*=R.homeGround*(amongTheirDead(g,u)?1-GRAVES.heart:1);

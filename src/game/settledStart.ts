@@ -5,6 +5,7 @@ import {isRivalTeam} from './factions';
 import {lastWorldAge} from './ladder/industry';
 import {beginRaiderLife} from './raiderLife';
 import {labTown} from './testTown';
+import {faunaAvailableAt,faunaSpec} from './fauna';
 import {penAnimals} from './husbandry';
 import {penHousingCapacity} from './penGeometry';
 import {herdMaturity,herdRules} from './animalSpecies';
@@ -25,7 +26,7 @@ export function neighbourAge(seed:number,team:number,start:number,others:Others,
 }
 /** Everything their forebears worked out by then. */
 function knowing(g:Game,team:number,age:number){
- const t=g.tribe(team);t.age=age;if(team===0)g.state.age=age;if(age<1)return;t.cultivated=['grain','pulses','tubers'];t.cropTrial=undefined;t.seeds=Math.max(t.seeds??0,120);
+ const t=g.tribe(team);t.age=age;if(team===0)g.state.age=age;if(age<1)return;t.cultivated=['grain','pulses','tubers'];t.cropTrial=undefined;t.seeds=Math.max(t.seeds??0,120);(t as {footLoads?:number}).footLoads=age>1?400:80; // baskets and pack frames are no news to them
  if(methodsOn(g))handDown(g,team,age); // the book of what a people knows is otherwise opened on the first day, after this, and empty
 }
 /** Their pen is not empty either: a small herd that breeds, and from the age of stables one that carries. */
@@ -58,6 +59,11 @@ export function harbourFor(g:Game,team:number,age:number):boolean{
   // the port grew with the town: a landing stage, then a breakwater, and from the age of the cog a slipway to build on
   const at={builtAt:g.state.time};ensureNaval(g).ports.push({dockId:b.id,team,works:{jetty:{...at},...(age>=4?{breakwater:{...at},slipway:{...at}}:{}),...(age>=6?{deepQuay:{...at},crane:{...at},dredge:{...at}}:{})}});return true;}finally{g.revealMap=seen;}
 }
+/** Beasts that died out long before are gone, and those that attack people do not graze at the edge of an old town. */
+export function clearBeasts(g:Game,start:number){
+ const towns=g.state.buildings.filter(b=>b.type==='townhall'&&b.hp>0&&(g.tribe(b.team)?.age??0)>=2);
+ g.state.wildlife=g.state.wildlife.filter(c=>{const f=faunaSpec(c.species);if(!f)return true;if(!faunaAvailableAt(c.species,start))return false;return f.temper!=='aggressive'||!towns.some(t=>Math.hypot(t.x-c.x,t.z-c.z)<190);});
+}
 /** A people of a later age is clothed when its story begins, each in clothes of another age and wear, with coats laid by for a part of them. */
 export function clothe(g:Game,team:number,age:number){
  const t=g.tribe(team);let n=0;
@@ -71,6 +77,7 @@ export function settleWorld(g:Game,q:SettledRequest){
  else if(start>0){knowing(g,0,start);labTown(g,start,0,true);growTown(g,0,start);herdFor(g,0);clothe(g,0,start);g.state.founding=false;g.state.placing=null;}
  for(const t of g.state.tribes){if(!isRivalTeam(t.id)||!t.alive)continue;const age=neighbourAge(g.state.seed,t.id,start,others,last);if(age<1)continue;knowing(g,t.id,age);labTown(g,age,t.id,true);growTown(g,t.id,age);herdFor(g,t.id);clothe(g,t.id,age);}
  g.state.walkDirty=true;g.rebuildWalk();g.workBoard.reset();
+ if(start>1)clearBeasts(g,start);
  for(const t of g.state.tribes)if(t.alive&&t.id!==3&&t.age>=HARBOUR.age&&!(t.id===0&&q.raiders))harbourFor(g,t.id,t.age);
  g.state.walkDirty=true;g.rebuildWalk();g.workBoard.reset();
 }

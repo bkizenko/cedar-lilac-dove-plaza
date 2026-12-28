@@ -8,6 +8,12 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 
 
 
+## Twentieth update (28 Dec)
+- **Armies ran after losing two of fifteen men, while winning two to one.** A company in the world broke at a tenth fallen (company/breaking.ts); the battle page had been mended, the world not. Now both fight alike, and those sent to take a town, or before their own hall, hold longest. A general wants 2.2 times the strength he expects to meet (was 1.6) and no longer counts the home guard twice. campaign-host: all nine pass (1 and 6 failed before, and the game was wrong, not the tests).
+- Late starts: no mammoths, nothing that attacks people within 190 m of a town, no "learned to weave baskets".
+- Rifles in the racks indoors from the Industrial age.
+- Found, not mended: about one posted guard in five is left standing idle away from his post after a fight he was hurt in (scratch test over 60 seeds). battle.test 8 may fail by chance for this reason.
+
 ## Nineteenth update (28 Dec)
 - **The eighteenth update made a later start win at once** ("The Keepers of Craft" counts working crafts, and all were handed down). Only what was learned here counts now (victory.ts).
 - Saves begun in a later age before the eighteenth update are mended when loaded (methods/handDown.ts `mendLateStart`): a people that lacks the crafts of three ages it has passed is given them. Checked on six old saves. Their people still have no clothes at first.

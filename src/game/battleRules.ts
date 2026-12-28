@@ -8,7 +8,7 @@ export const BATTLE_RULES={
  friendFell:1.2,foeFell:1,leaderFell:.3,sideHit:.02,rearHit:.05,chargeHit:.1,
  /** Per second. */
  outnumbered:.03,outnumberedAt:1.4,outnumberedLimit:.07,/** being clearly more than they are lifts the heart */strong:.03,panic:.05,/** enemies past the end of our front, or behind it */flanked:.06,flankMeters:11,wounded:.015,calm:.05,
- homeGround:.6,levy:1.2,leader:.45,veteranStep:.09,
+ homeGround:.6,/** a host on campaign goes through with it: as firm before a foreign wall as the others before their own doors */sentToWar:.5,levy:1.2,leader:.45,veteranStep:.09,
  rallyNerve:.45,rallyQuiet:4,rallyMeters:20,rallySeconds:90,
  homeSafeMeters:20,fleeMeters:34,
  /** on the battle page a man of the player's ranks takes on only foes this near; for the rest the whole body moves */ownGround:5,

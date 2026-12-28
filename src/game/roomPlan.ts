@@ -35,9 +35,9 @@ export function roomPlan(g:Game,b:Building):RoomPlan|null{
  }else if(kind==='hall'){
   put('bigfire',0,.4);for(const s of [-1,1]){put('table',s*X*.52,.2,{r:1});put('bench',s*(X*.52-.85),.2,{r:1});put('bench',s*(X*.52+.85),.2,{r:1});}
   put('seat',0,-Z+1);put('banner',-1.5,-Z+.12);put('banner',1.5,-Z+.12);
-  const arms=count(t?.spears)+count(t?.blades)+count(t?.bows);put('rack',X-.4,-Z+1.6,{r:1,n:Math.min(8,arms),word:mine?`${arms} weapons`:undefined});put('chest',-X+.6,-Z+1);if(age>=8)put('lamp',0,0);
+  const arms=age>=6?count(items.rifle):count(t?.spears)+count(t?.blades)+count(t?.bows);put('rack',X-.4,-Z+1.6,{r:1,n:Math.min(8,arms),word:mine?`${arms} ${age>=6?'rifles':'weapons'}`:undefined});put('chest',-X+.6,-Z+1);if(age>=8)put('lamp',0,0);
  }else if(kind==='barracks'){
-  const arms=count(t?.spears)+count(t?.blades)+count(t?.bows);put('rack',0,-Z+.4,{n:Math.min(8,arms),word:mine?`${arms} weapons`:undefined});for(let i=0;i<8;i++){const z=-Z+1.9+Math.floor(i/2)*2.2;if(z>Z-1.5)break;beds.push({k:'bed',x:(i%2?1:-1)*(X-.62),z});}for(const q of beds)things.push(q);put('fire',0,.3);put('banner',-1.6,-Z+.12);if(age>=8)put('lamp',0,0);
+  const arms=age>=6?count(items.rifle):count(t?.spears)+count(t?.blades)+count(t?.bows);put('rack',0,-Z+.4,{n:Math.min(8,arms),word:mine?`${arms} ${age>=6?'rifles':'weapons'}`:undefined});for(let i=0;i<8;i++){const z=-Z+1.9+Math.floor(i/2)*2.2;if(z>Z-1.5)break;beds.push({k:'bed',x:(i%2?1:-1)*(X-.62),z});}for(const q of beds)things.push(q);put('fire',0,.3);put('banner',-1.6,-Z+.12);if(age>=8)put('lamp',0,0);
  }else if(kind==='shop'){
   put('table',-X+1.4,-Z+.8);put('shelf',X-1.2,-Z+.3,{n:6});if(b.type==='tailor'){put('loom',X-1,-.2);put('chest',-X+.6,.6);}else if(b.type==='forge'||b.type==='smithy'){put('bigfire',0,-Z+1.1);put('anvil',.2,.4);put('crate',X-.7,Z-1.4);}else{put('bench',-X+1.4,-Z+1.6);put('logs',X-1.05,Z-1.4);put('basket',-X+.6,Z-.8);}if(b.type!=='forge'&&b.type!=='smithy')put('fire',0,.6);if(age>=8)put('lamp',0,0);
  }else{put('altar',0,-Z+1);for(const s of [-1,1]){put('candle',s*1.35,-Z+1);put('banner',s*2.2,-Z+.12);for(let i=0;i<4;i++){const z=-Z+3+i*1.35;if(z<Z-1.3)put('bench',s*X*.45,z);}}}
@@ -56,7 +56,6 @@ function modern(things:Thing[],kind:RoomKind,X:number,Z:number,age:number){
   else if(t.k==='seat'&&age>=7){t.k='desk';}else if(t.k==='jar'&&age>=7)t.k='plant';}
  if(kind==='home'&&age>=7){things.push({k:'sofa',x:0,z:-.35});things.push({k:'screen',x:X*.34,z:-Z+.35});for(let i=things.length-1;i>=0;i--)if(things[i].k==='shelf'&&Math.abs(things[i].x)<.1)things.splice(i,1);}
  if(kind==='hall'&&age>=7){things.push({k:'screen',x:X-.5,z:.2,r:1});things.push({k:'plant',x:-X+.5,z:Z-.6});}
- if(kind==='barracks'&&age>=6)for(const t of things)if(t.k==='rack')t.word=t.word?.replace('weapons','arms');
 }
 /** One step on the floor, round the furniture. */
 export function roomStep(p:RoomPlan,x:number,z:number,dx:number,dz:number):{x:number;z:number}{

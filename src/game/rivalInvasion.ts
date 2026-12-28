@@ -77,8 +77,8 @@ export const INVASION_DIFFICULTY:Record<Difficulty,InvasionTuning>={
 };
 export const INVASION_RULES={version:1,reviewSeconds:60,minAdults:8,minArmy:4,/** less than this at home and nobody can be spared; short of plenty, a host goes for the stores of others (campaign/aims.ts) */minFoodSeconds:120,reachBase:500,reachPerMilitary:700,
  /** grievance at which a wronged rival may start early (after graceSeconds) */grievanceEarly:.45,graceSeconds:900,
- /** warning the player gets before their own council's host leaves */noticeSeconds:60,/** strength over the scouted defence a commander wants, and the most of the adults it may take */hostMargin:1.6,hostShare:.7,/** an unarmed grown person sent along, against one who fights at home for .9 */levyWorth:.75,/** years two peoples keep the peace after a war was fought out */quietYears:1.5,/** left behind in a taken town */garrisonShare:.3,garrisonMin:2,
- arriveMeters:60,autoAnswerSeconds:60,siegeMeters:55,/** a host that has lost this much of itself goes home */routedShare:.5,absentLimit:120,/** scouts sent before the plan is dropped */scouts:3,/** waits this long for somebody to be free to go */scoutWait:120,/** how slowly a scout may walk before he is given up, metres a second */scoutPace:.8,/** no nearer to where he is going for this long: he will not come */scoutStalls:120,scoutStandMeters:45,scoutRings:[22,34,46,58,74,92],/** from here a shut town can still be counted from outside */scoutSees:96,demandShare:.25,demandMin:30,demandMax:400,
+ /** warning the player gets before their own council's host leaves */noticeSeconds:60,/** strength over the scouted defence a commander wants, and the most of the adults it may take */hostMargin:2.2,hostShare:.7,/** an unarmed grown person sent along, against one who fights at home for .9 */levyWorth:.75,/** years two peoples keep the peace after a war was fought out */quietYears:1.5,/** left behind in a taken town */garrisonShare:.3,garrisonMin:2,
+ arriveMeters:60,autoAnswerSeconds:60,siegeMeters:55,/** a host that has lost this much of itself goes home */routedShare:.35,absentLimit:120,/** scouts sent before the plan is dropped */scouts:3,/** waits this long for somebody to be free to go */scoutWait:120,/** how slowly a scout may walk before he is given up, metres a second */scoutPace:.8,/** no nearer to where he is going for this long: he will not come */scoutStalls:120,scoutStandMeters:45,scoutRings:[22,34,46,58,74,92],/** from here a shut town can still be counted from outside */scoutSees:96,demandShare:.25,demandMin:30,demandMax:400,
  maxCampaigns:64,maxArmy:96,minimumScore:0} as const;
 const R=INVASION_RULES;
 const LIVE:InvasionPhase[]=['scouting','demand','declared','marching','siege'];
@@ -315,7 +315,7 @@ function march(g:Game,c:InvasionCampaign,hall:Building){
  const guards=Math.max(1,Math.ceil(adults.length*T.guards)),
   // What the scout counted decides how many go: enough to win, never so many that the fields and the hall stand empty.
   each=Math.max(.3,pool.reduce((n,u)=>n+Math.max(.2,u.dmg/10)*(armed(u)?1:u.dmg<8?2:1),0)/Math.max(1,pool.length)),needed=c.survey?Math.ceil(c.survey.power*R.hostMargin/each):0,
-  want=Math.min(R.maxArmy,way?way.seats:Infinity,Math.max(R.minArmy,Math.ceil(adults.length*T.force),Math.min(needed,Math.floor(adults.length*R.hostShare)-guards)));
+  want=Math.min(R.maxArmy,way?way.seats:Infinity,Math.max(R.minArmy,Math.ceil(adults.length*T.force),Math.min(needed,Math.floor(adults.length*R.hostShare),adults.length-guards)));
  if(pool.length<R.minArmy)return false;
  const fighters=pool.filter(armed).sort((a,b)=>b.dmg-a.dmg||a.id-b.id);
  // Keep the nearest armed adults home as guards, send the rest; fill with levies of unarmed adults (carrying whatever stone spears exist).
