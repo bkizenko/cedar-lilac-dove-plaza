@@ -508,6 +508,8 @@ const struckAt=new WeakMap<Unit,{b:Building;at:number}>();
 const ARROW_SPEED=26;
 const trainedForce=(u:Unit)=>1+BATTLE_RULES.levelForce*combatLevel(u)+BATTLE_RULES.drillForce*(u.discipline??0);
 const cap1=(s:string)=>s[0].toUpperCase()+s.slice(1);
+/** metres a second at which a crowd can shift a body */
+const CROWD_SHIFT=1.6;
 export class Game {
   testMode = false;
   /** A field with only soldiers on it (/?sandbox=battle): the fighting rules run, village life does not. Never saved, never set in a village. */
@@ -5515,6 +5517,8 @@ export class Game {
       bucket.push(i);
       buckets.set(key, bucket);
     }
+    // What a crowd may shift one body in this moment: jostling, never a leap. Without it every neighbour's push adds up and men twitch to and fro.
+    const stood=new Float64Array(us.length*2);for(let i=0;i<us.length;i++){stood[i*2]=us[i].x;stood[i*2+1]=us[i].z;}
     for (let i = 0; i < us.length; i++) {
       const a = us[i];
       if (a.hp <= 0||a.boat?.phase==='aboard'||a.wallStand&&(onTop(a)||a.wallStand.climb!==undefined||a.wallStand.down!==undefined)) continue;
@@ -5573,6 +5577,7 @@ export class Game {
           }
         }
     }
+    const most=CROWD_SHIFT*dt;for(let i=0;i<us.length;i++){const u=us[i],ox=stood[i*2],oz=stood[i*2+1],dx=u.x-ox,dz=u.z-oz,d=Math.hypot(dx,dz);if(d<=most)continue;const x=ox+dx/d*most,z=oz+dz/d*most;if(this.canStep(u,x,z)){u.x=x;u.z=z;u.y=canoeHeight(this,u,x,z);}}
   }
 
   sendSocietyPeace(team:number,partner:number){return dispatchSocietyPeace(this,team,partner);}

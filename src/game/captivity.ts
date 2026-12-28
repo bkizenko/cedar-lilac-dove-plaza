@@ -152,6 +152,7 @@ function guardPresent(g:Game,guard:Unit,u:Unit,team:number){
   (guard.frontierArrival?.phase==='depart'||g.workBoard.connected(g,guard.x,guard.z,u.x,u.z));
 }
 /** The assigned guard protects custody only while actually present and eligible. */
+const waitsFor=new WeakSet<Unit>();
 export function presentPrisonerGuard(g:Game,u:PrisonerUnit){const p=u.prisoner;if(!p||p.phase==='released')return undefined;return g.state.units.find(guard=>guard.id===p.guardId&&guardPresent(g,guard,u,p.captorTeam));}
 /** Called only after the surrender decision, with nearby actual captors. */
 /** An armed trader or escort that is outnumbered yields without a fight 95 times in 100; the same 5 in 100 always fight (fixed per person, no dice per tick). */
@@ -261,7 +262,11 @@ export function prisonerAI(g:Game,person:Unit,dt:number){
   if(!assigned)return false;
   if(!traveling&&(u.seaRaidReturn||u.seaRaid?.phase==='retreat'))return false; // the captive is in; whoever brought him still has to come home himself
   if(!traveling){u.order='hold';u.node=null;u.target=null;u.workReason='Guarding prisoners in custody';return true;}
-  if(Math.hypot(u.x-traveling.x,u.z-traveling.z)>PRISONER_RULES.escortSeparationMeters){u.tx=traveling.x;u.tz=traveling.z;u.order='move';g.steer(u,dt);u.workReason='Regrouping with prisoner before continuing';return true;}
+  // Whoever is quicker, a rider above all, stops and lets the captive come up, instead of riding to and fro.
+  const gap=Math.hypot(u.x-traveling.x,u.z-traveling.z),sep=PRISONER_RULES.escortSeparationMeters;
+  if(waitsFor.has(u)&&gap<sep*.55)waitsFor.delete(u);else if(gap>sep*.9&&gap<=sep*1.8)waitsFor.add(u);
+  if(waitsFor.has(u)&&gap<=sep*1.8&&traveling.stuckT<4){u.order='hold';u.facing=Math.atan2(traveling.x-u.x,traveling.z-u.z);u.workReason='Waiting for the prisoner';return true;}
+  if(gap>sep){u.tx=traveling.x;u.tz=traveling.z;u.order='move';g.steer(u,dt);u.workReason='Regrouping with prisoner before continuing';return true;}
   const drop=g.nearestDrop(u.x,u.z,u.team),spot=drop?supplyApproach(g,u,drop):null;
   if(!drop||!spot){u.order='hold';u.workReason='Prisoner escort needs a reachable friendly camp or store';return true;}
   // Homebound custody is a deliberate return journey, including the existing bounded long-route fallback.

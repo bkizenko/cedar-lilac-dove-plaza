@@ -55,7 +55,7 @@ export function crewAI(g:Game,u:Unit,dt:number):boolean{
  if(foe){if(u.target!==foe||u.order!=='attack'){u.target=foe;u.order='attack';u.workReason='Defending the gun';g.invalidateRoute(u);}return false;}
  if(u.order!=='hold'){u.order='hold';u.target=null;u.attackDestination=null;u.assault=undefined;}
  const p=postOf(q,u),d=dist(u,p);
- if(d>.45){u.tx=p.x;u.tz=p.z;const way=q.phase==='travel'||d>9;if(way&&d>2.5)g.steer(u,dt);else{const step=Math.min(d,g.travelSpeed(u)*dt*(way?1:.55)),x=u.x+(p.x-u.x)/d*step,z=u.z+(p.z-u.z)/d*step;if(g.canStep(u,x,z)){u.vx=(x-u.x)/dt;u.vz=(z-u.z)/dt;u.x=x;u.z=z;u.y=g.travelHeight(x,z);u.stride+=step*3.6;u.facing=Math.atan2(p.x-u.x,p.z-u.z);}else if(d>1.5)g.steer(u,dt);}}
+ if(d>.45){u.tx=p.x;u.tz=p.z;const way=q.phase==='travel'||d>9;if(way&&d>2.5)g.steer(u,dt);else{const step=Math.min(d,g.travelSpeed(u)*dt*(way?1:.55)),x=u.x+(p.x-u.x)/d*step,z=u.z+(p.z-u.z)/d*step;if(g.canStep(u,x,z)){u.vx=(x-u.x)/dt;u.vz=(z-u.z)/dt;u.x=x;u.z=z;u.y=g.travelHeight(x,z);u.stride+=step*3.6;u.facing+=turnTo(u.facing,Math.atan2(p.x-u.x,p.z-u.z))*Math.min(1,dt*8);}else if(d>1.5)g.steer(u,dt);}}
  else{u.vx=u.vz=0;const at=u.id===q.crew[1]&&q.phase==='ready'&&q.load<.6?q.facing+Math.PI:q.facing;u.facing+=turnTo(u.facing,at)*Math.min(1,dt*6);}
  u.workReason=q.phase==='travel'?'Bringing up the gun':q.phase==='setting'?'Setting up the gun':q.load<1?'Loading':'At the gun';return true;
 }

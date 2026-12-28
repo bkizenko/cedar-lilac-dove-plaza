@@ -224,10 +224,12 @@ export function safetyFrom(g:Game,u:Unit,foes:readonly Point[]):Point{
 }
 const bannerAt=new WeakMap<Game,number>();
 function tell(g:Game,text:string){if(g.state.time-(bannerAt.get(g)??-1e9)<12)return;bannerAt.set(g,g.state.time);g.banner(text,4);}
+/** Everybody has a place of his own at the end of the way; a hundred men on one spot only shove each other. */
+export function ownSpot(g:Game,u:Unit,p:Point,wide=7):Point{const h=Math.imul(u.id,2654435761)>>>0,a=h%6283/1000,r=wide*Math.sqrt((h>>>13)%1000/1000),x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;return g.walkable(x,z)?{x,z}:p;}
 export function breakAndRun(g:Game,u:Unit,why:string){
  if(u.rout||!fighter(u)||underOrder(u))return; // sent by the player: they stand
  if(u.carry>0&&(u as Unit&{plunder?:1}).plunder&&u.order==='return')return; // with the goods on his back he is running home already
- const to=safetyFrom(g,u,foesAround(g,u,R.senseMeters));
+ const to=ownSpot(g,u,safetyFrom(g,u,foesAround(g,u,R.senseMeters)));
  const back=u.withdraw;
  // A shared mission or campaign keeps its own books; everything private is dropped on the spot.
  if(!u.emergency&&!u.demobilizing&&!u.societyMissionId&&u.massRaidTarget===undefined&&!u.returnAfterCombat&&!u.seaRaid)g.interruptMission(u);

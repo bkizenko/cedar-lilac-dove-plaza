@@ -2,7 +2,7 @@ import {handOf} from './fighterHands';
 import type {Game} from './sim';
 import type {Unit} from './types';
 import {riverboatAI} from './boats';
-import {battleAI,hostBroken,takeFinishedWoundedRout,tickBattle,wasSent} from './battle';
+import {battleAI,hostBroken,ownSpot,takeFinishedWoundedRout,tickBattle,wasSent} from './battle';
 import {tickFormations} from './combatDoctrine';
 import {tickFightCues} from './fightCues';
 import {emergencyResponse,tickVillageDefense} from './defense';
@@ -38,7 +38,7 @@ export const doneFighting=(u:Unit)=>(runs.get(u)??0)>=3||u.hp<=u.maxHp*.2;
 function letGo(g:Game){
  const all=fled.get(g)??new Set<Unit>();fled.set(g,all);
  // A beaten man does not sit down between the armies: he keeps going until he is behind his own line.
- for(const u of g.state.units)if(u.team!==3&&u.hp>0&&!u.prisoner&&!u.rout&&!u.withdraw&&!all.has(u)&&(u.order==='idle'||u.order==='hold')&&leavingField(u)){const c=g.campOf(u.team);u.stationOnArrival=undefined;u.target=null;u.order='move';u.tx=c.x;u.tz=c.z;u.workReason='Leaving the field';g.invalidateRoute(u);}
+ for(const u of g.state.units)if(u.team!==3&&u.hp>0&&!u.prisoner&&!u.rout&&!u.withdraw&&!all.has(u)&&(u.order==='idle'||u.order==='hold')&&leavingField(u)){const c=ownSpot(g,u,g.campOf(u.team),9);if(Math.hypot(c.x-u.x,c.z-u.z)<2.5)continue;u.stationOnArrival=undefined;u.target=null;u.order='move';u.tx=c.x;u.tz=c.z;u.workReason='Leaving the field';g.invalidateRoute(u);}
  const edge=(g.world.islandR??150)-12;
  for(const u of [...all])if(u.hp<=0||u.prisoner||!doneFighting(u)&&!leavingField(u))all.delete(u);
  for(const u of g.state.units){
