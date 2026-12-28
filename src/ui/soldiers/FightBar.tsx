@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {fireWordOf} from '@/game/arms/fireWord';
-import {Ban,Crosshair,Columns4,AlignJustify,ChevronsRight,Ellipsis,Flame,Footprints,Hammer,Sword,Grip,Hand,PencilLine,Shield,Swords,Triangle,Undo2,Users} from 'lucide-react';
+import {Ban,Crosshair,Columns4,AlignJustify,ChevronsRight,Ellipsis,Flame,Footprints,Hammer,Sword,Grip,Hand,PawPrint,PencilLine,Shield,Swords,Triangle,Undo2,Users} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import type {Unit} from '@/game/types';
 import {nerveOf} from '@/game/battle';
@@ -72,7 +72,7 @@ export function FightBar({engine,home=false}:{engine:Engine;/** in the village: 
    {o.picked>0&&<>
     {say('Attack','Attack',o.attack,Swords,()=>engine.attack(),'is-attack')}{say('Stop','Stop',false,Hand,()=>engine.halt())}{say('Retreat','Fall back',o.back,Undo2,()=>engine.fallBack())}
     {o.shooters>0&&<><span className="fb-gap"/>{say('Hold fire',o.held?'Shoot as they like again':'Wait for your word to fire',o.held>o.shooters/2,Ban,()=>engine.fireWord(o.held>o.shooters/2?'free':'hold'))}{o.held>0&&say('Fire!','One volley together',false,Crosshair,()=>engine.fireWord('fire'),'is-attack')}</>}
-    {home&&<><span className="fb-gap"/>{say('Guard','Guard this spot',o.guard,Shield,()=>engine.soldierOrder('guard'))}{say('Patrol','Walk a loop round this spot',o.patrol,Footprints,()=>engine.soldierOrder('patrol'))}{say('Drill','Train until told to stop',o.drill,Sword,()=>engine.soldierOrder('drill'))}{say('Work','Put the arms away and work',false,Hammer,()=>engine.soldierOrder('stand-down'))}</>}
+    {home&&<><span className="fb-gap"/>{say('Guard','Guard this spot',o.guard,Shield,()=>engine.soldierOrder('guard'))}{say('Patrol','Walk a loop round this spot',o.patrol,Footprints,()=>engine.soldierOrder('patrol'))}{say('Drill','Train until told to stop',o.drill,Sword,()=>engine.soldierOrder('drill'))}{say('Work','Put the arms away and work',false,Hammer,()=>engine.soldierOrder('stand-down'))}{say('Hunt','Hunt with their weapons and bring the meat home',false,PawPrint,()=>engine.assignJob('hunt'))}</>}
     <span className="fb-gap"/>{say('Draw line','Draw line: drag where they shall stand',engine.lineArmed,PencilLine,()=>engine.toggleUnfold())}<select className="fb-shape" aria-label="Formation" value={o.shape??''} onChange={ev=>{const k=SHAPES.find(([k])=>k===ev.target.value)?.[0];if(k)engine.formUp(k);ev.target.blur();}}><option value="" disabled>Formation</option>{SHAPES.map(([k,label])=><option key={k} value={k}>{label.split(' ·')[0]}</option>)}</select>{home&&say('More','Everything else',more,Ellipsis,()=>setMore(m=>!m))}</>}
   </div>}
  </div>;

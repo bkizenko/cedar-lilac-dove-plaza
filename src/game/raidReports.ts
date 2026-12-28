@@ -1,4 +1,5 @@
 import type {Game} from './sim';
+import {HONOUR,noteDeed} from './honour';
 import type {Building,Unit} from './types';
 import {doctrineOf} from './combatDoctrine';
 /** M3-15: what a raid actually did. Every number is counted from a real death, a real exposed or carried load, or a real
@@ -75,6 +76,7 @@ function settle(g:Game,rec:RaidRecord){
  rec.leftBehind=left;
  rec.outcome=classifyRaid(rec,attackers.length);
  rec.phase='settling';rec.closedAt=g.state.time;
+ if(rec.outcome==='repelled'||rec.outcome==='destroyed')noteDeed(g,rec.defender,'raid',HONOUR.raid*Math.min(1.2,.4+rec.attackerLost*.2));else if(rec.outcome==='sacked'){noteDeed(g,rec.defender,'sacked');if(total(rec.carried)>0)noteDeed(g,rec.attacker,'plunder');}
 }
 function civilianStatus(g:Game,rec:RaidRecord){
  const people=living(g,rec.defenderIds);

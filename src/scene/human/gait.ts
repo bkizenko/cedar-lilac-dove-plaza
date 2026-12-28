@@ -27,9 +27,9 @@ export function gait(o:Pose,g:GaitInput):Pose{
    heel=t<.5?(62+4*run)*(1-smooth(.0,.5,t)):-(18-16*run)*smooth(.55,1,t);lift=(.05+.055*run+Math.max(0,up)*.12)*Math.sin(Math.PI*Math.min(1,t*1.02))+ (.1*smooth(.8,2,v)+.24*run)*Math.pow(Math.sin(Math.PI*Math.min(1,t/.72)),2)*(t<.72?1:0);h=lift;}
   foot(o,sd,x,z,heel,5+4*(1-run)+old*8,h);const f=sd>0?P.footL:P.footR;o[f+1]+=up*z+side*x;o[f+3]+=Math.atan(up)*.8*(q<duty?1:.4);
  }
- // hips: highest over the standing leg when walking, highest in the air when running
+ // a loaded person walks level: nobody lets a full basket jump. Hips: highest over the standing leg when walking, highest in the air when running
  const two=Math.cos(TAU*2*(p-duty*.43)),one=Math.sin(TAU*(p+.02));
- const st=(1-run)*.016*two-run*.017*two*Math.min(1,v/3.4);
+ const st=(1-run)*(g.carry||load>0?.004:.009)*two-run*.017*two*Math.min(1,v/3.4);
  o[0]=one*(.022*(1-run)+.008)+(g.sway??.5)*.0;o[1]=.94-.028*run-.02*smooth(1,2.2,v)*(1-run)+st-.02*load-Math.max(0,-up)*.1-.03*old+up*.02;o[2]=.0+.03*run;
  const yaw=Math.cos(TAU*p)*(5+4*run)*D,roll=-Math.sin(TAU*p)*(2.6+(g.woman??0)*2.2)*(1-run*.5)*D,lean=(1.5+7*run+Math.max(0,up)*26-Math.max(0,-up)*12+(g.pull?20:0))*D;
  o[3]=lean*.45;o[4]=-yaw;o[5]=roll;o[6]=lean*.3;o[7]=yaw*.9;o[8]=-roll*.7;o[9]=lean*.25;o[10]=yaw*(1.1+.5*run);o[11]=-roll*.5;o[12]=-lean*.7;o[13]=-yaw*.9;o[14]=0;

@@ -23,7 +23,7 @@ import type {Building,GameState} from '../types';
 import {BUILDINGS} from '../constants';
 import {windHere,exposure} from './wind';
 import {weatherFactors} from './weather';
-import {wallMaterial,collapseStructure,type WallMaterial} from './buildings';
+import {storeysOf,wallMaterial,collapseStructure,type WallMaterial} from './buildings';
 import {emptyForcesState} from './schema';
 import {fireHooks,setFireExtrasSanitizer,fireExtrasSanitizer} from './fireRegistry';
 import {burnFactor,catchFactor} from './fireSoak';
@@ -80,6 +80,8 @@ export const isBurning=(g:Game,id:number)=>!!root(g)?.burning.some(f=>f.bid===id
 export const burningBuildings=(g:Game)=>(root(g)?.burning||[]).slice();
 /** Thick logs standing in damp earth char but seldom catch: a stockade is not thatch. (Counted as wattle, a closed ring carried one fire right round a town.) A torch can still burn a section. */
 const STAKES=.05;
+/** Seconds from the first flame to the ruin: by what it is made of, how much ground it covers and how tall it stands. A hut of 6 by 6 metres is the measure. */
+export const burnTime=(b:Pick<Building,'type'|'w'|'d'>&{faced?:boolean;fabric?:Building['fabric'];storeys?:number})=>FIRE_RULES.burnSeconds[wallMaterial(b)]*Math.max(.6,Math.min(3.2,Math.sqrt(b.w*b.d/36)*(1+.3*(storeysOf(b)-1))));
 /** How readily this building takes fire from embers: material flammability. */
 /** A building rebuilt on stone lower walls catches less readily than bare timber or thatch. */
 export const REBUILT_CATCHES=.7;
@@ -148,7 +150,7 @@ export function tickFire(g:Game,_dt:number){
   const b=g.state.buildings.find(x=>x.id===burn.bid);
   if(!b||!standing(g,b)){endBurn(g,f,burn,'ruin');continue;}
   if(wf.wet>=R.douseWet&&g.state.time-burn.startedAt>=R.douseDelaySeconds){endBurn(g,f,burn,burn.progress>0.05?'saved':'doused');continue;}
-  const w=windHere(g,b.x,b.z),sup=suppression(g,b.x,b.z,b.team)*bucketFactor(b),rate=R.checkSeconds/R.burnSeconds[wallMaterial(b)]*(1+R.windBurn*w.strength)*(1-sup)*burnFactor(f,b.id);
+  const w=windHere(g,b.x,b.z),sup=suppression(g,b.x,b.z,b.team)*bucketFactor(b),rate=R.checkSeconds/burnTime(b)*(1+R.windBurn*w.strength)*(1-sup)*burnFactor(f,b.id);
   burn.progress=Math.min(1,burn.progress+rate);
   b.hp=Math.max(1,Math.min(b.hp,b.maxHp*(1-R.hpLoss*burn.progress)));b.charred=Math.max(burntShare(b),burn.progress);
   if(burn.progress>=1){endBurn(g,f,burn,'ruin');ruin(g,b);}

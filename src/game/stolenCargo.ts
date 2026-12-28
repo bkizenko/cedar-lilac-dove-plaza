@@ -89,10 +89,14 @@ export function forgetUnloadedCargoMark(g:Game,u:Unit){
 export function cancelCargoTrip(g:Game,u:Unit){const t=tripOf(g,u.id);if(!t)return false;endTrip(g,t,'busy');return true;}
 export function droppedParcels(g:Game){return g.state.droppedCargo?.parcels??[];}
 
+/** The living one who is putting the load down just now. */
+let laying:Unit|null=null;
+/** A living person sets the load on the ground before a fight. Marked loot stays with whoever took it. */
+export function setDownLoad(g:Game,u:Unit){if(markOf(g,u.id)||tripOf(g,u.id))return;laying=u;try{dropFrom(g,u);}finally{laying=null;}}
 /** Transfer only actual packet goods to a local finite parcel. At a full table
  * the unaccepted remainder stays on its physical body for a later retry. */
 export function dropFoodUnits(g:Game,u:Unit,food:FoodKind,units:number,originalOwnerTeam=u.team){
- if(u.hp>0||!Number.isFinite(units)||units<=0)return 0;
+ if(u.hp>0&&laying!==u||!Number.isFinite(units)||units<=0)return 0;
  const raidBandId=markOf(g,u.id)?.raidBandId;
  const s=root(g),near=s.parcels.find(p=>p.claimedBy===undefined&&p.kind==='food'&&p.food===food&&p.originalOwnerTeam===originalOwnerTeam&&p.raidBandId===raidBandId&&distance(p,u)<=R.mergeMeters);
  if(!near&&s.parcels.length>=R.maximumParcels){note(g,'parcel-cap');return 0;}

@@ -54,6 +54,7 @@ export const isDrawChoice=(v:unknown):v is DrawChoice=>v==='auto'||isDrawDistanc
 export const isTreeChoice=(v:unknown):v is TreeChoice=>v==='auto'||isTreeStep(v);
 
 export const SETTINGS_RULES={
+ /** seconds of play in which Auto may still lower something */findSeconds:45,
  /** v2 keys: the v1 graphics key was written by the automatic tuner as well as by the menu, so a stored 'low' cannot be told from a choice and is ignored. */
  keys:{graphics:'hearthwild:graphics-choice-v2',draw:'hearthwild:draw-choice-v2',trees:'hearthwild:tree-detail-v2'},
  /** the pre-v2 draw-distance key was only ever written by the menu, so a valid value there is a real choice and carries over */
@@ -123,7 +124,7 @@ const GQ:readonly GraphicsQuality[]=['low','med','high'];
 export type Apply=(effective:Effective,changed:readonly Knob[])=>void;
 export class GraphicsSettings{
  choices:Choices;effective:Effective;notice:EaseNotice|null=null;
- private storage:StorageLike|null;private apply:Apply;private over=0;private work=0;private sharp=false;private sum=0;private count=0;private longFrames=0;private settle:number=SETTINGS_RULES.settleSeconds;
+ private watched=0;private storage:StorageLike|null;private apply:Apply;private over=0;private work=0;private sharp=false;private sum=0;private count=0;private longFrames=0;private settle:number=SETTINGS_RULES.settleSeconds;
  constructor(apply:Apply,storage:StorageLike|null=defaultStorage(),choices?:Choices){
   this.apply=apply;this.storage=storage;this.choices=choices??loadChoices(storage);this.effective=resolveChoices(this.choices);
  }
@@ -136,7 +137,7 @@ export class GraphicsSettings{
  choose(knob:Knob,value:GraphicsChoice|DrawChoice|TreeChoice):boolean{
   const valid=knob==='graphics'?isGraphicsChoice(value):knob==='draw'?isDrawChoice(value):isTreeChoice(value);if(!valid)return false;
   (this.choices as Record<Knob,unknown>)[knob]=value;rememberChoice(knob,value,this.storage);
-  this.commit(resolveChoices(this.choices));return true;
+  this.watched=0;this.commit(resolveChoices(this.choices));return true;
  }
  /** One click: undo every automatic and safety change and go back to what the player chose (or to the Auto starting point). */
  restore(){this.commit(resolveChoices(this.choices));}
@@ -160,6 +161,8 @@ export class GraphicsSettings{
   const dt=frameMs/1000;
   if(this.settle>0){this.settle=Math.max(0,this.settle-dt);return null;}
   if(!this.adaptive)return null;
+  // Auto finds its level while the game opens; after that the picture stays as it is (Boris: "the graphics level randomly changes mid game").
+  this.watched+=dt;if(this.watched>SETTINGS_RULES.findSeconds)return null;
   this.sum+=frameMs;this.count++;this.over+=dt;this.work+=work!==undefined&&Number.isFinite(work)?work:SETTINGS_RULES.budgetMs;if(!spent)this.sharp=true;
   if(this.over<SETTINGS_RULES.overSeconds)return null;
   const mean=this.sum/Math.max(1,this.count),chip=!this.sharp&&this.work/Math.max(1,this.count)<SETTINGS_RULES.chipWorkMs;this.over=this.sum=this.count=this.work=0;this.sharp=false;

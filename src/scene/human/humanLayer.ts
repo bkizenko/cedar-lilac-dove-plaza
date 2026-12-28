@@ -36,7 +36,9 @@ export const HUMAN_LOD={face:8,near:22,mid:70,/** at most this many at each deta
 const BLEND=.26;
 /** radians a second: at least, and more the farther they have to turn */
 const TURN={slow:2.5,per:9} as const;
-type Person={x:number;z:number;time:number;speed:number;gait:number;variation:ReturnType<typeof unitVariation>;r:number;act:string;since:number;work:number;last:number;phase:number;from:Pose;now:Pose;blend:number;posed:number;hp?:number;/** changing a magazine: the seconds it takes */swap:number;cd:number;/** where they are seen to face: a body turns, it does not jump */yaw:number;yawAt:number;hitAt?:number;blow?:Blow;arms?:[Held|null,Held|null];sticks?:Stick[];lift?:number;outfitKey:string;outfit:Outfit|null;ind:Individual|null;indKey:string;carryKey:string;carry:CarryChoice|null;load:string|null;dressed:number;show:Performer|null;up:number;side:number;slopeAt:number;seen:number;choice:WorkChoice|null;block:BlockDress|null;tier:number};
+/** Work done stooping, step after step along a row. */
+const BENT=new Set(['reap','pick','till','dig','plant','sow']);
+type Person={x:number;z:number;time:number;speed:number;gait:number;variation:ReturnType<typeof unitVariation>;r:number;act:string;since:number;work:number;last:number;phase:number;from:Pose;now:Pose;blend:number;posed:number;hp?:number;/** changing a magazine: the seconds it takes */swap:number;cd:number;/** where they are seen to face: a body turns, it does not jump */yaw:number;yawAt:number;hitAt?:number;blow?:Blow;arms?:[Held|null,Held|null];sticks?:Stick[];lift?:number;/** since when he seems to do something else */waver?:number;outfitKey:string;outfit:Outfit|null;ind:Individual|null;indKey:string;carryKey:string;carry:CarryChoice|null;load:string|null;dressed:number;show:Performer|null;up:number;side:number;slopeAt:number;seen:number;choice:WorkChoice|null;block:BlockDress|null;tier:number};
 const _a=newPose(),_b=newPose(),_c=newPose(),_d=newPose(),_e=newPose();
 /** the seat and legs of a pose */const LEGS=[0,1,2,3,4,5,...Array.from({length:P.kneeR-P.footL+1},(_,i)=>P.footL+i)];
 /** how long an arrow stays in, seconds */const STICK_SECONDS=60;
@@ -108,7 +110,9 @@ export class HumanLayer{
   // an empty magazine: the wait is longer than between two shots, and it is spent changing it
   {const cd=u.cd??0,rof=u.rof??0;if(choice.motion!=='fireQuick'||!choice.fight||cd<=.03||cd>p.cd+.05&&cd<=rof*1.03)p.swap=0;else if(cd>rof*1.03||p.swap>0)p.swap=Math.max(p.swap,cd);p.cd=cd;if(p.swap>0)choice={...choice,motion:'swapMagazine'};}
   const going=!seat&&choice.motion===null&&(p.speed>.12&&sel.clip!=='idle'||choice.going===true),key=choice.motion??(going?'go':'stand');
-  if(key!==p.act){p.from.set(p.now);p.blend=p.act===''?1:0;p.act=key;p.work=0;p.since=w.time;p.last=0;}
+  // field work goes step by step: a person stays bent to it, and does not stand up and stoop again at every step
+  const steady=key!==p.act&&p.act!==''&&!choice.fight&&!seat&&(BENT.has(p.act)&&key==='go'||BENT.has(key)&&p.act==='go');if(!steady)p.waver=undefined;else p.waver??=now;const settled=!steady||now-p.waver!>.45;
+  if(key!==p.act&&settled){p.waver=undefined;p.from.set(p.now);p.blend=p.act===''?1:0;p.act=key;p.work=0;p.since=w.time;p.last=0;}
   if(p.blend<1)p.blend=Math.min(1,p.blend+Math.max(this.real||1/60,p.posed>0?now-p.posed:0)/BLEND);
   if(u.hp>0&&p.hp!==undefined&&p.hp-u.hp>=FLINCH.smallestLoss){p.hitAt=w.time;}p.hp=u.hp;{const b=blowOn(u.id);if(b&&b.n!==p.blow?.n){if(now-b.real<.6){p.hitAt=w.time;if(b.kind==='arrow'&&b.weapon==='arrow')this.stickIn(p,b,u.facing,w.time);}p.blow=b;}}
   // phase: metres for steps, the work's own seconds for work, the reload for a blow

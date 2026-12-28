@@ -1,3 +1,4 @@
+import {UNITS} from './constants';
 import {fireWordOf,tellFire} from './arms/fireWord';
 import {TORCH} from './nightRaid';
 import type {Engine} from './engine';
@@ -18,7 +19,7 @@ import {
 import {BattleFeel} from './battleFeel';
 import {shoulderEye,stride,trunksNear,type Trunk} from './walkMove';
 import {questsView} from './quests/index';
-import {kindlingOf} from './forces/kindling';
+import {workShown,type WorkShown} from './workShown';
 import {doDeed,lookedAt,type Seen} from './walkTarget';
 import {canEnter,roomPlan,roomSeen,roomStep,type RoomPlan} from './roomPlan';
 import {isBurning} from './forces/fire';
@@ -35,7 +36,7 @@ export const WALK_PANEL_EVENT='hearthwild:walk-panel';
 const WALKS=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'];
 export type Place={x:number;z:number;name:string;kind:'home'|'town'|'foe'|'quest'};
 export type WalkView={name:string;type:Unit['type'];health:number;breath:number;run:boolean;guard:boolean;shield:boolean;far:boolean;ready:boolean;/** how far the bow is drawn or the heavy blow is wound up */drawn:number;swing:number;heavy:boolean;hit:string;order:CompanyOrder;company:number;leads:boolean;mark:boolean;/** whoever was struck last, or stands in reach: name, health, seconds since the blow */foe:{name:string;health:number;since:number;down:boolean}|null;
- seen:Seen|null;working:boolean;/** how far the fire has taken, and how many hands are at it */kindle:{at:number;hands:number}|null;out:boolean;things:Held[];arrows:number|null;/** magazine, spare rounds and loading */gun:GunCount|null;scope:boolean;crouch:boolean;shoulder:boolean;hurt:number;/** -1 left, 1 right: where it came from */side:number;yaw:number;x:number;z:number;places:readonly Place[];wheel:{x:number;y:number;pick:number}|null;paused:boolean;torch:boolean;load:string;moved:number};
+ seen:Seen|null;working:boolean;/** how far the work in hand has come */task:WorkShown|null;out:boolean;things:Held[];arrows:number|null;/** magazine, spare rounds and loading */gun:GunCount|null;scope:boolean;crouch:boolean;shoulder:boolean;hurt:number;/** -1 left, 1 right: where it came from */side:number;yaw:number;x:number;z:number;places:readonly Place[];wheel:{x:number;y:number;pick:number}|null;paused:boolean;torch:boolean;load:string;moved:number};
 type Host={/** the world as it stands, for looking and walking */world():Game;/** the same with no step left open, for orders */whole():Game;crossed:()=>void};
 /** What is seen in the hands during a piece of work. */
 const TOOL_FOR:Record<string,string>={chop:'axe',quarry:'pick',mine:'pick',work:'hoe',build:'hammer',butcher:'knife'};
@@ -192,13 +193,15 @@ export class WalkMode{
  view():WalkView|null{
   const b=this.band;if(!b||!this.e.firstPerson.active)return null;const g=this.host.world(),u=b.leader,h=handOf(u),t=g.state.time,far=handRange(u)>=8;
   return{name:u.name||'You',type:u.type,health:Math.max(0,u.hp/u.maxHp),breath:windOf(g,u),run:!!h?.run,guard:guarding(g,u),shield:hasShield(u),far,ready:u.cd<=0,drawn:drawnOf(g,u),swing:h?t-h.swungAt:9,heavy:!!h?.heavy,hit:h&&t-h.hitAt<.9&&(h.said==='No arrows'||h.said==='It did not go off')?h.said:'',order:b.order,company:companyOf(g,b).length,leads:this.leads(u),
-   foe:foeOf(g,u,h,this.e.firstPerson.body.yaw),mark:!!h&&h.out&&!h.work&&!!markOf(g,u,this.e.firstPerson.body.yaw),seen:this.seen,working:!!h?.work,kindle:h?.work&&this.deed?.deed==='fire'?{at:kindlingOf(g,this.deed.id)?.at??0,hands:kindlingOf(g,this.deed.id)?.hands??1}:null,out:!!h?.out,things:allThings(g,u),arrows:drawsBow(u)||u.bowAside&&!u.firearm?arrowsOf(u):null,gun:h?.out&&!h.work&&holdsGun(g,u)?gunCount(g,u):null,scope:!!h?.aim&&!h.work&&this.zoom<30&&!!firearmOf(g,u)?.scope,crouch:!!h?.crouch,shoulder:this.shoulder,hurt:Math.max(0,1-(performance.now()-this.hurtAt)/900),side:this.feel.side,yaw:this.e.firstPerson.body.yaw,x:u.x,z:u.z,places:this.places,wheel:this.wheel,paused:g.state.paused,torch:TORCH.has(u),load:u.carry>0&&u.carryType?`${Math.round(u.carry)} ${u.carryType}`:'',moved:h?.moved??0};
+   foe:foeOf(g,u,h,this.e.firstPerson.body.yaw),mark:!!h&&h.out&&!h.work&&!!markOf(g,u,this.e.firstPerson.body.yaw),seen:this.seen,working:!!h?.work,task:h?.work?workShown(g,u,this.deed?.deed,this.deed?.id):null,out:!!h?.out,things:allThings(g,u),arrows:drawsBow(u)||u.bowAside&&!u.firearm?arrowsOf(u):null,gun:h?.out&&!h.work&&holdsGun(g,u)?gunCount(g,u):null,scope:!!h?.aim&&!h.work&&this.zoom<30&&!!firearmOf(g,u)?.scope,crouch:!!h?.crouch,shoulder:this.shoulder,hurt:Math.max(0,1-(performance.now()-this.hurtAt)/900),side:this.feel.side,yaw:this.e.firstPerson.body.yaw,x:u.x,z:u.z,places:this.places,wheel:this.wheel,paused:g.state.paused,torch:TORCH.has(u),load:u.carry>0&&u.carryType?`${Math.round(u.carry)} ${u.carryType}`:'',moved:h?.moved??0};
  }
 }
+/** Nobody wears his name: a stranger is what he looks to be. Of one's own, the name. */
+export const strangerName=(m:Unit):string=>m.team===0?m.name||UNITS[m.type].name:m.team===3?'Raider':m.type==='worker'?'Villager':UNITS[m.type].name;
 /** The one he fights: shown for a while after a blow, or while they stand before him. */
 function foeOf(g:Game,u:Unit,h:Hand|undefined,yaw:number):WalkView['foe']{
  if(!h||h.work)return null;const s=h.struck,since=s?g.state.time-s.at:99,m=s&&since>=0&&since<2.5?s.unit:markOf(g,u,yaw);if(!m||m===s?.unit&&m.hp<=0&&since>2.5||m!==s?.unit&&!g.isFoe(u.team,m.team))return null;
- return{name:m.name||(m.team===3?'Raider':g.tribe(m.team)?.name??'Enemy'),health:Math.max(0,m.hp/m.maxHp),since:s&&m===s.unit?since:99,down:m.hp<=0};
+ return{name:strangerName(m),health:Math.max(0,m.hp/m.maxHp),since:s&&m===s.unit?since:99,down:m.hp<=0};
 }
 /** What the compass points to: home, the towns he knows, and the enemy he sees. */
 function placesOf(g:Game):Place[]{

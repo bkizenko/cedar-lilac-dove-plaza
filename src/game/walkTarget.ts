@@ -65,7 +65,7 @@ function personSeen(g:Game,u:Unit,o:Unit,d:number):Cast{
  const name=o.name||(o.team===0?'':g.tribe(o.team)?.name)||'Stranger';
  if(o.team!==0&&g.isFoe(0,o.team)&&!o.prisoner&&d<=R.reach&&(u.militia||u.type!=='worker')&&(o.type==='worker'&&!o.militia&&!isDependent(g,o)||isRouted(o)||o.hp<=o.maxHp*PRISONER_RULES.beatenHealth)&&o.type!=='leader')return{deed:'take',word:'Take prisoner',can:true,id:o.id,unit:o};
  if(o.team===0||g.isFoe(0,o.team))return{deed:'name',word:o.team===0?name:g.tribe(o.team)?.name??'Enemy',can:false,id:o.id,unit:o};
- return{deed:'talk',word:'Talk to '+name,can:d<=R.talk&&meetableIssue(g,o)===null,id:o.id,unit:o};
+ return{deed:'talk',word:'Talk to them',can:d<=R.talk&&meetableIssue(g,o)===null,id:o.id,unit:o};
 }
 function houseSeen(g:Game,u:Unit,b:Building,hands:boolean,d:number):Cast{
  const name=b.ownCamp?'Camp':BUILDINGS[b.type]?.name??b.type,only:Cast={deed:'name',word:name,can:false,id:b.id,node:b};

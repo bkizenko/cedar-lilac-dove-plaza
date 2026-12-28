@@ -303,22 +303,23 @@ function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
  return <div className="hw-mil">
   <GunCard engine={engine}/>
   <div className="hw-orders" role="group" aria-label="Soldier orders">
-   <Order label="Attack" className="is-attack" tip="Attack the nearest enemy, or click the one you want" icon={<Swords size={26}/>} on={engine.attackMoveArmed||units.length>0&&units.every(u=>u.assault)} onClick={()=>engine.attack()}/>
+   {/* the bar at the foot of the screen has the other orders: each stands once */}
+   {engine.game.fieldOnly&&<><Order label="Attack" className="is-attack" tip="Attack the nearest enemy, or click the one you want" icon={<Swords size={26}/>} on={engine.attackMoveArmed||units.length>0&&units.every(u=>u.assault)} onClick={()=>engine.attack()}/></>}
    <Order label="Run" tip="They run wherever you send them. Running tires them." icon={<ChevronsRight size={26}/>} on={engine.runOrders} onClick={()=>engine.toggleRun()}/>
-   <Order label="Stop" tip="Stop where they are" icon={<Hand size={26}/>} onClick={()=>engine.halt()}/>
+   {engine.game.fieldOnly&&<><Order label="Stop" tip="Stop where they are" icon={<Hand size={26}/>} onClick={()=>engine.halt()}/>
    <Order label="Guard" tip="Hold this spot and fight whoever comes near" icon={<Shield size={26}/>} on={all('post')} onClick={()=>engine.soldierOrder('guard')}/>
    <Order label="Patrol" tip="Walk a loop round this spot" icon={<Footprints size={26}/>} on={all('patrol')} onClick={()=>engine.soldierOrder('patrol')}/>
-   {!engine.game.fieldOnly&&<Order label="Drill" tip="March, hold rank, shoot and spar every day until you press it again. Costs food." icon={<Sword size={26}/>} on={units.length>0&&units.every(u=>u.drilling)} onClick={()=>engine.soldierOrder('drill')}/>}
-   {!engine.game.fieldOnly&&<Order label="Work" tip="Arms go home, they go to work. Call them up again at any time." icon={<Hammer size={26}/>} onClick={()=>engine.soldierOrder('stand-down')}/>}
-   <Order label="Retreat" tip="Break off and go home together" icon={<Flag size={26}/>} on={units.length>0&&units.every(u=>u.withdraw)} onClick={()=>engine.fallBack()}/>
+   <Order label="Drill" tip="March, hold rank, shoot and spar every day until you press it again. Costs food." icon={<Sword size={26}/>} on={units.length>0&&units.every(u=>u.drilling)} onClick={()=>engine.soldierOrder('drill')}/>
+   <Order label="Work" tip="Arms go home, they go to work. Call them up again at any time." icon={<Hammer size={26}/>} onClick={()=>engine.soldierOrder('stand-down')}/>
+   <Order label="Retreat" tip="Break off and go home together" icon={<Flag size={26}/>} on={units.length>0&&units.every(u=>u.withdraw)} onClick={()=>engine.fallBack()}/></>}
    {packed?<Order label="Unfold" tip="Press where the line shall stand and drag the way it shall look" icon={<MoveHorizontal size={26}/>} on={engine.lineArmed} onClick={()=>engine.toggleUnfold()}/>
    :<Order label="Pack up" tip="Fall in as one marching column. Faster on the way, weak in a fight." icon={<MoveVertical size={26}/>} onClick={()=>engine.packUp()}/>}
   </div>
   <CompanyCard engine={engine}/>
-  {c?.enabled&&c.flags.formations&&<div className="hw-forms" role="radiogroup" aria-label="Formation">
+  {engine.game.fieldOnly&&c?.enabled&&c.flags.formations&&<div className="hw-forms" role="radiogroup" aria-label="Formation">
    {c.formations.map(f=>{const I=FORMATION_ICON[f.kind];return <button key={f.kind} type="button" role="radio" aria-checked={c.preferred===f.kind} className={cx('hw-form',c.preferred===f.kind&&'is-on')} title={FORMATION_TIP[f.kind]} onClick={()=>engine.formUp(f.kind)}>{I({size:20})}<span>{f.name}</span></button>;})}</div>}
   <div className="hw-row"><KitChips units={units}/><NerveChip engine={engine}/><MatchupChip engine={engine} hud={hud}/></div>
-  <details className="hw-mil-more"><summary>More</summary>
+  <details className="hw-mil-more"><summary>Raids and groups</summary>
    {!engine.game.fieldOnly&&<div className="hw-orders" role="group" aria-label="Army life">
    <Order label={sure?`Sure? ${units.length}`:'Disband'} className={sure?'is-sure':undefined} tip="Hand weapons in at the stores and become villagers again" icon={<X size={26}/>} onClick={()=>{if(!sure){setSure(true);return;}setSure(false);engine.soldierOrder('disband');}}/>
    </div>}
@@ -328,6 +329,7 @@ function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
    {units.length>0&&<span className="hw-chip" title="Fighting practice grows with use and drill: up to +25% damage dealt and 15% less taken">Best: {combatRank(units.reduce((b,u)=>(u.combatXP||0)>(b.combatXP||0)?u:b,units[0]))}</span>}
    {units.length>0&&<span className="hw-chip" title="Drill teaches people to keep rank: they form up faster, lose heart later and rally sooner">Discipline: {disciplineWord(units.reduce((n,u)=>n+(u.discipline||0),0)/units.length)}</span>}
    <SquadRow engine={engine} send={send}/>
+   {!engine.game.fieldOnly&&<CommanderStrip engine={engine}/>}
    {c?.enabled&&<GroupChips groups={c.groups}/>}
   </details>
  </div>;
@@ -412,7 +414,7 @@ export function SelectionCard({hud,engine,hallId=null,onOffer,onTownStores}:{hud
  const hpLabel=sel.kind==='resource'&&sel.type==='fish'?`${sel.hp}/${sel.maxHp}`:`${hp}%`;
  const stats=selectionStats(sel,hud,engine?.game.state.units.filter(u=>u.selected&&u.hp>0&&(u.team===0||engine.game.visibleAt(u.x,u.z))).length??0);
  const mil=person&&(hud.militarySelected>0||hud.militiaSelected>0),cmdOk=own&&(mil||sel.kind==='boat');
- const tabs=[showJobs&&{id:'work',label:'Work',icon:<Hammer size={26}/>},mil&&{id:'fight',label:'Fight',icon:<Swords size={26}/>},cmdOk&&{id:'command',label:sel.kind==='boat'?'Hull':'Command',icon:sel.kind==='boat'?<Anchor size={26}/>:<Flag size={26}/>}].filter(Boolean) as {id:string;label:string;icon:ReactNode}[];
+ const tabs=[showJobs&&{id:'work',label:'Work',icon:<Hammer size={26}/>},mil&&{id:'fight',label:'Army',icon:<Swords size={26}/>},cmdOk&&(sel.kind==='boat'||!!engine?.game.fieldOnly)&&{id:'command',label:sel.kind==='boat'?'Hull':'Command',icon:sel.kind==='boat'?<Anchor size={26}/>:<Flag size={26}/>}].filter(Boolean) as {id:string;label:string;icon:ReactNode}[];
  const ctx=tabs.find(t=>t.id===tab)?.id??(mil?'fight':tabs[0]?.id);
  return <section className={cx('hw-sel',(more||direct)&&'is-open',f.cls)} data-kind={sel.kind} aria-label={`Selected: ${title}`}>
   <header className="hw-sel-head">
@@ -432,7 +434,7 @@ export function SelectionCard({hud,engine,hallId=null,onOffer,onTownStores}:{hud
   {engine&&sel.kind==='resource'&&(sel.type==='forage'||sel.type==='plot')&&<PlantCard engine={engine}/>}
   {info&&!!sel.info&&selectedTown===null&&sel.kind==='building'&&!(own&&sel.completed)&&<p className="hw-info">{sel.info}</p>}
   {!direct&&!more&&own&&sel.kind==='building'&&sel.completed&&engine?.game.state.selBld&&(n=>n&&<p className="hw-info" role="status">{n}</p>)(eraNotes(engine.game,engine.game.state.selBld))}
-  {tabs.length>1&&<div className="hw-ctx" role="tablist" aria-label="Orders">{tabs.map(t=><GameTooltip key={t.id} title={t.label}><button type="button" role="tab" aria-selected={ctx===t.id} aria-label={t.label} className={cx('hw-ctx-tab',ctx===t.id&&'is-on')} onClick={()=>setTab(t.id)}>{t.icon}<span>{t.label}</span></button></GameTooltip>)}</div>}
+  {tabs.length>1&&showJobs&&<div className="hw-ctx" role="tablist" aria-label="Orders">{tabs.map(t=><GameTooltip key={t.id} title={t.label}><button type="button" role="tab" aria-selected={ctx===t.id} aria-label={t.label} className={cx('hw-ctx-tab',ctx===t.id&&'is-on')} onClick={()=>setTab(t.id)}>{t.icon}<span>{t.label}</span></button></GameTooltip>)}</div>}
   {ctx==='work'&&engine&&engine.game.selectedUnits().some(u=>u.reserve)&&<button type="button" className="hw-btn-wide" title="Take up the arms they keep at home" onClick={()=>engine.soldierOrder('call-up')}><Swords size={24}/>Call up</button>}
   {ctx==='work'&&showJobs&&<div className="hw-jobs" role="group" aria-label="Assign work">{JOBS.filter(j=>!j.need||j.need(hud)).map(j=><GameTooltip key={j.id} title={j.label} description={JOB_TIP[j.id]}><button type="button" className={cx('hw-job',hud.job===j.id&&'is-on')} aria-pressed={hud.job===j.id} aria-label={j.label} onClick={()=>engine?.assignJob(j.id as never)}>{j.icon}<span>{j.label}</span></button></GameTooltip>)}</div>}
   {person&&own&&engine&&<CampHere engine={engine}/>}

@@ -14,6 +14,7 @@ import {lifeEvent} from './communities';
 import {BUILDINGS} from './constants';
 import {rivalCanInvest} from './rivalDevelopment';
 import {clamp01} from './rulerCore';
+import {honourOf} from './honour';
 import {strategyOf,STEP_KIND,stepOf} from './strategy/state';
 import {DECISION_RULES,enumerate,decide,planFrom,maySpend,type Needs,type Plan,type TargetView,type Decision} from './societyDecisions';
 import {direct,type Director} from './strategicDirector';
@@ -230,7 +231,7 @@ export function noteRaid(g:Game,team:number,target:number){
 export function noteSettlement(g:Game,team:number,crew=0){const d=ensureDecisions(g);if(!d)return;noteDepartures(g,team,crew);outcome(d,team).settles++;remember(g,team,'settle','sent families to a new hearth');}
 
 // ---------- breakaways ----------
-export const legitimacyOf=(g:Game,team:number)=>{const me=st(g).rulers?.societies[String(team)];return me?Math.min(100,30+100*Math.max(0,...Object.values(me.civ.polity.legitimacy))):50;};
+export const legitimacyOf=(g:Game,team:number)=>{const me=st(g).rulers?.societies[String(team)];return me?Math.max(0,Math.min(100,30+100*Math.max(0,...Object.values(me.civ.polity.legitimacy))+honourOf(g,team))):50;};
 /** Unrest pressure (0..100) a society feels from autonomous or broken-away hearths. Feeds unrestOf's coalitionLoss. 0 when the layer is off. */
 export function breakawayLoss(g:Game,team:number):number{
  let v=0;for(const b of breakawaysOf(g,team)){if(b.resolution==='reintegrated')continue;v+=b.resolution==='tributary'?8:b.resolution==='recognised'?12:b.stage==='breakaway'?45:b.stage==='autonomous'?20:b.stage==='restive'?6:0;}

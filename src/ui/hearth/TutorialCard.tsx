@@ -1,8 +1,9 @@
 import {every,stopEvery} from '@/game/restClock';
-import {useEffect,useRef} from 'react';
-import {GraduationCap,X,Minimize2,ChevronLeft,Check,Circle} from 'lucide-react';
+import {useEffect,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
+import {GraduationCap,X} from 'lucide-react';
 import type {Engine} from '@/game/engine';
-import {TUTORIAL_STEPS,advanceTutorial,currentStep,nextTutorialStep,previousTutorialStep,skipTutorial,resumeTutorial,setTutorialHints,tutorialProgress,type TutorialContext} from '@/game/tutorial';
+import {TUTORIAL_STEPS,advanceTutorial,currentStep,nextTutorialStep,skipTutorial,stageOf,resumeTutorial,setTutorialHints,tutorialProgress,type TutorialContext} from '@/game/tutorial';
 import './tutorial.css';
 
 const GLOW='hw-tut-glow';
@@ -28,38 +29,36 @@ export function useTutorialHighlight(selectors:readonly string[]|undefined,on:bo
   return()=>{stopEvery(t);document.querySelectorAll('.'+GLOW).forEach(el=>el.classList.remove(GLOW));};
  },[key,on]);
 }
-/** Guided first hour. Steps complete from game state and the camera (re-checked on every HUD refresh) or with Next;
- * Back, Skip and Minimise are always available. One card, in the left panel column; minimised it is the chip in the main bar (TutorialChip),
- * which also restores it and resumes a skipped tutorial. The step counter is on both. */
+const visible=(sel:string)=>{if(typeof document==='undefined')return false;try{return [...document.querySelectorAll<HTMLElement>(sel)].some(e=>e.offsetParent!==null);}catch{return false;}};
+/** A hand that hangs over the button to press, wherever it is, and moves with it. */
+function Hand({at}:{at?:string}){
+ const el=useRef<HTMLDivElement>(null);
+ useEffect(()=>{if(!at)return;let id=0;const go=()=>{id=requestAnimationFrame(go);const h=el.current,t=[...document.querySelectorAll<HTMLElement>(at)].find(e=>e.offsetParent!==null);if(!h)return;if(!t){h.style.opacity='0';return;}
+   const r=t.getBoundingClientRect(),above=r.top>90;h.style.opacity='1';h.dataset.side=above?'above':'below';h.style.transform=`translate(${r.left+r.width/2-24}px,${above?r.top-58:r.bottom+8}px)`;};id=requestAnimationFrame(go);return()=>cancelAnimationFrame(id);},[at]);
+ return at&&typeof document!=='undefined'?createPortal(<div ref={el} className="hw-tut-hand" aria-hidden="true"><i>👇</i></div>,document.body):null;
+}
+/** The first hour, one thing at a time: what to do now, in a few big words, and a hand on the button. "Do it for me" presses it. */
 export function TutorialCard({engine,season}:{engine:Engine;season:string}){
  const s=engine.game.state,t=s.tutorial,ctx=contextOf(engine,season);
  if(t&&advanceTutorial(s,season,ctx)){/* state advanced during render; the HUD refresh that triggered it is the next paint */}
- const step=currentStep(t,s),shown=!!t&&t.active&&t.hints&&!!step;
- useEffect(()=>{
-  const root=document.documentElement;
-  if(shown&&step?.target)root.dataset.hwTut=step.target;else delete root.dataset.hwTut;
-  return()=>{delete root.dataset.hwTut;};
- },[shown,step?.target]);
- useTutorialHighlight(step?.highlight,shown);
- const bar=useRef<HTMLElement|null>(null),fill=t?Math.round(tutorialProgress(t).fraction*100):0;
- useEffect(()=>{bar.current?.style.setProperty('--tut-fill',fill+'%');},[fill,shown]);
- if(!t||!shown)return null;
- const poke=()=>engine.pushHud();
- const p=tutorialProgress(t),inChapter=TUTORIAL_STEPS.map((x,i)=>({x,i})).filter(({x})=>x.chapter===step!.chapter);
+ const step=currentStep(t,s),shown=!!t&&t.active&&t.hints&&!!step,[,look]=useState(0);
+ useEffect(()=>{if(!shown)return;const id=every(()=>look(n=>n+1),400);return()=>stopEvery(id);},[shown]);
+ const now=shown?stageOf(step!,s,visible):null;
+ useTutorialHighlight(now?.point?[now.point]:undefined,shown);
+ if(!t||!shown||!now)return null;
+ const poke=()=>engine.pushHud(),p=tutorialProgress(t);
+ const help=now.point?()=>{[...document.querySelectorAll<HTMLElement>(now.point!)].find(e=>e.offsetParent!==null)?.click();}:step!.id==='select'?()=>engine.cycleVillager(1):step!.id==='gather'?()=>{engine.cycleVillager(1);}:null;
  return <section className="hw-tut" role="status" aria-label="Tutorial" data-step={step!.id}>
-  <header><GraduationCap size={24}/><span className="hw-tut-n">{step!.chapter} · step {t.step+1} of {p.total}</span>
-   <button type="button" className="hw-tut-x" aria-label="Minimise tutorial" title="Minimise to the chip in the main bar" onClick={()=>{setTutorialHints(s,false);poke();}}><Minimize2 size={24}/></button></header>
-  <div className="hw-tut-bar" role="progressbar" aria-label="Tutorial progress" aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={t.step}><i ref={bar}/></div>
+  <Hand at={now.point}/>
   <h3>{step!.title}</h3>
-  <p>{step!.text}</p>
+  <p>{now.text}</p>
   {!!step!.keys?.length&&<p className="hw-tut-keys" aria-label="Keys">{step!.keys.map(k=><kbd key={k}>{k}</kbd>)}</p>}
-  <ul className="hw-tut-goals" aria-label="Goals">{inChapter.map(({x,i})=><li key={x.id} className={i<t.step?'is-done':i===t.step?'is-now':''}>{i<t.step?<Check size={16} aria-label="done"/>:<Circle size={14} aria-hidden/>}<span>{x.goal}</span>{i===t.step&&!x.done&&<em> · press Next</em>}</li>)}</ul>
+  {now.rising!==undefined&&<div className="hw-tut-bar" role="progressbar" aria-label="Building" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(now.rising*100)}><i style={{width:Math.max(3,now.rising*100)+'%'}}/></div>}
   <footer>
-   <button type="button" onClick={()=>{skipTutorial(s);poke();}}><X size={24}/>Skip</button>
-   <span className="hw-tut-nav">
-    <button type="button" aria-label="Previous step" disabled={t.step===0} onClick={()=>{previousTutorialStep(s,season,ctx);poke();}}><ChevronLeft size={16}/></button>
-    <button type="button" className="hw-tut-next" onClick={()=>{nextTutorialStep(s,season,ctx);poke();}}>{step!.done?'Skip step':'Next'}</button>
-   </span>
+   {!step!.done?<button type="button" className="hw-tut-next" onClick={()=>{nextTutorialStep(s,season,ctx);poke();}}>{t.step+1>=p.total?'Done':'Got it'}</button>:help?<button type="button" className="hw-tut-next" onClick={()=>{help();poke();}}>Do it for me</button>:<span/>}
+   <span className="hw-tut-dots" role="progressbar" aria-label="Tutorial progress" aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={t.step}>{TUTORIAL_STEPS.map((x,i)=><i key={x.id} className={i<t.step?'is-done':i===t.step?'is-now':''}/>)}</span>
+   <button type="button" className="hw-tut-skip" onClick={()=>{if(step!.done&&t.step+1<p.total)nextTutorialStep(s,season,ctx);else skipTutorial(s);poke();}}>Skip</button>
+   <button type="button" className="hw-tut-x" aria-label="Close tutorial" title="Close. The cap in the bar below brings it back" onClick={()=>{setTutorialHints(s,false);poke();}}><X size={22}/></button>
   </footer>
  </section>;
 }

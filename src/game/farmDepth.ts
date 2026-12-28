@@ -26,6 +26,7 @@
  * be working; without state.methods the same practice counters alone must reach the same amounts (FARM_UNLOCKS). Nothing opens by age.
  * Deterministic: no Math.random, no wall clock. Hard caps on every list.
  */
+import {noteDeed} from './honour';
 import type {Game} from './sim';
 import type {Building,CropKind,GameState,Unit} from './types';
 import {registerTickHook,registerFarmYieldModifier,registerCropYearHook,registerFarmWorkHook,registerStorageLossModifier,registerCounterReader,registerStateSanitizer} from './extensions';
@@ -152,7 +153,7 @@ function onCropYear(g:Game,b:Building,prev:{year:number;planted:number;kind?:str
   r.pest=c01(before===kind?r.pest+(known?R.pestStepKnown:R.pestStep):r.pest-R.pestRelief);
   r.nitro=0;
   if(prev.ripened){
-   c.harvests++;if(!c.kinds.includes(kind)&&c.kinds.length<3)c.kinds.push(kind);
+   c.harvests++;noteDeed(g,b.team,'harvest');if(!c.kinds.includes(kind)&&c.kinds.length<3)c.kinds.push(kind);
    bank.compost=Math.min(R.maxHeap,bank.compost+R.compostPerHarvest*plotArea(b));
    const q=bank.seed[kind]??1,saving=practiceKnown(g,b.team,'field.seedSaving');
    bank.seed[kind]=Math.max(R.seedMin,Math.min(R.seedMax,q+(f.weather<.85?-R.seedBlight:saving?R.seedStep:0)));

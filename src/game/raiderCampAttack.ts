@@ -1,3 +1,4 @@
+import {noteDeed} from './honour';
 import type {Game} from './sim';
 import type {Building,ResKind,Unit} from './types';
 import {fighter,isLeaving,orderAssault,strength,withdrawFighters} from './battle';
@@ -40,7 +41,7 @@ export function campFallen(g:Game,camp:Building,by:number){
  for(const k of GOODS){const n=Math.floor((t[k]||0)*share);if(n<1)continue;if(k==='food')g.spend(3,{food:n});else t[k]-=n;loot[k]=n;}
  camp.raidLoot=loot;camp.lootTeam=by;camp.lootClaimed=true;
  for(const u of campBand(g,camp))if(u.homeCamp===camp.id)u.homeCamp=undefined;
- if(by===0)g.banner('The raider camp is broken. Your fighters gather up what was stolen.',7);
+ noteDeed(g,by,'camp');if(by===0)g.banner('The raider camp is broken. Your fighters gather up what was stolen.',7);
 }
 /** Called when a party sent home-and-back runs out of enemies: load the plunder if there is any, then walk home. */
 export function campWorkDone(g:Game,u:Unit){

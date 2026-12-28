@@ -46,14 +46,15 @@ test('Auto eases only after sustained bad frames, one rung at a time, shows a re
  assert.deepEqual(g.effective,{graphics:'med',draw:'medium',trees:3},'Auto starts mid-way between Low and Medium trees');
  assert.equal(slow(g,50,SETTINGS_RULES.settleSeconds-1),null,'load/settle time is not judged');
  assert.equal(g.observe(900),null,'a hitch is not load');assert.equal(g.observe(NaN),null);
- warm(g);assert.equal(slow(g,16,60),null,'60 fps never eases');
+ warm(g);assert.equal(slow(g,16,20),null,'60 fps never eases');
  const n=slow(g,45,SETTINGS_RULES.overSeconds*2+1);
  assert.ok(n&&n.kind==='auto'&&n.knob==='trees'&&n.to==='2','first rung: lighter trees');assert.match(n.reason,/ms/);assert.match(n.text,/Eased by Auto/);
  assert.equal(g.effective.graphics,'med');assert.equal(g.notice,n);
  assert.equal(storage.m.size,0,'an automatic easing is never written to storage');
  assert.equal(slow(g,45,SETTINGS_RULES.settleSeconds-1),null,'new tier settles before it is judged again');
- slow(g,45,200);assert.deepEqual(g.effective,{graphics:'low',draw:'low',trees:1},'floor of the ladder');
- assert.equal(slow(g,45,60),null,'cannot ease below the floor');
+ // Boris, 28 Dec: the picture must not change by itself in the middle of a game. Auto looks only while the game opens (rule changed on purpose).
+ slow(g,45,SETTINGS_RULES.findSeconds+30);const found={...g.effective};
+ assert.equal(slow(g,45,400),null,'later it stays as it is, however slow');assert.deepEqual(g.effective,found);
  const n0=calls.length;g.restore();assert.deepEqual(g.effective,{graphics:'med',draw:'medium',trees:3});assert.equal(g.notice,null);assert.ok(calls.length>n0);
  assert.equal(storage.m.size,0);
 });

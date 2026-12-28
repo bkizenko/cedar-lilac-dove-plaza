@@ -9,7 +9,7 @@ import {hasFired,waitsToFire} from './arms/fireWord';
 import {registerStateSanitizer} from './extensions';
 type P={x:number;z:number};
 /** top: stands up there. climb: seconds left on the ladder. ladder: whose. over: seconds left of the jump down inside. */
-export type WallStand={b:number;side:-1|1;top?:true;climb?:number;ladder?:number;down?:number;/** came over from outside */foe?:true};
+export type WallStand={b:number;side:-1|1;top?:true;climb?:number;ladder?:number;down?:number;/** came over from outside */foe?:true;/** went up unasked: what they go back to */auto?:{job:import('./types').Unit['job'];lock:boolean;worker:boolean}};
 export type Ladder={id:number;team:number;b:number;/** foot of it, outside */x:number;z:number;/** seconds until it stands */up:number;fell?:number;next:number};
 export type Ladders={list:Ladder[];/** how many each people brought */left:Record<number,number>};
 export const WALL_TOP={height:{palisade:1.9,stonewall:3,gate:3.2} as Record<string,number>,perPiece:2,/** share a bow gains in reach */reach:.3,/** what gets through to them from below */cover:.4,upSeconds:1.6,climbSeconds:3.2,between:1.1,raiseSeconds:3,crew:3,/** seconds between tries of one defender to push a ladder off, and the chance */push:3.5,pushOdds:.3,fall:.45,again:7,grab:16,/** spears and axes against timber and stone, where there are ladders and engines for that work */hack:.08} as const;

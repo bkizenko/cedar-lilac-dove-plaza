@@ -135,6 +135,8 @@ import './arms/jars';
 import './oneManRealm';
 import './autoPack';
 import './safeTown';
+import './walls/watch';
+import './arms/setDown';
 import {noteLoot} from './raiderLife';
 import {layToRest,pitHolds} from './stakePits';
 import {RAID_MEMORY,struckAtHome,wrath} from './raidMemory';

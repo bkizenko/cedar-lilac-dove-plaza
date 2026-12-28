@@ -14,6 +14,7 @@ const player=g=>g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker');
 const addB=(g,type,build=1)=>{g.state.buildings.push({kind:'building',id:g.state.nextId++,type,team:0,x:0,y:0,z:0,w:4,d:4,build,hp:50,maxHp:50,selected:false,queue:[],rally:null,cd:0,reclaimed:false});};
 
 test('absent tutorial is off and advance is a no-op',()=>{const g=fresh();assert.equal(g.state.tutorial,undefined);assert.equal(advanceTutorial(g.state),false);assert.equal(currentStep(undefined),null);});
+// The steps were rewritten on purpose (Boris, 28 Dec: "needs to be grandma proof"): one press at a time, no fields, hunting or reading steps.
 test('steps progress from state changes and the camera, in order',()=>{
  const g=fresh();startTutorial(g.state);
  for(const u of g.state.units)u.selected=false;
@@ -21,29 +22,25 @@ test('steps progress from state changes and the camera, in order',()=>{
  assert.equal(idOf(g),'camera-move');advanceTutorial(g.state,'Spring',ctx(cam));assert.equal(idOf(g),'camera-move','no movement yet');
  advanceTutorial(g.state,'Spring',ctx({...cam,x:3}));assert.equal(idOf(g),'camera-move','small nudge does not count');
  advanceTutorial(g.state,'Spring',ctx({...cam,x:10}));assert.equal(idOf(g),'camera-turn');
- advanceTutorial(g.state,'Spring',ctx({...cam,x:10,yaw:1.6}));assert.equal(idOf(g),'stores');
- nextTutorialStep(g.state,'Spring');assert.equal(idOf(g),'select','stores is a read-and-Next step');
+ advanceTutorial(g.state,'Spring',ctx({...cam,x:10,dist:40}));assert.equal(idOf(g),'select');
  player(g)[0].selected=true;advanceTutorial(g.state,'Spring');assert.equal(idOf(g),'gather');
  player(g)[0].order='gather';advanceTutorial(g.state,'Spring');assert.equal(idOf(g),'shelter');
  addB(g,'hut',0.5);advanceTutorial(g.state,'Spring');assert.equal(idOf(g),'shelter','unfinished hut does not count');
- g.state.buildings.at(-1).build=1;advanceTutorial(g.state,'Spring');assert.equal(idOf(g),'storage');
- addB(g,'warehouse');advanceTutorial(g.state,'Spring');assert.equal(idOf(g),'field');
- addB(g,'farm',0);advanceTutorial(g.state,'Spring');assert.equal(idOf(g),'seasons');
+ g.state.buildings.at(-1).build=1;advanceTutorial(g.state,'Spring');assert.equal(idOf(g),'hearth');
+ addB(g,'hearth');advanceTutorial(g.state,'Spring');assert.equal(idOf(g),'storage');
+ addB(g,'warehouse');advanceTutorial(g.state,'Spring');assert.equal(idOf(g),'seasons');
  assert.equal(g.state.tutorial.stepSeason,'Spring','season recorded when the step began');
  advanceTutorial(g.state,'Spring');assert.equal(idOf(g),'seasons');advanceTutorial(g.state,'Summer');assert.equal(idOf(g),'winter');
- advanceTutorial(g.state,'Autumn');assert.equal(idOf(g),'winter');advanceTutorial(g.state,'Winter');assert.equal(idOf(g),'auto','manual step waits');
- nextTutorialStep(g.state);assert.equal(idOf(g),'workload');
- nextTutorialStep(g.state);assert.equal(idOf(g),'hunting');
- player(g)[0].huntOnly=true;advanceTutorial(g.state);assert.equal(idOf(g),'defence');
- previousTutorialStep(g.state);assert.equal(idOf(g),'hunting','Back re-shows a step');nextTutorialStep(g.state);
- nextTutorialStep(g.state);nextTutorialStep(g.state);assert.equal(idOf(g),'neighbours');
+ advanceTutorial(g.state,'Autumn');assert.equal(idOf(g),'winter');advanceTutorial(g.state,'Winter');assert.equal(idOf(g),'defence','manual step waits');
+ nextTutorialStep(g.state);assert.equal(idOf(g),'done');
+ previousTutorialStep(g.state);assert.equal(idOf(g),'defence','Back re-shows a step');nextTutorialStep(g.state);
  nextTutorialStep(g.state);assert.equal(g.state.tutorial.active,false);assert.equal(g.state.tutorial.step,ids().length);
 });
 test('content is data: every step has chapter, goal and text; checks resolve; teaches the first-hour topics',()=>{
  const chapters=new Set(TUTORIAL_STEP_DATA.map(s=>s.chapter));
- for(const c of ['Camera','Gathering','Building','Fields','Storage','Seasons'])assert.ok(chapters.has(c),c);
+ for(const c of ['Camera','Gathering','Building','Storage','Seasons'])assert.ok(chapters.has(c),c);
  assert.equal(new Set(ids()).size,ids().length,'unique ids');
- for(const s of TUTORIAL_STEP_DATA){assert.ok(s.title&&s.goal&&s.text,s.id);if(s.check)assert.equal(typeof TUTORIAL_CHECKS[s.check],'function',s.id);for(const sel of s.highlight??[])assert.equal(typeof sel,'string');}
+ for(const s of TUTORIAL_STEP_DATA){assert.ok(s.title&&s.goal&&s.text,s.id);assert.ok(s.text.split(' ').length<=14,s.id+' says little');for(const x of s.stages??[])assert.ok(x.text.split(' ').length<=9,x.text);if(s.check)assert.equal(typeof TUTORIAL_CHECKS[s.check],'function',s.id);for(const sel of s.highlight??[])assert.equal(typeof sel,'string');}
  assert.equal(TUTORIAL_STEPS.length,TUTORIAL_STEP_DATA.length);
  const p=tutorialProgress({step:0});assert.equal(p.chapter,'Camera');assert.equal(p.fraction,0);
 });
@@ -58,9 +55,9 @@ test('card renders chapter, goals and highlight data; chip when hidden; nothing 
  assert.equal(renderToStaticMarkup(React.createElement(TutorialCard,{engine,season:'Spring'})),'');
  startTutorial(g.state);
  const html=renderToStaticMarkup(React.createElement(TutorialCard,{engine,season:'Spring'}));
- assert.match(html,/Camera · step 1 of/);assert.match(html,/Look around the valley/);assert.match(html,/<kbd>W<\/kbd>/);assert.match(html,/Move the view/);assert.match(html,/role="progressbar"/);
- // the card carries a clear minimise; its chip in the main bar shows the step counter, minimises, restores and resumes
- assert.match(html,/aria-label="Minimise tutorial"/);
+ assert.match(html,/Look around/);assert.match(html,/Press the arrow keys/);assert.match(html,/<kbd>↑<\/kbd>/);assert.match(html,/role="progressbar"/);
+ // few words, a Skip and a Close; its chip in the main bar shows the step counter, minimises, restores and resumes
+ assert.match(html,/>Skip</);assert.match(html,/aria-label="Close tutorial"/);
  const chip=()=>renderToStaticMarkup(React.createElement(TutorialChip,{engine}));
  assert.match(chip(),/aria-pressed="true" aria-label="Minimise tutorial, step 1 of \d+"/);assert.match(chip(),/<b>1\/\d+<\/b>/);
  setTutorialHints(g.state,false);assert.equal(renderToStaticMarkup(React.createElement(TutorialCard,{engine,season:'Spring'})),'');assert.match(chip(),/aria-pressed="false" aria-label="Show tutorial, step 1 of/);

@@ -32,3 +32,23 @@ html[data-hw-tut=recall] .hw-rail button[aria-label="Defense horn"],
 .hw-tut-goals em{font-weight:400;opacity:.75}
 .hw-tut-nav{display:inline-flex;gap:6px}
 .hw-tut button:disabled{opacity:.45;cursor:default}
+
+/* One thing at a time, big. */
+.hw .hw-tut{width:min(360px,calc(100vw - 24px));padding:16px 18px}
+.hw .hw-tut h3{margin:0 0 6px;font-size:26px;line-height:1.15}
+.hw .hw-tut p{margin:0 0 12px;font-size:19px;line-height:1.35}
+.hw .hw-tut-keys kbd{min-width:38px;font-size:20px;padding:4px 8px}
+.hw .hw-tut .hw-tut-bar{height:10px;margin:0 0 12px}
+.hw .hw-tut footer{align-items:center;gap:10px}
+.hw .hw-tut .hw-tut-next{min-height:48px;padding:0 18px;font-size:17px}
+.hw .hw-tut .hw-tut-skip{border-color:transparent;background:none;text-decoration:underline;opacity:.8}
+.hw .hw-tut .hw-tut-x{border-color:transparent;background:none}
+.hw-tut-dots{flex:1;display:flex;gap:5px;justify-content:center}
+.hw-tut-dots i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.25}
+.hw-tut-dots i.is-done{opacity:.6}.hw-tut-dots i.is-now{opacity:1;transform:scale(1.35)}
+.hw-tut-hand{position:fixed;left:0;top:0;width:48px;height:48px;z-index:9999;pointer-events:none;opacity:0;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+.hw-tut-hand i{display:block;font-size:44px;line-height:48px;font-style:normal;text-align:center;animation:hw-tut-tap .9s ease-in-out infinite}
+.hw-tut-hand[data-side=below] i{transform:rotate(180deg);animation-name:hw-tut-tap-up}
+@keyframes hw-tut-tap{0%,100%{transform:translateY(-8px)}50%{transform:translateY(4px)}}
+@keyframes hw-tut-tap-up{0%,100%{transform:rotate(180deg) translateY(-8px)}50%{transform:rotate(180deg) translateY(4px)}}
+@media (prefers-reduced-motion:reduce){.hw-tut-hand i{animation:none}}
