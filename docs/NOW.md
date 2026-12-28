@@ -8,6 +8,15 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 
 
 
+## Twenty-fourth update (28 Dec)
+
+- **Paid not to raid** (`payOff.ts`, from `strikeTogether.ts`): when a raiding party has gathered before a town that sees it cannot win, the town gives up to 45% of its food, each raider carries a load home, and nobody dies. The bold hold out longer. Every people except against the player, who is asked by other means. Test: `pay-off`.
+- **Seasonal pay goes on** (`eras/society/feared.ts`): judged by what each people could call to arms (fighters who hang up their weapons no longer look harmless), up to three cartloads, for as long as they fear you.
+- **Living by raids alone, measured with no farming at all** (24 people, Iron age start, two years): world 5 lasts almost two years, 2984 food brought in, 9 people and 334 food left at 3388 s; world 77 holds all 24 for the first 600 s and is down to 7 by 2152 s, because the test player attacks towns stronger than itself. Before this round both starved in the first year.
+- **Leaders dressed for their age** from the Middle Ages to the Solar age (`portraitModel.ts`, `LeaderPortrait.tsx`).
+- **Shorter building panel**: no empty inventory, empty store line, slot count or recipe count.
+- Checked: grain becomes bread for every people in a running world; the ten failing cereal tests expect old numbers.
+
 ## Twenty-third update (28 Dec)
 
 - **Spies** (`spies.ts`, with the ways of `nightRaid.ts`), for every people: one person listens at a hall by night and tells it only when home: how many are armed, how long the food lasts, what the ruler means to do. Caught, he is treated as a thief. The answer shows in the attack window. A ruler who means to raid, take or squeeze a neighbour sends one first and judges by what he hears. Test: `spies`.
