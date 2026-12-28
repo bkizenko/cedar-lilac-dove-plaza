@@ -12,8 +12,8 @@ import {knownCoastalLaunchSites} from './coastalStrategy';
 import {openWater} from './waterNavigation';
 import {ensureNaval} from './navalPorts';
 import {siteOf} from './sea/harbour';
-import {METHOD_DEFS} from './methods/defs';
-import {ensureMethodRecord,ensureTeam,methodInWorld,methodsOn,pushProvenance,stageWorks} from './methods/state';
+import {methodsOn} from './methods/state';
+import {handDown} from './methods/handDown';
 
 export const OTHERS=['same','behind','mixed','ahead'] as const;
 export type Others=typeof OTHERS[number];
@@ -26,8 +26,7 @@ export function neighbourAge(seed:number,team:number,start:number,others:Others,
 /** Everything their forebears worked out by then. */
 function knowing(g:Game,team:number,age:number){
  const t=g.tribe(team);t.age=age;if(team===0)g.state.age=age;if(age<1)return;t.cultivated=['grain','pulses','tubers'];t.cropTrial=undefined;t.seeds=Math.max(t.seeds??0,120);
- if(!methodsOn(g))return;ensureTeam(g,team); // the book of what a people knows is otherwise opened on the first day, after this, and empty
- for(const d of METHOD_DEFS){if(!d.parents.length||d.eraHint>age||!methodInWorld(g,d.id))continue;const m=ensureMethodRecord(g,team,d.id);if(!m||stageWorks(m.stage))continue;m.stage='working';m.insight=1;m.ceiling=1;m.workingAt=g.state.time;pushProvenance(m,{kind:'unrecorded',at:g.state.time,summary:'Handed down from their forebears',method:d.id});}
+ if(methodsOn(g))handDown(g,team,age); // the book of what a people knows is otherwise opened on the first day, after this, and empty
 }
 /** Their pen is not empty either: a small herd that breeds, and from the age of stables one that carries. */
 export function herdFor(g:Game,team:number){

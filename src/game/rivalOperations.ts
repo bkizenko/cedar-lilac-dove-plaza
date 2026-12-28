@@ -16,6 +16,7 @@ import type {Game} from './sim';
 import {rivalDifficulty} from './difficulty';
 import type {Building,Unit} from './types';
 import {rivalKnows} from './rivalDevelopment';
+import {issueGun} from './arms/issueGun';
 import {hasTaskCommitment} from './workCommitments';
 import {invasionArmyBonus} from './rivalInvasion';
 
@@ -70,6 +71,7 @@ export function prepareRivalDefense(g:Game,team:number,reserve:number){
  const stores=g.state.buildings.filter(b=>b.team===team&&g.finished(b)&&['townhall','warehouse','barracks'].includes(b.type));
  const u=g.state.units.find(u=>u.team===team&&freeWorker(g,u)&&stores.some(b=>distance(b,u)<20));
  if(u&&heavyEquip(g,team,u,stores))return true;
+ if(u&&issueGun(g,u)){u.workReason='Has a rifle and stands ready';return true;}
  const material=(t.items?.ironBlade||0)>0?'ironBlade':(t.items?.bronzeBlade||0)>0?'bronzeBlade':null;
  if(u&&material){
   t.items![material]!--;const d=UNITS.swordsman;u.militia=true;u.bladeMaterial=material;u.range=d.range;u.dmg=materialBladeDamage(t.age,material);u.rof=d.rof;

@@ -8,6 +8,7 @@ import {isDependent} from './settlement';
 import {militiaStoresReached} from './demobilization';
 import {supplyDrops} from './campAnchor';
 import {interruptCampRelocation} from './nomadicCamp';
+import {gunsReady,issueGun} from './arms/issueGun';
 import {LATE_AGE_RULES} from './lateAgeRules';
 /** Call to arms that finishes itself: adults who had to walk to the stores are remembered and take their weapon on arrival,
  * so the player presses Arm once instead of once per trip. Stock is only ever moved from the tribe store to a person. */
@@ -22,10 +23,11 @@ export function armEligible(g:Game,u:Unit,team:number,needStores=true){
 }
 /** Wider than the strict cache frontage, so a crowd that was sent to the stores does not jam on one spot. */
 export const nearStores=(g:Game,u:Unit)=>militiaStoresReached(g,u)||supplyDrops(g,u.team).some(d=>d.kind==='camp'&&Math.hypot(u.x-d.x,u.z-d.z)<=d.radius+6);
-export const weaponStockTotal=(g:Game,team:number)=>{const t=g.tribe(team);return t?(t.blades||0)+(t.items?.bronzeBlade||0)+(t.items?.ironBlade||0)+(t.items?.steelBlade||0)+(t.bows||0)+(t.spears||0):0;};
+export const weaponStockTotal=(g:Game,team:number)=>{const t=g.tribe(team);return t?(t.blades||0)+(t.items?.bronzeBlade||0)+(t.items?.ironBlade||0)+(t.items?.steelBlade||0)+(t.bows||0)+(t.spears||0)+gunsReady(g,team):0;};
 /** Take the best available weapon from the tribe store and equip this person. False when the stock is empty. */
 export function armFromStock(g:Game,u:Unit,team=u.team){
  const t=g.tribe(team);if(!t)return false;let kind:UnitType|null=null;
+ if(gunsReady(g,u.team)){interruptCampRelocation(g,u);issueGun(g,u);u.order='hold';u.stationOnArrival=undefined;u.job=null;u.node=null;u.target=null;u.emergency=undefined;u.workReason='Has a rifle and stands ready';return true;}
  let material:Unit['bladeMaterial']=undefined;
  if((t.items?.steelBlade||0)>0&&t.age>=LATE_AGE_RULES.steelMinAge){material='steelBlade';}else if((t.items?.ironBlade||0)>0){material='ironBlade';}else if((t.items?.bronzeBlade||0)>0){material='bronzeBlade';}
  if(material){t.items![material]!--;kind='swordsman';}else if((t.blades||0)>0){t.blades--;kind='swordsman';}else if((t.bows||0)>0){t.bows--;kind='archer';}else if((t.spears||0)>0){t.spears--;kind='spearman';}

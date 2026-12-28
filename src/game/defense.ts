@@ -6,6 +6,7 @@ import {hornTarget,hornWatch,noteEnemySeen,onTheWay,soundHorn} from './horn';
 import {weaponDamage,materialBladeDamage} from './weaponGrades';
 import {buildingHousingPlaces} from './buildingFabric';
 import {completeWeaponKit,weaponStockTotal} from './armingCall';
+import {gunsReady,issueGun} from './arms/issueGun';
 import {defenseNeighbors} from './defenseNeighbors';
 import {hasActiveRustling} from './rustling';
 import {livePrisonerGuardIds} from './prisonerGuardQueries';
@@ -106,6 +107,7 @@ function takeLocalDefenseWeapon(g:Game,u:Unit){
  const local=armingTarget(g,u);
  if(!local||!supplyReached(g,u,local.drop,local.spot))return false;
  const t=g.tribe(u.team),material=(t.items?.steelBlade||0)>0&&t.age>=4?'steelBlade':(t.items?.ironBlade||0)>0?'ironBlade':(t.items?.bronzeBlade||0)>0?'bronzeBlade':undefined;
+ if(gunsReady(g,u.team)){const seen=g.observeDefenseKit?.('borrow',u,local.drop);deferConstructionForDefense(g,u);issueGun(g,u);u.emergency.autoArmed=true;defenseMobilizationStatus(g).weaponsTaken++;seen?.();return true;}
  const kind=material||t.blades>0?'swordsman':t.spears>0?'spearman':t.bows>0?'archer':null;
  if(!kind)return false;
  const observed=g.observeDefenseKit?.('borrow',u,local.drop);

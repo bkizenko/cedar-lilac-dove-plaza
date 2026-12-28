@@ -309,10 +309,10 @@ export function planAutoGrowth(g:Game,team=0){
  if((council||team!==0)&&isStoneCamp(g.state,team))return false;
  return (full(g,team)&&planSatelliteHearth(g,team))||planSatelliteStore(g,team)||planBetterWalls(g,team)||buildUpward(g,team,hall);
 }
-/** With steel frames and lifts a rich town builds upward for its own sake, highest at the middle: one building at a time, and only from goods it can well spare. */
-export const SKYLINE=Object.freeze({spare:3,/** floors wanted beside the hall and at the edge, and how far out the edge is */middle:8,edge:3,reach:70});
+/** With steel frames and lifts a rich town builds upward for its own sake, highest at the middle: a few buildings at a time in a big one, and only from goods it can well spare. */
+export const SKYLINE=Object.freeze({spare:3,/** floors wanted beside the hall and at the edge, and how far out the edge is */middle:8,edge:3,reach:70,/** people to each building that may rise at the same time */hands:35});
 export function buildUpward(g:Game,team:number,hall:{x:number;z:number}):boolean{
- const t=g.tribe(team);if(t.age<TALL.steelAge||g.state.buildings.some(b=>b.team===team&&b.hp>0&&(b.frameJob||b.renovation||b.growWish)))return false;
+ const t=g.tribe(team);if(t.age<TALL.steelAge||g.state.buildings.filter(b=>b.team===team&&b.hp>0&&(b.frameJob||b.renovation||b.growWish)).length>=Math.max(1,Math.floor(g.popNow(team)/SKYLINE.hands)))return false;
  const want=(b:Building)=>SKYLINE.middle-(SKYLINE.middle-SKYLINE.edge)*Math.min(1,Math.hypot(b.x-hall.x,b.z-hall.z)/SKYLINE.reach);
  const rows=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&g.finished(b)&&b.type!=='watchtower'&&b.type!=='keep'&&b.type!=='hut'&&(TALL_TYPES as readonly string[]).includes(b.type)).map(b=>({b,gap:want(b)-storeysOf(b)})).filter(r=>r.gap>=1).sort((p,q)=>q.gap-p.gap||p.b.id-q.b.id);
  for(const {b} of rows.slice(0,8)){const o=growOption(g,b,'taller',team);if(o.why===null&&!o.clear.length&&floorSafe(g,b)&&(t.wood||0)>=o.cost.wood*SKYLINE.spare+R.woodSlack&&(t.stone||0)>=o.cost.stone*SKYLINE.spare&&orderGrowth(g,b.id,'taller',team).accepted)return true;}

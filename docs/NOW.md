@@ -8,6 +8,14 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 
 
 
+## Nineteenth update (28 Dec)
+- **The eighteenth update made a later start win at once** ("The Keepers of Craft" counts working crafts, and all were handed down). Only what was learned here counts now (victory.ts).
+- Saves begun in a later age before the eighteenth update are mended when loaded (methods/handDown.ts `mendLateStart`): a people that lacks the crafts of three ages it has passed is given them. Checked on six old saves. Their people still have no clothes at first.
+- From the Industrial age whoever is called up takes a rifle and powder from the stores before a blade (arms/issueGun.ts); the rifle goes back on the rack. All peoples.
+- Rooms of the age of engines: iron stove, sofa, radio or television, a desk where the throne stood. Roof and light were in already.
+- Big towns raise a floor on one building for every 35 people at the same time.
+- Sickness that spreads is in the game already (eras/sickness.ts); spies and newspapers are not.
+
 ## Eighteenth update (28 Dec)
 - **Whoever started in a later age knew almost nothing of it: 134 of 148 methods were missing at the Atomic age.** The record of what a people knows was opened on the first day, after `knowing` had run. Now it is opened first (settledStart.ts). Saves begun before this keep the gap.
 - **AI scouts were called off to building sites** (`assignBuilders` took anybody under orders), so campaigns waited up to 13 minutes and ended. Seed 12 age 5: the host of 34 now marches after about 11 minutes, most of it the scout's walk (291 m each way, a rhinoceros on the way). A scout within 96 m of a shut town may count it from there.

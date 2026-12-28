@@ -17,6 +17,7 @@ import {methodKnowledgeTopics,runMethodKnowledgeAction} from './topics';
 import {rivalMethodsTick} from './rivals';
 import {askWaiting,tendErrands,tinkerDay,tinkerWork} from './tinker';
 import {agesDay} from './ages';
+import {mendLateStart} from './handDown';
 import {registerStockWork} from './stockWork';
 import {knowsStockWork,noteStockWork,stuffWanted} from './stockWorkRules';
 import {onMethodSocietyEvent} from './arrivals';
@@ -55,7 +56,7 @@ const WORK_SECONDS=simulationDaySeconds/3;
 /** Tick: trials resolve as they finish; contact watching every few seconds; daily skill insight, holders and lapse. */
 export function methodsTick(g:Game,dt:number){
  const s=g.state.methods;if(!s)return;
- ensureTeam(g,0); // the player society is always tracked in a methods game
+ mendLateStart(g);ensureTeam(g,0); // the player society is always tracked in a methods game
  resolveMethodTrials(g);
  if(crossed(g.state.time,dt,METHOD_CORE_RULES.watchSeconds))watchForeignHolders(g);
  if(crossed(g.state.time,dt,simulationDaySeconds))for(const key of Object.keys(s.teams).sort((a,b)=>Number(a)-Number(b))){const team=Number(key);if(!g.state.tribes[team]?.alive)continue;dailySkillInsight(g,team);timberPractice(g,team);tinkerDay(g,team);reviewMethodHolders(g,team);agesDay(g,team);}

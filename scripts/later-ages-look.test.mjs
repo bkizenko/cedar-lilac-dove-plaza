@@ -12,3 +12,14 @@ test('who starts in a later age knows what that age knows, and can build its shi
  for(const team of [0,1,2])assert.deepEqual(METHOD_DEFS.filter(d=>d.parents.length&&d.eraHint<=8&&methodInWorld(g,d.id)&&!methodWorking(g,team,d.id)).map(d=>d.id),[],`team ${team}`);
  assert.ok(warPlans(g,2).some(p=>p.id==='carrier')&&warPlans(g,2).every(p=>p.fuel),'steel ships, no war canoes');
  const port=g.state.buildings.find(b=>b.type==='dock');assert.ok(port,'a town by the sea has a harbour');assert.match(buildWarship(g,port.team,undefined,1600).reason,/begun/);});
+test('a save from a later start that knew nothing is mended once; a people that walked the way is left alone',async()=>{
+ const {mendLateStart}=await import('../src/game/methods/handDown.ts'),{METHOD_DEFS}=await import('../src/game/methods/defs.ts'),{methodInWorld,methodWorking}=await import('../src/game/methods/state.ts');
+ const known=(g,t)=>METHOD_DEFS.filter(d=>d.parents.length&&methodInWorld(g,d.id)&&methodWorking(g,t,d.id)).length;
+ const g=town(7),full=known(g,1);g.state.methods.teams['1']={};assert.equal(mendLateStart(g),1);assert.equal(known(g,1),full);g.state.methods.teams['1']={};assert.equal(mendLateStart(g),0,'once a loading');
+ const h=town(7);for(let a=1;a<=7;a++){let n=0;for(const d of METHOD_DEFS)if(d.eraHint===a&&!d.anyAge&&d.parents.length&&h.state.methods.teams['2'][d.id]&&++n>3)delete h.state.methods.teams['2'][d.id];}
+ const few=known(h,2);assert.ok(few<full/2);assert.equal(mendLateStart(h),0);assert.equal(known(h,2),few);});
+test('whoever is called up in the age of rifles is handed one, and the rack gets it back',async()=>{
+ const {issueGun,returnGun,gunsReady}=await import('../src/game/arms/issueGun.ts');const g=town(8),u=g.state.units.find(u=>u.team===0&&u.type==='worker'),n=g.tribe(0).items.rifle;assert.ok(n>0&&gunsReady(g,0)>0);
+ assert.ok(issueGun(g,u));assert.equal(u.type,'rifleman');assert.ok(u.firearm&&u.range>20);assert.equal(g.tribe(0).items.rifle,n-1);assert.ok(returnGun(g,u));assert.equal(g.tribe(0).items.rifle,n);
+ const b=town(4),v=b.state.units.find(u=>u.team===0&&u.type==='worker');b.tribe(0).items.rifle=5;assert.equal(issueGun(b,v),false);});
+test('a later start has not won before it begins',async()=>{for(const age of [5,8]){const g=town(age);for(let i=0;i<700;i++){g.state.paused=false;delete g.state.encounter;g.step(.1);}assert.ok(!g.state.ended,`age ${age}`);assert.deepEqual(g.state.victory.won,[],`age ${age}`);}});

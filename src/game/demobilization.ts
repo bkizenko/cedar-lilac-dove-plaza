@@ -12,6 +12,7 @@ import {dismountRider} from './siege/riding';
 import {hasActiveRustling} from './rustling';
 import {workOf} from './calledUp';
 import {underOrder} from './standingOrder';
+import {returnGun} from './arms/issueGun';
 import {returnPackedArms} from './arms/spoils';
 
 export function militiaStoresReached(g:Game,u:Unit){
@@ -100,7 +101,7 @@ export function civilianWorkEligible(g:Game,u:Unit){
 /** What a soldier carries goes back to the stores: a weapon, or the metal of a kit the stores do not keep whole; a rider's horse is led off. */
 function returnKit(g:Game,u:Unit){
  const heavy=!['worker','spearman','archer','swordsman'].includes(u.type);
- if(heavy){const d=UNITS[u.type],t=g.tribe(u.team);t.iron+=d.iron||0;t.copper+=d.copper||0;if(u.type==='cavalry'&&g.state.siege)dismountRider(g,u.id);}else returnArmedWeapon(g,u);
+ if(returnGun(g,u)){}else if(heavy){const d=UNITS[u.type],t=g.tribe(u.team);t.iron+=d.iron||0;t.copper+=d.copper||0;if(u.type==='cavalry'&&g.state.siege)dismountRider(g,u.id);}else returnArmedWeapon(g,u);
  if(!u.disbanding)return;
  const d=UNITS.worker,max=Math.round(d.hp*AGE_STAT[g.tribe(u.team).age]);if(u.maxHp>max){u.hp=Math.max(1,Math.round(max*u.hp/u.maxHp));u.maxHp=max;}u.speed=d.speed;u.r=d.r;delete u.disbanding;
 }

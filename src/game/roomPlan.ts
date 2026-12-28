@@ -3,7 +3,7 @@ import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {BUILDINGS} from './constants';
 export type RoomKind='home'|'store'|'hall'|'shop'|'barracks'|'holy';
-export type ThingKind='fire'|'bed'|'shelf'|'jar'|'sack'|'crate'|'logs'|'stones'|'table'|'bench'|'rack'|'seat'|'banner'|'anvil'|'bigfire'|'altar'|'candle'|'lamp'|'chest'|'basket'|'loom'|'hide';
+export type ThingKind='fire'|'bed'|'shelf'|'jar'|'sack'|'crate'|'logs'|'stones'|'table'|'bench'|'rack'|'seat'|'banner'|'anvil'|'bigfire'|'altar'|'candle'|'lamp'|'chest'|'basket'|'loom'|'hide'|'stove'|'sofa'|'desk'|'screen'|'plant';
 export type Thing={k:ThingKind;x:number;z:number;/** quarter turns */r?:number;/** how many spears in the rack, jars on the shelf */n?:number;/** what the eye reads */word?:string};
 export type RoomPlan={kind:RoomKind;round:boolean;w:number;d:number;h:number;age:number;name:string;things:Thing[];people:{id:number;x:number;z:number;yaw:number;does:'sleep'|'sit'|'sitTalk'|'eat'|'throne'}[]};
 const KINDS:Record<string,RoomKind>={hut:'home',house:'home',warehouse:'store',raisedGranary:'store',titheBarn:'store',coldStore:'store',smokehouse:'store',townhall:'hall',workshop:'shop',tailor:'shop',forge:'shop',smithy:'shop',armoury:'barracks',barracks:'barracks',temple:'holy',monastery:'holy',market:'store',inn:'hall',guildHall:'hall',school:'hall',library:'hall',stables:'store'};
@@ -12,7 +12,7 @@ export const canEnter=(g:Game,b:Building)=>!!roomKind(b)&&b.hp>0&&g.finished(b)&
 /** Whether somebody stands before the door: the middle of the front. */
 export const atDoor=(u:{x:number;z:number},b:{x:number;z:number;w:number;d:number})=>u.z>b.z+b.d/2-.6&&u.z<b.z+b.d/2+3&&Math.abs(u.x-b.x)<Math.max(1.5,b.w*.24);
 /** Footprint of a thing, for the feet. */
-export const SIZE:Record<ThingKind,[number,number]>={fire:[1.1,1.1],bigfire:[1.8,1.8],bed:[.95,2],shelf:[1.6,.45],jar:[.55,.55],sack:[.7,.55],crate:[.8,.8],logs:[1.8,.9],stones:[1.2,1],table:[2.2,.95],bench:[2,.4],rack:[2,.4],seat:[1,.9],banner:[0,0],anvil:[.8,.5],altar:[1.9,.8],candle:[.3,.3],lamp:[0,0],chest:[.95,.6],basket:[.6,.6],loom:[1.5,.6],hide:[0,0]};
+export const SIZE:Record<ThingKind,[number,number]>={fire:[1.1,1.1],bigfire:[1.8,1.8],bed:[.95,2],shelf:[1.6,.45],jar:[.55,.55],sack:[.7,.55],crate:[.8,.8],logs:[1.8,.9],stones:[1.2,1],table:[2.2,.95],bench:[2,.4],rack:[2,.4],seat:[1,.9],banner:[0,0],anvil:[.8,.5],altar:[1.9,.8],candle:[.3,.3],lamp:[0,0],chest:[.95,.6],basket:[.6,.6],loom:[1.5,.6],hide:[0,0],stove:[.8,.7],sofa:[2,.85],desk:[1.9,.85],screen:[.9,.4],plant:[.45,.45]};
 export const sizeOf=(t:Thing):[number,number]=>{const [w,d]=SIZE[t.k];return (t.r??0)%2?[d,w]:[w,d];};
 export function roomPlan(g:Game,b:Building):RoomPlan|null{
  const kind=roomKind(b);if(!kind)return null;const t=g.tribe(b.team),age=t?.age??0,round=b.type==='hut',k=1.12,w=round?Math.max(4.6,Math.min(6.4,b.w*1.25)):Math.max(4.8,Math.min(15,b.w*k)),d=round?w:Math.max(4.8,Math.min(13,b.d*k)),h=kind==='hall'?4.4:kind==='holy'?4.8:kind==='store'?3.3:2.7;
@@ -41,11 +41,22 @@ export function roomPlan(g:Game,b:Building):RoomPlan|null{
  }else if(kind==='shop'){
   put('table',-X+1.4,-Z+.8);put('shelf',X-1.2,-Z+.3,{n:6});if(b.type==='tailor'){put('loom',X-1,-.2);put('chest',-X+.6,.6);}else if(b.type==='forge'||b.type==='smithy'){put('bigfire',0,-Z+1.1);put('anvil',.2,.4);put('crate',X-.7,Z-1.4);}else{put('bench',-X+1.4,-Z+1.6);put('logs',X-1.05,Z-1.4);put('basket',-X+.6,Z-.8);}if(b.type!=='forge'&&b.type!=='smithy')put('fire',0,.6);if(age>=8)put('lamp',0,0);
  }else{put('altar',0,-Z+1);for(const s of [-1,1]){put('candle',s*1.35,-Z+1);put('banner',s*2.2,-Z+.12);for(let i=0;i<4;i++){const z=-Z+3+i*1.35;if(z<Z-1.3)put('bench',s*X*.45,z);}}}
+ if(age>=6)modern(things,kind,X,Z,age);
  // the people under this roof: abed by night, round the fire by day
- const night=g.isNight(),fire=things.find(q=>q.k==='fire'||q.k==='bigfire');let seat=0;
+ const night=g.isNight(),fire=things.find(q=>q.k==='fire'||q.k==='bigfire'||q.k==='sofa');let seat=0;
  for(const u of inside.slice(0,12)){const bed=night?beds.shift():undefined;if(bed)people.push({id:u.id,x:bed.x,z:bed.z,yaw:(bed.r??0)%2?Math.PI/2:0,does:'sleep'});else{const a=2.2+seat*.95,R=1.35;people.push({id:u.id,x:(fire?.x??0)+Math.sin(a)*R,z:(fire?.z??0)+Math.cos(a)*R,yaw:a+Math.PI,does:(['sitTalk','sit','eat'] as const)[seat++%3]});}}
  if(kind==='hall'){const l=g.state.units.find((u:Unit)=>u.team===b.team&&u.type==='leader'&&u.hp>0&&u.shelterId===undefined&&Math.hypot(u.x-b.x,u.z-b.z)<16);if(l)people.push({id:l.id,x:0,z:-Z+1,yaw:0,does:'throne'});}
  return{kind,round,w,d,h,age,name:BUILDINGS[b.type]?.name??b.type,things,people};
+}
+/** Nobody in the age of engines cooks over an open fire in the middle of the floor: an iron stove by the wall, and later soft seats, a desk for the one who rules, and something to listen to. */
+function modern(things:Thing[],kind:RoomKind,X:number,Z:number,age:number){
+ const forge=things.some(t=>t.k==='anvil');
+ for(let i=things.length-1;i>=0;i--){const t=things[i];
+  if((t.k==='fire'||t.k==='bigfire'&&!forge)){if(kind==='hall'){if(age>=7)things.splice(i,1);else{t.k='stove';t.x=-X+.6;t.z=-Z+2.4;t.r=1;}}else{t.k='stove';t.x=kind==='home'?-X*.32:X-.6;t.z=-Z+.5;t.r=0;}}
+  else if(t.k==='seat'&&age>=7){t.k='desk';}else if(t.k==='jar'&&age>=7)t.k='plant';}
+ if(kind==='home'&&age>=7){things.push({k:'sofa',x:0,z:-.35});things.push({k:'screen',x:X*.34,z:-Z+.35});for(let i=things.length-1;i>=0;i--)if(things[i].k==='shelf'&&Math.abs(things[i].x)<.1)things.splice(i,1);}
+ if(kind==='hall'&&age>=7){things.push({k:'screen',x:X-.5,z:.2,r:1});things.push({k:'plant',x:-X+.5,z:Z-.6});}
+ if(kind==='barracks'&&age>=6)for(const t of things)if(t.k==='rack')t.word=t.word?.replace('weapons','arms');
 }
 /** One step on the floor, round the furniture. */
 export function roomStep(p:RoomPlan,x:number,z:number,dx:number,dz:number):{x:number;z:number}{

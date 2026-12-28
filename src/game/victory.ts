@@ -57,7 +57,7 @@ export const PATH_INFO:Record<VictoryPath,{name:string;goal:string;win:string}>=
 
 const yearOf=(g:Game)=>g.state.yearLength??1800;
 function subjectsOf(g:Game){let n=0;for(const t of g.state.tribes){if(!isRivalTeam(t.id)||isNomad(g,t.id))continue;if(!t.alive||t.peaceTerm==='tribute'||t.peaceTerm==='forcedLabor'||t.peaceTerm==='puppet'||t.peaceTerm==='annexation')n++;}return n;}
-function workingMethods(g:Game){const m=g.state.methods?.teams?.['0'];if(!m)return 0;let n=0;for(const id of Object.keys(m))if(methodWorking(g,0,id))n++;return n;}
+function workingMethods(g:Game){const m=g.state.methods?.teams?.['0'];if(!m)return 0;let n=0;for(const [id,r] of Object.entries(m))if(methodWorking(g,0,id)&&!(r.provenance.length&&r.provenance.every(p=>p.kind==='unrecorded')))n++;return n;} // what the forebears handed down was not learned here
 function wonderPoints(g:Game){try{return wonderPrestige(g.state,0).total;}catch{return 0;}}
 
 export type Measure={path:VictoryPath;met:boolean;/** 0..1 */progress:number;lines:string[]};
