@@ -11,7 +11,7 @@ import {isDependent} from './settlement';
 import {PRISONER_RULES,acceptPrisonerSurrender} from './captivity';
 import {isRouted} from './battleState';
 import {DAWN,duskglass,glassOn,pickGlass} from './eras/solar/dawn';
-import {armName,armNear,armOnRack,armsBearer,takeArm,takeFromRack} from './arms/spoils';
+import {armName,armNear,armOnRack,armsBearer,rackTakeWords,takeArm,takeFromRack} from './arms/spoils';
 import {fallenFlag,raiseFlag} from './fallenFlag';
 import {TORCH,canRob,lootAt,loadWords,takeLoad,torchIt,lookRound} from './nightRaid';
 import {atDoor,canEnter} from './roomPlan';
@@ -74,7 +74,7 @@ function houseSeen(g:Game,u:Unit,b:Building,hands:boolean,d:number):Cast{
  if(b.team!==0&&g.isFoe(0,b.team)&&d<=R.reach+1&&!TORCH.has(u)&&takesTorch(b)&&g.finished(b)&&!canRob(b)&&!isBurning(g,b.id))return{...only,word:`${name} · T for a torch, then E burns it`};
  if(b.team!==0&&d<=R.reach&&canRob(b)&&!u.carry&&!Object.values(u.itemCargo??{}).some(n=>(n??0)>0)){const l=lootAt(g,u,b);return l?{deed:'steal',word:'Steal '+loadWords(l)+(g.isFoe(0,b.team)&&takesTorch(b)?' · T torch':''),can:true,id:b.id,node:b}:only;}
  if(b.team===0&&hands&&d<=R.reach&&isBurning(g,b.id)){const w=houseWork(g,u,b);if(w)return{deed:w.deed,word:w.word,can:true,id:b.id,node:b,offer:w};}
- if(b.team===0&&d<=R.reach&&g.finished(b)&&!(hands&&(u.carry>0||Object.values(u.itemCargo??{}).some(n=>(n??0)>0)))){const a=armOnRack(g,u,b.type);if(a)return{deed:'rack',word:'Take a '+armName(a).toLowerCase(),can:true,id:b.id,node:b};}
+ if(b.team===0&&d<=R.reach&&g.finished(b)&&!(hands&&(u.carry>0||Object.values(u.itemCargo??{}).some(n=>(n??0)>0)))){const a=armOnRack(g,u,b.type);if(a)return{deed:'rack',word:rackTakeWords(a),can:true,id:b.id,node:b};}
  if(b.team!==0||!hands||d>R.reach)return only;
  if(!u.carry&&Object.values(u.itemCargo??{}).some(n=>(n??0)>0)&&['warehouse','townhall'].includes(b.type))return{deed:'store',word:'Put down the goods',can:true,id:b.id,node:b};
  if(hasConstructionWork(b)&&!b.plannedCost)return{deed:'build',word:'Build '+name.toLowerCase(),can:true,id:b.id,node:b};

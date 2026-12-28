@@ -20,7 +20,7 @@ import {questsView} from './quests/index';
 import {doDeed,lookedAt,type Seen} from './walkTarget';
 import {canEnter,roomPlan,roomSeen,roomStep,type RoomPlan} from './roomPlan';
 import {isBurning} from './forces/fire';
-import {armName,armOnRack,takeFromRack} from './arms/spoils';
+import {armOnRack,rackTakeWords,takeFromRack} from './arms/spoils';
 import type {Building} from './types';
 import type {Room} from '../scene/room';
 
@@ -124,7 +124,7 @@ export class WalkMode{
   const len=Math.hypot(input.forward,input.strafe),pace=still||!len?0:input.run?3.4:2.1,f=input.forward/(len||1),q=input.strafe/(len||1),sin=Math.sin(body.yaw),cos=Math.cos(body.yaw),k=1-Math.exp(-t*12);
   this.vx+=((-sin*f+cos*q)*pace-this.vx)*k;this.vz+=((-cos*f-sin*q)*pace-this.vz)*k;const n=roomStep(s.plan,s.x,s.z,this.vx*t,this.vz*t);s.step+=Math.hypot(n.x-s.x,n.z-s.z);s.x=n.x;s.z=n.z;
   s.saw=roomSeen(s.plan,s.x,s.z,body.yaw,id=>{const o=g.state.units.find(o=>o.id===id);return o?.name||(o?.type==='leader'?'The ruler':'Somebody');});
-  const arm=s.saw?.what==='rack'&&s.b.team===0?armOnRack(g,u,s.b.type):null,go=s.saw?.what==='door';this.seen=s.saw?{deed:go?'enter':'name',word:arm?`Take a ${armName(arm).toLowerCase()}`:s.saw.word,can:go||!!arm,id:s.saw.id}:null;
+  const arm=s.saw?.what==='rack'&&s.b.team===0?armOnRack(g,u,s.b.type):null,go=s.saw?.what==='door';this.seen=s.saw?{deed:go?'enter':'name',word:arm?rackTakeWords(arm):s.saw.word,can:go||!!arm,id:s.saw.id}:null;
   const h=handOf(u);if(h){h.at=g.state.time;h.run=h.guard=h.aim=false;}
   const bob=this.e.firstPerson.bobEnabled?Math.sin(s.step*4.4)*.03:0,c=this.e.view.camera;s.room?.look(s.x,s.z,EYE.stand+bob,body.yaw,Math.max(-1.35,Math.min(1.35,body.pitch)),66,c.aspect,t);this.e.view.walker=null;return body;
  }

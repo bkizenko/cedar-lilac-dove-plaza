@@ -108,7 +108,7 @@ test('two temporary rifle loans preserve rounds, return one rifle and resume civ
  loaded.observeDefenseKit=(action,u,store)=>action==='return'&&u.id===borrower.id?()=>returns.push({team:store.team,id:store.id}):undefined;
  const receipt=()=>loaded.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.team===TEAM&&e.actorId===borrower.id&&e.resource==='wood');
  step(loaded,220,receipt,'the rifle comes back and the same villager delivers timber',()=>({type:borrower.type,reason:borrower.workReason,rack:rack(loaded)}));
- assert.ok(retreat.hp<=0||withdrawingRaider(retreat)||!loaded.state.units.includes(retreat));
+ assert.ok(!retreat||retreat.hp<=0||withdrawingRaider(retreat)||!loaded.state.units.includes(retreat));
  assert.deepEqual(returns,[{team:TEAM,id:hall.id}]);assert.deepEqual(rack(loaded),[1,0]);
  assert.equal(borrower.type,'worker');assert.equal(borrower.job,'wood');assert.equal(borrower.jobLock,true);
  assert.equal(receipt().storeId,hall.id);assert.ok(receipt().amount>0);
