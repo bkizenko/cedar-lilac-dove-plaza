@@ -174,7 +174,7 @@ export type EngineDispatchCommand=
  |{kind:'column';unitIds:number[];action:'pack'|'unfold';x?:number;z?:number;facing?:number}
  |{kind:'man-wall';unitIds:number[];wallId:number}
  |{kind:'pace';unitIds:number[];run:boolean}
- |{kind:'night-raid';unitIds:number[];buildingId:number;deed:'steal'|'burn'}
+ |{kind:'night-raid';unitIds:number[];buildingId:number;deed:'steal'|'burn'|'spy'}
  |{kind:'attack-town';unitIds:number[];hallId:number;goal:TownGoal}
  |{kind:'answer-defeat';frontId:number;answer:'yield'|'pay'|'fight'}
  |{kind:'begin-traded-teaching';learnerId:number;teacherId:number;siteId:number;methodId:ProductionRecipe;good:ResKind;qty:number}
@@ -749,7 +749,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   move:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v),attackMove:v=>v===undefined||bool(v),sent:v=>v===undefined||v===true},
   attack:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,targetId:id,targetKind:v=>v==='unit'||v==='building'},
   'guns':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,order:v=>v==='hold'||v==='free'},'assault':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,targetId:optionalId,targetKind:v=>v===undefined||v==='unit'||v==='building'},'soldier-life':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,order:v=>['guard','patrol','drill','stand-down','disband','call-up'].includes(v as string)},'man-wall':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,wallId:id},'pace':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,run:v=>typeof v==='boolean'},'power':{commanderId:id,power:v=>(POWERS as readonly unknown[]).includes(v)},'column':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,action:v=>v==='pack'||v==='unfold',x:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),z:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),facing:v=>v===undefined||typeof v==='number'&&Number.isFinite(v)},'form-up':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,formation:v=>validFormationKind(v)},
-  'night-raid':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id),buildingId:id,deed:v=>v==='steal'||v==='burn'},
+  'night-raid':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id),buildingId:id,deed:v=>v==='steal'||v==='burn'||v==='spy'},
   'attack-town':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,hallId:id,goal:isTownGoal},'answer-defeat':{frontId:id,answer:v=>v==='yield'||v==='pay'||v==='fight'},
   'band-word':{band:id,deal:v=>typeof v==='string'&&['stay','hire','land','ransom','rival'].includes(v),pay:v=>v==='food'||v==='coins',against:optionalId,foe:optionalId},'band-answer':{band:id,yes:bool},
   'clear-camp':{campId:id,count:v=>Number.isSafeInteger(v)&&Number(v)>0&&Number(v)<=64},

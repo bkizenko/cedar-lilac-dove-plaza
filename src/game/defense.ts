@@ -128,6 +128,20 @@ function takeLocalDefenseWeapon(g:Game,u:Unit){
 }
 function armForLocalDefense(g:Game,u:Unit,foes:Unit[],dt:number){if(u.type!=='worker'||isDependent(g,u)||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction||!u.emergency?.defending||!weaponAvailable(g,u.team))return false;if(takeLocalDefenseWeapon(g,u))return false;if(u.escortId!==undefined||u.conflictIntent==='occupy'||u.conflictIntent==='capture'||foes.some(e=>Math.hypot(e.x-u.x,e.z-u.z)<DEFENSE_RULES.armingDangerMetres))return false;const target=armingTarget(g,u);if(!target)return false;if(!u.emergency.rush&&u.emergency.rallyHall===undefined)u.target=null;u.order='move';u.tx=target.spot.x;u.tz=target.spot.z;u.workReason='Defense horn — walking to the cache to take an available weapon';g.steer(u,dt);return true;}
 
+/** A village asleep does not stand in arms at once. Other peoples come quietly, not roaring like the bands of the wild; a watch, a tower or the horn cuts the time short, and nobody sleeps on who is struck. The same for every people. */
+export const WAKING={/** seconds, from the lightest sleeper to the deepest */asleep:[6,20],watched:[1,5],watchMetres:55,/** peace this long and they lie down again */again:90} as const;
+const waking=new WeakMap<Unit,{at:number;until:number;seen:number;hp:number}>();
+export function stillAsleep(g:Game,u:Unit):boolean{
+ if(g.fieldOnly||!u.emergency||!g.isNight()||u.militia||u.type!=='worker'||u.emergency.horn)return false;
+ const now=g.state.time;let w=waking.get(u);
+ if(!w||now<w.at||now-w.seen>WAKING.again){
+  const near=(o:{x:number;z:number},r:number)=>Math.hypot(o.x-u.x,o.z-u.z)<r;
+  if(!g.state.units.some(e=>e.team!==u.team&&e.team!==3&&e.hp>0&&!e.prisoner&&g.isFoe(u.team,e.team)&&near(e,120))||g.state.units.some(e=>e.team===3&&e.hp>0&&near(e,60)&&g.isFoe(u.team,3)))return false;
+  const watch=g.state.units.some(o=>o.team===u.team&&o.hp>0&&!o.prisoner&&!o.shelterId&&(o.militia||!['worker','leader'].includes(o.type))&&near(o,WAKING.watchMetres))||g.state.buildings.some(b=>b.team===u.team&&b.type==='watchtower'&&b.hp>0&&g.finished(b)&&near(b,WAKING.watchMetres*1.6)),[a,b]=watch?WAKING.watched:WAKING.asleep,k=((Math.imul(u.id^Math.floor(now/30),0x9e3779b1)>>>9)%1000)/1000;
+  waking.set(u,w={at:now,until:now+a+(b-a)*k,seen:now,hp:u.hp});
+ }
+ w.seen=now;if(u.hp<w.hp)w.until=Math.min(w.until,now);return now<w.until;
+}
 /** Mobilize once without movement or damage, so impact notifications cannot recurse. */
 export function mobilize(g:Game,u:Unit){
   if(u.emergency){u.emergency.defending=!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction;return;}
@@ -140,7 +154,7 @@ export function mobilize(g:Game,u:Unit){
       ? { order: u.order, tx: u.order==='hold'&&u.stationOnArrival?u.x:u.tx, tz: u.order==='hold'&&u.stationOnArrival?u.z:u.tz, station: !!u.stationOnArrival } : undefined };
   if(u.reserve&&u.emergency.defending){takeUpArms(u);u.onCall=true;}
   delete u.called; // called to arms and still without an order: the horn is that order; after it they hand the weapon in and go home like the rest
-  takeLocalDefenseWeapon(g,u);
+  if(!stillAsleep(g,u))takeLocalDefenseWeapon(g,u);
   u.node = null;
   u.target = null;
   u.shelterId=undefined;
@@ -369,6 +383,7 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
     if(hall){const next=hallThreats(g,hall).filter(e=>g.workBoard.connected(g,u.x,u.z,e.x,e.z)).sort((a,b)=>Math.hypot(u.x-a.x,u.z-a.z)-Math.hypot(u.x-b.x,u.z-b.z))[0];if(next)u.target=next;else delete u.emergency.rallyHall;}
     else delete u.emergency.rallyHall;
   }
+  if(u.emergency&&stillAsleep(g,u)){u.order='hold';u.workReason='Waking up';return true;}
   const horn=u.emergency?.horn;if(horn)hornTarget(g,u);
   const assigned=u.emergency&&u.target?.kind==='unit'?u.target:null;
   // At ordinary speed a step is a thirtieth of a second. Nobody looks all round that often: what was seen a moment ago still holds, less those who have fallen since.

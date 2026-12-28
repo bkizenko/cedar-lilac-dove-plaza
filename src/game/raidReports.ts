@@ -49,8 +49,10 @@ export function noteRaidExposed(g:Game,attackerTeam:number,defender:number,loot:
  if(!enabled(g)||total(loot)<=0)return;const rec=recordFor(g,attackerTeam,defender,true);if(!rec)return;
  rec.kind='raid';addLoot(rec.exposed,loot);rec.lastActivityAt=g.state.time;
 }
+const carriedHooks:((g:Game,by:number,from:number)=>void)[]=[];
+export function registerRaidCarried(f:(g:Game,by:number,from:number)=>void){carriedHooks.push(f);}
 export function noteRaidCarried(g:Game,u:Unit,defender:number,kind:LootKind,amount:number){
- if(u.team!==3)(u as Unit&{plunder?:1}).plunder=1;
+ if(u.team!==3)(u as Unit&{plunder?:1}).plunder=1;if(amount>0)for(const f of carriedHooks)f(g,u.team,defender);
  if(!enabled(g)||!(amount>0))return;const rec=recordFor(g,u.team,defender,false);if(!rec)return;
  rec.carried[kind]=(rec.carried[kind]||0)+amount;addIds(rec.attackerIds,u.id);rec.lastActivityAt=g.state.time;
 }

@@ -8,6 +8,15 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 
 
 
+## Twenty-third update (28 Dec)
+
+- **Spies** (`spies.ts`, with the ways of `nightRaid.ts`), for every people: one person listens at a hall by night and tells it only when home: how many are armed, how long the food lasts, what the ruler means to do. Caught, he is treated as a thief. The answer shows in the attack window. A ruler who means to raid, take or squeeze a neighbour sends one first and judges by what he hears. Test: `spies`.
+- **A sleeping village needs time to wake** (`defense.ts` stillAsleep): before, it went from 3 to 15 armed in five seconds of the night. 6 to 20 seconds without a watch, 1 to 5 with a guard or tower near. Not against the roaring bands of the wild. Every people.
+- **Paid to stay away** (`eras/society/feared.ts`): peoples robbed in the open, and not much stronger, send food each season; rob them again and they stop. Test: `feared`.
+- Men with loot go straight home instead of fleeing any way (`battle.ts`).
+- **Living by raids alone is still not solved.** Measured: 24 people eat about 1570 food a year; one night of theft brings about 100; 16 raiders against a village of 24 lose 6 to 9 men and bring home 0 to 40. With payments one test village (7 people left of 24) lasts over a year, the other starves; the test player raided only one to three times.
+- Next for it: more pay from more peoples, beasts driven home, captured food carts; and a better test player.
+
 ## Twenty-second update (28 Dec)
 
 - **Newspapers** (`eras/society/press.ts`), for every people with a printing shop and paper: four issues a year with what really happened. Three rules on the shop: print everything (bad news weighs on people), read it first, or only praise (soothes, until nobody believes it; then it is worse than none). Rulers choose by character. Towns that begin in the age of steam or later have a printing shop. Test: `newspaper`.

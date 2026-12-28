@@ -3,6 +3,7 @@
  *  THINK  imagine.ts plays futures forward and settles a line of steps. Spread over many ticks.
  *  ACT    the step in hand becomes orders (orders.ts) and direction for the planners that already farm, build, trade and fight.
  *  LEARN  each step is compared with what was imagined. Shortfalls change what this people believes about itself and others, and a plan whose promise has faded, or real news, is thought out again. */
+import {spyReport} from '../spies';
 import {governsItself} from '../warLead';
 import type {Game} from '../sim';
 import {isRivalTeam} from '../factions';
@@ -89,10 +90,10 @@ export function look(g:Game,team:number,f:MindFacts,t:StrategyTeam|undefined,int
  // what failed lately is not counted on again until some time has gone by
  const shut:Record<string,number>={};for(const [k,v] of Object.entries(t?.setback??{}))if(v.until>now){const m=/^([a-zA-Z]+)(\d*)$/.exec(k)!,to=m[2]?ids.indexOf(Number(m[2])):-1;if(!m[2]||to>0)shut[keyOf({v:m[1] as Verb,to})]=Math.ceil((v.until-now)/(year/2));}
  const w:Sketch={shut,open:views.offers.length,p:[me,...known.map((r,i)=>{
-  const id=r.subject,conf=r.observedAt>0?confidenceAt(r,now):0,rel=societyRelation(g,team,id),stock=observedPartnerStock(g,team,id)?.stock,pop=Math.max(4,3+1.2*r.structures);
+  const id=r.subject,conf=r.observedAt>0?confidenceAt(r,now):0,rel=societyRelation(g,team,id),stock=observedPartnerStock(g,team,id)?.stock,spy=spyReport(g,team,id),pop=spy?.people??Math.max(4,3+1.2*r.structures);
   // an army nobody has seen is guessed from the size of the place, never taken for nothing
-  const power=Math.max(r.defensePower,1+.3*r.structures)*(1+.3*(1-conf));
-  return{id,pop,food:stock?(stock.food??pop)/6:pop*.7,land:Math.max(pop*.4,r.fields*7),room:Math.max(pop*.4,r.fields*7)+10,wild:BRAIN.wild,beds:pop*1.2,ore:ore(id),metal:(stock?.[metal as 'copper']??0)/BRAIN.metalUnit,wares:stock?((stock.wood??0)+(stock.stone??0))/BRAIN.wareUnit:pop*.3,arms:guard(pop,power),
+  const power=spy?spy.power+.35*.6*pop*.55:Math.max(r.defensePower,1+.3*r.structures)*(1+.3*(1-conf));
+  return{id,pop,food:spy?spy.food/6:stock?(stock.food??pop)/6:pop*.7,land:Math.max(pop*.4,r.fields*7),room:Math.max(pop*.4,r.fields*7)+10,wild:BRAIN.wild,beds:pop*1.2,ore:ore(id),metal:(stock?.[metal as 'copper']??0)/BRAIN.metalUnit,wares:stock?((stock.wood??0)+(stock.stone??0))/BRAIN.wareUnit:pop*.3,arms:guard(pop,power),
    tools:0,walls:clamp01(r.defensePower/12)*.4,hold:.6,fallen:0,store:.5,water:0,road:0,cash:0,prized:0,river:false,tin:((stock as {tinOre?:number}|undefined)?.tinOre??(holdsTinLode(g,id)&&conf>0&&(g.tribe(id)?.age??0)>=1?6:0))/2/BRAIN.tinUnit,tinOre:0,renown:0,towns:Math.max(1,r.halls),smith:(g.tribe(id)?.age??0)>=1&&conf>0,over:over(id),alive:true,bold:t?.temper[id]??.4,broken:0,far:clamp01((r.observedAt>0?Math.hypot(r.x-home.x,r.z-home.z):700)/BRAIN.farMetres),
    // how they feel about us is read from how things stand between us; what they feel about each other, from pacts and wars we have heard of
    trust:row(j=>j===0?rel.trust:0),grudge:row(j=>j===0?rel.grievance:0),pact:row(j=>j!==i+1&&allied(id,ids[j])),met:row(()=>true),seat:row(()=>true),quiet:0} satisfies People;})]};
