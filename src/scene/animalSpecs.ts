@@ -7,10 +7,10 @@
 import type {RGB} from './animalGeo';
 import {hex} from './animalGeo';
 
-export type SpeciesId='redDeer'|'fallowDeer'|'roeDeer'|'boar'|'wolf'|'fox'|'bear'|'aurochs'|'cattle'|'mouflon'|'sheep'|'ibex'|'goat'|'wildHorse'|'horse'|'donkey'|'hare'|'mammoth'|'woollyRhino'|'giantDeer'|'lion'|'hyena'
+export type SpeciesId='redDeer'|'fallowDeer'|'roeDeer'|'boar'|'wolf'|'fox'|'bear'|'aurochs'|'cattle'|'mouflon'|'sheep'|'ibex'|'goat'|'wildHorse'|'horse'|'donkey'|'camel'|'hare'|'mammoth'|'woollyRhino'|'giantDeer'|'lion'|'hyena'
  |'duck'|'goose'|'raptor'|'trout'|'carp'|'pike'|'eel';
 export const FAUNA_QUAD_IDS=['mammoth','woollyRhino','giantDeer','lion','hyena'] as const;
-export const QUAD_IDS=['redDeer','fallowDeer','roeDeer','boar','wolf','fox','bear','aurochs','cattle','mouflon','sheep','ibex','goat','wildHorse','horse','donkey','hare',...FAUNA_QUAD_IDS] as const;
+export const QUAD_IDS=['redDeer','fallowDeer','roeDeer','boar','wolf','fox','bear','aurochs','cattle','mouflon','sheep','ibex','goat','wildHorse','horse','donkey','camel','hare',...FAUNA_QUAD_IDS] as const;
 export const BIRD_IDS=['duck','goose','raptor'] as const;
 export const FISH_IDS=['trout','carp','pike','eel'] as const;
 export const ALL_SPECIES:readonly SpeciesId[]=[...QUAD_IDS,...BIRD_IDS,...FISH_IDS];
@@ -203,6 +203,16 @@ const QUADS_BASE:Record<Exclude<QuadId,typeof FAUNA_QUAD_IDS[number]>,QuadSpec>=
   tail:{kind:'switch',len:.7,r:.025,abs:-8},
   coat:{back:'#7d7468',belly:'#d7cdbb',flank:'#857b6d',legs:'#6a6155',muzzle:'#d9cfbd',hoof:'#2a2420',eye:'#17110d',face:'#756c60',mane:'#3d362e',tail:'#3d362e',winterGrey:.2,thick:1.5,young:'#857b6d'},
   gait:{walkMax:1.4,trotMax:3.6,stride:[1.3,2.7,5],amp:[20,28,44]},young:{size:.5,head:1.3,leg:1.2},sexSize:1.04,bounds:{mu:[1,2.3],cm:[.8,1.3],hc:[.25,.6]}},
+ camel:{id:'camel',label:'One-humped camel (Camelus dromedarius)',ref:'about 1.9 m at the shoulder and 2.2 m over the hump, 450 kg; one fat hump over the mid back, long curved neck carried low and forward, small round ears, long thin legs on broad pads, tufted tail; sand-brown',
+  kind:'ungulate',foot:'cloven',real:{shoulder:1.85,trunk:1.5,kg:450},
+  T:[[-.5,.16,-.08,.11],[-.42,.24,-.2,.18],[-.27,.3,-.26,.21],[-.14,.45,-.32,.2],[-.02,.62,-.36,.19],[.1,.5,-.39,.19],[.22,.33,-.41,.2],[.36,.29,-.37,.17],[.5,.2,-.24,.11]],
+  neck:{len:1.02,pivot:[.4,.12],abs:50,r0:[.19,.11],r1:[.085,.07]},
+  head:{abs:-14,len:.52,sec:[[0,.0,.095,.075],[.13,.0,.095,.075],[.28,-.03,.07,.055],[.4,-.05,.062,.052],[.52,-.07,.055,.05]],eye:[.14,.055],earAt:[.03,.09],ear:{len:.1,w:.035,pitch:0,splay:14}},
+  fore:{pivot:[.34,-.1],z:.11,len:[.38,.54,.5,.17],abs:[-24,0,0,24],r:[.066,.042]},
+  hind:{pivot:[-.4,-.04],z:.12,len:[.46,.56,.55,.17],abs:[28,-36,4,24],r:[.08,.044]},
+  tail:{kind:'switch',len:.6,r:.022,abs:-12},
+  coat:{back:'#a9824f',belly:'#c9ab7c',flank:'#b48f5d',legs:'#b9986a',muzzle:'#cdb48a',hoof:'#6b5a45',eye:'#17110d',face:'#b08a58',mane:'#7a5a34',tail:'#5d4429',winterGrey:.05,thick:1.3,young:'#c4a274'},
+  gait:{walkMax:1.5,trotMax:4.2,stride:[1.9,3.4,6],amp:[20,27,40]},young:{size:.45,head:1.3,leg:1.25},sexSize:1.06,bounds:{mu:[1,2.3],cm:[.8,1.3],hc:[.25,.6]}},
  hare:{id:'hare',label:'European brown hare (Lepus europaeus)',ref:'0.25-0.30 m at the shoulder (rump higher), 4 kg; hind legs far longer than fore, long black-tipped ears, large eyes set high, short upturned scut; sandy-brown, white belly',
   kind:'lagomorph',foot:'hare',real:{shoulder:.27,trunk:.45,kg:4},
   T:[[-.5,.1,-.04,.045],[-.42,.17,-.06,.075],[-.25,.17,-.09,.075],[-.05,.15,-.11,.07],[.15,.14,-.11,.065],[.35,.14,-.1,.058],[.5,.11,-.07,.04]],

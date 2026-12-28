@@ -8,6 +8,11 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 
 
 
+## Thirteenth update (28 Dec)
+- Nomads (src/game/nomads.ts): peoples without a town. Horse herders and desert herders, all invented. Tents, fire, folds; every season they strike camp and walk with the herd to the next of about four camps. They trade meat, wool and hides with a village near by, drive off beasts at night when their own herd is small, fight, and leave when outnumbered. First clan after about a third of a year, at most two at a time. They do not count for the dominion victory.
+- Camels: a full herd species (milk, meat, strongest pack animal). Desert riders sit on them. No wild camels yet: a village can only get them from a clan's herd.
+- Tests: scripts/nomads.test.mjs. Known failing before this: civs-landing 1, husbandry-commands 5.
+
 ## Twelfth update (27 Dec)
 - Weapon bug found: after a punch the hands stayed fists, so a weapon picked up later never came into the hand, and a fresh one was not drawn. Now it is in the hand at once, also with a load (fighterHands.ts armNow). Fighters with a load show their weapon.
 - Battle page: "Open sea" (src/game/battleSea.ts). Ships are troops; ten kinds from war canoe to submarine; the rules are those of the village game. Ours are tinted blue, theirs red there.

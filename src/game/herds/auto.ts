@@ -23,14 +23,14 @@ import {grassAt} from '../commons';
 
 export type WildKind=typeof PENNABLE_WILD[number];
 export const HERD_AUTO={/** grown hands before one can be spared for animals */minHands:6,/** people for each further pen */peoplePerPen:22,maxPens:4,/** wild animals farther than this are not fetched */range:380,near:160,
- /** caught before the herd is left to breed: one male, and this many females of the small kinds */females:3,/** a hand looks for the animal this long */scoutSeconds:260,scoutCooldown:120,/** a half-tamed animal nobody could go back to for this long is let go */giveUp:150,sight:28,/** share of a place's yearly young that is eaten */offtake:{goat:.5,sheep:.5,boar:1.4,cattle:.18,horse:.05,donkey:.05,ox:.18} as Record<WildKind,number>,milkingShare:.6} as const;
+ /** caught before the herd is left to breed: one male, and this many females of the small kinds */females:3,/** a hand looks for the animal this long */scoutSeconds:260,scoutCooldown:120,/** a half-tamed animal nobody could go back to for this long is let go */giveUp:150,sight:28,/** share of a place's yearly young that is eaten */offtake:{goat:.5,sheep:.5,boar:1.4,cattle:.18,horse:.05,donkey:.05,camel:.1,ox:.18} as Record<WildKind,number>,milkingShare:.6} as const;
 const adults=(g:Game,team:number)=>larderOf(g,team).hands;
 const pens=(g:Game,team:number,all=false)=>g.state.buildings.filter(b=>b.team===team&&b.type==='pen'&&b.hp>0&&(all||g.finished(b)));
 /** Food (or its like in work saved) one place in the pen gives in a classic year. Wool counts as far as people go without warm clothes; a pack animal counts once the village is big enough to load it. */
 export function kindWorth(g:Game,team:number,kind:WildKind):number{
  const r=herdRules(kind),Y=DEFAULT_YEAR_SECONDS;let v=(r.milkPerSecond*Y*HERD_AUTO.milkingShare+CARCASS_MEAT[kind]*HERD_AUTO.offtake[kind])/r.places;
  if(kind==='sheep'){const people=clothedPeople(g,team),bare=people.filter(clothingBare).length/Math.max(1,people.length);v+=8+30*bare;}
- if(kind==='horse'||kind==='donkey'||kind==='ox'){const have=g.state.units.some(u=>u.team===team&&u.packAnimal&&u.packAnimal.species===kind)||(g.state.livestock??[]).some(a=>a.team===team&&a.hp>0&&a.species===kind);v+=g.popNow(team)>=30&&!have&&g.state.buildings.some(b=>b.team===team&&b.type==='stables'&&b.hp>0)?14:0;}
+ if(kind==='horse'||kind==='camel'||kind==='donkey'||kind==='ox'){const have=g.state.units.some(u=>u.team===team&&u.packAnimal&&u.packAnimal.species===kind)||(g.state.livestock??[]).some(a=>a.team===team&&a.hp>0&&a.species===kind);v+=g.popNow(team)>=30&&!have&&g.state.buildings.some(b=>b.team===team&&b.type==='stables'&&b.hp>0)?14:0;}
  // Pigs eat what people eat; they pay where roots and grain lie in heaps.
  if(kind==='boar')v-=larderOf(g,team).reserve>=600?8:26;
  return v;

@@ -18,7 +18,7 @@ import type {GameState} from './types';
 
 export const FAUNA_RULES={
  /** every huntable wild species; birds are scenery and not counted */
- tracked:['deer','boar','goat','sheep','horse','cattle','donkey','ox','wolf',...FAUNA_IDS] as const, // FAUNA1 megafauna share the ledger
+ tracked:['deer','boar','goat','sheep','horse','cattle','donkey','camel','ox','wolf',...FAUNA_IDS] as const, // FAUNA1 megafauna share the ledger
  viableShare:.08,minViable:2,
  /** intrinsic growth per game year while below the founding stock */
  growthPerYear:2,

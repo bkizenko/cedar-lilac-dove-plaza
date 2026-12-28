@@ -25,13 +25,13 @@ export type Carcass = { meat: number; diedAt: number; hides?:number; bones?:numb
 export const CARCASS_PROCESSING_RULES={gutSeconds:2,skinSeconds:3} as const;
 export type HuntableCritter = Critter & { carcass?: Carcass };
 const fauna=<K extends 'meat'|'hides'|'bones'>(k:K)=>Object.fromEntries(FAUNA_IDS.map(id=>[id,FAUNA[id][k]])) as Record<FaunaId,number>;
-export const CARCASS_MEAT:Readonly<Record<CritterKind,number>> = { deer: 24, boar: 32, pig: 30, goat: 16, sheep:16, horse:48, donkey:36, cattle:60, ox:68, bird: 0, wolf: 12, ...fauna('meat') };
+export const CARCASS_MEAT:Readonly<Record<CritterKind,number>> = { deer: 24, boar: 32, pig: 30, goat: 16, sheep:16, horse:48, donkey:36, camel:62, cattle:60, ox:68, bird: 0, wolf: 12, ...fauna('meat') };
 /** Raw hides a kill yields by body size. A raw hide must be fleshed/scraped (butcher), then dried or tanned, before any clothing recipe can use it. */
-export const CARCASS_HIDES:Readonly<Record<CritterKind,number>> = { deer: 2, boar: 2, pig: 1, goat: 1, sheep: 1, horse: 3, donkey: 2, cattle: 4, ox: 5, bird: 0, wolf: 1, ...fauna('hides') };
+export const CARCASS_HIDES:Readonly<Record<CritterKind,number>> = { deer: 2, boar: 2, pig: 1, goat: 1, sheep: 1, horse: 3, donkey: 2, camel: 4, cattle: 4, ox: 5, bird: 0, wolf: 1, ...fauna('hides') };
 const FAUNA_BONES=fauna('bones');
 
 /** Shared by hunting, pen slaughter and save validation. All legacy maxima remain valid. */
-const herdBones:Partial<Record<CritterKind,number>>={boar:3,pig:3,donkey:3,horse:4,cattle:5,ox:6};
+const herdBones:Partial<Record<CritterKind,number>>={boar:3,pig:3,donkey:3,camel:5,horse:4,cattle:5,ox:6};
 export const carcassBones=(species:CritterKind)=>isFaunaId(species)?FAUNA_BONES[species]:herdBones[species]??2;
 /** Raw ivory a kill yields (mammoth tusks); 0 for every other species. */
 export const carcassIvory=(species:CritterKind)=>faunaIvory(species);
@@ -99,7 +99,7 @@ export function updateCarcass(g: Game, c: HuntableCritter) {
 }
 
 export function wildlifeFleeSpeed(c: Critter) {
-  const base = c.species === "cattle" || c.species === "ox" ? 3.3 : c.species === "donkey" ? 4 : c.species === "horse" ? 4.6 : c.species === "deer" ? 4 : c.species === "boar" ? 2.8 : 2.5;
+  const base = c.species === "cattle" || c.species === "ox" ? 3.3 : c.species === "donkey" || c.species === "camel" ? 4 : c.species === "horse" ? 4.6 : c.species === "deer" ? 4 : c.species === "boar" ? 2.8 : 2.5;
   return base * (0.6 + 0.4 * Math.max(0, Math.min(1, c.hp / Math.max(1, c.maxHp))));
 }
 

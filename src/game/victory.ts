@@ -11,6 +11,7 @@
  * peace terms, working methods or age, wonders and the quest ledger), so nothing here changes the simulation.
  * Deterministic: no Math.random, no wall clock. Hard caps on every list.
  */
+import {isNomad} from './nomads';
 import type {Game} from './sim';
 import type {GameState} from './types';
 import {registerTickHook,registerSocietyEventHook,registerStateSanitizer,type SocietyEvent} from './extensions';
@@ -55,7 +56,7 @@ export const PATH_INFO:Record<VictoryPath,{name:string;goal:string;win:string}>=
 };
 
 const yearOf=(g:Game)=>g.state.yearLength??1800;
-function subjectsOf(g:Game){let n=0;for(const t of g.state.tribes){if(!isRivalTeam(t.id))continue;if(!t.alive||t.peaceTerm==='tribute'||t.peaceTerm==='forcedLabor'||t.peaceTerm==='puppet'||t.peaceTerm==='annexation')n++;}return n;}
+function subjectsOf(g:Game){let n=0;for(const t of g.state.tribes){if(!isRivalTeam(t.id)||isNomad(g,t.id))continue;if(!t.alive||t.peaceTerm==='tribute'||t.peaceTerm==='forcedLabor'||t.peaceTerm==='puppet'||t.peaceTerm==='annexation')n++;}return n;}
 function workingMethods(g:Game){const m=g.state.methods?.teams?.['0'];if(!m)return 0;let n=0;for(const id of Object.keys(m))if(methodWorking(g,0,id))n++;return n;}
 function wonderPoints(g:Game){try{return wonderPrestige(g.state,0).total;}catch{return 0;}}
 

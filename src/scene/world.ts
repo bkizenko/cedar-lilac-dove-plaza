@@ -1,3 +1,4 @@
+import {ridesCamel} from '../game/nomads';
 import {landSkin} from './landSkin';
 import {raisedBy} from '@/game/raisedBy';
 import {strangeGround} from './strangeGround';
@@ -1528,13 +1529,13 @@ export class WorldView {
     for(const list of this.wildlifeOwners.values())for(const c of list)rows.push({c,domestic:false,season:cal.phase,within,shore:c.hp>0&&c.species!=='bird'&&shore(c)});
     for(const a of game.state.livestock||[]){
       if(a.hp<=0||!admitted(a)||(a.team!==0&&!game.visibleAt(a.x,a.z)))continue;
-      if(!isEquine(a.species)&&!isBovine(a.species)&&a.species!=='goat'&&a.species!=='sheep'&&a.species!=='pig')continue;
+      if(!isEquine(a.species)&&!isBovine(a.species)&&a.species!=='goat'&&a.species!=='sheep'&&a.species!=='pig'&&a.species!=='camel')continue;
       rows.push({c:a,domestic:true,season:cal.phase,within,shore:shore(a)});
     }
     // working animals: behind the one who leads them, or under the one who rides them
     const riders:Mounted[]=[];if(this.haul){this.haul.begin();const spring=cal.phase===0;for(const u of game.state.units){
       const a=u.packAnimal&&u.packAnimal.hp>0?u.packAnimal:null,mount=u.type==='cavalry'||!!mountOf(game.state.siege,u.id);if(u.hp<=0||u.shelterId||u.boat||!mount&&!(a&&(u.haulage==='pack'||u.draftCart))||u.team!==0&&!game.visibleAt(u.x,u.z))continue;
-      const at=mount?{x:u.x,z:u.z}:packAnimalPosition(u),c={id:a?.id??-700000-u.id,species:mount?'horse':a?.species??'goat',x:at.x,y:mount?u.y:game.travelHeight(at.x,at.z),z:at.z,facing:u.facing,scale:mount?HORSE_SIZE[u.horse??'plain']:a?.scale??1.175,adultScale:mount?HORSE_SIZE[u.horse??'plain']:a?.adultScale??a?.scale??1.175,hp:1,fly:0,vx:u.vx,vz:u.vz,...(a?.sex?{sex:a.sex}:{})};if(u.type==='cavalry')riders.push({id:u.id,x:c.x,y:c.y,z:c.z,facing:c.facing,scale:c.scale,species:c.species,cloth:battleColours.get(game)?.[u.team]??(TEAM_STYLE[u.team]||TEAM_STYLE[0]).unit,vx:0,vz:0});if(!admitted(c))continue;
+      const camel=mount&&u.type==='cavalry'&&ridesCamel(game,u.team),at=mount?{x:u.x,z:u.z}:packAnimalPosition(u),c={id:a?.id??-700000-u.id,species:mount?(camel?'camel':'horse'):a?.species??'goat',x:at.x,y:mount?u.y:game.travelHeight(at.x,at.z),z:at.z,facing:u.facing,scale:camel?1:mount?HORSE_SIZE[u.horse??'plain']:a?.scale??1.175,adultScale:camel?1:mount?HORSE_SIZE[u.horse??'plain']:a?.adultScale??a?.scale??1.175,hp:1,fly:0,vx:u.vx,vz:u.vz,...(a?.sex?{sex:a.sex}:{})};if(u.type==='cavalry')riders.push({id:u.id,x:c.x,y:c.y,z:c.z,facing:c.facing,scale:c.scale,species:c.species,cloth:battleColours.get(game)?.[u.team]??(TEAM_STYLE[u.team]||TEAM_STYLE[0]).unit,vx:0,vz:0});if(!admitted(c))continue;
       const plough=!mount&&spring&&u.farmTool==='woodenArd'&&farmToolRate(u,0)>1&&u.order==='gather'&&!!u.node&&'type' in u.node&&u.node.type==='farm'&&draftTractionReady(u),kind=u.carryType as Cargo|undefined,cloth=battleColours.get(game)?.[u.team]??(TEAM_STYLE[u.team]||TEAM_STYLE[0]).unit;
       rows.push({c,domestic:true,season:cal.phase,within,shore:false,plough,...(mount?{rider:u.id}:{}),gear:mount?{ride:u.type==='cavalry'||mountOf(game.state.siege,u.id)?.saddle?'saddle':'cloth',cloth}:plough?{plough:true}:u.draftCart?{yoke:true}:{pack:u.carry>0&&kind?{kind,fill:fillOf(u.carry/Math.max(1,carryingCapacity(u,kind)))}:null}});
     }}
@@ -3904,4 +3905,4 @@ export class WorldView {
 }
 
 /** Ring scale for a selected wild animal: big grazers get a wider circle than goats and birds. */
-export function critterRingRadius(species:string,scale=1){const base=species==='cattle'||species==='ox'||species==='horse'?1.7:species==='deer'||species==='donkey'||species==='boar'||species==='pig'||species==='wolf'?1.25:species==='bird'?.6:1;return base*Math.max(.5,Math.min(2,Number.isFinite(scale)?scale:1));}
+export function critterRingRadius(species:string,scale=1){const base=species==='cattle'||species==='ox'||species==='horse'||species==='camel'?1.7:species==='deer'||species==='donkey'||species==='boar'||species==='pig'||species==='wolf'?1.25:species==='bird'?.6:1;return base*Math.max(.5,Math.min(2,Number.isFinite(scale)?scale:1));}

@@ -1,3 +1,4 @@
+import {isNomad} from './nomads';
 import {goTogether} from './couples';
 import {reclaimJourney} from './settlements/reclaim';
 import {reconcileResidence} from './settlements/economy';
@@ -174,7 +175,7 @@ export function tickCommunities(g: Game, dt: number) {
   }
   reviewOutposts(g);
   for (const t of g.state.tribes) {
-    if (t.id === 0 || t.id === 3 || isStoneCamp(g.state,t.id)) continue;
+    if (t.id === 0 || t.id === 3 || isNomad(g,t.id) || isStoneCamp(g.state,t.id)) continue;
     const halls = g.state.buildings.filter(
       (b) => b.team === t.id && b.type === "townhall" && b.hp > 0,
     );

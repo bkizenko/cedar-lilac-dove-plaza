@@ -166,7 +166,7 @@ function arrivalSite(g:Game,team:number,side:RumourSide,kind:ArrivalKind,seed:nu
  }
  return null;
 }
-function freshTribe(g:Game,id:number,name:string,seed:number,kind:ArrivalKind,prior?:Tribe):Tribe{
+export function freshTribe(g:Game,id:number,name:string,seed:number,kind:ArrivalKind,prior?:Tribe):Tribe{
  const r=makeRng(hash32(seed,'civs:tribe')),b=ARRIVAL_BEHAVIOURS[kind],specs:ResKind[]=['food','wood','stone','copper'];
  const spec=pick(r,specs),lead=pick(r,CITY_LEADERS[spec]||CITY_LEADERS.wood),age=Math.max(0,(g.tribe(0)?.age??0)-1);
  const t:Tribe={id,name,short:name,color:COLORS[hash32(seed,'civs:color')%COLORS.length],food:0,wood:0,stone:0,copper:0,iron:0,age,

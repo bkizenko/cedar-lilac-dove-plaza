@@ -150,6 +150,7 @@ import {tickAutoWorks} from './autoWorks';
 import {sharedAuto,buildsAlike} from './autoScope';
 import {knownTo} from './autoKnown';
 import {runPeopleAuto} from './autoPeoples';
+import {clanCamp,isNomad} from './nomads';
 import {tickNewcomers} from './newcomers';
 import {tickHallPlans} from './hallPlans';
 import {tickAutoTrade} from './autoTrade';
@@ -726,7 +727,7 @@ export class Game {
   cancelCampMove(){return cancelCampRelocation(this);}
 
   campOf(team: number) {
-    const gone=movedHome(this,team);if(gone)return gone;
+    const gone=movedHome(this,team);if(gone)return gone;const tents=clanCamp(this,team);if(tents)return{x:tents.x,z:tents.z,team};
     const retained=primaryCommunityHome(this,team);if(retained)return{...retained,team};
     return (
       this.state.buildings.find(b=>b.team===team&&b.type==="townhall"&&b.hp>0) || this.state.campSites?.find(c=>c.team===team) || this.world.camps.find((c) => c.team === team) || this.world.camps[0] || { x: 0, z: 0, team }
@@ -3396,7 +3397,7 @@ export class Game {
         // forever. Nearby people still make them flee; no positions are snapped.
         if(Math.hypot(c.x-c.grazing.x,c.z-c.grazing.z)>32)
           a=Math.atan2(c.grazing.x-c.x,c.grazing.z-c.z);
-        const spd = c.species === "cattle" || c.species === "ox" ? 2.4 : c.species === "donkey" ? 3.2 : c.species === "horse" ? 3.6 : c.species === "deer" ? 3.4 : c.species === "boar" ? 2.4 : 2.1;
+        const spd = c.species === "cattle" || c.species === "ox" ? 2.4 : c.species === "donkey" || c.species === "camel" ? 3.2 : c.species === "horse" ? 3.6 : c.species === "deer" ? 3.4 : c.species === "boar" ? 2.4 : 2.1;
         c.vx = Math.sin(a) * spd;
         c.vz = Math.cos(a) * spd;
         c.facing = a;
@@ -6863,7 +6864,7 @@ export class Game {
   }
 
   rivalTick(team: number, dt: number) {
-    if (team === 3) return;
+    if (team === 3 || isNomad(this,team)) return; // a clan without a town lives by nomads.ts
     const tr = this.tribe(team);
     if (!tr || !tr.alive) return;
     const hall = this.state.buildings.find(

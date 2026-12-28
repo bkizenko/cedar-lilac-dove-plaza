@@ -4,8 +4,8 @@ import {canPenWild,herdRules,PENNABLE_WILD,penKind} from '../game/animalSpecies'
 import {slaughterYield,STABLE_SHELTER_RADIUS} from '../game/penNutrition';
 import {animalProcessingEnabled} from '../game/production';
 
-const benefits={goat:'Milk after birth · Pack carrier',sheep:'Fleece for wool and warm clothes',horse:'Pack carrier · Draft work',donkey:'Pack carrier · Draft work',cattle:'Milk after birth · Pack and draft work',ox:'Pack carrier · Draft work',boar:'Pig · Fast breeding'};
-const names={goat:'Goat',sheep:'Sheep',horse:'Horse',donkey:'Donkey',cattle:'Cattle',ox:'Ox',boar:'Boar → Pig'};
+const benefits={goat:'Milk after birth · Pack carrier',sheep:'Fleece for wool and warm clothes',horse:'Pack carrier · Draft work',camel:'Milk after birth · Heavy pack carrier',donkey:'Pack carrier · Draft work',cattle:'Milk after birth · Pack and draft work',ox:'Pack carrier · Draft work',boar:'Pig · Fast breeding'};
+const names={goat:'Goat',sheep:'Sheep',horse:'Horse',camel:'Camel',donkey:'Donkey',cattle:'Cattle',ox:'Ox',boar:'Boar → Pig'};
 export function herdGuideRows(g:Game,search=''){
  const query=search.trim().toLowerCase(),processing=animalProcessingEnabled(g,0);
  return PENNABLE_WILD.filter(s=>canPenWild(g,s)).map(s=>{

@@ -9,25 +9,27 @@ const OX_HERD_RULES:Readonly<HerdRules>=Object.freeze({places:4,maturity:900,ges
 /** A wild boar is penned the way every other wild herd animal is, and the line that results is the domestic pig: it breeds fast and eats little, but a boar tolerates handling far less than a goat (domestication.ts baseChance). */
 const BOAR_HERD_RULES:Readonly<HerdRules>=Object.freeze({...SMALL_HERD_RULES,places:1,maturity:240,gestation:180,tamingFood:8,tamingSeconds:90,careMultiplier:1.2,radius:.4,speed:2.6,milkCapacity:0,milkPerSecond:0});
 /** Species coefficients keep goat/sheep behavior; larger working stock costs more space and care. */
-export function herdRules(species:string|undefined):Readonly<HerdRules>{return species==='boar'||species==='pig'?BOAR_HERD_RULES:species==='ox'?OX_HERD_RULES:species==='donkey'?DONKEY_HERD_RULES:species==='cattle'?CATTLE_HERD_RULES:species==='horse'?HORSE_HERD_RULES:species==='sheep'?SHEEP_HERD_RULES:SMALL_HERD_RULES;}
+/** The camel of the dry lands: slow to breed, hard to tame, gives milk, carries most and drinks least. */
+const CAMEL_HERD_RULES:Readonly<HerdRules>=Object.freeze({places:4,maturity:900,gestation:900,tamingFood:18,tamingSeconds:170,careMultiplier:2.4,radius:.62,speed:3,packMultiplier:4,harnessSeconds:80,harnessWood:6,milkCapacity:8,milkPerSecond:.035});
+export function herdRules(species:string|undefined):Readonly<HerdRules>{return species==='camel'?CAMEL_HERD_RULES:species==='boar'||species==='pig'?BOAR_HERD_RULES:species==='ox'?OX_HERD_RULES:species==='donkey'?DONKEY_HERD_RULES:species==='cattle'?CATTLE_HERD_RULES:species==='horse'?HORSE_HERD_RULES:species==='sheep'?SHEEP_HERD_RULES:SMALL_HERD_RULES;}
 
 /** Every species a village can capture and pen. */
-export const HERD_SPECIES=['goat','sheep','horse','cattle','donkey','ox'] as const;
+export const HERD_SPECIES=['goat','sheep','horse','cattle','donkey','camel','ox'] as const;
 export type HerdSpecies=typeof HERD_SPECIES[number];
 /** Wild species a pen can take in, and what the penned animal is called: a captured wild boar becomes a pig. Boar are pennable only in worlds with populationVersion 1 (state.fauna). */
-export const PENNABLE_WILD=['goat','sheep','horse','cattle','donkey','ox','boar'] as const;
+export const PENNABLE_WILD=['goat','sheep','horse','cattle','donkey','camel','ox','boar'] as const;
 export const canPenWild=(g:{state:{fauna?:unknown}},species:string|undefined):boolean=>species==='boar'?!!g.state.fauna:(HERD_SPECIES as readonly string[]).includes(species??'');
 export const penKind=(wild:string):string=>wild==='boar'?'pig':wild;
 /** The wild species a penned animal came from (a pig comes from a boar); every other species is its own. */
 export const wildKind=(penned:string|undefined):string|undefined=>penned==='pig'?'boar':penned;
 /** Species that can be harnessed for pack work (goats get a pack harness, the rest are trained at a stable). */
-export const PACK_SPECIES=['goat','horse','cattle','donkey','ox'] as const;
+export const PACK_SPECIES=['goat','horse','cattle','donkey','camel','ox'] as const;
 export type PackSpecies=typeof PACK_SPECIES[number];
 /** Bovine and equine families share meshes, sounds and pace rules with their base species. */
 export const isBovine=(species:string|undefined):boolean=>species==='cattle'||species==='ox';
 export const isEquine=(species:string|undefined):boolean=>species==='horse'||species==='donkey';
 /** Species with an actual trained draft/pack role. */
-export function isDraftSpecies(species:string|undefined):species is 'horse'|'cattle'|'donkey'|'ox'{return isEquine(species)||isBovine(species);}
+export function isDraftSpecies(species:string|undefined):species is 'horse'|'cattle'|'donkey'|'camel'|'ox'{return species==='camel'||isEquine(species)||isBovine(species);}
 
 /** Breeding clocks are quoted against the Classic 1800 s year and stretch with state.yearLength, so a herd still produces the same number of generations per game year. */
 import {yearScaleOf} from './calendarPacing';

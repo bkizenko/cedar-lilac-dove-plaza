@@ -25,7 +25,7 @@ export function storedFeedPerSecond(g:Game,pen:Building){
 
 // Tunable game thresholds. Night and temperature follow the village weather display,
 // including the local biome. Straw is laid and depleted by the existing bedding ledger.
-const freezeBelow:Partial<Record<CritterKind,number>>={pig:0,boar:0,donkey:-2,goat:-5,cattle:-8,ox:-8,horse:-10,sheep:-12};
+const freezeBelow:Partial<Record<CritterKind,number>>={pig:0,boar:0,donkey:-2,camel:-6,goat:-5,cattle:-8,ox:-8,horse:-10,sheep:-12};
 export const STABLE_SHELTER_RADIUS=18;
 export function penColdAt(g:Game,pen:Building){
  const night=g.isNight?.()??false;

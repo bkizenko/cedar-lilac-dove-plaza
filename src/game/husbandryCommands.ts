@@ -6,7 +6,7 @@ import {releaseHusbandryKeeper} from './penWater';
 import {requestPackPasture,cancelPackPasture} from './packPasture';
 import {isPenPolicy,staffPen,type PenPolicy} from './penPolicy';
 export const HUSBANDRY_ACTIONS=['policy','search','cancel-search','capture','care','shear','slaughter','pack','release-keeper','return-pack','cancel-return'] as const;
-export type HusbandryCommand={kind:'husbandry-order';penId:number;policy?:PenPolicy;action:typeof HUSBANDRY_ACTIONS[number];species?:'goat'|'sheep'|'horse'|'cattle'|'donkey'|'ox'|'boar';unitId?:number;/** capture with every selected free handler on members of one herd */group?:boolean;/** the exact clicked wild animal */animalId?:number};
+export type HusbandryCommand={kind:'husbandry-order';penId:number;policy?:PenPolicy;action:typeof HUSBANDRY_ACTIONS[number];species?:'goat'|'sheep'|'horse'|'cattle'|'donkey'|'camel'|'ox'|'boar';unitId?:number;/** capture with every selected free handler on members of one herd */group?:boolean;/** the exact clicked wild animal */animalId?:number};
 type Result={accepted:boolean;reason:string};
 const no=(reason:string):Result=>({accepted:false,reason});
 const positiveId=(n:unknown)=>Number.isSafeInteger(n)&&Number(n)>0;
@@ -16,7 +16,7 @@ export function applyHusbandryCommand(g:Game,command:HusbandryCommand):Result{
  const c=command as unknown as Record<string,unknown>;
  if(!c||typeof c!=='object'||Array.isArray(c)||![Object.prototype,null].includes(Object.getPrototypeOf(c))||Object.keys(c).some(k=>!['kind','penId','action','policy','species','unitId','group','animalId'].includes(k))||!Object.hasOwn(c,'kind')||!Object.hasOwn(c,'penId')||!Object.hasOwn(c,'action')||c.kind!=='husbandry-order'||!positiveId(c.penId)||!HUSBANDRY_ACTIONS.includes(c.action as HusbandryCommand['action']))return no('Choose a valid pen action');
  const action=c.action as HusbandryCommand['action'],penId=c.penId as number,species=c.species as HusbandryCommand['species'],unitId=c.unitId as number|undefined;
- if(species!==undefined&&(!['search','cancel-search','capture','pack','slaughter'].includes(action)||!['goat','sheep','horse','cattle','donkey','ox','boar'].includes(species)||action==='pack'&&(species==='sheep'||species==='boar')))return no('Choose a supported species for this pen action');
+ if(species!==undefined&&(!['search','cancel-search','capture','pack','slaughter'].includes(action)||!['goat','sheep','horse','cattle','donkey','camel','ox','boar'].includes(species)||action==='pack'&&(species==='sheep'||species==='boar')))return no('Choose a supported species for this pen action');
  if(c.animalId!==undefined&&(!positiveId(c.animalId)||action!=='capture'))return no('Only a capture order can target a wild animal');
  if(unitId!==undefined&&(!positiveId(unitId)||!['capture','return-pack','release-keeper','cancel-return'].includes(action)))return no('This action does not target that handler');
  if(['release-keeper','cancel-return'].includes(action)&&unitId===undefined)return no('Choose the actual assigned keeper or handler');

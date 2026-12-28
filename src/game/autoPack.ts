@@ -10,7 +10,7 @@ import {isDraftSpecies} from './animalSpecies';
 import {registerTickHook} from './extensions';
 
 export const AUTO_PACK={every:45,/** beasts that stay to breed */breed:3,/** share of the grown people who lead one */share:.12,food:240,wood:24} as const;
-const BEASTS=['ox','donkey','horse','cattle','goat'] as const;
+const BEASTS=['ox','camel','donkey','horse','cattle','goat'] as const;
 const clock=new WeakMap<object,number>();
 export function reviewPackAnimals(g:Game,team:number):boolean{
  const t=g.tribe(team);if(!t?.alive||team===3||!sharedAuto(g,team)||t.wood<AUTO_PACK.wood)return false;
