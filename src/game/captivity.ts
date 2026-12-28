@@ -120,12 +120,12 @@ export function captiveKnowledgeSnapshot(g:Game,u:Unit,origin:number):CaptiveKno
  const t=g.tribe(origin),round5=(n:number)=>Math.max(0,Math.round((Number.isFinite(n)?n:0)/5)*5);
  return{team:origin,asOf:g.state.time,homeHallId:hall?.id,home:hall?{x:hall.x,z:hall.z}:undefined,homeArmed:near.filter(p=>p.militia||!['worker','leader'].includes(p.type)).length,homeResidents:near.length,homeFood:round5(t?.food||0),homeWood:round5(t?.wood||0)};
 }
-export type PrisonerCustody={methods?:CapturedMethodSnapshot;knows?:CaptiveKnowledge;rejoinedTeam?:number;rejoinedHandoverId?:number;originTeam:number;captorTeam:number;originHomeHall?:number;phase:'escorting'|'custody'|'released';guardId?:number;food:number;waterLiters:number;unguardedSeconds:number};
+export type PrisonerCustody={methods?:CapturedMethodSnapshot;knows?:CaptiveKnowledge;rejoinedTeam?:number;rejoinedHandoverId?:number;originTeam:number;captorTeam:number;originHomeHall?:number;phase:'escorting'|'custody'|'released';guardId?:number;reliefGuardId?:number;food:number;waterLiters:number;unguardedSeconds:number};
 export type PrisonerUnit=Unit&{prisoner?:PrisonerCustody};
 export const PRISONER_RULES={version:1,/** a fighter hurt this badly can be taken by whoever stands over them */beatenHealth:.35,/** a guard is sent for when a thief is held */thiefGuardMeters:120,guardCapacity:3,surrenderRadiusMeters:6,defenderRadiusMeters:12,superiorityRatio:2,escortSurrenderHealth:.6,escortSeparationMeters:8,unguardedEscapeSeconds:30,localSupplyRadiusMeters:3,foodPerSecond:.036,waterLitersPerSecond:.008,foodGraceSeconds:60,foodFatalSeconds:160,waterGraceSeconds:180,waterFatalSeconds:1800} as const;
 export const prisonerIndependentNeeds=(u:Unit)=>!!(u as PrisonerUnit).prisoner&&(u as PrisonerUnit).prisoner!.phase!=='custody';
 const armedPrisonerGuard=(g:Game,u:Unit,team:number)=>u.team===team&&u.hp>0&&!isRouted(u)&&!isDependent(g,u)&&!(u as PrisonerUnit).prisoner&&u.enslavedFrom===undefined&&(u.militia||!['worker','leader'].includes(u.type));
-function guardLoad(g:Game,id:number){return g.state.units.filter(u=>u.hp>0&&(u as PrisonerUnit).prisoner?.phase!=='released'&&(u as PrisonerUnit).prisoner?.guardId===id).length;}
+function guardLoad(g:Game,id:number){return g.state.units.filter(u=>u.hp>0&&u.prisoner?.phase!=='released'&&(u.prisoner?.guardId===id||u.prisoner?.reliefGuardId===id)).length;}
 function interruptForCustody(g:Game,guard:Unit){
  const savedWork=!guard.demobilizing&&guard.called&&canReturnAfterDefense(g,guard)?guard.called:undefined;
  if((!guard.demobilizing&&!savedWork)||!guard.militia||guard.disbanding||protectedStandingService(g,guard)){
@@ -146,8 +146,13 @@ function interruptForCustody(g:Game,guard:Unit){
  guard.foodRole=foodRole;
  if(resumeBuilding&&guard.constructionQueue)delete guard.constructionQueue.paused;
 }
+const GUARD_PRESENCE_METRES=18;
+function guardPresent(g:Game,guard:Unit,u:Unit,team:number){
+ return armedPrisonerGuard(g,guard,team)&&!guard.emergency&&Math.hypot(guard.x-u.x,guard.z-u.z)<=GUARD_PRESENCE_METRES&&
+  (guard.frontierArrival?.phase==='depart'||g.workBoard.connected(g,guard.x,guard.z,u.x,u.z));
+}
 /** The assigned guard protects custody only while actually present and eligible. */
-export function presentPrisonerGuard(g:Game,u:PrisonerUnit){const p=u.prisoner;if(!p||p.phase==='released')return undefined;return g.state.units.find(guard=>guard.id===p.guardId&&armedPrisonerGuard(g,guard,p.captorTeam)&&!guard.emergency&&Math.hypot(guard.x-u.x,guard.z-u.z)<=18&&(guard.frontierArrival?.phase==='depart'||g.workBoard.connected(g,guard.x,guard.z,u.x,u.z)));}
+export function presentPrisonerGuard(g:Game,u:PrisonerUnit){const p=u.prisoner;if(!p||p.phase==='released')return undefined;return g.state.units.find(guard=>guard.id===p.guardId&&guardPresent(g,guard,u,p.captorTeam));}
 /** Called only after the surrender decision, with nearby actual captors. */
 /** An armed trader or escort that is outnumbered yields without a fight 95 times in 100; the same 5 in 100 always fight (fixed per person, no dice per tick). */
 export function escortYieldsWhenOutnumbered(u:{id:number}):boolean{return (Math.imul(u.id,2654435761)>>>0)%100<95;}
@@ -196,11 +201,39 @@ function prisonerTravelNeeds(g:Game,u:PrisonerUnit,dt:number){
  u.hp-=Math.max(0,exposure)*u.maxHp/PRISONER_RULES.foodFatalSeconds+Math.max(0,dehydration)*u.maxHp/PRISONER_RULES.waterFatalSeconds;
  if(u.hp<=0){u.hp=0;recordPrisonerDeath(g,u);}
 }
+function clearRelief(g:Game,u:PrisonerUnit){
+ const p=u.prisoner;if(!p||p.reliefGuardId===undefined)return;
+ const relief=g.state.units.find(guard=>guard.id===p.reliefGuardId);
+ delete p.reliefGuardId;
+ if(relief?.escortId===u.id){
+  const next=g.state.units.find(person=>person.hp>0&&person.prisoner?.reliefGuardId===relief.id);
+  relief.escortId=next?.id;
+  if(!next&&relief.order==='move'){relief.order='hold';relief.workReason='Prisoner relief ended';}
+ }
+ invalidatePrisonerGuardQueries(g);
+}
+function transferGuard(g:Game,u:PrisonerUnit,guard:Unit){
+ const p=u.prisoner!;
+ const previous=g.state.units.find(person=>person.id===p.guardId);
+ // Other assignments and explicit orders still belong to the former guard.
+ if(previous&&previous.id!==guard.id&&previous.escortId===u.id)delete previous.escortId;
+ p.guardId=guard.id;
+ delete p.reliefGuardId;
+ invalidatePrisonerGuardQueries(g);
+}
+function checkRelief(g:Game,u:PrisonerUnit,p:PrisonerCustody){
+ if(p.reliefGuardId===undefined)return;
+ const guard=g.state.units.find(person=>person.id===p.reliefGuardId);
+ const next=guard?.escortId===undefined?undefined:g.state.units.find(person=>person.id===guard.escortId&&person.hp>0)?.prisoner;
+ if(!guard||!next||next.phase==='released'||(next.guardId!==guard.id&&next.reliefGuardId!==guard.id)||guard.boat||
+  !armedPrisonerGuard(g,guard,p.captorTeam)){clearRelief(g,u);return;}
+ if(guardPresent(g,guard,u,p.captorTeam))transferGuard(g,u,guard);
+}
 function clearPrisonerGuard(g:Game,u:PrisonerUnit){const guard=g.state.units.find(p=>p.id===u.prisoner?.guardId);if(guard?.escortId===u.id){guard.escortId=undefined;guard.order='hold';guard.workReason='Prisoner escort finished';}}
 /** Release preserves bodily state, origin and possessions; the person walks home. */
 export function releasePrisoner(g:Game,id:number,escaped=false){
  const u=g.state.units.find(u=>u.id===id&&u.hp>0) as PrisonerUnit|undefined;if(!u?.prisoner||u.prisoner.phase==='released')return false;
- const p=u.prisoner;clearPrisonerGuard(g,u);interruptForTeamTransfer(g,u);u.team=p.originTeam;reconcilePenWater(g);reconcileWaterCargoEvidence(g);reconcileArmorHolders(g);u.homeHall=p.originHomeHall;if(g.tribe(p.originTeam))g.tribe(p.originTeam).alive=true;
+ const p=u.prisoner;clearRelief(g,u);clearPrisonerGuard(g,u);interruptForTeamTransfer(g,u);u.team=p.originTeam;reconcilePenWater(g);reconcileWaterCargoEvidence(g);reconcileArmorHolders(g);u.homeHall=p.originHomeHall;if(g.tribe(p.originTeam))g.tribe(p.originTeam).alive=true;
  // Rival repatriation may earn goodwill on arrival; player returns use the same
  // released-prisoner executor without a foreign diplomatic-return marker.
  p.phase='released';u.recalled=true;u.repatriating=isRivalTeam(u.team)?true:undefined;u.order='return';u.target=null;u.node=null;u.job=null;u.jobLock=false;u.pillage=-1;u.workReason='Released prisoner — returning home with belongings';
@@ -211,12 +244,19 @@ export function prisonerAI(g:Game,person:Unit,dt:number){
  const u=person as PrisonerUnit;
  if(!u.prisoner){
   if(u.emergency||u.hp<=0||!mayGuardPrisoner(g,u.id))return false;
-  let assigned=false,traveling:PrisonerUnit|undefined;
+  let assigned=false,traveling:PrisonerUnit|undefined,relief:PrisonerUnit|undefined;
   // Most residents guard nobody. Read the sparse custody marker first, and
   // stop at the same first escorting person the previous filter/find selected.
   for(const person of g.state.units){const p=person as PrisonerUnit,custody=p.prisoner;
-   if(custody?.guardId!==u.id||!(p.hp>0)||custody.phase==='released')continue;
+   if(!custody||!(p.hp>0)||custody.phase==='released')continue;
+   if(custody.reliefGuardId===u.id&&(!relief||p.id===u.escortId))relief=p;
+   if(custody.guardId!==u.id)continue;
    assigned=true;if(custody.phase==='escorting'){traveling=p;break;}
+  }
+  if(!traveling&&relief&&u.escortId!==undefined){
+   const leavesCustody=assigned&&g.state.units.some(person=>person.hp>0&&person.prisoner?.guardId===u.id&&person.prisoner.phase!=='released'&&
+    Math.hypot(person.x-relief!.x,person.z-relief!.z)>GUARD_PRESENCE_METRES);
+   if(!leavesCustody){u.tx=relief.x;u.tz=relief.z;u.order='move';u.workReason='Walking to relieve prisoner guard';g.steer(u,dt);return true;}
   }
   if(!assigned)return false;
   if(!traveling&&(u.seaRaidReturn||u.seaRaid?.phase==='retreat'))return false; // the captive is in; whoever brought him still has to come home himself
@@ -248,6 +288,7 @@ export function prisonerAI(g:Game,person:Unit,dt:number){
   u.tx=spot.x;u.tz=spot.z;u.order='move';g.steer(u,dt);u.workReason='Released — walking home with carried provisions';return true;
  }
  if(p.phase==='escorting')prisonerTravelNeeds(g,u,Math.max(0,dt));if(u.hp<=0)return true;
+ checkRelief(g,u,p);
  const guard=presentPrisonerGuard(g,u);
  if(!guard){
   p.unguardedSeconds+=Math.max(0,dt);u.order='hold';u.node=null;u.target=null;u.workReason='Prisoner unguarded — escape risk rising';
@@ -273,6 +314,7 @@ export function validPrisonerState(state:unknown){
  for(const person of s.units){const u=person as PrisonerUnit,p=u.prisoner;if(p===undefined)continue;
   if(!p||typeof p!=='object'||!Number.isInteger(p.originTeam)||!Number.isInteger(p.captorTeam)||p.originTeam<0||p.captorTeam<0||p.originTeam>=s.tribes.length||p.captorTeam>=s.tribes.length||p.originTeam===p.captorTeam||!['escorting','custody','released'].includes(p.phase)||p.guardId!==undefined&&(!Number.isSafeInteger(p.guardId)||p.guardId<1)||!nonnegative(p.food)||p.food>12||!nonnegative(p.waterLiters)||p.waterLiters>4||!nonnegative(p.unguardedSeconds)||u.enslavedFrom!==undefined)return false;
   if(p.originHomeHall!==undefined&&(!Number.isSafeInteger(p.originHomeHall)||p.originHomeHall<1))return false;
+  if(p.reliefGuardId!==undefined&&(p.phase!=='custody'||!Number.isSafeInteger(p.reliefGuardId)||p.reliefGuardId<1||p.reliefGuardId===u.id||p.reliefGuardId===p.guardId))return false;
   if(p.rejoinedTeam!==undefined||p.rejoinedHandoverId!==undefined){if(p.phase!=='released'||!Number.isSafeInteger(p.rejoinedTeam)||!validHandoverProvenance(s,{id:u.id,team:p.rejoinedTeam!,originTeam:p.originTeam,handoverId:p.rejoinedHandoverId},'residentIds'))return false;}
   if(u.team!==(p.phase==='released'?(p.rejoinedTeam??p.originTeam):p.captorTeam))return false;
  }
@@ -283,15 +325,15 @@ export function assignPrisonerGuard(g:Game,id:number,guardId?:number){
  const u=g.state.units.find(p=>p.id===id&&p.hp>0) as PrisonerUnit|undefined;if(!u?.prisoner||u.prisoner.phase==='released')return {accepted:false,reason:'Choose a person currently in custody'};
  const guard=g.state.units.filter(p=>(guardId===undefined||p.id===guardId)&&armedPrisonerGuard(g,p,u.prisoner!.captorTeam)&&!p.emergency&&!p.envoy&&!p.expedition&&!p.visit&&!p.trade&&!p.boat&&(!p.escortId||guardLoad(g,p.id)>0)&&guardLoad(g,p.id)<PRISONER_RULES.guardCapacity&&(['idle','hold','move'].includes(p.order)||guardId!==undefined&&chaseHook.of(g,p)!==undefined)&&g.workBoard.connected(g,p.x,p.z,u.x,u.z)).sort((a,b)=>Number(b.selected)-Number(a.selected)||Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];
  if(!guard)return {accepted:false,reason:'Need an available armed guard with capacity and a reachable route'};
- const previousGuardId=u.prisoner.guardId;
+ const custody=u.prisoner;
+ const walking=custody.phase==='custody'&&!guardPresent(g,guard,u,custody.captorTeam);
+ if(walking&&guard.id===custody.guardId)return {accepted:false,reason:'This guard is already assigned'};
+ if(walking&&g.state.units.some(person=>person.hp>0&&person.prisoner?.guardId===guard.id&&person.prisoner.phase!=='released'&&
+  Math.hypot(person.x-u.x,person.z-u.z)>GUARD_PRESENCE_METRES))return {accepted:false,reason:'This guard is needed at another custody site'};
+ if(custody.reliefGuardId!==guard.id)clearRelief(g,u);
  if(guardLoad(g,guard.id)===0)interruptForCustody(g,guard);
- if(previousGuardId!==undefined&&previousGuardId!==guard.id){
-  const previousGuard=g.state.units.find(person=>person.id===previousGuardId);
-  // Release this shortcut only. Other prisoners and explicit orders still
-  // belong to the former guard.
-  if(previousGuard?.escortId===u.id)delete previousGuard.escortId;
- }
- u.prisoner.guardId=guard.id;invalidatePrisonerGuardQueries(g);
+ if(walking){custody.reliefGuardId=guard.id;invalidatePrisonerGuardQueries(g);}
+ else transferGuard(g,u,guard);
  guard.escortId=u.id;guard.order='move';guard.tx=u.x;guard.tz=u.z;guard.workReason='Joining prisoner escort — protection begins on arrival';
  return {accepted:true,reason:'Guard is physically joining the prisoner escort',guardId:guard.id};
 }
@@ -300,6 +342,7 @@ export function recordPrisonerDeath(g:Game,u:Unit){
  const custody=u.prisoner;
  if(!custody||u.hp>0||recordedPrisonerDeaths.has(u))return;
  recordedPrisonerDeaths.add(u);
+ clearRelief(g,u);
  if(custody.guardId!==undefined){
   const guard=g.state.units.find(person=>person.id===custody.guardId);
   if(guard?.escortId===u.id){
