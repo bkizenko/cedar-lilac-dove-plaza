@@ -1,3 +1,4 @@
+import {fireWordOf,tellFire} from './arms/fireWord';
 import {TORCH} from './nightRaid';
 import type {Engine} from './engine';
 import type {Game} from './sim';
@@ -26,7 +27,7 @@ import type {Room} from '../scene/room';
 
 /** The player in the body of one of the people: keys, mouse, eye and what the picture over the view shows. The rules are elsewhere: blows in fighterHands, walking in walkMove, deeds in walkTarget.
  * The same in a village and on a battle field, for fighters and for everybody else. Nothing here is saved. */
-export const WALK_KEYS={jump:'Space',crouch:'KeyC',shoulder:'KeyF',deed:'KeyE',/** a fresh magazine; with anything but a gun, the weapon away */reload:'KeyR',sheathe:'KeyX',torch:'KeyT',orders:'KeyQ',leave:['KeyY','Escape'],/** still for the game itself */free:['KeyP','KeyM','KeyO','KeyU','Backquote','Tab','Equal','Minus','NumpadAdd','NumpadSubtract'] as readonly string[]} as const;
+export const WALK_KEYS={jump:'Space',crouch:'KeyC',shoulder:'KeyF',deed:'KeyE',/** a fresh magazine; with anything but a gun, the weapon away */reload:'KeyR',sheathe:'KeyX',torch:'KeyT',/** a volley at the word; wait for it, or shoot freely again */fire:'KeyV',holdFire:'KeyZ',orders:'KeyQ',leave:['KeyY','Escape'],/** still for the game itself */free:['KeyP','KeyM','KeyO','KeyU','Backquote','Tab','Equal','Minus','NumpadAdd','NumpadSubtract'] as readonly string[]} as const;
 /** Run the realm on foot: the same pages as from above. */
 export const WALK_PANELS:readonly [string,'village'|'council'|'ages'|'wonders',string][]=[['KeyI','village','Village'],['KeyK','council','Council'],['KeyJ','ages','Ages']];
 export const WALK_PANEL_EVENT='hearthwild:walk-panel';
@@ -43,7 +44,7 @@ export class WalkMode{
  private zoom=62;/** how far the mouse turns the head: less with the eye along the weapon */get steady(){return this.zoom/62;}
  readonly feel=new BattleFeel();
  private e:Engine;private host:Host;private vx=0;private vz=0;private eyeUp:number=EYE.stand;private dip=0;private kick=0;private hurtAt=-9;private hp=0;private trunks:Trunk[]=[];private trunksAt=0;private seenAt=0;private places:Place[]=[];private placesAt=0;
- private deed:Seen|null=null;private wheel:{x:number;y:number;pick:number}|null=null;private was:{speed:number;paused:boolean}|null=null;private guardKey=false;/** a short click on the right button keeps the eye along the barrel until the next one: on a trackpad nobody can hold it and shoot */private aimKept=false;private downAt=0;private back=0;private loadFrom=0;
+ private deed:Seen|null=null;private wheel:{x:number;y:number;pick:number}|null=null;private was:{speed:number;paused:boolean}|null=null;private guardKey=false;/** a trackpad has one button at a time: there one press of the right button keeps the aim till the next. Whoever has once shot with both down has a mouse, and lets go to lower it */private bothButtons=false;private aimWas=false;/** a short click on the right button keeps the eye along the barrel until the next one: on a trackpad nobody can hold it and shoot */private aimKept=false;private downAt=0;private back=0;private loadFrom=0;
  /** The house the player is in: the body waits at the door, the eye walks the room. */
  private inside:{b:Building;plan:RoomPlan;room:Room|null;x:number;z:number;step:number;saw:ReturnType<typeof roomSeen>;hp:number}|null=null;
  constructor(e:Engine,host:Host){this.e=e;this.host=host;try{this.shoulder=localStorage.getItem(SHOULDER_KEY)==='1';}catch{/* a preference only */}}
@@ -68,8 +69,8 @@ export class WalkMode{
   this.e.audio.play(o==='charge'?'horn':'move');if(n)this.e.audio.play(o==='charge'?'fight:roar':'fight:cry',{x:b.leader.x,z:b.leader.z});if(!n)this.e.presentationNotice('Nobody is near to hear you',2);this.host.crossed();
  }
  /** Buttons of the mouse. */
- press(button:number){const u=this.band?.leader;if(!u||this.inside)return;const g=this.host.whole();if(button===0){if(handOf(u)?.work)this.takeBack(g,u);if(pressStrike(g,u)==='drawn')this.host.crossed();}else if(button===2){if(handOf(u)?.work)this.takeBack(g,u);this.guardKey=true;this.downAt=performance.now();const h=handOf(u);if(h)h.out=true;}}
- release(button:number){const u=this.band?.leader;if(!u)return;if(button===0){if(releaseStrike(this.host.whole(),u))this.kick=Math.min(this.kick,-.012);}else if(button===2){this.guardKey=false;if(handRange(u)>=8)this.aimKept=!this.aimKept&&performance.now()-this.downAt<280;}}
+ press(button:number){const u=this.band?.leader;if(!u||this.inside)return;const g=this.host.whole();if(button===0){if(this.guardKey&&handRange(u)>=8)this.bothButtons=true;if(handOf(u)?.work)this.takeBack(g,u);if(pressStrike(g,u)==='drawn')this.host.crossed();}else if(button===2){if(handOf(u)?.work)this.takeBack(g,u);this.guardKey=true;this.downAt=performance.now();this.aimWas=this.aimKept;const h=handOf(u);if(h)h.out=true;}}
+ release(button:number){const u=this.band?.leader;if(!u)return;if(button===0){if(releaseStrike(this.host.whole(),u))this.kick=Math.min(this.kick,-.012);}else if(button===2){this.guardKey=false;if(handRange(u)>=8)this.aimKept=!this.aimWas&&(!this.bothButtons||performance.now()-this.downAt<280);}}
  /** What the ears hear the body feels too. */
  heard(name:string,at?:{x:number;z:number}){const u=this.band?.leader;if(u&&at&&this.e.firstPerson.active)this.feel.bang(name,Math.hypot(at.x-u.x,at.z-u.z));}
  /** Everything let go: the window lost the keyboard or the mouse went to a panel. */
@@ -88,6 +89,7 @@ export class WalkMode{
   if(c===K.orders){if(down){if(!ev.repeat&&this.leads(u))this.wheel={x:0,y:0,pick:-1};}else if(this.wheel){const p=this.wheel.pick;this.wheel=null;if(p>=0)this.order(COMPANY_ORDERS[p][0]);}return true;}
   if(!down||ev.repeat)return true;
   if(this.leads(u)){const field=this.host.world().fieldOnly,o=field||companyOf(this.host.world(),b).length?COMPANY_ORDERS.find(([k])=>'Key'+FIELD_KEYS[k]===c&&(field||k!=='follow')):undefined;if(o){this.order(o[0]);return true;}}
+  if(this.leads(u)&&(c===WALK_KEYS.fire||c===WALK_KEYS.holdFire)){const g=this.host.whole(),us=companyOf(g,b);const w=c===WALK_KEYS.fire?'fire':fireWordOf(us).held?'free':'hold';if(tellFire(g,us,w)){this.e.audio.play('fight:cry',{x:u.x,z:u.z});this.e.presentationNotice(w==='fire'?'Fire!':w==='hold'?'Hold your fire':'Fire at will',1.5);this.host.crossed();}return true;}
   const n=/^Digit([1-9])$/.exec(c);if(n){const i=+n[1]-1;if(this.wheel){if(COMPANY_ORDERS[i]){this.wheel=null;this.order(COMPANY_ORDERS[i][0]);}}else{takeThing(this.host.whole(),u,i);this.host.crossed();}return true;}
   const page=this.host.world().fieldOnly?undefined:WALK_PANELS.find(([k])=>k===c);if(page){if(!this.e.firstPersonCursorFree)this.e.toggleFirstPersonCursor();window.dispatchEvent(new CustomEvent(WALK_PANEL_EVENT,{detail:page[1]}));return true;}
   if(c===K.shoulder){this.shoulder=!this.shoulder;try{localStorage.setItem(SHOULDER_KEY,this.shoulder?'1':'0');}catch{/* a preference only */}return true;}
@@ -97,7 +99,7 @@ export class WalkMode{
   else if(c===K.crouch){if(h.lift<=0)h.crouch=!h.crouch;}
   else if(c===K.sheathe)sheathe(u);
   else if(c===K.torch){if(TORCH.has(u))TORCH.delete(u);else TORCH.add(u);}
-  else if(c===K.reload){if(holdsGun(g,u)&&h.out){if(reloadGun(g,u)){h.aim=false;this.aimKept=false;this.e.audio.play('fight:misfire',{x:u.x,z:u.z});}}else sheathe(u);}
+  else if(c===K.reload){if(holdsGun(g,u)&&h.out){if(reloadGun(g,u)){h.aim=false;this.e.audio.play('fight:misfire',{x:u.x,z:u.z});}}else sheathe(u);}
   else if(c===K.deed)this.use(g,u,h);
   this.host.crossed();return true;
  }
@@ -183,12 +185,12 @@ export class WalkMode{
   // ears, smoke and all that is drawn only round the place looked at go with the person
   v.look.set(u.x,u.y,u.z);v.yaw=body.yaw;v.dist=2;
   const busy=h.work&&this.deed&&Math.hypot(u.vx,u.vz)<.6;
-  v.walker={unit:u,lift:h.lift,hands:this.shoulder||h.aim&&this.zoom<22?null:{aim:h.aim&&!h.work,zoom:this.zoom,out:h.work?!!busy:h.out,guard:h.guard,drawn:drawnOf(g,u),swing:busy?g.state.time%1.2:g.state.time-h.swungAt,heavy:!h.work&&h.heavy,hold:h.heldAt>=0,item:TORCH.has(u)&&!h.aim?'torch':h.work?TOOL_FOR[this.deed?.deed??'']??null:heldThings(g,u).find(t=>t.on)?.item??null,bow:drawsBow(u)&&!h.work,moved:Math.hypot(this.vx,this.vz),travelled:body.travelled,lift:h.lift,dip:this.dip,work:h.work&&!busy}};
+  v.walker={unit:u,lift:h.lift,hands:this.shoulder||h.aim&&this.zoom<22?null:{aim:h.aim&&!h.work,zoom:this.zoom,out:h.work?!!busy:h.out,guard:h.guard,drawn:drawnOf(g,u),swing:busy?g.state.time%1.2:g.state.time-h.swungAt,heavy:!h.work&&h.heavy,hold:h.heldAt>=0,item:TORCH.has(u)&&!h.aim?'torch':h.work?TOOL_FOR[this.deed?.deed??'']??null:heldThings(g,u).find(t=>t.on)?.item??null,bow:drawsBow(u)&&!h.work,moved:Math.hypot(this.vx,this.vz),travelled:body.travelled,lift:h.lift,dip:this.dip,work:h.work&&!busy,...(()=>{const c=!h.work&&h.out&&holdsGun(g,u)?gunCount(g,u):null;return c&&c.loading!==null&&c.mag+c.spare>0?{loading:c.loading,magazine:c.size>1}:{};})()}};
   return body;
  }
  view():WalkView|null{
   const b=this.band;if(!b||!this.e.firstPerson.active)return null;const g=this.host.world(),u=b.leader,h=handOf(u),t=g.state.time,far=handRange(u)>=8;
-  return{name:u.name||'You',type:u.type,health:Math.max(0,u.hp/u.maxHp),breath:windOf(g,u),run:!!h?.run,guard:guarding(g,u),shield:hasShield(u),far,ready:u.cd<=0,drawn:drawnOf(g,u),swing:h?t-h.swungAt:9,heavy:!!h?.heavy,hit:h&&t-h.hitAt<.9&&h.said==='No arrows'?h.said:'',order:b.order,company:companyOf(g,b).length,leads:this.leads(u),
+  return{name:u.name||'You',type:u.type,health:Math.max(0,u.hp/u.maxHp),breath:windOf(g,u),run:!!h?.run,guard:guarding(g,u),shield:hasShield(u),far,ready:u.cd<=0,drawn:drawnOf(g,u),swing:h?t-h.swungAt:9,heavy:!!h?.heavy,hit:h&&t-h.hitAt<.9&&(h.said==='No arrows'||h.said==='It did not go off')?h.said:'',order:b.order,company:companyOf(g,b).length,leads:this.leads(u),
    foe:foeOf(g,u,h,this.e.firstPerson.body.yaw),mark:!!h&&h.out&&!h.work&&!!markOf(g,u,this.e.firstPerson.body.yaw),seen:this.seen,working:!!h?.work,out:!!h?.out,things:allThings(g,u),arrows:drawsBow(u)||u.bowAside&&!u.firearm?arrowsOf(u):null,gun:h?.out&&!h.work&&holdsGun(g,u)?gunCount(g,u):null,scope:!!h?.aim&&!h.work&&this.zoom<30&&!!firearmOf(g,u)?.scope,crouch:!!h?.crouch,shoulder:this.shoulder,hurt:Math.max(0,1-(performance.now()-this.hurtAt)/900),side:this.feel.side,yaw:this.e.firstPerson.body.yaw,x:u.x,z:u.z,places:this.places,wheel:this.wheel,paused:g.state.paused,torch:TORCH.has(u),load:u.carry>0&&u.carryType?`${Math.round(u.carry)} ${u.carryType}`:'',moved:h?.moved??0};
  }
 }

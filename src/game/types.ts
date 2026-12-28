@@ -326,6 +326,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   tz: number;
   job: ResKind | null;
   drill?: number;
+  /** waits for the word to shoot; `at`: when it was given (arms/fireWord.ts) */
+  holdFire?:{at?:number};
   drillHall?: number;
   drillField?:{x:number;z:number};
   node: ResourceNode | Building | Critter | null;

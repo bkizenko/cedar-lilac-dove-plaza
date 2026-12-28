@@ -3,6 +3,9 @@
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {eachNear,hot} from './strike';
+import {gunOf} from './arms/firearms';
+import {shoot} from './arms/gunfire';
+import {hasFired,waitsToFire} from './arms/fireWord';
 import {registerStateSanitizer} from './extensions';
 type P={x:number;z:number};
 /** top: stands up there. climb: seconds left on the ladder. ladder: whose. over: seconds left of the jump down inside. */
@@ -21,7 +24,7 @@ const place=(b:Building,i:P,side:number,k:number):P=>({x:b.x+i.x*k+i.z*side,z:b.
 const foot=(b:Building,i:P,side:number,out=false)=>place(b,i,side,(out?-1:1)*(Math.max(b.w,b.d)*.4+1.1));
 /** The nearest open ground inside from which one goes up; none where houses or towers stand against it. */
 function way(g:Game,u:Unit|undefined,b:Building,side:number):P|null{const i=inward(g,b),k=Math.max(b.w,b.d)*.4;for(const out of [1.1,1.9,2.8])for(const s of [side,-side]){const p=place(b,i,s,k+out);if(g.walkable(p.x,p.z)&&(!u||g.workBoard.connected(g,u.x,u.z,p.x,p.z)))return p;}return null;}
-const stand=(b:Building,i:P,side:number,foe=false)=>place(b,i,side,(b.type==='palisade'?.7:-.35)+(foe?.7:0));
+const stand=(b:Building,i:P,side:number,foe=false)=>place(b,i,side,(b.type==='palisade'?.7:0)+(foe?.45:0));
 function set(g:Game,u:Unit,p:P,y:number){u.x=p.x;u.z=p.z;u.y=y;u.vx=u.vz=0;u.stuckT=0;}
 function leave(g:Game,u:Unit,p?:P){delete u.wallStand;if(p){const w=g.walkable(p.x,p.z)?p:g.nearestWalk(u,p.x,p.z)??p;set(g,u,w,g.travelHeight(w.x,w.z));}g.invalidateRoute(u);}
 /** Send these people onto this wall and the pieces beside it, bows first. Returns how many go. `now`: they stand there already, before a battle begins. */
@@ -64,7 +67,8 @@ function fight(g:Game,u:Unit,dt:number){
  const bow=u.range>=8;if(foe){u.target=foe;u.facing=Math.atan2(foe.x-u.x,foe.z-u.z);u.workReason='Fighting on the wall';if(u.cd<=0){u.cd=Math.max(.7,bow?1.3:u.rof);g.dealDamage(u,foe);}return;}
  if(!bow){u.target=null;u.workReason='On the wall';return;}
  const reach=u.range*(1+R.reach);let pick:Unit|undefined,low=Infinity;eachNear(g,u.x,u.z,reach,(o,d)=>{if(!canStrike(g,u,o)||!fights(o)||onTop(o)&&o.team===u.team||u.team===0&&!g.visibleAt(o.x,o.z))return;const v=d+(o.wallStand?.climb!==undefined?-14:0)+(o===u.target?-3:0);if(v<low){low=v;pick=o;}});
- u.target=pick??null;u.workReason=pick?'Shooting from the wall':'Watching from the wall';if(!pick)return;u.facing=Math.atan2(pick.x-u.x,pick.z-u.z);if(u.cd<=0){u.cd=u.rof;g.fireArrow(u,pick);}
+ u.target=pick??null;u.workReason=pick?'Shooting from the wall':'Watching from the wall';if(!pick)return;u.facing=Math.atan2(pick.x-u.x,pick.z-u.z);if(u.cd>0)return;
+ if(gunOf(g,u)){shoot(g,u,pick);return;}if(waitsToFire(g,u)){u.cd=.05;u.workReason='Waiting for the word to shoot';return;}hasFired(u);u.cd=u.rof;g.fireArrow(u,pick);
 }
 /** After a scuffle they go back to what they were sent for: the wall, a gap in it, or the hall once they are in. */
 function goOn(g:Game,u:Unit){

@@ -1,12 +1,12 @@
 import type {ReactNode} from 'react';
-import {Compass,Users,Hammer,Clock,Flag,Keyboard,Sparkles,Eye} from 'lucide-react';
+import {Compass,Users,Hammer,Clock,Flag,Keyboard,Tent,Eye} from 'lucide-react';
 /** One-time Help: the keys the old tip banners used to scroll past, grouped by what you are doing. Reachable any time from Menu. */
 export const HELP_SEEN_KEY='hearthwild.ui.helpSeen';
 export const helpSeen=():boolean=>{try{return globalThis.localStorage?.getItem(HELP_SEEN_KEY)==='1';}catch{return true;}};
 export const rememberHelp=()=>{try{globalThis.localStorage?.setItem(HELP_SEEN_KEY,'1');}catch{/* convenience only */}};
 type Row={keys:string[];does:string};
 export const HELP_GROUPS:{id:string;title:string;icon:ReactNode;rows:Row[]}[]=[
- {id:'start',title:'First steps',icon:<Sparkles size={30}/>,rows:[
+ {id:'start',title:'First steps',icon:<Tent size={30}/>,rows:[
   {keys:['C'],does:'Pick a gatherer'},{keys:[']'],does:'Find resources'},{keys:['R'],does:'Give an order'},{keys:['1'],does:'Plan a hut'},{keys:['Enter'],does:'Place it'}]},
  {id:'view',title:'Look around',icon:<Compass size={30}/>,rows:[
   {keys:['Arrows','WASD'],does:'Pan · hold Shift for double speed'},{keys:['Q','E'],does:'Rotate'},{keys:['9','0'],does:'Zoom in or out · also PgUp / PgDn or pinch'},{keys:['F'],does:'Home'},{keys:['K'],does:'Centre on target'}]},

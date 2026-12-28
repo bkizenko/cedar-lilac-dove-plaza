@@ -19,7 +19,7 @@ export const HOLD_RULES={tickSeconds:.2,/** a company smaller than this is only 
  /** how far from the own place someone goes for a foe: the practised and the raw; the ends of a line may close round a shorter one */leash:1.1,rawLeash:4,endLeash:3.5,
  /** nerve below which rank is lost, for the raw */unsteady:.5,/** someone who has left the ranks is his own man this long */looseSeconds:7,/** a raw man runs after those who flee, this often a second */chase:.35,
  /** the front has met the foe */contact:2.2,/** a foe this near and the front looks to them */near:15,/** metres a second a front gives or wins */push:.7,give:.35,/** and one that gives ground on purpose */yield:1.3,
- /** radians a second a company turns: raw and drilled; and with the enemy upon it */turn:.45,drilledTurn:1.3,pressedTurn:.3,/** how strongly each is drawn to the own place */draw:1.1,catchUp:1.35,/** falling in before a march takes no longer than this */formSeconds:2.5,/** how strongly the body follows its guide */follow:.1,/** the guide waits when people are this far out of place */waitMeters:3.2,
+ /** radians a second a company turns: raw and drilled; and with the enemy upon it */turn:.45,drilledTurn:1.3,pressedTurn:.3,/** how strongly each is drawn to the own place */draw:1.1,catchUp:1.35,/** falling in before a march takes no longer than this */formSeconds:2.5,/** the player's people start sooner */ownSeconds:1.1,/** how strongly the body follows its guide */follow:.1,/** the guide waits when people are this far out of place */waitMeters:3.2,
  /** ranks behind that still help the front man */support:3,/** ranks that reach nobody for this long let their people go, for so long */stuckSeconds:7,freeSeconds:9} as const;
 const R=HOLD_RULES;
 type P={x:number;z:number};
@@ -119,7 +119,7 @@ function lead(g:Game,b:Body,dt:number){
   let gx=0,gz=0,x=0,z=0;for(const u of going){gx+=u.tx/going.length;gz+=u.tz/going.length;x+=u.x/going.length;z+=u.z/going.length;}const far=Math.hypot(gx-x,gz-z);
   // First they fall in, looking the way they will go; a few steps away they go straight to their new places.
   if(b.phase==='rest'&&g.state.time-b.since<.5&&far>30&&b.off>3&&seen===0&&!hurried(g,b.members[0])){b.phase='form';b.facing=b.final;refound(b);b.x+=(gx-x)/far*3;b.z+=(gz-z)/far*3;}
-  if(b.phase==='form'){if(b.off>1.3&&g.state.time-b.since<R.formSeconds){b.vx=b.vz=0;return;}b.phase='rest';}
+  if(b.phase==='form'){if(b.off>1.3&&g.state.time-b.since<(b.members[0].team===0?R.ownSeconds:R.formSeconds)){b.vx=b.vz=0;return;}b.phase='rest';}
   if(far<=12&&b.phase!=='march'){b.facing=b.final;let ox=0,oz=0;for(const u of going){const o=rotateSlot(b.slots[b.place.get(u.id)!],b.facing);ox+=(u.tx-o.ox)/going.length;oz+=(u.tz-o.oz)/going.length;}b.x=ox;b.z=oz;b.vx=b.vz=0;b.guide=undefined;return;}
   // Through a gap, a wood or a street nobody keeps ranks: each by the ordinary way, and they fall in again beyond.
   let shut=0;const hx=Math.sin(b.facing)*4,hz=Math.cos(b.facing)*4;for(const u of b.members){const p=spot(b,b.place.get(u.id)!);if(!g.walkable(p.x,p.z)||!g.walkable(p.x+hx,p.z+hz)||!g.walkable(p.x+hx*2.2,p.z+hz*2.2))shut++;}

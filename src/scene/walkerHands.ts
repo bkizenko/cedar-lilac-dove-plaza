@@ -11,7 +11,7 @@ import {individualFor,skinColour,type PeopleLook} from './peopleLook';
 
 /** What the player's own body does while they walk in it. hands: null when seen from outside. */
 export type WalkerPose={unit:Unit;/** height above the ground in a leap */lift:number;hands:WalkerHandsPose|null};
-export type WalkerHandsPose={/** the eye along the weapon, and how narrow the view is */aim:boolean;zoom:number;out:boolean;guard:boolean;/** 0..1 bow drawn, or heavy blow wound up */drawn:number;/** seconds since the last blow */swing:number;heavy:boolean;hold:boolean;item:string|null;bow:boolean;moved:number;travelled:number;lift:number;dip:number;work:boolean};
+export type WalkerHandsPose={/** the eye along the weapon, and how narrow the view is */aim:boolean;zoom:number;out:boolean;guard:boolean;/** 0..1 bow drawn, or heavy blow wound up */drawn:number;/** seconds since the last blow */swing:number;heavy:boolean;hold:boolean;item:string|null;bow:boolean;moved:number;travelled:number;lift:number;dip:number;work:boolean;/** 0..1 while the gun is loaded; a magazine goes in from below, or a ball is rammed down the barrel */loading?:number|null;magazine?:boolean};
 type V6=[number,number,number,number,number,number];
 type Grip='blade'|'spear'|'axe'|'bow'|'fist'|'gun';
 /** Two arms of the same plain blocks as the people themselves, and the real thing in the hand, before the eye. Metres before the camera: right, up, back; then turns about them.
@@ -42,11 +42,12 @@ function sunBlade():THREE.Mesh[]{
 const NEAR=.35;
 export class WalkerHands{
  private root=new THREE.Group();private right=new THREE.Group();private left=new THREE.Group();private held=new THREE.Group();private skin=new THREE.MeshStandardMaterial({roughness:.85});private cloth=new THREE.MeshStandardMaterial({roughness:.95});private cord=new THREE.MeshStandardMaterial({color:'#e9dfc6',roughness:.9});
- private box=new THREE.BoxGeometry(1,1,1);private arms:[THREE.Group,THREE.Group];private strings:[THREE.Mesh,THREE.Mesh];private arrow:THREE.Mesh|null=null;private key='';private shieldKey='';private shield:THREE.Mesh|null=null;private at:V6=[...HAND_POSES.fist.away];private atL:V6=[...LEFT.away];private drawn=0;private scene:THREE.Scene;
+ private iron=new THREE.MeshStandardMaterial({color:'#3a3d42',roughness:.5,metalness:.6});private box=new THREE.BoxGeometry(1,1,1);private arms:[THREE.Group,THREE.Group];private strings:[THREE.Mesh,THREE.Mesh];private clip:THREE.Mesh;private rod:THREE.Mesh;private palm:THREE.Mesh;private arrow:THREE.Mesh|null=null;private key='';private shieldKey='';private shield:THREE.Mesh|null=null;private at:V6=[...HAND_POSES.fist.away];private atL:V6=[...LEFT.away];private drawn=0;private scene:THREE.Scene;
  constructor(scene:THREE.Scene){
   this.scene=scene;this.root.name='walker-hands';this.root.scale.setScalar(NEAR);this.arms=[this.arm(),this.arm()];this.strings=[this.block(this.cord,.004,1,.004),this.block(this.cord,.004,1,.004)];
-  for(const g of [this.right,this.left])g.add(this.block(this.skin,.085,.1,.12));
-  this.right.add(this.held);this.root.add(this.right,this.left,...this.arms,...this.strings);this.root.visible=false;scene.add(this.root);
+  for(const g of [this.right,this.left])g.add(this.block(this.skin,.085,.1,.12));this.palm=this.right.children[0] as THREE.Mesh;
+  this.clip=this.block(this.iron,.045,.17,.075);this.rod=this.block(this.iron,.016,.95,.016);this.clip.visible=this.rod.visible=false;
+  this.right.add(this.held);this.root.add(this.right,this.left,...this.arms,...this.strings,this.clip,this.rod);this.root.visible=false;scene.add(this.root);
  }
  private block(m:THREE.Material,x:number,y:number,z:number){const b=new THREE.Mesh(this.box,m);b.scale.set(x,y,z);b.frustumCulled=false;b.castShadow=false;b.receiveShadow=false;return b;}
  private arm(){const g=new THREE.Group(),fore=this.block(this.skin,.075,.075,.24),sleeve=this.block(this.cloth,.115,.115,.42);fore.position.z=.13;sleeve.position.z=.42;g.add(fore,sleeve);return g;}
@@ -92,13 +93,28 @@ export class WalkerHands{
   else if(p.hold&&grip!=='bow'){const k=soft(Math.min(1,p.drawn));want=p.drawn>.35?mixV(H.wind,H.heavyWind,k):H.wind;fast=24;}
   if(grip==='bow'&&!away){const up=p.hold||p.aim?1:0;wantL=up?LEFT.bowUp:LEFT.bow;this.drawn+=((p.hold?p.drawn:0)-this.drawn)*(1-Math.exp(-dt*(p.hold?30:60)));want=up?[wantL[0]+.05+.15*this.drawn,wantL[1]+.02-.12*this.drawn,wantL[2]+.12+.36*this.drawn,0,0,0]:H.rest;fast=p.hold?26:14;}
   // the other hand holds the shaft farther up, wherever the spear goes
-  if(p.aim&&grip==='gun'&&!cutting){want=[0,-sightAt(p.item?.split(':')[1]??''),-.5,-Math.PI/2,0,0];fast=18;}
+  if(p.aim&&grip==='gun'&&!cutting&&p.loading==null){want=[0,-sightAt(p.item?.split(':')[1]??''),-.5,-Math.PI/2,0,0];fast=18;}
   if(grip==='gun'&&!away){const a=this.at,r=.44;wantL=[a[0]-.02+Math.sin(a[4])*Math.sin(a[3])*r,a[1]+Math.cos(a[3])*r-.055,a[2]+Math.sin(a[3])*Math.cos(a[4])*r,a[3]+1.4,0,.15];}
+  // Loading is seen: the gun comes down from the eye, one hand holds it, the other does the work.
+  const load=grip==='gun'&&!away&&p.loading!=null?p.loading:null;this.clip.visible=this.rod.visible=false;
+  if(load!==null){const wave=(a:number,b:number)=>soft(Math.max(0,Math.min(1,(load-a)/(b-a)))),down=wave(0,.14)*(1-wave(.88,1));fast=14;
+   if(p.magazine){want=mixV(H.rest,[.17,-.33,-.52,-1.2,.42,.5],down);const at:V6=[this.at[0]-.03,this.at[1]-.02,this.at[2]-.16,-.3,0,.2],pocket:V6=[-.3,-.86,-.42,-.5,0,.3];
+    // out with the empty one, down to the belt, up with the full one, a slap, and the bolt
+    wantL=load<.18?mixV(LEFT.haft,at,wave(.05,.18)):load<.42?mixV(at,pocket,wave(.18,.36)):load<.7?mixV(pocket,at,wave(.42,.62)):load<.78?mixV(at,[at[0],at[1]+.05,at[2],-.3,0,.2],Math.sin(wave(.7,.78)*Math.PI)):mixV(at,[this.at[0]-.02,this.at[1]+.07,this.at[2]-.05+.12*Math.sin(wave(.8,.92)*Math.PI),-.2,0,0],wave(.78,.82));
+    this.clip.visible=load>.12&&load<.64;
+   }else{want=mixV(H.rest,[.1,-.62,-.66,-.16,.05,.06],down);const top=this.at[1]+.78,ram=load>.42&&load<.84?Math.abs(Math.sin((load-.42)/.42*Math.PI*3)):0;
+    // powder and ball at the muzzle, then the rod goes down three times
+    wantL=load<.4?[this.at[0]+.02,top+.05-.45*(1-wave(.1,.3)),this.at[2]+.02,-.2,0,.2]:[this.at[0]+.02,top+.3-.3*ram,this.at[2]+.02,-.2,0,.1];
+    this.rod.visible=load>.4&&load<.87;}
+  }
   if(grip==='spear'&&!shield&&!away){const c=Math.cos(this.at[4]);wantL=[this.at[0]-.05+Math.sin(this.at[4])*Math.sin(this.at[3])*.4,this.at[1]+Math.cos(this.at[3])*.4-.02,this.at[2]+Math.sin(this.at[3])*c*.4,this.at[3]+1.3,0,.25];}
-  const k=1-Math.exp(-dt*fast),kl=1-Math.exp(-dt*(grip==='bow'?26:grip==='spear'||grip==='gun'?80:18));this.at=mixV(this.at,want,k);this.atL=mixV(this.atL,wantL,kl);
+  const k=1-Math.exp(-dt*fast),kl=1-Math.exp(-dt*(grip==='bow'?26:load!==null?20:grip==='spear'||grip==='gun'?80:18));this.at=mixV(this.at,want,k);this.atL=mixV(this.atL,wantL,kl);
   // the whole body moves the hands: steps, breath, a leap
   const step=Math.min(1,p.moved/4),t=performance.now()/1000,sx=Math.sin(p.travelled*2.2)*.022*step,sy=-Math.abs(Math.cos(p.travelled*2.2))*.026*step+Math.sin(t*1.5)*.004-p.dip*.35+Math.min(.05,p.lift*.06);
   this.put(this.right,this.at,sx,sy);this.put(this.left,this.atL,sx*.7,sy);
+  // with the eye along the barrel the fingers are under it, not before it
+  {const k=p.aim&&grip==='gun'&&load===null?1:0;this.palm.position.z+=(-.07*k-this.palm.position.z)*.3;this.palm.scale.set(.085-.03*k,.1,.12-.05*k);}
+  if(this.clip.visible){this.clip.position.copy(this.left.position).y+=.09;this.clip.rotation.set(-.25,.42,.4);}if(this.rod.visible){this.rod.position.copy(this.left.position).y-=.42;this.rod.rotation.set(-.1,0,.04);}
   this.reach(this.arms[0],this.right,.42);this.reach(this.arms[1],this.left,-.42);
   const bow=grip==='bow';for(const s of this.strings)s.visible=bow&&!away;if(this.arrow)this.arrow.visible=bow&&!away&&p.hold;
   if(bow&&!away){
@@ -113,5 +129,5 @@ export class WalkerHands{
  /** The forearm runs from the hand to an elbow below the picture. */
  private reach(arm:THREE.Group,hand:THREE.Group,x:number){arm.position.copy(hand.position);arm.lookAt(0,0,0);const to=new THREE.Vector3(x,-1,.05).sub(hand.position).normalize();arm.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),to);}
  private line(m:THREE.Mesh,a:THREE.Vector3,b:THREE.Vector3){const d=b.clone().sub(a),l=d.length()||.001;m.position.copy(a).addScaledVector(d,.5);m.scale.set(.004,l,.004);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.multiplyScalar(1/l));}
- dispose(){this.scene.remove(this.root);this.box.dispose();for(const m of [this.skin,this.cloth,this.cord])m.dispose();}
+ dispose(){this.scene.remove(this.root);this.box.dispose();for(const m of [this.skin,this.cloth,this.cord,this.iron])m.dispose();}
 }

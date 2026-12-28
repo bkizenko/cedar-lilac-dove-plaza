@@ -1,7 +1,7 @@
 import {SavedWorldsPanel} from "./SavedWorldsPanel";
 import {DawnValley} from './DawnValley';
 import {useEffect,useRef,useState} from 'react';
-import {Play,Sparkles,GraduationCap,ChevronLeft,Mountain,Sun,Waves,Palmtree} from 'lucide-react';
+import {Play,Tent,GraduationCap,ChevronLeft,Mountain,Sun,Waves,Palmtree} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import {PRESETS} from '@/game/mapgen/presets';
 import {loadProgress} from '@/game/loadProgress';
@@ -19,7 +19,7 @@ const landscapeIcons={archipelago:Waves,highland:Mountain,steppe:Sun,desert:Palm
 
 const CHOICE:Record<StartMode,{label:string;line:string;Icon:typeof Play}>={
  continue:{label:'Continue',line:'Return to your village.',Icon:Play},
- new:{label:'New game',line:'Choose a people, a map and the length of the year.',Icon:Sparkles},
+ new:{label:'New game',line:'Choose a people, a map and the length of the year.',Icon:Tent},
  tutorial:{label:'Tutorial',line:'Learn to gather, build and survive the first winter.',Icon:GraduationCap},
 };
 /** Start a new world (or tutorial world) through the engine's existing New world path. The loading screen shows while it builds. */

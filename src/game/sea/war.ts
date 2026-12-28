@@ -1,6 +1,8 @@
 /** Fighting on the water. Ships that mean to fight have an order (`Riverboat.war`) and carry it out the way they are built for: a ram runs in, archers
  * and guns keep their distance, longships close and board. Every arrow is loosed by somebody aboard, every blow lands on somebody or on the hull.
  * The same for the player's ships, every other people, raiders and pirates. */
+import {gunOf} from '../arms/firearms';
+import {shoot as shootGun} from '../arms/gunfire';
 import type {Game} from '../sim';
 import type {GameState,Unit} from '../types';
 import type {Riverboat} from '../boats';
@@ -153,7 +155,7 @@ function shoot(g:Game,b:Riverboat,men:Unit[],near:Riverboat|undefined,nd:number,
  if(near&&nd<=R.bowReach+4&&!navalState(g)?.boardings.some(x=>x.attackerBoat===b.id&&x.targetBoat===near.id)){
   const marks=crew.get(near.id)!,helm=men.length>1?b.captain:undefined;
   for(const u of men){if(u.id===helm||u.range<=4||!fighter(u))continue;u.cd-=dt;if(u.cd>0)continue;const reach=Math.max(12,Math.min(R.bowReach,u.range*1.1));if(dist(u,near)>reach+3)continue;
-   const mark=marks[(u.id+Math.floor(now/R.loose))%marks.length];if(!mark||mark.hp<=0)continue;u.cd=R.loose*(.85+((u.id*37)%10)/33);g.fireArrow(u,mark);
+   const mark=marks[(u.id+Math.floor(now/R.loose))%marks.length];if(!mark||mark.hp<=0)continue;if(gunOf(g,u)){shootGun(g,u,mark);continue;}u.cd=R.loose*(.85+((u.id*37)%10)/33);g.fireArrow(u,mark);
    if((g.tribe(b.team)?.age??0)>=R.fireAge&&!near.burning&&roll(g,u.id)<R.fireChance*(g.state.weather==='rain'||g.state.weather==='storm'?.15:1)){near.burning=1;noteEvent(g,{kind:'ram',team:b.team,other:near.team,text:'Fire arrows set a ship alight'});if(near.team===0)g.banner('One of our ships is on fire',5);}}
  }
  if(hasEngines(b)&&near&&nd<=R.engineReach&&(m.guns.get(b.id)??0)<=now){engineShot(g,b,men,near,crew.get(near.id)!);m.guns.set(b.id,now+R.engineSeconds);return;}

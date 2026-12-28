@@ -155,7 +155,7 @@ const SNOW_CARD=new THREE.Color(.94,.96,.99);
 const BURNT_CARD=new THREE.Color('#1b1714');
 export class CarvedBuildingLayer{
  private scene:THREE.Scene;
- private material=createCarvedMaterial();
+ private material=createCarvedMaterial();private farMaterial=createCarvedMaterial(); // one each: three mixes up the textures of two batches that share one, and the near buildings vanish
  /** Wheels and sails turn on their own and keep an instanced draw; they need a material of their own or the renderer would rebuild its program twice a frame. */
  private rotorMaterial:THREE.MeshStandardMaterial|null=null;
  /** Near and middle distance throw shadows, the far tier does not. */
@@ -171,7 +171,7 @@ export class CarvedBuildingLayer{
  private card:{mesh:THREE.InstancedMesh;count:number;owners:CarvedInstance[]};
  private m=new THREE.Matrix4();private q=new THREE.Quaternion();private p=new THREE.Vector3();private s=new THREE.Vector3();private up=new THREE.Vector3(0,1,0);private c=new THREE.Color();private rc=new THREE.Color();private tq=new THREE.Quaternion();
  constructor(scene:THREE.Scene){
-  this.scene=scene;this.close=new BuildingBatch(scene,this.material,'carved-h-near',true);this.distant=new BuildingBatch(scene,this.material,'carved-h-far',false);
+  this.scene=scene;this.close=new BuildingBatch(scene,this.material,'carved-h-near',true);this.distant=new BuildingBatch(scene,this.farMaterial,'carved-h-far',false);
   const mesh=new THREE.InstancedMesh(impostorGeometry(),this.cardMaterial,CARVED_LAYER_RULES.cardInitialInstances);
   mesh.name='carved-h-impostors';mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(CARVED_LAYER_RULES.cardInitialInstances*3),3);
@@ -183,7 +183,7 @@ export class CarvedBuildingLayer{
  setSnow(snow:number){const v=Math.max(0,Math.min(1,snow));carvedSnowUniform.value=v<.02?0:v;this.snow=carvedSnowUniform.value;}
  private snow=0;private bump=false;
  /** High/Ultra Detail: the grain map also drives a small bump so wood, thatch and stone read as relief (no extra geometry). */
- setBump(on:boolean){if(on===this.bump)return;this.bump=on;for(const m of [this.material,this.rotorMaterial])if(m){m.bumpMap=on&&getBuildingTextureMode()==='legacy'?carvedGrainTexture():null;m.bumpScale=m.bumpMap?1.6:0;m.needsUpdate=true;}}
+ setBump(on:boolean){if(on===this.bump)return;this.bump=on;for(const m of [this.material,this.farMaterial,this.rotorMaterial])if(m){m.bumpMap=on&&getBuildingTextureMode()==='legacy'?carvedGrainTexture():null;m.bumpScale=m.bumpMap?1.6:0;m.needsUpdate=true;}}
  /** Stable variant key for an instance, cached per generator-relevant input. */
  private keyFor(b:CarvedInstance){
   const k=`${b.worldSeed}:${b.type}:${b.id}:${b.era}:${b.storeys??1}${b.faced?'f':''}:${b.communal?1:0}:${b.habitat??''}:${b.footprint.w}x${b.footprint.d}:${b.waterSide??''}:${b.wallAxis??''}:${b.join??''}:${b.gateOpen?'o':''}:${b.settlementSeed??''}:${prosperityTier(b.prosperity)}:${b.reviewWatermill?'mill':''}:${b.lit===false?'cold':'lit'}:${getBuildingGrammar()}:${getBuildingMute()?'mute':''}:${getCarvedPalette()}:${skinKeyPart(b)}:${b.progress===undefined||b.progress>=1?'':Math.floor(b.progress*10)}`;
@@ -326,7 +326,7 @@ export class CarvedBuildingLayer{
  dispose(){
   for(const b of this.buckets.values())this.disposeBucket(b);
   this.buckets.clear();this.card.mesh.parent?.remove(this.card.mesh);this.card.mesh.geometry.dispose();this.card.mesh.dispose();
-  this.close.dispose();this.distant.dispose();this.material.dispose();this.rotorMaterial?.dispose();this.cardMaterial.dispose();this.specs.clear();this.cardSpecs.clear();this.keys.clear();this.liveRotors.length=0;this.phase.clear();
+  this.close.dispose();this.distant.dispose();this.material.dispose();this.farMaterial.dispose();this.rotorMaterial?.dispose();this.cardMaterial.dispose();this.specs.clear();this.cardSpecs.clear();this.keys.clear();this.liveRotors.length=0;this.phase.clear();
  }
 }
 

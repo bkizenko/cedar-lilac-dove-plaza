@@ -2,7 +2,7 @@ import * as T from 'three';
 import type {Game} from '../game/sim';
 import {GUNS,type GunKind} from '../game/guns/rules';
 import type {Gun} from '../game/guns/state';
-import {topOf,WALL_TOP} from '../game/wallTop';
+import {inward,topOf,WALL_TOP} from '../game/wallTop';
 import {engineShape,Shape} from './siegeEngines';
 /** The pieces in the field, their horses, what flies, smoke, earth and fire. Plain shapes in one batch a kind. Front is +z, metres. */
 const WOOD='#8d6a43',DARK='#5f4630',IRON='#4b4f55',BRASS='#a8823c',OLIVE='#5b6350',GREEN='#56603f',STONE='#8f8b82',ROPE='#cfb889';
@@ -52,7 +52,7 @@ export class GunLayer{
   for(let i=0;i<k;i++){const r=(n:number)=>{const h=Math.sin((i+1)*n+q.fired*4.1)*43758.5453;return h-Math.floor(h);},a=(r(12.9898)-.5)*1.5,v=1.5+r(78.233)*6;this.puff({x:x+s*.3,y:y+r(3.7)*.3,z:z+c*.3,vx:(s+c*a)*v,vy:.15+up*2+r(39.42)*.9,vz:(c-s*a)*v,at:now,life:(white?3.2:1.4)+r(17.1)*2,from:.35*big,to:(.8+r(51.7)*1.5)*big,kind:'smoke'});}
  }
  sync(g:Game,camera:T.Camera,quality:'low'|'med'|'high',shadows=false){
-  if(this.dead)return;const st=g.state.guns,now=g.state.time;if(this.game!==g){this.game=g;this.puffs=[];this.scars=[];this.fired.clear();this.told=now;}const ladders=g.state.ladders?.list;const piles=g.state.piles;if(!st&&!ladders?.length&&!piles?.length&&!this.meshes.size)return;void camera;this.n.clear();
+  if(this.dead)return;const st=g.state.guns,now=g.state.time;if(this.game!==g){this.game=g;this.puffs=[];this.scars=[];this.fired.clear();this.told=now;}const ladders=g.state.ladders?.list;const piles=g.state.piles,steps=g.state.units.filter(u=>u.wallStand?.top&&u.hp>0&&(u.team===0||g.visibleAt(u.x,u.z))&&g.state.buildings.some(b=>b.id===u.wallStand!.b&&b.type==='palisade'));if(!steps.length&&!st&&!ladders?.length&&!piles?.length&&!this.meshes.size)return;void camera;this.n.clear();
   for(const q of st?.list??[]){
    if(q.team!==0&&!g.visibleAt(q.x,q.z))continue;const y=g.height(q.x,q.z),def=GUNS[q.kind],was=this.fired.get(q.id);if(q.firedAt!==undefined&&was!==q.firedAt){this.fired.set(q.id,q.firedAt);if(now-q.firedAt<.6&&!def.touch)this.shotSmoke(g,q);}
    const s=Math.sin(q.facing),c=Math.cos(q.facing),age=now-(q.firedAt??-9),kick=def.lay==='high'&&!def.powder&&age<.5?Math.sin(age*6.3)*.06:0,slope=Math.atan2(g.height(q.x-s,q.z-c)-g.height(q.x+s,q.z+c),2),wreck=q.phase==='wreck',butt=def.touch?age<.25?.6*(1-age/.25):-.5*q.load:0;
@@ -66,6 +66,8 @@ export class GunLayer{
   for(const p of piles??[])if(p.cart&&(p.team===0||g.visibleAt(p.x,p.z))){const y=g.height(p.x,p.z);this.put('cart',this.mesh('cart',()=>new Shape().wheels(.62,1.02,[0],DARK).box(WOOD,1.7,.14,2.8,0,.78,0).box(WOOD,.09,.45,2.8,-.82,1.05,0).box(WOOD,.09,.45,2.8,.82,1.05,0).box(WOOD,.12,.12,2.2,-.5,.72,2.2).box(WOOD,.12,.12,2.2,.5,.72,2.2).done(),24,this.solid),p.x,y,p.z,.4);
    if(p.arrows>0)this.put('sheaves',this.mesh('sheaves',()=>{const o=new Shape();for(const [x,z] of [[-.45,-.8],[.45,-.7],[-.4,.2],[.42,.3],[0,-.25]])o.box('#a98a55',.42,.62,.42,x,1.2,z).box('#e9e2d0',.38,.14,.38,x,1.57,z).box('#b4472f',.44,.08,.44,x,1.2,z);return o.done();},24,this.solid),p.x,y,p.z,.4);
    if(p.shots>0)this.put('kegs',this.mesh('kegs',()=>{const o=new Shape();for(const [x,h,z] of [[-.4,1.1,.9],[.4,1.1,.9],[-.4,1.1,.1],[.4,1.1,.1],[0,1.62,.5]])o.box('#7a5231',.52,.56,.52,x,h,z).box(IRON,.55,.06,.55,x,h-.14,z).box(IRON,.55,.06,.55,x,h+.14,z);return o.done();},24,this.solid),p.x,y,p.z,.4);}
+  // behind stakes they stand on a plank step
+  for(const u of steps){const b=g.state.buildings.find(b=>b.id===u.wallStand!.b)!,i=inward(g,b);this.put('step',this.mesh('step',()=>{const o=new Shape().box(WOOD,2,.1,.95,0,-.05,.1);for(const x of [-.85,.85])o.box(WOOD,.12,1.9,.12,x,-1,.45);return o.done();},120,this.solid),u.x,topOf(b),u.z,Math.atan2(i.x,i.z));}
   // lying, raised, leaning on the wall, or on its way back with those who were on it
   for(const l of ladders??[]){const b=g.state.buildings.find(b=>b.id===l.b);if(!b||l.team!==0&&!g.visibleAt(l.x,l.z))continue;const y=g.height(l.x,l.z),gap=Math.hypot(b.x-l.x,b.z-l.z)-.5,high=topOf(b)-y+.7,lean=Math.atan2(gap,high),fell=l.fell===undefined?9:now-l.fell,pitch=l.up<=0?lean:fell<1?lean-(lean+1.5)*fell*fell:-1.5+(lean+1.5)*Math.max(0,1-l.up/WALL_TOP.raiseSeconds);
    this.put('ladder',this.mesh('ladder',()=>{const o=new Shape();for(const x of [-.32,.32])o.box(WOOD,.09,1,.09,x,.5,0);for(let i=1;i<10;i++)o.box(ROPE,.62,.014,.07,0,i/10,0);return o.done();},40,this.solid),l.x,y+.08,l.z,Math.atan2(b.x-l.x,b.z-l.z),1,pitch,Math.hypot(gap,high));}

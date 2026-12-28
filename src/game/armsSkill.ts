@@ -1,3 +1,4 @@
+import {FIREARMS} from './arms/firearms';
 import {makeReach} from './meleeKinds';
 import type {Game} from './sim';
 import type {Unit} from './types';
@@ -36,7 +37,9 @@ export function armsLevel(u:Unit,s:ArmsSkill):number{
 export const learnArms=(g:Game,u:Unit,s:ArmsSkill,seconds:number)=>recordPractice(g,u,s,seconds);
 export const armsBlow=(u:Unit)=>{const s=armsSkillOf(u);return(1+(s==='bow'||s==='gunnery'?R.bowBlow:R.blowBonus)*armsLevel(u,s))*(unitCombatRole(u)==='mounted'?.9+.3*performance(u,'riding'):1);};
 /** How far this person can strike or shoot. */
-export const reachOf=(u:Unit)=>u.range>=8?u.range*(1+R.bowReach*(armsSkillOf(u)==='bow'?armsLevel(u,'bow'):.5*armsLevel(u,armsSkillOf(u)))):u.range+makeReach(u);
+/** Whoever has one shot and a long load keeps it for the distance at which it is worth something. */
+const worthShooting=(u:Unit)=>{const f=u.firearm&&!u.bowAside?FIREARMS[u.firearm]:undefined;return f&&!f.held?(f.half+f.skill*armsLevel(u,'gunnery'))*2.1:Infinity;};
+export const reachOf=(u:Unit)=>u.range>=8?Math.min(worthShooting(u),u.range*(1+R.bowReach*(armsSkillOf(u)==='bow'?armsLevel(u,'bow'):.5*armsLevel(u,armsSkillOf(u))))):u.range+makeReach(u);
 /** A practised shield turns a blow from the front. */
 export function shieldTurns(g:Game,u:Unit,frontal:boolean,arrow=false,heavy=false):number{
  if(!frontal||!hasShield(u))return 1;

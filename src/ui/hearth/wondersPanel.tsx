@@ -1,5 +1,5 @@
 import {useMemo,useState} from 'react';
-import {Landmark,Sparkles,Hammer,Check,Lock,MapPin,Users,Clock,Scroll,Mountain,Save,Trash2,ChevronRight} from 'lucide-react';
+import {Landmark,Lightbulb,Hammer,Check,Lock,MapPin,Users,Clock,Scroll,Mountain,Save,Trash2,ChevronRight} from 'lucide-react';
 import type {WondersModel,WonderRow,WonderRowState} from '@/game/wonderPanelModel';
 import type {WonderLook} from '@/game/wonderRecords';
 import {WONDER_STAGES} from '@/game/wonderDefs';
@@ -25,7 +25,7 @@ function GoTo({x,z,onGoTo}:{x:number;z:number;onGoTo:(x:number,z:number)=>void})
 function Stages({level}:{level:number}){
  return <ol className="hw-w-stages" aria-label="Construction stages">{WONDER_STAGES.map((s,i)=><li key={s.id} data-done={i<level} data-now={i===level}><span className="hw-w-dot">{i<level?<Check size={24} aria-hidden/>:<span aria-hidden>{i+1}</span>}</span><span>{s.label}</span></li>)}</ol>;
 }
-const stateIcon=(s:WonderRowState)=>s==='rising'?<Hammer size={24} aria-hidden/>:s==='finished'?<Landmark size={24} aria-hidden/>:s==='suggested'?<Sparkles size={24} aria-hidden/>:s==='fallen'?<Mountain size={24} aria-hidden/>:s==='locked'?<Lock size={24} aria-hidden/>:<ChevronRight size={24} aria-hidden/>;
+const stateIcon=(s:WonderRowState)=>s==='rising'?<Hammer size={24} aria-hidden/>:s==='finished'?<Landmark size={24} aria-hidden/>:s==='suggested'?<Lightbulb size={24} aria-hidden/>:s==='fallen'?<Mountain size={24} aria-hidden/>:s==='locked'?<Lock size={24} aria-hidden/>:<ChevronRight size={24} aria-hidden/>;
 function Detail({row,model,onFound,onGoTo,styles,onSaveStyle,onRemoveStyle,busy}:{row:WonderRow;model:WondersModel;onFound:WondersPanelProps['onFound'];onGoTo?:WondersPanelProps['onGoTo'];styles:SavedStyle[];onSaveStyle?:WondersPanelProps['onSaveStyle'];onRemoveStyle?:WondersPanelProps['onRemoveStyle'];busy?:boolean}){
  const [site,setSite]=useState(0),[look,setLook]=useState<WonderLook>({});
  const mine=styles,chosen=row.sites[Math.min(site,row.sites.length-1)];
@@ -58,7 +58,7 @@ export function WondersPanel(p:WondersPanelProps){
  return <div className="hw-wonders">
   <div className="hw-w-tabs" role="tablist"><button role="tab" type="button" aria-selected={tab==='wonders'} onClick={()=>setTab('wonders')}><Landmark size={24} aria-hidden/>Wonders</button><button role="tab" type="button" aria-selected={tab==='ruins'} onClick={()=>setTab('ruins')}><Scroll size={24} aria-hidden/>Ruins{model.ruins.length>0&&<b>{model.ruins.length}</b>}</button></div>
   {tab==='wonders'&&<>
-   <div className="hw-w-bar"><button type="button" className="hw-primary" aria-pressed={suggest} onClick={()=>setSuggest(v=>!v)}><Sparkles size={24} aria-hidden/>Suggest a wonder</button>
+   <div className="hw-w-bar"><button type="button" className="hw-primary" aria-pressed={suggest} onClick={()=>setSuggest(v=>!v)}><Lightbulb size={24} aria-hidden/>Suggest a wonder</button>
     <div className="hw-w-filters" role="group" aria-label="Show">{FILTERS.map(f=><button key={f.id} type="button" className={cx('hw-btn-wide',filter===f.id&&'is-on')} aria-pressed={filter===f.id} onClick={()=>setFilter(f.id)}>{f.label}</button>)}</div></div>
    {suggest&&<section className="hw-card hw-w-suggest" aria-label="Suggested wonders"><div className="hw-card-head"><h3>Suggested for your people</h3></div>
     {top.length===0?<p>None yet for your ground and age.</p>:<ol>{top.map((r,i)=><li key={r.id}><div className="hw-w-sug-head"><b>{i+1}. {r.label}</b><span className="hw-chip">{Math.round(r.score*100)} of 100</span></div><ul className="hw-w-list">{r.reasons.slice(0,4).map(x=><li key={x}>{x}</li>)}</ul>{r.blocker&&<p className="hw-w-dim">Not yet: {r.blocker}</p>}<button type="button" className="hw-btn-wide" onClick={()=>{setFocus(r.id);setSuggest(false);}}>Look closer</button></li>)}</ol>}</section>}
@@ -72,7 +72,7 @@ export function WondersPanel(p:WondersPanelProps){
    </article>)}{rows.length===0&&<p className="hw-empty">Nothing here yet.</p>}</div></>}
   {tab==='ruins'&&<div className="hw-w-grid">{model.ruins.length===0?<p className="hw-empty">No ruins found yet. Explore.</p>:model.ruins.map(r=><article key={r.id} className="hw-card hw-w-card" data-state={r.kind}>
    <div className="hw-w-head"><Mountain size={24} aria-hidden/><span className="hw-w-name">{r.label}</span><span className="hw-chip">{r.stage}</span></div>
-   <p>{r.words}</p><ul className="hw-w-cost"><li className="hw-chip"><Scroll size={24} aria-hidden/><b>{r.left} finds left, {r.open} within reach</b></li>{r.lore&&<li className="hw-chip"><Sparkles size={24} aria-hidden/><b>A carved record is buried here</b></li>}</ul>
+   <p>{r.words}</p><ul className="hw-w-cost"><li className="hw-chip"><Scroll size={24} aria-hidden/><b>{r.left} finds left, {r.open} within reach</b></li>{r.lore&&<li className="hw-chip"><Lightbulb size={24} aria-hidden/><b>A carved record is buried here</b></li>}</ul>
    {(r.salvageUnits??0)>0&&<p className="hw-w-dim">{r.salvageUnits} workshop goods to carry home.</p>}{r.open===0&&r.left>0&&<p className="hw-w-dim">The rest lies under fallen walls; time will uncover it.</p>}</article>)}
    <p className="hw-w-dim">Lore recovered: {model.lore}. Sites searched: {model.ruinsFound}. A worker standing at a ruin carries back one find at a time; each find is gone once taken.</p></div>}
  </div>;

@@ -29,8 +29,11 @@ export function armInHand(u:Unit):PackedArm|null{
  if(u.fullWeaponKit||!isArm(type)||type!=='swordsman'&&u.bladeMaterial)return null;const far=type==='archer'||type==='arquebusier'||type==='rifleman';return{type,...(u.firearm?{gun:u.firearm}:{}),...(far?{n:arrowsOf(u)}:{}),...(u.gunLoadSpent?{gunLoadSpent:u.gunLoadSpent}:{})};
 }
 function lay(g:Game,x:number,z:number,a:PackedArm){if(g.height(x,z)<g.waterAt(x,z))return;const l=st(g).fallenArms??=[];l.push({x:+x.toFixed(2),z:+z.toFixed(2),at:g.state.time,...a});if(l.length>SPOILS.most)l.splice(0,l.length-SPOILS.most);}
+/** What is still in the gun and the last of the pouch, or the arrows in the hand. The rest of the quiver lies about beside it. */
+const pouch=(n:number)=>Math.max(4,Math.min(8,n));
 /** Called once for one who has just been killed in a fight. */
-export function dropArms(g:Game,u:Unit){const a=armInHand(u);if(a)lay(g,u.x,u.z,{...a,...(a.n!==undefined?{n:0,gunLoadSpent:undefined}:{})});for(const p of u.pack??[])lay(g,u.x+.7,u.z+.4,p);delete u.pack;}
+export function dropArms(g:Game,u:Unit){const a=armInHand(u);if(a)lay(g,u.x,u.z,{...a,...(a.n!==undefined?{n:pouch(a.n),gunLoadSpent:undefined}:{})}); // never an empty one: whoever takes it up can use it
+for(const p of u.pack??[])lay(g,u.x+.7,u.z+.4,p);delete u.pack;}
 /** Put it in the hand: reach, blow and pace become those of the weapon; the body stays as it is. */
 function wield(g:Game,u:Unit,a:PackedArm){
  // A weapon swap changes the combat profile, not the person's enlistment.

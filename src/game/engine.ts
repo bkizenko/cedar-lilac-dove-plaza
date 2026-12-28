@@ -148,7 +148,7 @@ function identifyScore(audio:GameAudio,game:Game){
  audio.setScoreIdentity?.(game.state?.seed??0,skins?.people?.id??skins?.slots?.[0]?.id??'hearth');
 }
 /** Most people one order may name (engineDispatch.ts checks the same number). */
-const ORDER_LIMIT=256;
+const ORDER_LIMIT=600;
 /** What the cut-away part of a field is, in a word or two. */
 const groundWord=(why:string)=>/water|shore/i.test(why)?'wet ground':/steep|cliff|slope/i.test(why)?'steep ground':/Explore/i.test(why)?'unexplored ground':/building/i.test(why)?'built ground':/stone|rock/i.test(why)?'rock':'some ground';
 export class Engine {
@@ -560,6 +560,8 @@ export class Engine {
     const ids=order==='call-up'?this.game.selectedUnits().filter(u=>u.reserve).map(u=>u.id).slice(0,ORDER_LIMIT):this.fighterIds();this.attackMoveArmed=false;if(!ids.length)return;
     void this.dispatch({kind:'soldier-life',unitIds:ids,order}).then(r=>{if(r.accepted)this.presentationNotice(r.reason,3);this.pushHud();}).catch(error=>this.presentationNotice(String(error),4));
   }
+  /** Shooters hold their fire, loose one volley together, or shoot as they like. */
+  fireWord(word:'hold'|'fire'|'free'){const ids=this.fighterIds();if(!ids.length)return;if(word==='fire')this.audio.play('fight:cry');void this.dispatch({kind:'fire-word',unitIds:ids,word},undefined,{notice:false}).then(()=>this.pushHud()).catch(error=>this.presentationNotice(String(error),4));}
   formUp(formation:import('./formations').FormationKind){const ids=this.fighterIds();if(ids.length)void this.dispatch({kind:'form-up',unitIds:ids,formation}).catch(error=>this.presentationNotice(String(error),4));}
   /** Fall in for the road, or show with a drag where the line shall stand and which way it looks. */
   lineArmed=false;

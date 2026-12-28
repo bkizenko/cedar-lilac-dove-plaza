@@ -129,7 +129,7 @@ function blow(g:Game,u:Unit,h:Hand,heavy:boolean,draw:number){
 function strike(g:Game,u:Unit,h:Hand,heavy:boolean,draw:number){
  const t=markOf(g,u,h.yaw),far=u.range>=8,now=g.state.time;h.heavy=heavy;
  if(drawsBow(u)&&draw>0)return;
- if(far&&gunOf(g,u)){h.force=R.gunForce;try{shootAlong(g,u,facingOf(h.yaw),h.aim?R.steady:1,(side,up,most,past)=>aimPoint(g,u,eyeOf(u,h),h.yaw+side,h.pitch+up,most,true,past).unit);}finally{h.force=1;}noteSwing(g,u);h.swungAt=now;return;}
+ if(far&&gunOf(g,u)){h.force=R.gunForce;h.said='';try{const had=u.cd<=0&&arrowsOf(u)>0,off=shootAlong(g,u,facingOf(h.yaw),h.aim?R.steady:1,(side,up,most,past)=>aimPoint(g,u,eyeOf(u,h),h.yaw+side,h.pitch+up,most,true,past).unit);if(had&&!off){h.said='It did not go off';h.hitAt=now;}}finally{h.force=1;}noteSwing(g,u);h.swungAt=now;return;}
  const mate=far?null:friendBefore(g,u,h.yaw,t?Math.hypot(t.x-u.x,t.z-u.z):Infinity);
  if(mate){h.swungAt=now;u.cd=u.rof*(heavy?R.heavyRest:1);swingCue(g,u);noteSwing(g,u);tire(g,u,heavy?R.heavyBreath:R.blowBreath);strikeFriend(g,mate,u.dmg*(heavy?1.9:1));mark(g,u,mate);return;}
  if(t){
@@ -162,7 +162,7 @@ function layGun(g:Game,u:Unit,h:Hand):boolean{
 }
 /** The button goes down: the arm goes back, or the bow is drawn. A weapon put away is taken out first. */
 export function pressStrike(g:Game,u:Unit):'drawn'|'ready'|null{
- const h=hands.get(u);if(!h||h.work||g.state.paused)return null;const drew=!h.out;if(drew){h.out=true;if(handRange(u)>=8)return'drawn';}if(h.guard)return null;if(layGun(g,u,h))return'ready';if(holdsGun(g,u)){h.strike=true;if(u.cd<=0)blow(g,u,h,false,0);return'ready';} // a gun goes off at the press, and a quick one again and again
+ const h=hands.get(u);if(!h||h.work||g.state.paused)return null;const drew=!h.out;if(drew){h.out=true;if(handRange(u)>=8&&!holdsGun(g,u))return'drawn';}if(h.guard)return null;if(layGun(g,u,h))return'ready';if(holdsGun(g,u)){h.strike=true;if(u.cd<=0)blow(g,u,h,false,0);return'ready';} // a gun goes off at the press, and a quick one again and again
  if(drawsBow(u)&&arrowsOf(u)<=0){h.said='No arrows';h.hitAt=g.state.time;return null;} // nothing to lay on the string
  h.heldAt=g.state.time;return drew?'drawn':'ready';
 }

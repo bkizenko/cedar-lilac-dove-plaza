@@ -31,7 +31,7 @@ export class BuildingBatch{
  }
  private place(geo:number,matrix:THREE.Matrix4){
   const m=this.mesh;let s=this.slots[this.used];
-  if(!s){if(this.slots.length>=m.maxInstanceCount)m.setInstanceCount(m.maxInstanceCount*2);s={id:m.addInstance(geo),geo,shown:true,stand:1};this.slots.push(s);m.setMatrixAt(s.id,matrix);this.used++;return;}
+  if(!s){if(this.slots.length>=m.maxInstanceCount)m.setInstanceCount(m.maxInstanceCount*2);s={id:m.addInstance(geo),geo,shown:true,stand:0/* so every batch has its colours from the first building on: near and far share one material, and three mixes up the textures when only one of them has colours; the near buildings then vanish */};this.slots.push(s);m.setMatrixAt(s.id,matrix);this.used++;return;}
   if(s.geo!==geo){m.setGeometryIdAt(s.id,geo);s.geo=geo;}
   if(!s.shown){m.setVisibleAt(s.id,true);s.shown=true;}
   m.getMatrixAt(s.id,this.m);if(!this.m.equals(matrix))m.setMatrixAt(s.id,matrix);this.used++;

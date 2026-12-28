@@ -1,4 +1,5 @@
 import {handOf} from './fighterHands';
+import {backToHeights,betterHere,onHeed,toldToFight} from './heed';
 import type {Game} from './sim';
 import type {Unit} from './types';
 import {riverboatAI} from './boats';
@@ -27,14 +28,15 @@ const fled=new WeakMap<Game,Set<Unit>>();
 export const fledFrom=(g:Game):ReadonlySet<Unit>=>fled.get(g)??new Set<Unit>();
 export const clearFled=(g:Game)=>{fled.delete(g);};
 /** On the way out and not on the player's order: broken, beaten, or too hurt to fight on. */
-export const leavingField=(u:Unit)=>!!u.rout||!!u.withdraw&&u.withdraw.by!=='order'||hostBroken(u)||u.hp<=u.maxHp*.2&&!handOf(u)||u.frontierArrival?.phase==='depart'||u.frontierArrival?.phase==='gone';
+export const leavingField=(u:Unit)=>!!u.rout||!!u.withdraw&&u.withdraw.by!=='order'||hostBroken(u)||u.frontierArrival?.phase==='depart'||u.frontierArrival?.phase==='gone';
 /** Open country has no town to run to: so far behind the place where an army stood, its runners are gone. The same for both, wherever the shore is. */
 export const GONE_BEHIND=45;
 const farBehind=(g:Game,u:Unit)=>{const l=g.fieldLines,a=l?.[u.team===0?0:1],b=l?.[u.team===0?1:0];if(!a||!b||u.team===3)return false;const d=Math.hypot(a.x-b.x,a.z-b.z)||1;return((u.x-a.x)*(a.x-b.x)+(u.z-a.z)*(a.z-b.z))/d>=GONE_BEHIND;};
 /** Whoever gets away is safe, not gone: they sit down behind their own line where everybody can see them. Once they have caught their breath they may be led back,
- * but nobody comes back who is badly hurt or has run a second time. While a whole side sits there, it has lost the field. */
+ * and whoever was sent to attack goes back in of himself, hurt or not, on both sides. Only who has run three times stays down, and he too defends himself when somebody comes for him. While a whole side sits there, it has lost the field. */
 const runs=new WeakMap<Unit,number>();
-export const doneFighting=(u:Unit)=>(runs.get(u)??0)>=3||u.hp<=u.maxHp*.2;
+export const doneFighting=(u:Unit)=>!toldToFight(u)&&!(u.team===0&&wasSent(u))&&(runs.get(u)??0)>=3;
+onHeed((g,u)=>{runs.delete(u);fled.get(g)?.delete(u);});
 function letGo(g:Game){
  const all=fled.get(g)??new Set<Unit>();fled.set(g,all);
  // A beaten man does not sit down between the armies: he keeps going until he is behind his own line.
@@ -47,7 +49,7 @@ function letGo(g:Game){
  }
  // Over the edge of the land they are gone; and raiders are gone when they are gone.
  const over=(u:Unit)=>all.has(u)&&(u.team===3||Math.max(Math.abs(u.x),Math.abs(u.z))>=edge);if(g.state.units.some(over)){const left=g.state.units.filter(over);for(const u of left)runs.set(u,9);g.state.units=g.state.units.filter(u=>!over(u));}
- for(const u of all)if(u.team!==3&&!u.rout&&doneFighting(u)&&u.order!=='hold'&&!u.withdraw){u.order='hold';u.target=null;u.attackDestination=null;u.tx=u.x;u.tz=u.z;u.workReason='Safe behind the line';}
+ for(const u of all)if(u.team!==3&&!u.rout&&doneFighting(u)&&u.order!=='hold'&&!u.withdraw&&!(u.target&&u.target.hp>0&&Math.hypot(u.target.x-u.x,u.target.z-u.z)<13)){u.order='hold';u.target=null;u.attackDestination=null;u.tx=u.x;u.tz=u.z;u.workReason='Safe behind the line';}
 }
 /** Nobody on a battlefield stands about while there is a battle. Whoever was sent to attack and has got his breath goes in again; the other side goes for whoever shoots at it, comes near or simply waits too long. */
 const nextLook=new WeakMap<Game,number>();
@@ -55,10 +57,12 @@ export const KEEP_AT_IT={every:1,/** an enemy this near is met */meet:34,/** and
 function keepAtIt(g:Game){
  const s=g.state,due=nextLook.get(g)??0;if(s.time<due&&due-s.time<=KEEP_AT_IT.every)return;nextLook.set(g,s.time+KEEP_AT_IT.every);const started=g.fieldStarted?.();if(!started)return;
  const up=s.units.filter(u=>u.hp>0&&!u.prisoner&&!u.rout&&!u.withdraw&&u.type!=='worker'&&u.type!=='leader');
+ if(started.enemy==='hold')backToHeights(g,up.filter(u=>u.team!==0));
  for(const u of up){
-  if(u.team===3||u.gunId!==undefined||u.wallStand||u.boat||handOf(u)||u.assault||u.emergency||u.drill!=null||doneFighting(u)||!['hold','idle'].includes(u.order)||u.target&&u.target.hp>0)continue;const mine=u.team===0;
+  if(u.team===3||u.gunId!==undefined||u.wallStand||u.boat||handOf(u)||u.assault||u.emergency||u.drill!=null||doneFighting(u)&&!up.some(f=>f.team!==u.team&&(f.x-u.x)**2+(f.z-u.z)**2<144)||!['hold','idle'].includes(u.order)||u.target&&u.target.hp>0)continue;const mine=u.team===0;
   if(mine&&!wasSent(u))continue;if(!mine&&!started.enemy)continue;
   let near:Unit|undefined,d=Infinity;for(const f of up)if(f.team!==u.team&&g.isFoe(u.team,f.team)){const k=(f.x-u.x)**2+(f.z-u.z)**2;if(k<d){d=k;near=f;}}if(!near)continue;d=Math.sqrt(d);
+  if(!mine&&started.enemy==='hold'&&betterHere(g,u,near))continue;
   if(!mine&&started.enemy==='hold'&&d>KEEP_AT_IT.meet&&!(d<KEEP_AT_IT.shotAt&&up.some(o=>o.team===u.team&&o.hp<o.maxHp&&(o.x-u.x)**2+(o.z-u.z)**2<400))&&s.time-started.at<KEEP_AT_IT.patience)continue;
   u.order='attackmove';u.stationOnArrival=undefined;u.tx=near.x;u.tz=near.z;u.attackDestination={x:near.x,z:near.z};u.workReason=mine?'Back into the fight':'Going for them';g.invalidateRoute(u);
  }

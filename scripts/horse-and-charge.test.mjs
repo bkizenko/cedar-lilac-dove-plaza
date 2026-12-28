@@ -23,7 +23,8 @@ test('one click takes the whole company, a second that one alone, a third lets g
  assert.equal(clickCompany(g,f[0],true).length,24);pick(g,[h[2]]);assert.deepEqual(clickCompany(g,h[2],false),[]);
 });
 test('open order marches faster than a line, a line faster than a shield wall, and the button says so in a word',()=>{
- const pace={};for(const kind of ['loose','line','shieldWall']){const {g,r}=field([G('spearman',16)],[G('spearman',4)]);for(const u of r.theirs)u.hp=0;pick(g,r.mine);formUp(g,r.mine,kind);run(g,7);const z=()=>r.mine.reduce((n,u)=>n+u.z,0)/16;g.issueMove(r.mine[0].x,r.mine[0].z-60);run(g,3);const a=z();run(g,5);pace[kind]=(a-z())/5;}
+ const pace={};for(const kind of ['loose','line','shieldWall']){const {g,r}=field([G('spearman',16)],[G('spearman',4)]);for(const u of r.theirs)u.hp=0;pick(g,r.mine);formUp(g,r.mine,kind);run(g,7);const z=()=>r.mine.reduce((n,u)=>n+u.z,0)/16;g.issueMove(r.mine[0].x,r.mine[0].z-60);run(g,1);const a=z();run(g,4);pace[kind]=(a-z())/4; // they set off at once and the open order is there after six seconds: watch them on the way
+ }
  assert.ok(pace.loose>pace.line*1.15&&pace.line>pace.shieldWall*1.15,JSON.stringify(pace));
  assert.deepEqual(['shieldWall','line','loose','column'].map(k=>paceWord(FORMATION_PROFILES[k].pace)),['Slow','Steady','Fast','Fast']);
 });
@@ -41,8 +42,8 @@ test('horse in its wedge rides, it does not crawl',()=>{
 test('two companies told to attack keep two fronts side by side, for both peoples, and the horse goes round the end as a wedge',()=>{
  const army=[G('spearman',40),G('swordsman',20),G('archer',20),G('lightHorse',12)],{g,s,r}=field(army,army,[2,2],'attack');beginFight(g,s);pick(g,r.mine);g.issueAssault();
  const span=l=>{const x=l.filter(u=>u.range<8).map(u=>u.x);return[Math.min(...x),Math.max(...x)];};
- run(g,5);for(const l of [r.mine,r.theirs]){const foot=l.filter(u=>!u.horse),by=new Map();for(const u of foot){const f=formationOf(g,u);by.set(f.id,[...(by.get(f.id)??[]),u]);}
+ run(g,5);for(const l of [r.mine,r.theirs]){const foot=l.filter(u=>!u.horse&&u.hp>0),by=new Map();for(const u of foot){const f=formationOf(g,u);by.set(f.id,[...(by.get(f.id)??[]),u]);}
   assert.equal(by.size,2);const [a,b]=[...by.values()].map(span).sort((p,q)=>p[0]-q[0]);assert.ok(b[0]>a[1]-1,`they overlap: ${a} ${b}`);
   const f=[...by.keys()].map(id=>g.state.formations.find(q=>q.id===id).facing);assert.ok(Math.cos(f[0]-f[1])>.9,'one way to look: '+f);
-  assert.equal(formationOf(g,l.find(u=>u.horse)).kind,'wedge');}
+  assert.equal(formationOf(g,l.find(u=>u.horse&&u.hp>0)).kind,'wedge');}
 });

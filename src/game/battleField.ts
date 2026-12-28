@@ -10,6 +10,7 @@ import {assignCompanies,blowWatch,enableCombatDoctrine,suitedFormation} from './
 import {declareSocietyHostility} from './societyRelations';
 import {dismissHost,fighter,marchAsHost,strength} from './battle';
 import {clearFled,fledFrom,leavingField} from './fieldStep';
+import {highGround,holdHeights,leaveHeights} from './heed';
 import {createRaidPlan} from './raidIntent';
 import {QUIVER_RULES,bowman,gunner} from './arms/quiver';
 import {putPile} from './arms/piles';
@@ -319,6 +320,7 @@ export function setEnemy(g:Game,set:FieldSettings,to:Enemy=set.enemy){
  if(g.fieldSea){const r=rosterOf(g);r.startedAt??=g.state.time;fleetOrders(g,enemyTeam(set.place),to);return;}
  if(groundOf(set.place)?.lurk&&to==='attack'&&!rosterOf(g).sprung)to='still';
  const r=rosterOf(g),up=r.theirs.filter(u=>u.hp>0&&!u.prisoner);if(r.startedAt===null){r.startedAt=g.state.time;for(const q of pieces(g,0))delete q.quiet;tellCraft(g,0,'hold');}tellCraft(g,enemyTeam(set.place),to);tellGuns(g,set,pieces(g,enemyTeam(set.place)),to);const crews=up.filter(u=>u.gunId!==undefined);if(crews.length)up.splice(0,up.length,...up.filter(u=>u.gunId===undefined));if(!up.length||enemyTeam(set.place)===3)return;
+ if(to==='hold'&&highGround(g,up,r.mine))holdHeights(g,up);else leaveHeights(r.theirs);
  if(to==='still')holdStill(up);
  else if(to==='attack'){dismissHost(up);const mine=r.mine.filter(u=>u.hp>0),at=set.place==='defend'?TOWN:mine.length?{x:mine.reduce((n,u)=>n+u.x,0)/mine.length,z:mine.reduce((n,u)=>n+u.z,0)/mine.length}:STANDS[set.place].mine;sendHost(g,up.filter(u=>!u.rout),at);}
  else if(set.place==='attack')guardTown(up);

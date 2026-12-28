@@ -125,6 +125,7 @@ import {answerRefugees} from './refugees';
 import {payBloodPrice} from './bloodPrice';
 import {marryHouses,kinDealRefusal,fosterHouses,exchangeHostages} from './rulersRuntime';
 import {setPreferredFormation} from './combatDoctrine';
+import {tellFire} from './arms/fireWord';
 import {validFormationKind,type FormationKind} from './formations';
 import {beginPortWork,resumePortWork,resupplyVessel} from './navalPorts';
 import {improveHarbour} from './sea/planner';
@@ -166,6 +167,7 @@ export type EngineDispatchCommand=
  |{kind:'fall-back';unitIds:number[]}
  |{kind:'clear-camp';campId:number;count:number}
  |{kind:'band-word';band:number;deal:OfferKind;pay:'food'|'coins';against?:number;foe?:number}|{kind:'band-answer';band:number;yes:boolean}
+ |{kind:'fire-word';unitIds:number[];word:'hold'|'fire'|'free'}
  |{kind:'guns';unitIds:number[];order:'hold'|'free'}
  |{kind:'assault';unitIds:number[];targetId?:number;targetKind?:'unit'|'building'}
  |{kind:'soldier-life';unitIds:number[];order:'guard'|'patrol'|'drill'|'stand-down'|'disband'|'call-up'}
@@ -270,7 +272,7 @@ export type EngineDispatchResult=EngineCommandOutcome&{sequence:number;stateRevi
 export type EngineDispatch=(command:EngineDispatchCommand,selection?:EngineSelection)=>Promise<EngineDispatchResult>;
 const integer=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>0;
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
-const R={maximumActorsPerCommand:256};
+const R={maximumActorsPerCommand:600};
 function selectedOwnedPeople(g:Game,s:EngineSelection){return s.selectedUnitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0)).filter((u):u is NonNullable<typeof u>=>!!u);}
 /** Shared native executor. Only authoritative WorkerGame or main-mode Game may call this. */
 export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selection:EngineSelection={selectedUnitIds:[]}):EngineCommandOutcome{
@@ -332,21 +334,24 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    case 'move':{
     if(!Array.isArray(command.unitIds)||!command.unitIds.length||command.unitIds.length>R.maximumActorsPerCommand||command.unitIds.some(id=>!integer(id))||new Set(command.unitIds).size!==command.unitIds.length)return no('Choose distinct existing residents');
     if(!Number.isFinite(command.x)||!Number.isFinite(command.z)||Math.abs(command.x)>g.world.size/2-1||Math.abs(command.z)>g.world.size/2-1||command.attackMove!==undefined&&typeof command.attackMove!=='boolean')return no('Invalid destination');
-    const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0&&!u.prisoner&&!u.boat));if(units.some(u=>!u))return no('An original land resident is unavailable; this core does not implement hull orders');
+    const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0&&!u.prisoner&&!u.boat)).filter(u=>!!u);if(!units.length)return no('Nobody left to go');
     g.clearSelect();for(const u of units)g.selectEntity(u!,true);g.issueMove(command.x,command.z,command.attackMove===true||command.sent===true&&goReady(g,g.selectedUnits()));return{accepted:true,reason:'Move issued to original residents'};
    }
    case 'attack':{
-    const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0&&!u.prisoner&&!u.shelterId&&u.boat?.phase!=='aboard'));
-    if(units.some(u=>!u))return no('An original owned fighter is unavailable');
+    const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0&&!u.prisoner&&!u.shelterId&&u.boat?.phase!=='aboard')).filter(u=>!!u);
+    if(!units.length)return no('Nobody left to go');
     const target=(command.targetKind==='unit'?g.state.units:g.state.buildings).find(t=>t.id===command.targetId&&t.team!==0&&t.hp>0);
     if(!target||!g.visibleAt(target.x,target.z))return no('The original enemy is no longer visible');
     g.clearSelect();for(const u of units)g.selectEntity(u!,true);
     return g.issuePlayerAttack(target)?{accepted:true,reason:'Attack issued to original residents'}:no('No original available adults can attack');
    }
+   case 'fire-word':{const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0)).filter((u):u is NonNullable<typeof u>=>!!u),n=tellFire(g,units,command.word);
+    for(const q of gunsWith(g,units))if(command.word==='hold')q.quiet=true;else delete q.quiet;
+    return n||gunsWith(g,units).length?{accepted:true,reason:command.word==='hold'?'Holding fire':command.word==='fire'?'Fire!':'Firing as they think best'}:no('Nobody here can shoot');}
    case 'guns':{const crew=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0)).filter((u):u is NonNullable<typeof u>=>!!u),list=gunsWith(g,crew);if(!list.length)return no('They serve no gun');
     for(const q of list)if(command.order==='hold')q.quiet=true;else{delete q.quiet;q.mark=undefined;}return{accepted:true,reason:command.order==='hold'?'Holding fire':'Firing as they think best'};}
    case 'assault':{
-    const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0));if(units.some(u=>!u))return no('An original owned fighter is unavailable');
+    const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0)).filter(u=>!!u);if(!units.length)return no('Nobody left to go'); // some fell between the click and the order: the rest go
     const target=command.targetId===undefined?undefined:(command.targetKind==='building'?g.state.buildings:g.state.units).find(t=>t.id===command.targetId&&t.team!==0&&t.hp>0);
     if(command.targetId!==undefined&&(!target||!g.visibleAt(target.x,target.z)))return no('That enemy is no longer in sight');
     g.clearSelect();for(const u of units)g.selectEntity(u!,true);const n=g.issueAssault(target);return n?{accepted:true,reason:`${n} attacking`}:no('No enemy in sight');
@@ -742,18 +747,19 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'begin-era-upgrade':{buildingId:id,mode:v=>v==='rebuild'||v==='extend',side:v=>v===undefined||['north','south','east','west'].includes(v as string)},
   'era-upgrade-pause':{buildingId:id,paused:bool},
   'try-method':{method:validMethodId,unitId:optionalId},'wonder-method':{method:validMethodId,unitId:optionalId},'spare-hands':{spare:v=>v===0||v===1||v===2},
-  'sow-plot':{crop:v=>v==='grain'||v==='pulses'||v==='tubers',x:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),z:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),unitIds:v=>v===undefined||Array.isArray(v)&&v.length<=256&&Array.from(v).every(id)},'drop-plot':{plotId:id},'gather-seed':{nodeId:id,unitIds:v=>v===undefined||Array.isArray(v)&&v.length<=256&&Array.from(v).every(id)},
-  'season-camp':{x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v),unitIds:v=>v===undefined||Array.isArray(v)&&v.length<=256&&Array.from(v).every(id)},'end-season-camp':{campId:id},'camp-marriages':{open:bool},
-  'cancel-interaction':{},'hunt-animal':{animalId:id},'clear-orders':{unitIds:v=>v===undefined||Array.isArray(v)&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,animalId:optionalId},'hold-selected':{unitIds:v=>Array.isArray(v)&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length},
+  'sow-plot':{crop:v=>v==='grain'||v==='pulses'||v==='tubers',x:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),z:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),unitIds:v=>v===undefined||Array.isArray(v)&&v.length<=600&&Array.from(v).every(id)},'drop-plot':{plotId:id},'gather-seed':{nodeId:id,unitIds:v=>v===undefined||Array.isArray(v)&&v.length<=600&&Array.from(v).every(id)},
+  'season-camp':{x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v),unitIds:v=>v===undefined||Array.isArray(v)&&v.length<=600&&Array.from(v).every(id)},'end-season-camp':{campId:id},'camp-marriages':{open:bool},
+  'cancel-interaction':{},'hunt-animal':{animalId:id},'clear-orders':{unitIds:v=>v===undefined||Array.isArray(v)&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,animalId:optionalId},'hold-selected':{unitIds:v=>Array.isArray(v)&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length},
   pause:{paused:bool},speed:{speed:validSimulationSpeed,resume:v=>v===undefined||bool(v)},
-  move:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v),attackMove:v=>v===undefined||bool(v),sent:v=>v===undefined||v===true},
-  attack:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,targetId:id,targetKind:v=>v==='unit'||v==='building'},
-  'guns':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,order:v=>v==='hold'||v==='free'},'assault':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,targetId:optionalId,targetKind:v=>v===undefined||v==='unit'||v==='building'},'soldier-life':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,order:v=>['guard','patrol','drill','stand-down','disband','call-up'].includes(v as string)},'man-wall':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,wallId:id},'pace':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,run:v=>typeof v==='boolean'},'power':{commanderId:id,power:v=>(POWERS as readonly unknown[]).includes(v)},'column':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,action:v=>v==='pack'||v==='unfold',x:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),z:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),facing:v=>v===undefined||typeof v==='number'&&Number.isFinite(v)},'form-up':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,formation:v=>validFormationKind(v)},
-  'night-raid':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id),buildingId:id,deed:v=>v==='steal'||v==='burn'||v==='spy'},
-  'attack-town':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,hallId:id,goal:isTownGoal},'answer-defeat':{frontId:id,answer:v=>v==='yield'||v==='pay'||v==='fight'},
+  move:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v),attackMove:v=>v===undefined||bool(v),sent:v=>v===undefined||v===true},
+  attack:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,targetId:id,targetKind:v=>v==='unit'||v==='building'},
+  'fire-word':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,word:v=>v==='hold'||v==='fire'||v==='free'},
+  'guns':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,order:v=>v==='hold'||v==='free'},'assault':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,targetId:optionalId,targetKind:v=>v===undefined||v==='unit'||v==='building'},'soldier-life':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,order:v=>['guard','patrol','drill','stand-down','disband','call-up'].includes(v as string)},'man-wall':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,wallId:id},'pace':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,run:v=>typeof v==='boolean'},'power':{commanderId:id,power:v=>(POWERS as readonly unknown[]).includes(v)},'column':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,action:v=>v==='pack'||v==='unfold',x:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),z:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),facing:v=>v===undefined||typeof v==='number'&&Number.isFinite(v)},'form-up':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,formation:v=>validFormationKind(v)},
+  'night-raid':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id),buildingId:id,deed:v=>v==='steal'||v==='burn'||v==='spy'},
+  'attack-town':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,hallId:id,goal:isTownGoal},'answer-defeat':{frontId:id,answer:v=>v==='yield'||v==='pay'||v==='fight'},
   'band-word':{band:id,deal:v=>typeof v==='string'&&['stay','hire','land','ransom','rival'].includes(v),pay:v=>v==='food'||v==='coins',against:optionalId,foe:optionalId},'band-answer':{band:id,yes:bool},
   'clear-camp':{campId:id,count:v=>Number.isSafeInteger(v)&&Number(v)>0&&Number(v)<=64},
-  'fall-back':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length},
+  'fall-back':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length},
   'draft-cart':{unitId:id,mode:v=>v==='hitch'||v==='detach'},
   'siege-order':{action:v=>typeof v==='string'&&['mount','dismount','saddle','build','deploy','recall'].includes(v),unitId:optionalId,deviceKind:v=>v===undefined||typeof v==='string'&&v.length<16,workplaceId:optionalId,deviceId:optionalId,targetId:optionalId},
   'method-record-purchase':{recordId:id,unitId:optionalId},
@@ -778,7 +784,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'pause-production':{projectId:id},'resume-production':{projectId:id,unitId:optionalId},
   'armor-repair':{unitId:id,workplaceId:optionalId},'armor-repair-control':{unitId:id,action:v=>v==='pause'||v==='resume'||v==='cancel'},
   'garment-repair':{unitId:id,slot:v=>v==='worn'||v==='spare',workplaceId:optionalId},'garment-repair-control':{unitId:id,action:v=>v==='pause'||v==='resume'||v==='cancel'},
-  'request-armor':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,cancel:v=>v===undefined||bool(v)},
+  'request-armor':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,cancel:v=>v===undefined||bool(v)},
   'equip-armor':{unitId:id,armorId:id},'unequip-armor':{unitId:id},
   'request-clay':{depositId:id},
   'survey-fibre':{unitId:id},'return-fibre':{unitId:id},'equip-basket':{unitId:id},'survey-clay':{unitId:id},'equip-water-vessel':{unitId:id},'swap-clothing':{unitId:id},'gather-fibre':{unitId:id,patchId:id},'gather-clay':{unitId:id,depositId:id},'equip-clothing':{unitId:id,item:v=>GARMENT_KINDS.includes(v as GarmentKind)},
@@ -798,7 +804,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'rename-town':{hall:id,name:v=>nameIssue(v)===null},'rename-people':{name:v=>nameIssue(v)===null},
   'raise-outpost':{buildingId:id},
   'leave-camp':{buildingId:id},
-  'make-camp':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length},
+  'make-camp':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length},
   'guard-outpost':{buildingId:id},
   'toggle-continuous-mining':{buildingId:id,ore:v=>v==='stone'||v==='copper'||v==='iron'||isLodeKind(v)},
   'crop-trial':{crop:v=>typeof v==='string'&&CROPS.includes(v as CropKind)},
@@ -807,7 +813,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'staff-quarry':{buildingId:id,ore:v=>v==='stone'||v==='copper'||v==='iron'||isLodeKind(v)},
   'visit-find':{id:v=>typeof v==='string'&&v.length>0&&v.length<=128},
   'answer-proposal':{proposalId:id,accept:bool},'found-wonder':{family:v=>(WONDER_FAMILIES as readonly string[]).includes(v as string),x:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),z:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),look:v=>validLook(v)},
-  'set-formation':{formation:v=>validFormationKind(v)},'guard-duty':{unitId:id,duty:v=>v==='post'||v==='patrol'},'release-guard':{unitId:id},'tower-guard':{unitId:id,buildingId:id},'form-squads':{size:v=>(SQUAD_SIZES as readonly number[]).includes(v as number)},'disband-squads':{},'man-walls':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length},'squad-order':{squadId:id,order:v=>v==='none'||v==='post'||v==='patrol',x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v),rotate:v=>v===undefined||bool(v)},
+  'set-formation':{formation:v=>validFormationKind(v)},'guard-duty':{unitId:id,duty:v=>v==='post'||v==='patrol'},'release-guard':{unitId:id},'tower-guard':{unitId:id,buildingId:id},'form-squads':{size:v=>(SQUAD_SIZES as readonly number[]).includes(v as number)},'disband-squads':{},'man-walls':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length},'squad-order':{squadId:id,order:v=>v==='none'||v==='post'||v==='patrol',x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v),rotate:v=>v===undefined||bool(v)},
   'accept-capitulation':{frontId:id,outcome:v=>['occupy','annex','tribute','puppet','autonomy','loot','captives','raze'].includes(v as string)},'refuse-capitulation':{frontId:id},'accept-conquest':{frontId:id,choice:v=>['annex','puppet','pillage'].includes(v as string),people:v=>['integrate','execute','spare'].includes(v as string)},'declare-war':{team:id},'peace-terms':{team:id,option:v=>typeof v==='string'&&v.length<20},'answer-terms':{envoyId:id,accept:v=>typeof v==='boolean'},'propose-peace':{team:id,term:v=>v===undefined||['whitePeace','tribute','forcedLabor','puppet','annexation'].includes(v as string)},'accept-peace':{team:id},'decline-peace':{team:id},'boat-stop':{boatId:id},'free-captives':{team:v=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0},'repatriate-captive':{unitId:id},'escort-captive':{unitId:id},'marry-houses':{team:id},'governance':{action:v=>['adopt','policy-on','policy-off','appoint','dismiss','stores-auto','stores-common','stores-families','cancel-debts'].includes(v as string),id:v=>v===undefined||typeof v==='string'&&v.length<=32,hallId:optionalId,unitId:optionalId},'foster-houses':{team:id},'exchange-hostages':{team:id},'pay-blood-price':{team:id},'take-in-refugees':{team:id},'turn-away-refugees':{team:id},'construction-priority':{buildingId:id,priority:v=>v===0||v===1||v===2},'naval-order':{action:v=>['port-work','resume-port-work','resume-commission','commission','board','attack','resupply','caulk','improve'].includes(v as string),dockId:optionalId,work:v=>v===undefined||PORT_WORK_IDS.includes(v as PortWork),design:v=>v===undefined||DESIGN_IDS.includes(v as string),builderId:optionalId,projectId:optionalId,boatId:optionalId,targetBoatId:optionalId,food:v=>v===undefined||typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1000,missileLoads:v=>v===undefined||typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100},'commander-order':{action:v=>['appoint','replace','assign','release','promote'].includes(v as string),unitId:optionalId,commanderId:optionalId,commandKind:v=>v===undefined||v==='army'||v==='fleet',ids:v=>v===undefined||Array.isArray(v)&&v.length<=32&&v.every(id)&&new Set(v).size===v.length,promotionId:v=>v===undefined||typeof v==='string'&&v.length<=32,replacesId:optionalId},
   'site-preparation-pause':{buildingId:id,paused:bool},'paused-plan':{buildingId:id,paused:bool},
   'queue-construction':{buildingId:id},'order-construction':{buildingId:id},
@@ -841,7 +847,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
 export function isEngineSelection(value:unknown):value is EngineSelection{
  if(!object(value)||Object.keys(value).some(k=>!['selectedUnitIds','selectedBuildingId','selectedBoatId'].includes(k)))return false;
  const ids=value.selectedUnitIds;
- return Array.isArray(ids)&&ids.length<=256&&Array.from(ids).every(integer)&&new Set(ids).size===ids.length&&(value.selectedBuildingId===undefined||integer(value.selectedBuildingId))&&(value.selectedBoatId===undefined||integer(value.selectedBoatId));
+ return Array.isArray(ids)&&ids.length<=600&&Array.from(ids).every(integer)&&new Set(ids).size===ids.length&&(value.selectedBuildingId===undefined||integer(value.selectedBuildingId))&&(value.selectedBoatId===undefined||integer(value.selectedBoatId));
 }
 
 /** Selection is an ordered simulation input: native work/transport eligibility reads it. */

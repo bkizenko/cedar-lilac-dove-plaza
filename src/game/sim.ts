@@ -152,6 +152,9 @@ import {knownTo} from './autoKnown';
 import {runPeopleAuto} from './autoPeoples';
 import {clanCamp,isNomad} from './nomads';
 import './volcano';
+import {heed} from './heed';
+import {hasFired,waitsToFire} from './arms/fireWord';
+import {horseStep} from './horseSteps';
 import './ordnance';
 import {tickNewcomers} from './newcomers';
 import {tickHallPlans} from './hallPlans';
@@ -2624,7 +2627,7 @@ export class Game {
       }
       return;
     }
-    // People who have broken do not hear orders until they rally.
+    heed(this,units.filter(fighter));
     if(units.every(u=>isRouted(u))){this.banner('They have broken and will not listen until they rally',4);return;}
     if(!attackMove&&intoTheEnemy(this,units,x,z))attackMove=true; // sent among the enemy they go in fighting, not with their backs to the spears
     tellTwice(this,units,x,z);
@@ -2657,7 +2660,7 @@ export class Game {
   /** A direct player attack is not the separate Raid/Pillage campaign command. */
   issuePlayerAttack(target:Unit|Building){
     if(target.team===0||target.hp<=0||!this.visibleAt(target.x,target.z))return false;
-    const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&u.boat?.phase!=='aboard'&&!isDependent(this,u)&&!isRouted(u));
+    heed(this,this.selectedUnits().filter(fighter));const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&u.boat?.phase!=='aboard'&&!isDependent(this,u)&&!isRouted(u));
     if(!units.length)return false;
     for(const u of units)delete u.storm;
     if(this.state.guns){const left=gunOrder(this,units,{at:target});if(left.length<units.length){this.onSfx('move');if(!left.length)return true;units.splice(0,units.length,...left);}}
@@ -2681,7 +2684,7 @@ export class Game {
   /** Attack: a named target, a place, or whoever is nearest in sight. Returns how many went. */
   issueAssault(target?:Unit|Building|{x:number;z:number}){
     const ships=chosenShips(this);if(ships.length){const n=shipsAssault(this,ships,target);if(n)return n;}
-    const all=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&!u.boat&&!isDependent(this,u)&&fighter(u)&&!isRouted(u)),units=this.state.guns?gunOrder(this,all,!target?{free:true}:'kind' in target?{at:target as Unit|Building}:{ground:target}):all;for(const u of units)delete u.storm;if(!units.length)return all.length;
+    heed(this,this.selectedUnits().filter(fighter));const all=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&!u.boat&&!isDependent(this,u)&&fighter(u)&&!isRouted(u)),units=this.state.guns?gunOrder(this,all,!target?{free:true}:'kind' in target?{at:target as Unit|Building}:{ground:target}):all;for(const u of units)delete u.storm;if(!units.length)return all.length;
     let at=target??nearestEnemy(this,units);if(!at)return 0;
     const owner=(at as Partial<Unit|Building>).team;if(owner!==undefined&&owner!==0&&owner!==3)this.makeHostile(owner);
     for(const u of units)releaseGuardDuty(this,u.id);
@@ -5415,9 +5418,11 @@ export class Game {
     }
     if (route.points.length===1 && (d < (route.precise ? .12 : .5) || route.nearest && d < ROUTE_PROGRESS_RULES.nearestArrivalMetres)) {this.paths.delete(u.id);clearRouteProgress(u);u.stuckT=0;return true;}
     const climb=u.haulage==="canoe"||u.boat?1:stepPace(this,u.x,u.z,point.x,point.z,u),step = Math.min(this.travelSpeed(u)*dt*climb*pace, d);
+    // A horse goes on the way it was going and comes round in a curve.
+    const rides=unitCombatRole(u)==='mounted'&&!u.boat&&!route.detour,ride=rides?horseStep(this,u,dx,dz,step,dt):null,round=!!ride&&this.canStep(u,u.x+ride.x*ride.step,u.z+ride.z*ride.step);
     if(climb<1&&u.haulage!=="canoe"&&!u.boat)climbTire(this,u,u.x,u.z,point.x,point.z,dt);
-    let nx = u.x + (dx / d) * step,
-      nz = u.z + (dz / d) * step;
+    let nx = round?u.x+ride!.x*ride!.step:u.x + (dx / d) * step,
+      nz = round?u.z+ride!.z*ride!.step:u.z + (dz / d) * step;
     if (!this.canStep(u, nx, nz)) {
       let found = false;
       for (const off of [0.55, -0.55, 1.1, -1.1, 1.6, -1.6]) {
@@ -5451,8 +5456,8 @@ export class Game {
     u.x = nx;
     u.z = nz;
     u.y = canoeHeight(this,u,nx,nz);
-    u.facing = Math.atan2(dx, dz);
-    u.stride += step * 3.6;
+    u.facing = round?Math.atan2(ride!.x,ride!.z):Math.atan2(dx, dz);
+    u.stride += (round?ride!.step:step) * 3.6;
     // Moving is not the same as progressing. Oscillation or wall sliding that
     // never closes on the waypoint becomes a stall: replan with escalation and
     // let job-level stuck handling see the real time without progress.
@@ -6387,7 +6392,7 @@ export class Game {
       ) {
         u.cd = strikeRecovery(this,u,t);
         u.facing = Math.atan2(t.x - u.x, t.z - u.z);
-        if ((u.type === "archer" || u.type === "ranger")&&u.range>=8) this.fireArrow(u, t);
+        if ((u.type === "archer" || u.type === "ranger")&&u.range>=8) {if(waitsToFire(this,u)){u.cd=.05;u.workReason='Waiting for the word to shoot';return;}hasFired(u);this.fireArrow(u, t);}
         else if(unitCombatRole(u)==='gun'&&u.range>=8){shoot(this,u,t);return;}
         else if(u.type==='tank'&&u.range>=8)tankShot(this,u,t);
         else this.dealDamage(u, t);
@@ -6509,7 +6514,7 @@ export class Game {
         if(allowRetarget&&u.cd<=0&&u.range>=8&&t.kind==='unit'&&unitCombatRole(u)!=='artillery'&&tactic?.mode!=='focus'&&u.contactAttackTargetId===undefined){const other=this.acquireTarget(u,reach-.6,tactic?.ignoredTarget);if(other?.kind==='unit'&&other!==t){u.target=other;this.invalidateRoute(u);return;}}
         if (u.cd <= 0) {
           u.cd = strikeRecovery(this,u,t);
-          if ((u.type === "archer" || u.type === "ranger")&&u.range>=8) this.fireArrow(u, t);
+          if ((u.type === "archer" || u.type === "ranger")&&u.range>=8) {if(waitsToFire(this,u)){u.cd=.05;u.workReason='Waiting for the word to shoot';return;}hasFired(u);this.fireArrow(u, t);}
           else if(unitCombatRole(u)==='gun'&&u.range>=8){shoot(this,u,t);return;}
           else if(u.type==='tank'&&u.range>=8)tankShot(this,u,t);
           else this.dealDamage(u, t);

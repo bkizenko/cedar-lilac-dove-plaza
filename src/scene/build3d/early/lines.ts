@@ -29,14 +29,15 @@ const FENCE:Record<CivId,readonly [Fence,Fence,Fence,Fence]>={
  steppan:[S(1.9,7,.15),S(2.2,8,.17),S(2.5,9,.19),M(2.6,'spikes',{t:.8})],mekhari:[cane(2.3),cane(2.6),cane(2.8),cane(3)],
  quillan:[M(1.6,'thatch',{t:.7}),M(1.9,'thatch',{t:.7,socle:'b.stone'}),M(2.2,'thatch',{t:.7,socle:'b.stone'}),M(2.5,'thatch',{t:.7,socle:'b.stone'})],kaaltun:[S(2.1,10,.15,'none'),S(2.4,11,.16,'stone'),S(2.7,11,.17,'stone'),S(2.9,11,.18,'stone')]};
 /** Great walls (from the Iron Age). */
+const WALK=3; // every great wall is as high as its people stand on it (game/wallTop.ts)
 const WALL:Record<CivId,Wall>={
- skoldar:{mat:'b.stone',h:2.5,t:1.5,lean:.1,crown:'breast'},brythen:{mat:'b.stone',h:3.1,t:1.4,lean:.05,crown:'breast',ribs:'beams'},
- aureline:{mat:'b.block',h:3.5,t:1.2,lean:.02,crown:'square'},rusvolt:{mat:'b.stone',h:2.4,t:1.5,lean:.08,crown:'breast'},
- sandrill:{mat:'b.mudbrick',socle:'b.stone',h:3.5,t:1.2,lean:.06,crown:'step'},tigrane:{mat:'b.brick',h:3.5,t:1.3,lean:.03,crown:'step',ribs:'butt'},
- nilemark:{mat:'b.lime',socle:'b.stone',h:3.6,t:1.3,lean:.07,crown:'round',ribs:'butt'},sahelan:{mat:'b.earth',h:3.3,t:1.2,lean:.12,crown:'point',ribs:'pegs'},
- hanrei:{mat:'b.earth',socle:'b.stone',h:3.5,t:1.4,lean:.09,crown:'tile',ribs:'layers'},vedara:{mat:'b.brick',socle:'b.stone',h:3.4,t:1.2,lean:.04,crown:'round'},
- steppan:{mat:'b.earth',h:3.1,t:1.5,lean:.12,crown:'spikes',ribs:'layers'},mekhari:{mat:'b.stone',h:2.5,t:1.3,lean:.08,crown:'spikes'},
- quillan:{mat:'b.stone',h:3.4,t:1.3,lean:.1,crown:'thatch'},kaaltun:{mat:'b.block',h:3.2,t:1.5,lean:.12,crown:'flat',crownMat:'b.lime'}};
+ skoldar:{mat:'b.stone',h:WALK,t:1.5,lean:.1,crown:'breast'},brythen:{mat:'b.stone',h:WALK,t:1.4,lean:.05,crown:'breast',ribs:'beams'},
+ aureline:{mat:'b.block',h:WALK,t:1.2,lean:.02,crown:'square'},rusvolt:{mat:'b.stone',h:WALK,t:1.5,lean:.08,crown:'breast'},
+ sandrill:{mat:'b.mudbrick',socle:'b.stone',h:WALK,t:1.2,lean:.06,crown:'step'},tigrane:{mat:'b.brick',h:WALK,t:1.3,lean:.03,crown:'step',ribs:'butt'},
+ nilemark:{mat:'b.lime',socle:'b.stone',h:WALK,t:1.3,lean:.07,crown:'round',ribs:'butt'},sahelan:{mat:'b.earth',h:WALK,t:1.2,lean:.12,crown:'point',ribs:'pegs'},
+ hanrei:{mat:'b.earth',socle:'b.stone',h:WALK,t:1.4,lean:.09,crown:'tile',ribs:'layers'},vedara:{mat:'b.brick',socle:'b.stone',h:WALK,t:1.2,lean:.04,crown:'round'},
+ steppan:{mat:'b.earth',h:WALK,t:1.5,lean:.12,crown:'spikes',ribs:'layers'},mekhari:{mat:'b.stone',h:WALK,t:1.3,lean:.08,crown:'spikes'},
+ quillan:{mat:'b.stone',h:WALK,t:1.3,lean:.1,crown:'thatch'},kaaltun:{mat:'b.block',h:WALK,t:1.5,lean:.12,crown:'flat',crownMat:'b.lime'}};
 const CELL=4;
 const era=(c:WorkCtx)=>Math.min(3,Math.max(0,c.S.era));
 /** One slab of wall along X: front, back, top and ends, thinner at the top. */
@@ -82,10 +83,10 @@ function fence(b:Build,f:Fence,l:number){
 /** Battlements: four to a cell, so the rhythm holds across every joint. */
 function crown(b:Build,w:Wall,l:number,y:number,t:number){
  const mat=w.crownMat??w.mat,n=Math.max(1,Math.round(l)),ed=t/2-.17;
- if(w.crown==='tile'||w.crown==='thatch'){coping(b,w.crown==='tile'?'b.tile':'b.thatch',l,t+.45,y,.46);return;}
+ if(w.crown==='tile'||w.crown==='thatch'){const m=w.crown==='tile'?'b.tile':'b.thatch';if(b.far)coping(b,m,l,t+.45,y,.46);else for(const k of [-1,1])b.local(0,0,k*(t/2-.08),0,()=>{b.m(w.mat).box(0,y,0,l,.5,.26);coping(b,m,l,.5,y+.5,.2);});return;} // a low roofed wall on either edge, room to walk between
  if(w.crown==='breast'){ // timber breastwork on the stone
-  if(b.far){slab(b,'b.logs',l,.3,.3,y-.02,y+1.15);return;}row(b,'b.logs',l,b.near?Math.round(l*2.5):Math.round(l*1.75),.16,y-.05,1.15,{});if(b.near)for(const k of [-1,1])b.m('b.timber').log([-l/2,y+.6,k*.21],[l/2,y+.6,k*.21],.05,.05,4,{cap:false});return;}
- if(w.crown==='spikes'){if(b.small){const m=Math.round(l*b.n(2.5,1.5));for(let i=0;i<m;i++){const x=-l/2+l*(i+.5)/m,k=i%2?1:-1;b.m('b.timber').log([x,y-.1,0],[x+.06,y+.75,k*.3],.05,.012,4,{cap:false});}}return;}
+  if(b.far){slab(b,'b.logs',l,.3,.3,y-.02,y+1.15);return;}for(const k of [-1,1]){row(b,'b.logs',l,b.near?Math.round(l*2.5):Math.round(l*1.75),.14,y-.05,.85,{z:k*(t/2-.12)});if(b.near)b.m('b.timber').log([-l/2,y+.5,k*(t/2-.3)],[l/2,y+.5,k*(t/2-.3)],.05,.05,4,{cap:false});}return;} // stakes on both edges, people walk between them
+ if(w.crown==='spikes'){if(b.small){const m=Math.round(l*b.n(2.5,1.5));for(let i=0;i<m;i++){const x=-l/2+l*(i+.5)/m,k=i%2?1:-1;b.m('b.timber').log([x,y-.1,k*(t/2-.12)],[x+.06,y+.7,k*(t/2+.2)],.05,.012,4,{cap:false});}}return;}
  if(w.crown==='flat'){if(b.small)for(const k of [-1,1]){b.m(mat).box(0,y,k*ed,l,.5,.3);}else slab(b,mat,l,t,t,y,y+.45,{});return;}
  if(b.far){slab(b,mat,l,t*.9,t*.9,y,y+.5);return;}
  for(const k of [-1,1]){const z=k*ed;if(b.near)b.m(mat).box(0,y,z,l,.3,.3);for(let i=0;i<n;i++){const x=-l/2+l*(i+.5)/n,y1=b.near?y+.3:y,h=b.near?.55:.85;

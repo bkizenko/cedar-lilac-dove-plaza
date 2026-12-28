@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Flag,Users,Crown,Sparkles,UserPlus,UserMinus,ChevronsUp,Replace,Anchor,Swords,Wheat,Hand,ChevronLeft,ChevronRight,Compass} from 'lucide-react';
+import {Flag,Users,Crown,UserPlus,UserMinus,ChevronsUp,Replace,Anchor,Swords,Wheat,Hand,ChevronLeft,ChevronRight,Compass} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import type {EngineDispatchCommand} from '@/game/engineDispatch';
 import {vesselOf,stowCapacity} from '@/game/navalPorts';
@@ -44,7 +44,7 @@ export function CommanderStrip({engine}:{engine:Engine}){
    <div className="hw-sel-meta">
    <Stat icon={<Users size={22}/>} value={`${c.members}/${c.capacity}`} label={c.kind==='army'?'People under this command':'Hulls under this command'} className="hw-chip"/>
    <Stat icon={<Crown size={22}/>} value={`${model.usedSlots}/${model.slots}`} label="Command slots in use" className="hw-chip"/>
-   {!!(c.traits.length+c.promotions.length)&&<Stat icon={<Sparkles size={22}/>} value={c.traits.length+c.promotions.length} label={[...c.traits,...c.promotions].map(t=>t.name).join(' · ')} className="hw-chip"/>}
+   {!!(c.traits.length+c.promotions.length)&&<Stat icon={<ChevronsUp size={22}/>} value={c.traits.length+c.promotions.length} label={[...c.traits,...c.promotions].map(t=>t.name).join(' · ')} className="hw-chip"/>}
    <Stat icon={<Compass size={22}/>} value={c.inRadius} label={`${c.inRadius} of ${c.members} within the ${c.radiusMeters} m aura`} tone={c.inRadius<c.members?'warn':undefined} className="hw-chip"/>
    </div></>}
   <div className="hw-row">
@@ -56,7 +56,7 @@ export function CommanderStrip({engine}:{engine:Engine}){
    {c&&(c.status==='captured'||c.status==='fallen')&&cand&&<IconBtn label={`Replace with ${cand.name}`} tip={c.replacementIssue||`${wood} timber for a new standard`} disabled={busy||!!c.replacementIssue} onClick={()=>run({kind:'commander-order',action:'replace',unitId:cand.id,commandKind:c.kind,replacesId:c.id})}><Replace size={26}/></IconBtn>}
    {c&&c.promotionPoints>0&&<IconBtn label="Promote" tip="Spend an earned promotion" active={promote} badge={c.promotionPoints} disabled={busy} onClick={()=>setPromote(v=>!v)}><ChevronsUp size={26}/></IconBtn>}
   </div>
-  {c&&promote&&<div className="hw-row" role="group" aria-label="Promotions">{c.promotionChoices.map(p=><button key={p.id} type="button" className="hw-btn-wide" disabled={busy||!!p.issue} title={p.issue||p.name} onClick={()=>run({kind:'commander-order',action:'promote',commanderId:c.id,promotionId:p.id})}><Sparkles size={22}/>{p.name}</button>)}</div>}
+  {c&&promote&&<div className="hw-row" role="group" aria-label="Promotions">{c.promotionChoices.map(p=><button key={p.id} type="button" className="hw-btn-wide" disabled={busy||!!p.issue} title={p.issue||p.name} onClick={()=>run({kind:'commander-order',action:'promote',commanderId:c.id,promotionId:p.id})}><ChevronsUp size={22}/>{p.name}</button>)}</div>}
   <Feedback text={action.error||note}/>
  </div>;
 }

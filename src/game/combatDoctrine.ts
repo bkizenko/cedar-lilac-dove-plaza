@@ -25,7 +25,9 @@ export function enableCombatDoctrine(g:Game,flags:Partial<Omit<CombatDoctrine,'v
  const s=st(g),d=s.combatDoctrine??={version:1,counters:true,formations:true,guardDuty:true,raidReports:true,transit:true,preferred:'line',tally:{}};
  Object.assign(d,flags);return d;
 }
-export function setPreferredFormation(g:Game,kind:FormationKind){const d=doctrineOf(g);if(!d||!validFormationKind(kind))return false;d.preferred=kind;return true;}
+/** The player has called out a shape himself. */
+const chosen=new WeakSet<Game>();
+export function setPreferredFormation(g:Game,kind:FormationKind){chosen.add(g);const d=doctrineOf(g);if(!d||!validFormationKind(kind))return false;d.preferred=kind;return true;}
 const groups=(g:Game)=>st(g).formations??=[];
 const indexes=new WeakMap<FormationGroup[],{n:number;byUnit:Map<number,FormationGroup>}>();
 function index(g:Game){
@@ -79,7 +81,7 @@ export function assignFormation(g:Game,units:Unit[],x:number,z:number,raiding=fa
  const team=units[0].team;if(units.some(u=>u.team!==team||u.hp<=0))return undefined;
  let cx=0,cz=0;for(const u of units){cx+=u.x;cz+=u.z;}cx/=units.length;cz/=units.length;
  if(!reform&&!mayFormUp(g,units,raiding,cx,cz))return undefined;
- const facing=front??Math.atan2(x-cx,z-cz),asked=tactic??shapeOf(g,units),kind:FormationKind=tactic===undefined&&(asked==='line'||asked==='shieldWall'||asked==='phalanx')&&units.every(u=>unitCombatRole(u)==='mounted')?'wedge':asked; // riders have no shield wall: their line is a wedge
+ const facing=front??Math.atan2(x-cx,z-cz),asked=tactic??shapeOf(g,units),kind:FormationKind=tactic===undefined&&(asked==='line'||asked==='shieldWall'||asked==='phalanx')&&units.every(u=>unitCombatRole(u)==='mounted')?chosen.has(g)&&units[0]?.team===0?'line':'wedge':asked; // riders have no shield wall: of themselves they ride in a wedge, but the player's word goes
 
  // Front rank first: heavy foot, spears, riders, then shooters and the commander at the back.
  const order=units.map((u,i)=>({u,i})).sort((a,b)=>(isCommander(a.u)?6:PRIORITY[unitCombatRole(a.u)]??5)-(isCommander(b.u)?6:PRIORITY[unitCombatRole(b.u)]??5)||a.u.id-b.u.id);
