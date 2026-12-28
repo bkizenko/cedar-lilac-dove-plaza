@@ -7,6 +7,7 @@ import {applyEngineCommand} from '../src/game/engineDispatch.ts';
 import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 import {dutyOf} from '../src/game/guardDuty.ts';
 import {UNITS} from '../src/game/constants.ts';
+import {acceptPrisonerSurrender,presentPrisonerGuard,releasePrisoner} from '../src/game/captivity.ts';
 const flight=(n,men)=>{const f=town(0,1,24),{g,hall}=f;g.started=true;g.banner=()=>{};g.state.raidWar=1;const party=[];for(let i=0;i<men;i++){const u=g.spawnUnit('spearman',hall.x+8+i%6,hall.z+10+Math.floor(i/6)*1.5,0);u.order='idle';party.push(u);}
  const foes=[];for(let i=0;i<n;i++){const e=g.spawnUnit('spearman',hall.x+22+i,hall.z+20,3);e.seaRaid={x:hall.x+160,z:hall.z+90,phase:'retreat'};e.order='hold';foes.push(e);}return{...f,party,foes};};
 test('called-up villagers run after beaten raiders, a few more than flee and not the whole village',()=>{
@@ -100,4 +101,76 @@ test('actual stock borrowers share the pursuit limit',()=>{
  const cap=Math.ceil(PURSUIT.share)+PURSUIT.more;
  console.log('actual stock pursuit',JSON.stringify({borrowed:people.length,chasing:selected.length,cap}));
  assert.equal(selected.length,cap);
+});
+
+test('a named pursuer escorts both captives then resumes the original work after Continue',()=>{
+ let {g,hall,people:[u]}=town(0,2,1);
+ const actor=u.id;
+ g.state.raidWar=1;g.tribe(3).alive=true;
+ Object.assign(g.tribe(0),{spears:1,blades:0,bows:0,wood:0});
+ g.state.trees=[{id:g.id(),kind:'tree',x:13,z:48,y:4,amount:38,maxAmt:38,regenT:0,rich:1,scale:1,felledAt:g.state.time}];
+ ground(g);g.dayPhase=()=>.5;
+ g.clearSelect();g.selectEntity(u);g.assignJob('wood');
+ assert.equal(g.callToArms(),1);g.clearSelect();
+ assert.equal(u.called?.job,'wood');
+ assert.equal(u.called?.jobLock,true);
+ const foe=g.spawnUnit('spearman',hall.x+38,hall.z+17,3);
+ foe.seaRaid={x:hall.x+160,z:hall.z+90,goalX:hall.x,goalZ:hall.z,phase:'retreat',thinkAt:0,departAt:0};
+ foe.order='hold';
+ advance(g,5,()=>chaseHook.of(g,u)===foe.id&&Math.hypot(u.x-hall.x,u.z-hall.z)>13);
+ assert.ok(!u.emergency,'the named pursuer is available for a new duty');
+ const guard=g.spawnUnit('spearman',u.x+3,u.z+2,0);
+ guard.order='hold';guard.stationOnArrival=true;
+ const captives=[g.spawnUnit('worker',guard.x+2,guard.z,1),g.spawnUnit('worker',guard.x+2,guard.z+1,1)];
+ for(const captive of captives){
+  delete captive.maturesAt;
+  assert.equal(acceptPrisonerSurrender(g,captive).accepted,true);
+ }
+ for(const captive of captives){
+  const result=g.guardPrisoner(captive.id,actor);
+  assert.ok(result.accepted,result.reason);
+ }
+ assert.equal(chaseHook.of(g,u),undefined);
+ assert.equal(foe.hp>0,true);
+ advance(g,65,()=>captives.every(c=>c.prisoner?.phase==='custody'));
+ assert.equal(g.tribe(0).spears,0);
+ const raw=encodeGame(g);validateGameSnapshotForWrite(raw);g=decodeGame(raw);
+ ground(g);g.dayPhase=()=>.5;
+ const lookup=id=>g.state.units.find(p=>p.id===id);
+ u=lookup(actor);
+ const [first,last]=captives.map(c=>lookup(c.id));
+ const replacement=lookup(guard.id);
+ assert.ok(replacement&&!replacement.militia);
+ assert.equal(presentPrisonerGuard(g,first)?.id,actor);
+ assert.equal(presentPrisonerGuard(g,last)?.id,actor);
+ const retreating=lookup(foe.id);
+ if(retreating)retreating.hp=0;
+ g.clearSelect();g.selectEntity(replacement);g.issueMove(last.x+3,last.z+2);g.clearSelect();
+ advance(g,70,()=>Math.hypot(replacement.x-last.x,replacement.z-last.z)<8);
+ const transferred=g.guardPrisoner(last.id,replacement.id);
+ assert.ok(transferred.accepted,transferred.reason+' '+JSON.stringify({order:replacement.order,emergency:replacement.emergency,escort:replacement.escortId,job:replacement.job}));
+ assert.equal(u.escortId,undefined);
+ run(g,50);
+ assert.equal(presentPrisonerGuard(g,first)?.id,actor,'a second live assignment still owns the guard');
+ assert.equal(u.militia,true);
+ assert.equal(u.reserve,undefined);
+ assert.equal(g.tribe(0).spears,0);
+ const returns=[];
+ g.observeDefenseKit=(action,p,store)=>{if(action==='return'&&p.id===actor)return()=>returns.push(store.id);};
+ assert.equal(releasePrisoner(g,first.id),true);
+ const receipt=()=>g.state.simulationEvents?.recent.find(e=>e.actorId===actor&&e.kind==='cargo_delivered'&&e.resource==='wood');
+ try{advance(g,200,receipt);}catch(error){
+  error.message+=' '+JSON.stringify({order:u.order,job:u.job,jobLock:u.jobLock,called:u.called,militia:u.militia,reserve:u.reserve?.type,stock:g.tribe(0).spears,reason:u.workReason,tree:g.state.trees[0],food:g.tribe(0).food,home:u.homeHall,x:u.x,z:u.z,wood:g.tribe(0).wood,carry:u.carry,events:g.state.simulationEvents?.recent.filter(e=>e.actorId===actor),connected:g.workBoard.connected(g,u.x,u.z,13,48)});
+  throw error;
+ }
+ assert.equal(receipt().storeId,hall.id);
+ assert.equal(u.job,'wood');assert.equal(u.jobLock,true);
+ assert.equal(u.type,'worker');assert.equal(u.militia,false);
+ assert.equal(u.reserve,undefined);
+ assert.equal(g.tribe(0).spears,1);
+ assert.deepEqual(returns,[hall.id]);
+ assert.equal(replacement.type,'spearman');assert.equal(replacement.militia,false);
+ assert.equal(presentPrisonerGuard(g,last)?.id,replacement.id);
+ validateGameSnapshotForWrite(encodeGame(g));
+ console.log('pursuit custody',JSON.stringify({actor,wood:receipt().amount,store:receipt().storeId,returns,spears:g.tribe(0).spears,guard:replacement.id,remaining:last.id}));
 });

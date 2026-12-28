@@ -19,7 +19,7 @@ import {isRouted} from './battleState';
 import {isDependent} from './settlement';
 import {traderKnowledgeSnapshot,noteTraderIncident,seizeLoanWeapon} from './traderInteraction';
 import {capitulationYielded} from './capitulation';
-import {protectedStandingService} from './demobilization';
+import {canReturnAfterDefense,protectedStandingService} from './demobilization';
 
 /** Team transfer ends the former owner's construction intent. Interrupt first:
  * existing executors retain/drop actual paid packets and release actor claims.
@@ -127,7 +127,8 @@ export const prisonerIndependentNeeds=(u:Unit)=>!!(u as PrisonerUnit).prisoner&&
 const armedPrisonerGuard=(g:Game,u:Unit,team:number)=>u.team===team&&u.hp>0&&!isRouted(u)&&!isDependent(g,u)&&!(u as PrisonerUnit).prisoner&&u.enslavedFrom===undefined&&(u.militia||!['worker','leader'].includes(u.type));
 function guardLoad(g:Game,id:number){return g.state.units.filter(u=>u.hp>0&&(u as PrisonerUnit).prisoner?.phase!=='released'&&(u as PrisonerUnit).prisoner?.guardId===id).length;}
 function interruptForCustody(g:Game,guard:Unit){
- if(!guard.demobilizing||!guard.militia||guard.disbanding||protectedStandingService(g,guard)){
+ const savedWork=!guard.demobilizing&&guard.called&&canReturnAfterDefense(g,guard)?guard.called:undefined;
+ if((!guard.demobilizing&&!savedWork)||!guard.militia||guard.disbanding||protectedStandingService(g,guard)){
   g.interruptMission(guard);
   return;
  }
@@ -137,6 +138,11 @@ function interruptForCustody(g:Game,guard:Unit){
  const resumeBuilding=guard.constructionQueue&&!guard.constructionQueue.paused;
  g.interruptMission(guard,'defense-return');
  guard.demobilizing=true;
+ if(savedWork){
+  guard.job=savedWork.job;
+  guard.jobLock=savedWork.jobLock;
+  delete guard.called;
+ }
  guard.foodRole=foodRole;
  if(resumeBuilding&&guard.constructionQueue)delete guard.constructionQueue.paused;
 }
