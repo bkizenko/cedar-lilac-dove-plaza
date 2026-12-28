@@ -264,9 +264,10 @@ export function prisonerAI(g:Game,person:Unit,dt:number){
   if(!traveling){u.order='hold';u.node=null;u.target=null;u.workReason='Guarding prisoners in custody';return true;}
   // Whoever is quicker, a rider above all, stops and lets the captive come up, instead of riding to and fro.
   const gap=Math.hypot(u.x-traveling.x,u.z-traveling.z),sep=PRISONER_RULES.escortSeparationMeters;
-  if(waitsFor.has(u)&&gap<sep*.55)waitsFor.delete(u);else if(gap>sep*.9&&gap<=sep*1.8)waitsFor.add(u);
-  if(waitsFor.has(u)&&gap<=sep*1.8&&traveling.stuckT<4){u.order='hold';u.facing=Math.atan2(traveling.x-u.x,traveling.z-u.z);u.workReason='Waiting for the prisoner';return true;}
-  if(gap>sep){u.tx=traveling.x;u.tz=traveling.z;u.order='move';g.steer(u,dt);u.workReason='Regrouping with prisoner before continuing';return true;}
+  // Beyond the following distance the captive will wait. It is the guard's turn to close the gap.
+  if(gap>sep){waitsFor.delete(u);u.tx=traveling.x;u.tz=traveling.z;u.order='move';g.steer(u,dt);u.workReason='Regrouping with prisoner before continuing';return true;}
+  if(gap<sep*.55)waitsFor.delete(u);else if(gap>sep*.9)waitsFor.add(u);
+  if(waitsFor.has(u)&&traveling.stuckT<4){u.order='hold';u.facing=Math.atan2(traveling.x-u.x,traveling.z-u.z);u.workReason='Waiting for the prisoner';return true;}
   const drop=g.nearestDrop(u.x,u.z,u.team),spot=drop?supplyApproach(g,u,drop):null;
   if(!drop||!spot){u.order='hold';u.workReason='Prisoner escort needs a reachable friendly camp or store';return true;}
   // Homebound custody is a deliberate return journey, including the existing bounded long-route fallback.
