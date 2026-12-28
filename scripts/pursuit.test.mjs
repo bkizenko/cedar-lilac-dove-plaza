@@ -9,6 +9,8 @@ import {dutyOf} from '../src/game/guardDuty.ts';
 import {UNITS} from '../src/game/constants.ts';
 import {tooFarToChase,withdrawFighters} from '../src/game/battle.ts';
 import {acceptPrisonerSurrender,presentPrisonerGuard,releasePrisoner} from '../src/game/captivity.ts';
+import {callVillageDefense} from '../src/game/defense.ts';
+import {reachedSupplyDrop,supplyApproach} from '../src/game/campAnchor.ts';
 const flight=(n,men)=>{const f=town(0,1,24),{g,hall}=f;g.started=true;g.banner=()=>{};g.state.raidWar=1;const party=[];for(let i=0;i<men;i++){const u=g.spawnUnit('spearman',hall.x+8+i%6,hall.z+10+Math.floor(i/6)*1.5,0);u.order='idle';party.push(u);}
  const foes=[];for(let i=0;i<n;i++){const e=g.spawnUnit('spearman',hall.x+22+i,hall.z+20,3);e.seaRaid={x:hall.x+160,z:hall.z+90,phase:'retreat'};e.order='hold';foes.push(e);}return{...f,party,foes};};
 test('called-up villagers run after beaten raiders, a few more than flee and not the whole village',()=>{
@@ -251,4 +253,89 @@ test('a legacy attack and a newer same-target Attack do not inherit pursuit owne
  assert.equal(actor.target?.id,foe.id);
  run(reloaded,.35);
  assert.equal(chaseHook.of(reloaded,actor),undefined);
+});
+
+function stalledLoan(){
+ const {g,hall,people:[u]}=town(0,2,1);
+ g.state.raidWar=1;g.tribe(3).alive=true;
+ Object.assign(g.tribe(0),{spears:1,blades:0,bows:0,wood:0});
+ g.state.trees=[{id:g.id(),kind:'tree',x:13,z:48,y:4,amount:38,maxAmt:38,regenT:0,rich:1,scale:1,felledAt:g.state.time}];
+ ground(g);g.dayPhase=()=>.5;
+ g.selectEntity(u);g.assignJob('wood');g.clearSelect();
+ const frontage=supplyApproach(g,u,hall);assert.ok(frontage);
+ Object.assign(u,{x:frontage.x,z:frontage.z});
+ const foe=g.spawnUnit('spearman',hall.x+30,hall.z+8,3);
+ foe.order='attack';foe.target=u;
+ assert.equal(callVillageDefense(g,hall,[foe],false,0).ready,1);
+ assert.equal(u.emergency?.autoArmed,true);
+ assert.equal(g.tribe(0).spears,0);
+ assert.equal(withdrawFighters(g,[foe],'order',{x:hall.x+155,z:hall.z+8}),1);
+ foe.speed=0;
+ advance(g,10,()=>chaseHook.of(g,u)===foe.id&&Math.hypot(u.x-hall.x,u.z-hall.z)>13&&!reachedSupplyDrop(g,u));
+ const pace=u.speed,point={x:u.x,z:u.z};
+ // Keep both feet stationary on connected land to isolate pursuit progress.
+ u.speed=0;
+ run(g,PURSUIT.every+.1);
+ const since=u.pursuit.since;
+ advance(g,PURSUIT.patience,()=>g.state.time>=since+PURSUIT.patience-2);
+ assert.equal(u.pursuit?.since,since);
+ assert.ok(Math.hypot(u.x-point.x,u.z-point.z)<.01);
+ return {g,hall,u,foe,since,pace};
+}
+
+function continueStalled(g){
+ const raw=JSON.parse(JSON.stringify(encodeGame(g)));
+ validateGameSnapshotForWrite(raw);
+ const next=decodeGame(raw);ground(next);next.dayPhase=()=>.5;
+ return next;
+}
+
+test('a stalled chase releases the automatic spear loan across repeated Continue',()=>{
+ const {g,hall,u,foe,since,pace}=stalledLoan();
+ let resumed=continueStalled(g);
+ const lookup=(game,id)=>game.state.units.find(p=>p.id===id);
+ assert.equal(lookup(resumed,u.id).pursuit?.since,since);
+ advance(resumed,1.25,()=>resumed.state.time>=since+PURSUIT.patience-1);
+ resumed=continueStalled(resumed);
+ for(const game of [g,resumed]){
+  const actor=lookup(game,u.id),retreat=lookup(game,foe.id);
+  const returns=[];
+  game.observeDefenseKit=(action,person,store)=>action==='return'&&person.id===u.id?()=>returns.push(store.id):undefined;
+  assert.equal(actor.pursuit?.since,since);
+  assert.equal(actor.emergency?.jobLock,true);
+  advance(game,5,()=>game.state.time>=since+PURSUIT.patience+1.4);
+  console.log('stalled loan at timeout',JSON.stringify({mode:game===g?'live':'Continue twice',time:game.state.time,since:actor.pursuit?.since,order:actor.order,spears:game.tribe(0).spears}));
+  assert.equal(actor.pursuit,undefined,'the same retreat must not start a fresh chase at expiry');
+  assert.ok(retreat.hp>0&&retreat.withdraw,'the original raider is still withdrawing');
+  assert.equal(game.tribe(0).spears,0,'the spear is still traveling back to the hall');
+  assert.equal(actor.demobilizing,true);
+  actor.speed=pace;
+  const receipt=()=>game.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===actor.id&&e.resource==='wood');
+  try{advance(game,120,receipt);}catch(error){
+   error.message+=' '+JSON.stringify({pos:[actor.x,actor.z],job:actor.job,order:actor.order,reason:actor.workReason,spears:game.tribe(0).spears,returns,stuckT:actor.stuckT,carry:actor.carry,speed:actor.speed,emergency:actor.emergency,tree:game.state.trees[0]});
+   throw error;
+  }
+  assert.equal(actor.job,'wood');assert.equal(actor.jobLock,true);assert.equal(actor.type,'worker');
+  assert.equal(game.tribe(0).spears,1);assert.deepEqual(returns,[hall.id]);assert.equal(receipt().storeId,hall.id);
+  validateGameSnapshotForWrite(encodeGame(game));
+  console.log('stalled loan work',JSON.stringify({mode:game===g?'live':'Continue twice',wood:receipt().amount,time:receipt().timeSeconds,spears:game.tribe(0).spears,returns}));
+ }
+});
+
+test('a renewed attack takes priority over the expiring chase after Continue',()=>{
+ const {g,u,foe,since}=stalledLoan();
+ const resumed=continueStalled(g),actor=resumed.state.units.find(p=>p.id===u.id);
+ // The new attacker is close enough to threaten the defender, while the
+ // original raider continues to withdraw.
+ const intruder=resumed.spawnUnit('spearman',actor.x+5,actor.z+1,3);
+ intruder.speed=0;intruder.order='attack';intruder.target=actor;
+ advance(resumed,5,()=>resumed.state.time>=since+PURSUIT.patience+1.4);
+ assert.equal(actor.target?.id,intruder.id);
+ assert.equal(actor.order,'attack');
+ assert.equal(actor.emergency?.autoArmed,true);
+ assert.ok(actor.emergency.until>resumed.state.time);
+ assert.ok(!actor.demobilizing);
+ assert.equal(resumed.tribe(0).spears,0);
+ assert.ok(resumed.state.units.find(p=>p.id===foe.id)?.withdraw);
+ validateGameSnapshotForWrite(encodeGame(resumed));
 });

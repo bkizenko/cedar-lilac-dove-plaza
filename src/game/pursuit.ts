@@ -2,7 +2,7 @@
  *  A few more go than flee, never the whole village; the others stand down. One rule for every people. */
 import type {Game} from './sim';
 import type {Unit} from './types';
-import {protectedStandingService,withdrawingRaider} from './demobilization';
+import {canReturnAfterDefense,protectedStandingService,withdrawingRaider} from './demobilization';
 import {isLeaving,type Pursuit} from './battleState';
 import {isDependent} from './settlement';
 import {chaseHook} from './pursuitHook';
@@ -48,7 +48,12 @@ export function tickPursuit(g:Game){
   const e=by.get(c.foe);
   if(!available(g,u)||keepers.has(u.id)||u.order!=='attack'||u.target&&u.target!==e){delete u.pursuit;continue;}
   const d=e?dist(u,e):Infinity;if(d<c.best-1){c.best=d;c.since=now;}
-  if(!e||!g.isFoe(u.team,e.team)||!beaten(e)&&!(waiting(g,e,u.team)||e.team===3&&e.order==='attack'&&e.hp>0&&!e.prisoner)||u.hp<u.maxHp*.35||now-c.since>PURSUIT.patience||!g.workBoard.connected(g,u.x,u.z,e.x,e.z)){delete u.pursuit;home(u,c);continue;}
+  const expired=now-c.since>PURSUIT.patience;
+  if(!e||!g.isFoe(u.team,e.team)||!beaten(e)&&!(waiting(g,e,u.team)||e.team===3&&e.order==='attack'&&e.hp>0&&!e.prisoner)||u.hp<u.maxHp*.35||expired||!g.workBoard.connected(g,u.x,u.z,e.x,e.z)){
+   // Let defense reassess fresh threats before it sends the loan back to stores.
+   if(expired&&e&&beaten(e)&&u.emergency?.autoArmed&&canReturnAfterDefense(g,u))u.emergency.until=Math.min(u.emergency.until,now);
+   delete u.pursuit;home(u,c);continue;
+  }
   u.target=e;active.set(u,c);
   if(u.emergency)u.emergency.until=Math.max(u.emergency.until,now+5);if(d>5)urge(g,u);
  }
@@ -57,7 +62,8 @@ export function tickPursuit(g:Game){
   const pursued=new Set([...active.values()].map(c=>c.foe));
   const far=mine.filter(e=>centres.some(c=>dist(c,e)<=PURSUIT.horse.from)||pursued.has(e.id)),near=far.filter(e=>beaten(e)&&(centres.some(c=>dist(c,e)<=PURSUIT.from)||pursued.has(e.id)));if(!far.length)continue;
   const want=Math.ceil(near.length*PURSUIT.share)+PURSUIT.more;let have=[...active].filter(([u,c])=>u.team===team&&near.some(e=>e.id===c.foe)).length;const regulars=g.state.units.some(u=>u.team===team&&soldier(g,u)&&u.hp>0&&!active.has(u));if(have>=want&&!regulars)continue;
-  const ready=g.state.units.filter(u=>u.team===team&&available(g,u)&&!keepers.has(u.id)&&!active.has(u)&&(!explicitArmedOrder(g,u)||u.order==='attack'&&u.target?.kind==='unit'&&beaten(u.target))&&u.hp>=u.maxHp*PURSUIT.fit&&!(u.selected&&u.order==='move'))
+  const ready=g.state.units.filter(u=>u.team===team&&available(g,u)&&!keepers.has(u.id)&&!active.has(u)&&
+   !(u.emergency?.autoArmed&&u.emergency.until<=now)&&(!explicitArmedOrder(g,u)||u.order==='attack'&&u.target?.kind==='unit'&&beaten(u.target))&&u.hp>=u.maxHp*PURSUIT.fit&&!(u.selected&&u.order==='move'))
    .filter(u=>rider(u)||near.length>0).map(u=>({u,e:(rider(u)?far:near).slice().sort((a,b)=>dist(u,a)-dist(u,b))[0]})).filter(q=>dist(q.u,q.e)<=(rider(q.u)?PURSUIT.horse.reach:PURSUIT.reach)).sort((a,b)=>dist(a.u,a.e)-dist(b.u,b.e));
   for(const {u,e} of ready){if(have>=want&&!soldier(g,u))continue;if(!g.workBoard.connected(g,u.x,u.z,e.x,e.z))continue;
    // spread over those who flee: the nearest of those with fewest behind them

@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 28 · A stalled emergency chase gives the spear back.** The defender stops after the existing no-progress limit, walks to the hall and resumes locked Wood without a new order. Two strict Continues preserve the deadline. A renewed attack keeps the defender under arms. Original C00 remains open. [Pursuit evidence](docs/playtests/pursuit-return-dec27.md)
+
 **Dec 28 · Outer pursuit survives Continue.** A foot defender pursued the same withdrawing foe over 100 metres from the hall after a reload. A new Attack on that same foe stays an explicit order. The temporary defender returned one spear and delivered timber after stand-down. Original C00 remains open. [Pursuit evidence](docs/playtests/pursuit-return-dec27.md)
 
 **Dec 28 · Rival defense verified against its own stock and work receipts.** A team-1 defender returns one spear and delivers timber, including after a distant second alarm and Continue while the defender guards a captive. The replay replaces an unreliable intermediate stop. Original C00 remains open. [Rival evidence](docs/playtests/pursuit-return-dec27.md)

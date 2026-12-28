@@ -14,6 +14,7 @@ import {workOf} from './calledUp';
 import {underOrder} from './standingOrder';
 import {returnGun} from './arms/issueGun';
 import {returnPackedArms} from './arms/spoils';
+import {isLeaving} from './battleState';
 
 export function militiaStoresReached(g:Game,u:Unit){
  const camp=supplyDrops(g,u.team).find(drop=>drop.kind==='camp');
@@ -54,6 +55,10 @@ export function withdrawingRaider(u: Unit) {
  const returningScout=!!u.campReport&&u.homeCamp===u.campReport.campId&&u.order==='move'&&!u.carry&&!u.prisoner;
  return u.team===3 && (returningScout||u.seaRaid?.phase==='retreat') && u.order!=='attack' && u.order!=='attackmove';
 }
+/** An orderly withdrawal can precede the separate raid retreat phase. */
+export function withdrawingFromDefense(u:Unit){
+ return withdrawingRaider(u)||isLeaving(u)&&u.order!=='attack'&&u.order!=='attackmove';
+}
 // A rival's routine workers can be inside the cache radius after the fight.
 // Keep treating active attackers and units committed to combat as danger.
 function isCivilianBystander(g:Game,u:Unit){
@@ -63,7 +68,7 @@ function isCivilianBystander(g:Game,u:Unit){
 }
 function nearbyThreat(g:Game,u:Unit){
  return g.state.units.find(e=>e.hp>0&&!e.prisoner&&!e.shelterId&&!e.hullRecovery&&e.boat?.phase!=='aboard'&&e.team!==u.team&&
-  Math.hypot(e.x-u.x,e.z-u.z)<25&&g.isFoe(u.team,e.team)&&!withdrawingRaider(e)&&!passiveRaidScout(e)&&!peacefulVisit(g,e,u.team)&&!isCivilianBystander(g,e));
+  Math.hypot(e.x-u.x,e.z-u.z)<25&&g.isFoe(u.team,e.team)&&!withdrawingFromDefense(e)&&!passiveRaidScout(e)&&!peacefulVisit(g,e,u.team)&&!isCivilianBystander(g,e));
 }
 /** In early ages a paid spear recruit retains the worker type, unlike a
  * civilian temporarily armed from stock. Neither paid troops nor explicit
