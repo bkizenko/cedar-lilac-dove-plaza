@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 28 · A distant relief guard takes over on arrival.** The original defender stays with both captives through Continue, then returns their spear and delivers timber once relief physically arrives. Original C00 remains open. [Custody evidence](docs/playtests/pursuit-return-dec27.md)
+
 **Dec 27 · A temporary pursuer resumes the saved job after escort duty.** The guard keeps the spear while either captive remains assigned, and returns it before delivering timber after Continue. Original C00 remains open. [Custody evidence](docs/playtests/pursuit-return-dec27.md)
 
 **Dec 27 · Pursuit yields to stand-down and patrol.** Eight real spear borrowers previously chased one retreating raider. Three now pursue, and a former pursuer can return the weapon and deliver timber after Continue. Original C00 remains open. [Pursuit evidence](docs/playtests/pursuit-return-dec27.md)
