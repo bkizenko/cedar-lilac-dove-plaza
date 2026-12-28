@@ -8,6 +8,13 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 
 
 
+## Sixteenth update (28 Dec)
+- **Every building was held to the look of the Renaissance (age 5) at most: `Math.min(5, age)` in buildingFabric.ts and sim.ts.** Now each age builds in its own look (LAST_STYLE 10). Models for the later ages existed already.
+- Towns that stand at the start of a later age are high in the middle and older and lower at the edge (settledStart.ts growTown). From age 7 steel frames let stone-faced buildings rise to ten floors anywhere.
+- Aircraft carrier (sea/carriers.ts): plan 'carrier', planes from the deck, guns of late ships shoot at planes. Bombs and shells now harm ships (guns/atSea.ts). Real planes and fuel in a village. AI peoples build it only if their yard chooses it: not proved.
+- AI war watched at ages 5 and 7: guns go with the host, fire, are taken by the enemy; planes fly. One fault fixed (a gun without a crew stopped the step).
+- Not done: burning wrecks, rooms.
+
 ## Fifteenth update (28 Dec)
 - Soldiers and horsemen stood about 5 to 40 m from beaten raiders. Three causes: the pursuit was missing from the build, the alarm told them to hold, and badly hurt runners could not be struck. Now soldiers by trade all go after beaten or lingering raiders, riders up to 150 m; called-up villagers still only a few more than flee (pursuit.ts, defense.ts, conflictIntent.ts). In the same fight 14 raiders were down to 1 in 24 s; before, 10 of 14 were left after 60 s. Test changed on purpose: pursuit 1.
 - Torpedoes run through the water, leave a white track and strike later (sea/war.ts). Shells throw up water round a ship.

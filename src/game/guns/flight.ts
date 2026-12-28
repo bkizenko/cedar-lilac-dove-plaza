@@ -1,4 +1,5 @@
 /** What flies, and what it does where it comes down. Every shot is a body in the air: it starts at the muzzle, falls, and strikes whoever and whatever stands in its way, friends too. */
+import {atSea} from './atSea';
 import {armsLevel,learnArms,ARMS_RULES} from '../armsSkill';
 import type {Game} from '../sim';
 import type {Building,Unit} from '../types';
@@ -71,6 +72,7 @@ function burst(g:Game,s:Shot,x:number,y:number,z:number){
  for(const [u,d] of near){const k=1-d/r;strike(g,s,u,u.maxHp*def.hit*(s.kind==='stone'?(d<r*.36?1:.42*k):(roll(g)<.3+k*.8?.2+k*.95:.06+.1*k)));floor(g,u,x,z,k);}
  for(const b of g.state.buildings)if(b.hp>0&&Math.hypot(Math.max(0,Math.abs(b.x-x)-b.w/2),Math.max(0,Math.abs(b.z-z)-b.d/2))<r*(s.kind==='shell'?.4:.3))breakWall(g,s,b,s.kind==='shell'?.7:.8);
  for(const q of ensureGuns(g).list)if(q.hp>0&&q.team!==s.team&&Math.hypot(q.x-x,q.z-z)<r*.7)hurtGun(g,q,q.maxHp*(s.kind==='stone'?.5:.3)*Math.min(1.4,def.hit/1.5));
+ if(g.state.boats?.length)atSea.hit?.(g,s.team,x,z,r,def.wall[1],s.gun);
  mark(g,x,z,s.kind==='shell'?r:Math.max(1.4,r*.8),s.kind==='shell'?'shell':'earth',y);frighten(g,x,z,s.kind,Math.max(1,r/4.5));g.onSfx(s.kind==='shell'?'shellburst':'stonefall',{x,z});
 }
 export function hurtGun(g:Game,q:Gun,dmg:number){if(q.hp<=0)return;q.hp=Math.max(0,q.hp-dmg);if(q.hp>0)return;q.phase='wreck';q.want=q.mark=undefined;for(const id of q.crew){const u=g.state.units.find(u=>u.id===id);if(u)delete u.gunId;}q.crew=[];}
@@ -88,6 +90,8 @@ export function flyShots(g:Game,dt:number){
     if(on){b.hit.push(on.id);strike(g,b,on,on.maxHp*def.hit*(.35+.65*b.force));frighten(g,b.x,b.z,b.kind);b.force-=b.kind==='bolt'?.55:b.by==='bombard'?R.body*.6:R.body;b.vx*=.95;b.vz*=.95;if(b.force<R.spent)return false;}
     for(const q of s.list)if(q.hp>0&&q.id!==b.gun&&!b.hit.includes(q.id)&&b.y<ground+1.5&&Math.hypot(q.x-b.x,q.z-b.z)<1.1){b.hit.push(q.id);if(b.kind==='ball')hurtGun(g,q,q.maxHp*.55*b.force);b.force*=.4;if(b.force<R.spent)return false;}
    }
+   // over deep water: a hull is struck at the height of her deck, and what misses throws up the sea
+   if(b.kind!=='bolt'&&b.y<ground+40){const sea=g.waterAt(b.x,b.z);if(sea>ground+1.2&&b.y<sea+1.6){const r=Math.max(3,def.burst);atSea.hit?.(g,b.team,b.x,b.z,r,def.wall[1]*b.force,b.gun);mark(g,b.x,b.z,Math.max(2,r*.7),'splash',sea);return false;}}
    if(b.y>ground)continue;
    if(g.waterAt(b.x,b.z)>ground+.15){mark(g,b.x,b.z,1.6,'splash',g.waterAt(b.x,b.z));return false;}
    if(b.kind==='shell'||b.kind==='stone'){burst(g,b,b.x,ground,b.z);return false;}

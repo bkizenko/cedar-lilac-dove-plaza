@@ -10,7 +10,7 @@
 import type {Building} from './types';
 export const TALL_TYPES=['house','watchtower','keep','warehouse','workshop','tailor','fibreWorkshop','market','barracks','townhall','university',
  'weavingHall','dyeHouse','raisedGranary','titheBarn','inn','guildHall','hospital','schoolhouse','monastery','armoury'] as const;
-export const TALL=Object.freeze({houseFloors:6,towerFloors:10,/** wall pieces that make a walled town, homes that make it crowded, homes for each tower house */towerWalls:12,towerHomes:8,homesPerTower:8,
+export const TALL=Object.freeze({houseFloors:6,towerFloors:10,/** steel frames and lifts: from this age on faced buildings of every kind may go as high as towers */steelAge:7,/** wall pieces that make a walled town, homes that make it crowded, homes for each tower house */towerWalls:12,towerHomes:8,homesPerTower:8,
  /** goods and people go up by stairs: work done per hand falls this much for each floor */stairs:.04,/** beds on a tower floor against an ordinary one: thick walls, small rooms */towerBeds:.5});
 const WORK=new Set<string>(['workshop','tailor','fibreWorkshop','barracks','weavingHall','dyeHouse','armoury','inn','guildHall','hospital','schoolhouse','monastery']);
 type Tall=Pick<Building,'type'>&{storeys?:number;lodging?:number};

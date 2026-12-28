@@ -12,7 +12,7 @@ export const SHIP_KINDS=SEA_SHIPS;
 export type ShipKind=typeof SHIP_KINDS[number];
 export const isShipKind=(k:unknown):k is ShipKind=>typeof k==='string'&&(SHIP_KINDS as readonly string[]).includes(k);
 export const mostShips=12;
-const AGE:Record<ShipKind,number>={longCanoe:0,longship:2,warGalley:3,cog:4,oceanShip:5,gunShip:5,ironclad:6,destroyer:7,battleship:7,submarine:7};
+const AGE:Record<ShipKind,number>={longCanoe:0,longship:2,warGalley:3,cog:4,oceanShip:5,gunShip:5,ironclad:6,destroyer:7,battleship:7,submarine:7,carrier:7};
 export const ageOfShip=(k:ShipKind)=>AGE[k];
 export const shipName=(k:ShipKind)=>planTemplate(k)!.name;
 export const shipSays=(k:ShipKind)=>planTemplate(k)!.note;

@@ -88,9 +88,9 @@ function plan(g:Game,team:number){
  }
  // the pieces that can be drawn go with the host, and home again
  const on=war&&war.target!==undefined&&(war.phase==='marching'||war.phase==='siege')?g.state.buildings.find(o=>o.id===war.hallId&&o.hp>0):undefined,home=b??g.campOf(team);
- mine.forEach((q,i)=>{const d=GUNS[q.kind];if(q.want||!(d.team||d.hand>.9))return;
-  if(on&&d.lay!==undefined){const far=dist(q,on),stop=Math.max(30,d.range*.75);if(far>stop+25&&g.workBoard.connected(g,q.x,q.z,on.x,on.z+on.d/2+3)){const k=stop/far,p=g.nearestWalk(crewOf(g,q)[0]??null as never,on.x+(q.x-on.x)*k+(i-1)*6,on.z+(q.z-on.z)*k);if(p&&crewOf(g,q).length)q.want={x:p.x,z:p.z,facing:Math.atan2(on.x-p.x,on.z-p.z)};}q.advance=true;}
-  else{delete q.advance;if(dist(q,home)>70&&crewOf(g,q).length&&!pieceCallsNear(g,q)){const p=g.nearestWalk(crewOf(g,q)[0],home.x+10+i*5,home.z+14);if(p)q.want={x:p.x,z:p.z,facing:0};}}
+ mine.forEach((q,i)=>{const d=GUNS[q.kind],crew=crewOf(g,q);if(q.want||!crew.length||!(d.team||d.hand>.9))return;
+  if(on&&d.lay!==undefined){const far=dist(q,on),stop=Math.max(30,d.range*.75);if(far>stop+25&&g.workBoard.connected(g,q.x,q.z,on.x,on.z+on.d/2+3)){const k=stop/far,p=g.nearestWalk(crew[0],on.x+(q.x-on.x)*k+(i-1)*6,on.z+(q.z-on.z)*k);if(p)q.want={x:p.x,z:p.z,facing:Math.atan2(on.x-p.x,on.z-p.z)};}q.advance=true;}
+  else{delete q.advance;if(dist(q,home)>70&&!pieceCallsNear(g,q)){const p=g.nearestWalk(crew[0],home.x+10+i*5,home.z+14);if(p)q.want={x:p.x,z:p.z,facing:0};}}
  });
  const field=of(g,team,'airfield')[0];if(!field||t.age<7)return;const hall=g.campOf(team),up=craftOf(g,team),kinds=planeKinds(t.age),
   threat=g.state.units.find(u=>u.hp>0&&!u.prisoner&&armed(u)&&g.isFoe(team,u.team)&&dist(u,hall)<190)??(g.state.air?.list??[]).find(c=>flying(c)&&g.isFoe(team,c.team)&&dist(c,hall)<260),goal=on??threat;

@@ -1,4 +1,5 @@
 /** Begin where you like: a world whose peoples already have towns, at an age you choose, beside neighbours who are level, behind, ahead or mixed. It can also end at an age you choose. */
+import {FACED_HP,fabricStrength} from './buildingFabric';
 import type {Game} from './sim';
 import {isRivalTeam} from './factions';
 import {lastWorldAge} from './ladder/industry';
@@ -31,11 +32,24 @@ export function herdFor(g:Game,team:number){
  for(let i=0;i<n;i++){const x=pen.x+(i%3-1)*pen.w*.2,z=pen.z+(Math.floor(i/3)-.5)*pen.d*.25;(g.state.livestock??=[]).push({id:g.id(),species:kind,x,y:g.height(x,z),z,facing:i,vx:0,vz:0,wanderT:i,fly:0,hp,maxHp:hp,scale:1,adultScale:1,team,pen:pen.id,sex:i%3?'female':'male',born:g.state.time-herdMaturity(kind,g.state),tamedAt:g.state.time,hunger:5,milk:0,pregnancy:0});}
  return n;
 }
+/** A town that stands at such an age was not built in a day: the middle is new and high, the edge older and lower. */
+export const TOWN_FLOORS:readonly (readonly [number,number])[]=[[1,1],[1,1],[1,2],[1,2],[1,3],[1,4],[2,5],[2,7],[3,8],[3,9],[3,8]];
+export function growTown(g:Game,team:number,age:number){
+ const hall=g.campOf(team),own=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&g.finished(b)),reach=Math.max(1,...own.filter(b=>b.type==='house').map(b=>Math.hypot(b.x-hall.x,b.z-hall.z))),[low,high]=TOWN_FLOORS[Math.min(TOWN_FLOORS.length-1,age)];
+ for(const b of own){
+  const r=((Math.imul(b.id^g.state.seed,0x9e3779b1)>>>9)%1000)/1000,mid=1-Math.min(1,Math.hypot(b.x-hall.x,b.z-hall.z)/reach);
+  if(b.fabric&&!b.fabric.upgrades.length&&!b.fabric.built.camp&&b.type!=='townhall'&&r>.55+.4*mid)b.fabric.built.era=Math.max(1,age-(r>.9?2:1));
+  const tall=b.type==='house'?1:b.type==='townhall'?.9:TOWN_WORK.has(b.type)?.55:0;if(!tall||age<2)continue;
+  const n=Math.max(1,Math.round((low+(high-low)*Math.min(1,mid*.75+((r*7.3)%1)*.45))*tall));if(n<=1)continue;b.storeys=n;
+  if(n>3){b.faced=true;if(b.fabric)b.maxHp=fabricStrength(b,b.fabric);else b.maxHp=Math.round(b.maxHp*FACED_HP);b.hp=b.maxHp;}
+ }
+}
+const TOWN_WORK=new Set<string>(['workshop','barracks','inn','guildHall','schoolhouse','university','weavingHall']);
 export function settleWorld(g:Game,q:SettledRequest){
  const top=lastWorldAge(g.state),last=q.lastAge===undefined?top:Math.max(1,Math.min(top,q.lastAge));if(last<top)g.state.lastAge=last;else delete g.state.lastAge;
  const start=Math.max(q.raiders?1:0,Math.min(last,Math.floor(q.startAge??0))),others=q.others??'same';
  if(q.raiders){knowing(g,0,start);beginRaiderLife(g);}
- else if(start>0){knowing(g,0,start);labTown(g,start,0,true);herdFor(g,0);g.state.founding=false;g.state.placing=null;}
- for(const t of g.state.tribes){if(!isRivalTeam(t.id)||!t.alive)continue;const age=neighbourAge(g.state.seed,t.id,start,others,last);if(age<1)continue;knowing(g,t.id,age);labTown(g,age,t.id,true);herdFor(g,t.id);}
+ else if(start>0){knowing(g,0,start);labTown(g,start,0,true);growTown(g,0,start);herdFor(g,0);g.state.founding=false;g.state.placing=null;}
+ for(const t of g.state.tribes){if(!isRivalTeam(t.id)||!t.alive)continue;const age=neighbourAge(g.state.seed,t.id,start,others,last);if(age<1)continue;knowing(g,t.id,age);labTown(g,age,t.id,true);growTown(g,t.id,age);herdFor(g,t.id);}
  g.state.walkDirty=true;g.rebuildWalk();g.workBoard.reset();
 }

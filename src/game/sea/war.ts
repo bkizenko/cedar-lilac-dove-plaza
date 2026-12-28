@@ -19,6 +19,8 @@ import {wreck} from '../eras/strikes';
 import {dockAt,docksOf} from './harbour';
 import {smokeAt} from '../arms/gunfire';
 import {markAt} from '../guns/flight';
+import {atSea,hidden} from '../guns/atSea';
+import {isCarrier,tickCarriers} from './carriers';
 import {sailInSight,seenFiring,underWater} from './sight';
 import {FARTHEST,SHIP_ARMS,type ShipArms} from '../ships/steel';
 
@@ -52,7 +54,7 @@ export function tickSeaWar(g:Game){
  unloadPrizes(g);
  const crew=crews(g);if(crew.size<1)return;
  const afloat=boats.filter(b=>b.hp>0&&crew.has(b.id)),teams=new Set(afloat.map(b=>b.team));if(teams.size<2&&!afloat.some(b=>b.war))return;
- keepApart(g,afloat,dt);
+ keepApart(g,afloat,dt);tickCarriers(g,afloat,dt,(b,o)=>foes(g,b.team,o.team)&&!underWater(g,o,dist(o,b),b)&&(b.team!==0||sailInSight(g,o)||dist(o,b)<120));
  for(const b of afloat){const men=crew.get(b.id)!;
   let near:Riverboat|undefined,nd:number=FARTHEST;for(const o of boats)if(o.hp>0&&o.team!==b.team&&crew.has(o.id)&&foes(g,b.team,o.team)){const d=dist(o,b);if(underWater(g,o,d,b))continue;if(d<nd&&(b.team!==0||sailInSight(g,o))){nd=d;near=o;}}
   if(near&&nd<R.gunReach)m.close.set(b.id,now+3);order(g,b,men,near,nd,crew,m);shoot(g,b,men,near,nd,crew,m,dt);}
@@ -110,10 +112,13 @@ function engage(g:Game,b:Riverboat,men:Unit[],t:Riverboat,them:Unit[]){
  const td=designOfBoat(g,t.id),board=men.filter(fighter).length*Math.max(.3,designStrength(d,'boarding',men.length)),repel=them.reduce((n,u)=>n+(fighter(u)?1:.35),0)*Math.max(.3,designStrength(td,'boarding',them.length)+.2);
  const shooters=men.filter(u=>u.range>4).length;
  const engines=!guns&&hasEngines(b)&&board<repel*1.5;
- if((guns||engines)&&t.hp>boatClass(t).maxHp*.3||shooters>=3&&board<repel*1.2){const want=guns?armsOf(b)!.off:engines?R.engineStandOff:R.standOff;if(range>want+6)to(g,b,cap,t.x-dx*want,t.z-dz*want);else if(range<(guns?want*.4:want-8))to(g,b,cap,b.x-dx*14,b.z-dz*14);else{cap.order='hold';if(!armsOf(b)?.turret){b.facing=Math.atan2(dx,dz)+Math.PI/2;cap.facing=b.facing;}}return;}
+ if((guns||engines)&&t.hp>boatClass(t).maxHp*.3||shooters>=3&&board<repel*1.2){const want=guns?armsOf(b)!.off:engines?R.engineStandOff:R.standOff;if(range>want+6)to(g,b,cap,t.x-dx*want,t.z-dz*want);else if(range<(isCarrier(b)?want*.8:guns?want*.4:want-8))to(g,b,cap,b.x-dx*14,b.z-dz*14);else{cap.order='hold';if(!armsOf(b)?.turret){b.facing=Math.atan2(dx,dz)+Math.PI/2;cap.facing=b.facing;}}return;}
  const why=boardingIssue(g,b.id,t.id,b.team);if(!why){ensureNaval(g);beginBoarding(g,b.id,t.id,b.team);return;}
  to(g,b,cap,t.x,t.z);
 }
+hidden.under=underWater;
+atSea.hit=(g,team,x,z,r,harm,by)=>{for(const b of g.state.boats??[]){if(b.hp<=0||b.team===team||!foes(g,team,b.team))continue;const d=dist(b,{x,z}),reach=r*.55+boatClass(b).length*.3;if(d>reach||underWater(g,b,d+4))continue;
+ hitHull(g,team,b,harm*.55*designOfBoat(g,b.id).armour*(1-.6*d/reach),g.state.units.filter(u=>u.boat?.id===b.id&&u.hp>0),by);}};
 function hitHull(g:Game,team:number,t:Riverboat,harm:number,men:readonly Unit[],by:number){
  t.hp=Math.max(0,t.hp-harm);markAt(g,t.x+(roll(g,by)-.5)*4,g.world.waterY+2,t.z+(roll(g,by+3)-.5)*4,harm>60?6:3.4,'shell');for(const u of men)if(roll(g,u.id+7)<.18)g.applyCombatDamage(team,u,26,by);
 }

@@ -9,6 +9,7 @@ import {frighten} from '../guns/flight';
 import {AIRCRAFT,AIR_RULES as R,type AirKind} from './rules';
 import {craftOf,ensureAir,flying,hurtCraft,speck,type Craft,type P} from './state';
 import {startle} from './below';
+import {hidden} from '../guns/atSea';
 const G=14,dist=(a:P,b:P)=>Math.hypot(a.x-b.x,a.z-b.z),turnTo=(a:number,b:number)=>Math.atan2(Math.sin(b-a),Math.cos(b-a)),clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 const foeOnGround=(g:Game,team:number,u:Unit)=>u.hp>0&&!u.prisoner&&!u.shelterId&&g.isFoe(team,u.team)&&(u.militia||u.type!=='worker')&&!isLeaving(u);
 const floor=(g:Game,x:number,z:number)=>Math.max(g.height(x,z),g.waterAt(x,z));
@@ -41,7 +42,9 @@ function choose(g:Game,c:Craft):Craft['mark']|undefined{
  const d=AIRCRAFT[c.kind];if(d.guns){let best:Craft|undefined,low:number=R.sight;for(const o of craftOf(g)){if(!g.isFoe(c.team,o.team))continue;const on=craftOf(g,c.team).filter(f=>f!==c&&f.mark?.craft===o.id).length,s=dist(o,c)+on*45+(o.kind==='balloon'?25:0);if(s<low){low=s;best=o;}}if(best)return{x:best.x,z:best.z,craft:best.id};}
  if(!c.free)return undefined;let mark:Craft['mark']|undefined,most=0;
  for(const q of g.state.guns?.list??[]){if(q.hp<=0||q.phase==='wreck'||!q.crew.length||!g.isFoe(c.team,q.team)||dist(q,c)>R.sight)continue;const s=(q.kind==='airGun'?9:6)-dist(q,c)/60;if(s>most){most=s;mark={x:q.x,z:q.z,unit:q.crew[0]};}}
- const all=g.state.units.filter(u=>foeOnGround(g,c.team,u)&&dist(u,c)<R.sight),step=Math.max(1,Math.floor(all.length/14));
+ // a ship is marked by her captain; one that dives is not seen
+ for(const b of g.state.boats??[]){if(b.hp<=0||b.captain===undefined||!g.isFoe(c.team,b.team)||dist(b,c)>R.sight||hidden.under?.(g,b,dist(b,c)))continue;const s=(d.bombs?9:4)+(b.planId==='carrier'?3:0)-dist(b,c)/50;if(s>most){most=s;mark={x:b.x,z:b.z,unit:b.captain};}}
+ const all=g.state.units.filter(u=>!u.boat&&foeOnGround(g,c.team,u)&&dist(u,c)<R.sight),step=Math.max(1,Math.floor(all.length/14));
  for(let i=(c.id+Math.floor(g.state.time))%step;i<all.length;i+=step){const u=all[i];let near=0,own=0;eachNear(g,u.x,u.z,6,o=>{if(o.team===u.team)near++;else if(o.team===c.team)own++;});const s=near-own*2.5-dist(u,c)/60;if(s>most){most=s;mark={x:u.x,z:u.z,unit:u.id};}}
  return mark;
 }

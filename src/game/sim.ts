@@ -1243,7 +1243,7 @@ export class Game {
       d: bridge?Math.abs(bridge.bz-bridge.az)+5.2:d.d,
       hp,
       maxHp: hp,
-      ...(supportsEraUpgrade(type)?{fabric:newBuildingFabric(Math.min(5,this.state.tribes[team]?.age??this.state.age),hp)}:{}),
+      ...(supportsEraUpgrade(type)?{fabric:newBuildingFabric(Math.min(10,this.state.tribes[team]?.age??this.state.age),hp)}:{}),
       selected: false,
       queue: [],
       rally: null,

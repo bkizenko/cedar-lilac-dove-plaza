@@ -8,6 +8,8 @@ import {LODGING_BEDS,TALL,floorPrice,lodgings} from './tallBuildings';
 import {BUILDINGS} from './constants';
 import {reservedPlot} from './plots';
 import {extensionFootprint,extensionTerrainCheck,type ExtensionSide} from './extensionFootprints';
+/** Every age builds in its own way, up to the last. */
+export const LAST_STYLE=10;
 export const ERA_UPGRADE_RULES={version:1,maximumCompletions:2,durabilityFraction:.15,rebuild:{wood:24,stone:8,plantFibre:0,workSeconds:48},extend:{wood:48,stone:16,plantFibre:0,workSeconds:96},clearanceMetres:.5} as const;
 /** Plots, ports, defences and landscape works keep their own upgrade contracts. */
 export const ERA_UPGRADE_TYPES=['hut','house','townhall','barracks','hearth','dryrack','smokehouse','butcher','tanner','tailor','kiln','workshop','forge','potter','fibreWorkshop','stables','market','temple','university'] as const satisfies readonly BldType[];
@@ -30,7 +32,7 @@ export function maxHomeStoreys(era:number){return era>=3?6:Math.max(1,Math.floor
 /** How many floors this home can be given: by its walls where loads count, by the age in older worlds. */
 export function homeFloorLimit(g:Pick<Game,'state'>,b:Pick<Building,'team'|'faced'>){const age=g.state.tribes[b.team]?.age??0;return g.state.forces?age<1?1:b.faced?houseWallLimits.dressedStone:houseWallLimits.timberFrame:maxHomeStoreys(age);}
 export function newBuildingFabric(era:number,maxHp:number,legacy=false):BuildingFabric{return{version:1,built:{era,wealth:0,...(legacy?{legacy:true as const}:{})},baseMaxHp:maxHp,upgrades:[]};}
-export function ensureBuildingFabric(g:Game,b:Building){return b.fabric??=(newBuildingFabric(Math.min(5,g.tribe(b.team)?.age??g.state.age),b.faced?b.maxHp/FACED_HP:b.maxHp,true));}
+export function ensureBuildingFabric(g:Game,b:Building){return b.fabric??=(newBuildingFabric(Math.min(LAST_STYLE,g.tribe(b.team)?.age??g.state.age),b.faced?b.maxHp/FACED_HP:b.maxHp,true));}
 /** Dressed stone facing makes a building a quarter stronger, whenever it was laid. */
 export const FACED_HP=1.25;
 /** Full strength of a building with receipts, its facing included. */
@@ -52,10 +54,10 @@ export function eraUpgradeIssue(g:Game,id:number,mode:EraUpgradeMode,side?:Exten
  if(g.state.ended||!g.finished(b))return 'Finish the standing building first';
  if(b.renovation||b.expansion||b.repair||g.state.retainedBuildingRepairs?.some(p=>p.buildingId===b.id)||b.plannedCost||b.sitePreparation&&b.sitePreparation.completedAt===undefined&&b.sitePreparation.cancelledAt===undefined)return 'Finish the existing building work first';
  if((b.fabric?.upgrades.length??0)>=fabricUpgradeLimit(b.type))return fabricUpgradeLimit(b.type)===2?'Two paid fabric upgrades already completed':'Building has reached its upgrade limit';
- const currentEra=fabricContext(b)?.built.era??Math.min(5,g.tribe(team).age); // fabric eras stop at the Renaissance (later ages reuse it)
+ const currentEra=fabricContext(b)?.built.era??Math.min(LAST_STYLE,g.tribe(team).age);
  if(mode==='rebuild'&&b.type==='house'&&g.state.forces&&!b.faced&&homeStoreys(b)>=houseWallLimits.timberFrame)return 'Face this house in stone before adding a fourth floor';
  if(mode==='rebuild'&&b.type==='house'&&g.tribe(team).age>=1&&homeStoreys(b)>=homeFloorLimit(g,b))return 'More floors need newer building techniques';
- if(mode==='rebuild'&&!(b.type==='house'&&g.tribe(team).age>=1)&&Math.min(5,g.tribe(team).age)<=currentEra)return 'A rebuild needs newer local building techniques';
+ if(mode==='rebuild'&&!(b.type==='house'&&g.tribe(team).age>=1)&&Math.min(LAST_STYLE,g.tribe(team).age)<=currentEra)return 'A rebuild needs newer local building techniques';
  if(mode==='extend'&&!sideValid(side))return 'Choose a real side for the extension';
  if(!g.dryFoundation(b.type,b.x,b.z,0,b))return 'The original building foundation must remain dry';
  if(mode==='extend')return extensionIssue(g,b,side!);
@@ -81,7 +83,7 @@ function pricedRight(type:BldType,mode:EraUpgradeMode,m:HousingMaterials,work:nu
 }
 export function planEraChange(g:Game,b:Building,mode:EraUpgradeMode,side?:ExtensionSide):EraChange{
  const original=rect(b),grow=mode==='extend'?BUILDINGS[b.type][side==='east'||side==='west'?'w':'d']:undefined;
- return{version:1,type:b.type,targetEra:Math.min(5,g.tribe(b.team).age),original,target:mode==='extend'?extensionFootprint(b,side!,grow!).full:{...original},...(mode==='extend'?{side,growMetres:grow}:{})};
+ return{version:1,type:b.type,targetEra:Math.min(LAST_STYLE,g.tribe(b.team).age),original,target:mode==='extend'?extensionFootprint(b,side!,grow!).full:{...original},...(mode==='extend'?{side,growMetres:grow}:{})};
 }
 export function eraUpgradeCommitIssue(g:Game,b:Building,p:HousingRenovation){
  const c=p.eraChange;if(!c)return 'Missing paid fabric upgrade intent';
@@ -110,7 +112,7 @@ export function commitEraUpgrade(g:Game,b:Building,p:HousingRenovation,makerId:n
 const obj=(v:unknown):v is Record<string,any>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const only=(v:object,keys:string[])=>Object.keys(v).every(k=>keys.includes(k));
 const number=(v:unknown,min=0,max=1e6):v is number=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
-const era=(v:unknown):v is number=>Number.isInteger(v)&&number(v,0,5);
+const era=(v:unknown):v is number=>Number.isInteger(v)&&number(v,0,LAST_STYLE);
 const validRect=(v:unknown,half:number):v is FabricRect=>obj(v)&&only(v,['x','z','w','d'])&&number(v.x,-half,half)&&number(v.z,-half,half)&&number(v.w,.1,240)&&number(v.d,.1,240)&&Math.abs(v.x)+v.w/2<=half&&Math.abs(v.z)+v.d/2<=half;
 function validChange(c:unknown,mode:EraUpgradeMode,type:BldType,half:number){
  if(!obj(c)||!only(c,['version','type','targetEra','original','target','side','growMetres'])||c.version!==1||c.type!==type||!supportsEraUpgrade(type)||!era(c.targetEra)||!validRect(c.original,half)||!validRect(c.target,half))return false;

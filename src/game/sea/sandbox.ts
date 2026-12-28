@@ -8,7 +8,7 @@ import {UNITS} from '../constants';
 import {ensureNaval} from '../navalPorts';
 import type {Riverboat} from '../boats';
 export type Fleet={team:number;/** ship plans, one for each ship: longCanoe, longship, warGalley, cog, gunShip … */ships:readonly string[];/** share of each crew with bows, 0 to 1 */archers?:number;/** middle of the line */at:{x:number;z:number};/** the way the bows point, radians */facing:number};
-export const SEA_SHIPS=['longCanoe','longship','warGalley','cog','oceanShip','gunShip','ironclad','destroyer','battleship','submarine'] as const;
+export const SEA_SHIPS=['longCanoe','longship','warGalley','cog','oceanShip','gunShip','ironclad','destroyer','battleship','submarine','carrier'] as const;
 /** Places both fleets and mans them. Water must be there already. */
 export function setupSeaBattle(g:Game,fleets:readonly [Fleet,Fleet]):{mine:Unit[];theirs:Unit[];ships:[Riverboat[],Riverboat[]]}{
  ensureNaval(g);const made=fleets.map(f=>{const ships:Riverboat[]=[],crew:Unit[]=[];f.ships.forEach((plan,i)=>{const t=planTemplate(plan);if(!t)return;const spec=boatClass({planId:plan}),k=i-(f.ships.length-1)/2,x=f.at.x+Math.cos(f.facing)*k*20,z=f.at.z-Math.sin(f.facing)*k*20,id=g.id();

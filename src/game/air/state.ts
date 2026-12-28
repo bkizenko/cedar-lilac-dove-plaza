@@ -6,7 +6,7 @@ export type P={x:number;z:number};
 export type Craft={id:number;team:number;kind:AirKind;x:number;y:number;z:number;yaw:number;/** leaning into the turn, nose up: for the eye */bank:number;nose:number;speed:number;hp:number;/** flying, coming down, lying there */phase:'up'|'falling'|'wreck';
  /** where it circles when it has nothing to do, and where it fetches shot and bombs */station:P;home:P;rounds:number;bombs:number;/** what it is to attack; the ground when nobody is named */mark?:P&{unit?:number;building?:number;craft?:number;given?:true};
  /** looks for its own marks */free?:true;/** told to do nothing before the fight begins */quiet?:true;/** pulls away from the mark until then */awayUntil?:number;/** on its way home, or there until */homeward?:true;readyAt?:number;/** bombs of this pass still to go, and when the next one does */stick?:number;nextBomb?:number;
- /** 0..1: what this pilot has learned, by flying and most of all by fighting */flown?:number;burst?:number;firedAt?:number;hitAt?:number;wreckAt?:number;/** picked by the player */picked?:boolean};
+ /** 0..1: what this pilot has learned, by flying and most of all by fighting */flown?:number;burst?:number;firedAt?:number;hitAt?:number;wreckAt?:number;/** the carrier it belongs to, since when it flies, and until when it can without a deck */ship?:number;upAt?:number;adrift?:number;/** picked by the player */picked?:boolean};
 /** For the eye only: where bullets strike the ground, and flak in the sky. */
 export type Speck={x:number;y:number;z:number;at:number;kind:'dirt'|'flak'};
 export type Air={list:Craft[];specks:Speck[]};
@@ -24,6 +24,6 @@ const fin=(n:unknown,a=-1e5,b=1e9):n is number=>typeof n==='number'&&Number.isFi
 registerStateSanitizer('air:schema',(s:GameState)=>{
  const raw=s.air as unknown as Air|undefined;if(raw===undefined)return;const ids=new Set<number>();
  const list=!raw||!Array.isArray(raw.list)?[]:raw.list.filter(c=>!!c&&typeof c==='object'&&isAirKind(c.kind)&&fin(c.id,1)&&!ids.has(c.id)&&(ids.add(c.id),true)&&fin(c.team,0,(s.tribes?.length??1)-1)&&point(c)&&point(c.station)&&point(c.home)&&[c.y,c.yaw,c.bank,c.nose].every(n=>fin(n,-1e4,1e4))&&fin(c.speed,0,200)&&fin(c.hp,0,1e4)&&fin(c.rounds,0,1e4)&&fin(c.bombs,0,1e3)&&['up','falling','wreck'].includes(c.phase)).slice(0,R.mostCraft)
-  .map(c=>({id:c.id,team:c.team,kind:c.kind,x:c.x,y:c.y,z:c.z,yaw:c.yaw,bank:c.bank,nose:c.nose,speed:c.speed,hp:Math.min(c.hp,AIRCRAFT[c.kind].hp),phase:c.phase,station:{x:c.station.x,z:c.station.z},home:{x:c.home.x,z:c.home.z},rounds:c.rounds,bombs:c.bombs,...(c.free?{free:true as const}:{}),...(c.quiet?{quiet:true as const}:{}),...(fin(c.wreckAt)?{wreckAt:c.wreckAt}:{})}));
+  .map(c=>({id:c.id,team:c.team,kind:c.kind,x:c.x,y:c.y,z:c.z,yaw:c.yaw,bank:c.bank,nose:c.nose,speed:c.speed,hp:Math.min(c.hp,AIRCRAFT[c.kind].hp),phase:c.phase,station:{x:c.station.x,z:c.station.z},home:{x:c.home.x,z:c.home.z},rounds:c.rounds,bombs:c.bombs,...(c.free?{free:true as const}:{}),...(Number.isSafeInteger(c.ship)?{ship:c.ship}:{}),...(fin(c.upAt,0)?{upAt:c.upAt}:{}),...(fin(c.adrift,0)?{adrift:c.adrift}:{}),...(c.quiet?{quiet:true as const}:{}),...(fin(c.wreckAt)?{wreckAt:c.wreckAt}:{})}));
  if(list.length)s.air={list,specks:[]};else delete s.air;
 });
