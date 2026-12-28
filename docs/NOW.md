@@ -8,6 +8,14 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 
 
 
+## Twenty-second update (28 Dec)
+
+- **Newspapers** (`eras/society/press.ts`), for every people with a printing shop and paper: four issues a year with what really happened. Three rules on the shop: print everything (bad news weighs on people), read it first, or only praise (soothes, until nobody believes it; then it is worse than none). Rulers choose by character. Towns that begin in the age of steam or later have a printing shop. Test: `newspaper`.
+- **Shorter hitches**: a ruler's last weighing and the shipwrights' bargains are done a part each tick (`brain.ts` weigh, `imagine.ts` purposeParts, `shipChoice.ts`). Electric/Atomic town, 200 s: longest single part 399 -> about 180-226 ms, about 5 above 70 ms.
+- **The choice in force is marked in gold** on every town decision card (`EraCard.tsx`).
+- Looked into: 30 men beaten by "20 soldiers" in one world were facing more than 40, because the town arms its people. They do arrive together. Not a fault.
+- Still open: spies; leader portrait for late ages; the first ship bargain of a game is still one lump (~150 ms).
+
 ## Twenty-first update (28 Dec)
 
 - **Attack orders on open ground stand** (`standingOrder.ts` standAdvance): men sent into a fight no longer run after one or two deaths, drop their weapons and go to gather food in the middle of it. They fight until nobody is left near, then hold the ground and wait. 30 against 20 in three worlds: before, both sides scattered with 19 of 20 enemies alive; now the enemy is beaten and the ground is held.
