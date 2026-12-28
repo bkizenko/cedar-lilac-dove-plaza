@@ -3,6 +3,7 @@ import type {Unit,UnitType} from '../types';
 import {AGE_STAT,UNITS} from '../constants';
 import {isDependent} from '../settlement';
 import {eachNear} from '../strike';
+import {reachedSupplyDrop} from '../campAnchor';
 import {FIREARMS,takeGun,validGunLoadSpent,type FirearmKind} from './firearms';
 import {LOADS_PER_POWDER,QUIVER_RULES,arrowsOf,loadBelt,takeUpBow} from './quiver';
 import {resetGunCycle} from './gunfire';
@@ -63,10 +64,15 @@ export function takeArm(g:Game,u:Unit,a:FallenArm):boolean{
 }
 const STORE:Partial<Record<ArmType,'spears'|'blades'|'bows'>>={spearman:'spears',pikeman:'spears',swordsman:'blades',warden:'blades',archer:'bows'};
 function home(g:Game,team:number,a:PackedArm){const t=g.tribe(team);if(!t)return;const k=STORE[a.type];if(k)t[k]=(t[k]??0)+1;else if(a.type==='rifleman'){const i=(t.items??={}) as Record<string,number>;i.rifle=(i.rifle??0)+1;}}
+/** The stores recover the same iron from a packed arquebusier as from a held one at stand-down. */
+function storeArm(g:Game,team:number,a:PackedArm){
+ if(a.type==='arquebusier')g.tribe(team).iron+=UNITS.arquebusier.iron??0;
+ else home(g,team,a);
+}
 /** Unpack at the same cache that receives the held weapon on physical stand-down. */
 export function returnPackedArms(g:Game,u:Unit){
  if(!u.pack)return;
- for(const arm of u.pack)home(g,u.team,arm);
+ for(const arm of u.pack)storeArm(g,u.team,arm);
  delete u.pack;
 }
 /** The people's own weapons, kept in the barracks and the great stores: what stands ready there that this one has not in the hand or on the back. */
@@ -94,12 +100,12 @@ export function takeFromRack(g:Game,u:Unit,type:string):boolean{
  }else t[STORE[a.type]!]-=1;
  const had=drawCurrentArm(u);wield(g,u,a);
  if(a.type==='rifleman')loadBelt(u,a.n??0);
- if(had){if((u.pack?.length??0)>=SPOILS.carry)home(g,u.team,had);else(u.pack??=[]).push(had);}return true;
+ if(had){if((u.pack?.length??0)>=SPOILS.carry)storeArm(g,u.team,had);else(u.pack??=[]).push(had);}return true;
 }
 const swept=new WeakMap<Game,number>();
 export function tickSpoils(g:Game){
  const now=g.state.time,last=swept.get(g);if(last!==undefined&&now>=last&&now-last<8)return;swept.set(g,now);
- for(const u of g.state.units)if(u.pack&&u.hp>0&&!u.prisoner&&u.type==='worker'&&!u.militia&&!u.reserve)returnPackedArms(g,u);
+ for(const u of g.state.units)if(u.pack&&u.hp>0&&!u.prisoner&&u.type==='worker'&&!u.militia&&!u.reserve&&!u.boat&&reachedSupplyDrop(g,u))returnPackedArms(g,u);
  const l=st(g).fallenArms;if(!l?.length)return;
  st(g).fallenArms=l.filter(a=>{
   if(now-a.at>SPOILS.lieSeconds||a.at>now)return false;if(now-a.at<SPOILS.gatherAfter||g.fieldOnly)return true;
