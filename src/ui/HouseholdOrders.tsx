@@ -47,7 +47,7 @@ export function HouseholdOrders({engine,onChooseSite}:{engine:Engine;onChooseSit
   finally{setPending(false);}
  };
  const verb=good==='pottery'?'Make pots ×':'Sew';
- const qty=m.yieldCount,order=(batches:number)=>send(m.command({mode:'batches',amount:batches,priority:1}),'Order placed. Materials are used as each batch starts.');
+ const qty=m.yieldCount,order=(batches:number)=>send(m.command({mode:'batches',amount:batches,priority:1}),'They will make it.');
  const target=qty*5;
  const plan=m.plan;
  return <section className="hw-household" aria-label="Household orders">
@@ -59,10 +59,10 @@ export function HouseholdOrders({engine,onChooseSite}:{engine:Engine;onChooseSit
   <article className="hw-household-detail">
    <header><h3>{item.name}</h3><small>{hide?'+'+GARMENT_WARMTH.skinClothes+'°C warmth':m.style??item.use}</small></header>
    {hide&&<div className="hw-outfit">
-    <div><strong>{w.covered} / {w.total} clothed</strong><span>{w.ready} ready · {w.sewing} sewing{w.packed?' · '+w.packed+' awaiting pickup':''}</span></div>
+    <div><strong>{w.covered} / {w.total} clothed</strong><span>{w.ready} ready · {w.sewing} sewing{w.packed?' · '+w.packed+' to fetch':''}</span></div>
     <progress aria-label="Residents with clothing" max={Math.max(1,w.total)} value={w.covered}/>
     {(outfit||w.need>0&&(!m.missing||w.ready>0))&&<button type="button" className="is-primary" disabled={disabled} aria-pressed={outfit}
-     onClick={()=>send({kind:'outfit-village',enabled:!outfit},outfit?'Stopped. Paid batches can finish.':'Clothing order saved.')}>{outfit?'Stop outfitting':'Clothe village'}</button>}
+     onClick={()=>send({kind:'outfit-village',enabled:!outfit},outfit?'Stopped.':'They will clothe everybody.')}>{outfit?'Stop':'Clothe everybody'}</button>}
     <small>{outfit?(w.ready?'Residents collect clothes at the stores.':w.sewing?'Sewing tunics.':w.packed?'Waiting for delivery.':w.canSew?'Waiting for a tailor and food reserves.':'Looking for wild deer, goats or carcasses in sight.'):
      'Uses warm clothes first, then hunts and sews as needed. Your herd is safe.'}</small>
    </div>}
@@ -70,23 +70,23 @@ export function HouseholdOrders({engine,onChooseSite}:{engine:Engine;onChooseSit
     <strong>For {qty} {good==='pottery'?'pots':'tunic'}</strong>
     {m.materials.map(({label,have,need})=><span key={label}>{label} <b className={have<need?'is-low':''}>{Math.floor(have)} / {need}</b></span>)}
    </div>
-   <ol>{m.steps.map((s,i)=><li key={s.recipe}><i>{i+1}</i><div><b>{s.name}</b> · {s.seconds}s<small>{BUILDINGS[s.type].name}{!s.site?' needed':''}</small></div></li>)}</ol>
+   <ol>{m.steps.map((s,i)=><li key={s.recipe}><i>{i+1}</i><div><b>{s.name}</b> · {s.seconds}s<small className={s.site?undefined:'is-low'}>{s.site?'':'Needs a '}{s.site?BUILDINGS[s.type].name:BUILDINGS[s.type].name.toLowerCase()}</small></div></li>)}</ol>
    {good==='pottery'&&g.state.clay?.deposits.some(d=>d.surveyedBy.includes(0))&&<ClayOrderButton engine={engine} disabled={disabled}/>}
-   {m.project&&<strong>Batch in progress · {m.project.phase}</strong>}
+   {m.project&&<strong>Being made now</strong>}
    {(!hide||m.missing)&&<p>{m.guide}</p>}
    {hide&&<small>2 raw hides or 2 dried skins → 1 tunic. No tannery needed.</small>}
-   {plan&&<strong>{plan.mode==='reserve'?'Keep '+plan.amount+' in stock · '+m.stock+' held or in progress':plan.mode==='continuous'?'Continuous production':plan.amount+' '+(plan.amount===1?'batch':'batches')+' waiting'}</strong>}
+   {plan&&<strong>{plan.mode==='reserve'?'Always '+plan.amount+' in store · '+m.stock+' now':plan.mode==='continuous'?'They never stop making it':plan.amount*qty+' still to make'}</strong>}
    <div className="hw-household-actions">
     {m.canPlace&&m.missing&&<button type="button" className="is-primary" disabled={disabled} onClick={()=>{if(m.missing){onChooseSite();engine.setPlacing(m.missing.type);engine.pushHud();}}}>Place {BUILDINGS[m.missing.type].name.toLowerCase()}</button>}
-    {m.survey&&<button type="button" disabled={disabled} onClick={()=>send(m.survey!,good==='pottery'?'Clay bank found.':'Fibre source found.')}>Survey near {m.surveyor}</button>}
-    {plan?<button type="button" disabled={disabled} onClick={()=>send(m.command(null),'Waiting orders stopped. Paid batches continue.')}>Stop future batches</button>:!m.missing&&<>
+    {m.survey&&<button type="button" disabled={disabled} onClick={()=>send(m.survey!,good==='pottery'?'Clay bank found.':'Fibre source found.')}>Look for {good==='pottery'?'clay':'fibre'} nearby</button>}
+    {plan?<button type="button" disabled={disabled} onClick={()=>send(m.command(null),'Stopped.')}>Stop</button>:!m.missing&&<>
      <button type="button" className="is-primary" disabled={disabled} onClick={()=>order(1)}>{verb} {qty}</button>
      <button type="button" disabled={disabled} onClick={()=>order(5)}>{verb} {target}</button>
-     <button type="button" disabled={disabled} onClick={()=>send(m.command({mode:'reserve',amount:target,priority:1}),'Workers will replenish stock as it is used.')}>Keep {target} in stock</button>
+     <button type="button" disabled={disabled} onClick={()=>send(m.command({mode:'reserve',amount:target,priority:1}),'They will keep making more as it is used.')}>Always keep {target}</button>
     </>}
    </div>
    {message&&<p role="status">{message}</p>}
-   {good==='pottery'?<small>Greenware means unfired pots. This order shapes, dries and fires them.</small>:!hide?<small>Select a resident to wear a light tunic.</small>:!outfit&&clothingAutoOn(g)&&<small>Auto work also distributes warm clothing.</small>}
+   {good==='pottery'?null:!hide?<small>Select a resident to wear a light tunic.</small>:!outfit&&clothingAutoOn(g)&&<small>Auto work hands out warm clothes.</small>}
   </article>
  </section>;
 }

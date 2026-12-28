@@ -52,6 +52,7 @@ import {HearthWildPanel} from './wildPanel';
 import {FarmingProgress} from '../FarmingProgress';
 import {HouseholdOrders} from '../HouseholdOrders';
 import {WeaponsCraft} from './WeaponsCraft';
+import {WhatCanBeMade} from './WhatCanBeMade';
 import {SettlementProduction} from './SettlementProduction';
 import {LocalVillage} from './LocalVillage';
 import {TownExchange} from './TownExchange';
@@ -225,7 +226,7 @@ export function VillageScreen({hud,engine,hallId=null,hallName,onClose,initial,o
    {tab==='work'&&hallId!==null&&<LocalVillage engine={engine} hallId={hallId} page='work' onClose={onClose}/>}
    {tab==='work'&&hallId===null&&<><GovernmentControl engine={engine}/><WorkloadPanel engine={engine}/><HearthWildPanel engine={engine}/></>}
    {tab==='food'&&(hallId!==null?<LocalVillage engine={engine} hallId={hallId} page='food' onClose={onClose}/>:<FarmingProgress engine={engine} onKnowledge={onKnowledge}/>)}
-   {tab==='craft'&&<SettlementProduction key={engine.dispatchEpoch} engine={engine} initialHallId={hallId} lockedHall={hallId!==null} onChooseSite={onClose}> {hallId===null&&<NeedsTradeControls engine={engine} craft/>}<HouseholdOrders engine={engine} onChooseSite={onClose}/><WeaponsCraft engine={engine} onChooseSite={onClose}/><CraftingAndBuildings engine={engine} onChooseSite={onClose}/>{hud.villageSkills&&<VillageSkillsCard card={hud.villageSkills}/>}</SettlementProduction>}
+   {tab==='craft'&&<SettlementProduction key={engine.dispatchEpoch} engine={engine} initialHallId={hallId} lockedHall={hallId!==null} onChooseSite={onClose}> <HouseholdOrders engine={engine} onChooseSite={onClose}/><WeaponsCraft engine={engine} onChooseSite={onClose}/>{hallId===null&&hud.age>0&&<NeedsTradeControls engine={engine} craft/>}<WhatCanBeMade engine={engine} onChooseSite={onClose}/>{hud.villageSkills&&<VillageSkillsCard card={hud.villageSkills}/>}</SettlementProduction>}
    {tab==='camp'&&hallId!==null&&<LocalVillage engine={engine} hallId={hallId} page='camp' onClose={onClose}/>}
    {tab==='camp'&&hallId===null&&<><SeasonCamps engine={engine}/><NomadicCampControl engine={engine}/><SocietyIdentityEditor engine={engine}/><PrestigeReadout view={hud.prestigeBreakdown} rivals={hud.prestigeRivals} yearSeconds={yearSecondsOf(hud)}/></>}
    {tab==='trade'&&hallId!==null&&<TownExchange key={hallId} engine={engine} hallId={hallId} onLocate={onClose}/>}

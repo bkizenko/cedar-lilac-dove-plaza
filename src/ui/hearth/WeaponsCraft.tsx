@@ -4,7 +4,6 @@ import type {Game} from '../../game/sim';
 import {BUILDINGS} from '../../game/constants';
 import {WEAPONS,weaponBenchFactor} from '../../game/warfare';
 import {craftingBenches,craftingQueue} from '../../game/crafting';
-import {HUNTING_WEAPONS} from '../../game/hunting';
 import {equipmentAt} from '../../game/equipmentOrders';
 
 const kinds=['spear','bow','arrows','shield'] as const;
@@ -68,7 +67,7 @@ export function WeaponsCraft({engine,onChooseSite}:{engine:Engine;onChooseSite:(
   busy.current=true;setPending(true);
   try{
    const result=await engine.dispatch(command);
-   if(current()&&result.epoch===epoch){say(result.accepted?WEAPONS[kind].name+(cancel?' order cancelled.':' queued.'):result.reason);engine.pushHud();}
+   if(current()&&result.epoch===epoch){say(result.accepted?WEAPONS[kind].name+(cancel?': stopped.':': they will make it.'):result.reason);engine.pushHud();}
   }catch{if(current())say('Could not update this order.');}
   finally{busy.current=false;setPending(false);}
  }
@@ -81,25 +80,25 @@ export function WeaponsCraft({engine,onChooseSite}:{engine:Engine;onChooseSite:(
  }
  return <section aria-label="Weapon crafting" className="hw-household" style={{gridTemplateColumns:'1fr'}}>
   <article className="hw-household-detail">
-   <header><h3>Hunting &amp; defence</h3><small>Arm adults from village stores.</small></header>
+   <header><h3>Weapons</h3></header>
    {rows.map(({kind,item,stock,status,bench,seconds,command})=><div className="hw-household-actions" key={kind}>
     <WeaponMark kind={kind}/>
     <div style={{flex:'1 1 155px'}}><strong>{item.name}</strong> · {stock} in store
-     <small>{({spear:'Close defence against riders',bow:'Comes with a dozen arrows. Hunts from '+HUNTING_WEAPONS.bow.range+' m away',arrows:'For bowmen and towers. Fallen ones are gathered up',shield:'Stops arrows and blows from the front. A hide saves half the wood'} as const)[kind]}</small>
+     <small>{({spear:'For close fighting, strong against riders',bow:'With twelve arrows',arrows:'For archers and towers',shield:'Stops arrows and blows from the front'} as const)[kind]}</small>
     </div>
-    <div style={{flex:'1 1 155px'}}>{item.wood} logs · {item.stone} stone
+    <div style={{flex:'1 1 155px'}}>{[item.wood&&item.wood+' '+(item.wood===1?'log':'logs'),item.stone&&item.stone+' stone'].filter(Boolean).join(' · ')}
      {bench&&<small>{BUILDINGS[bench.type].name} · {seconds}s</small>}
      {status&&<small>{status}</small>}
     </div>
     {command&&<button type="button" className={command.cancel?'':'is-primary'} disabled={disabled} onClick={()=>send(kind,command.cancel)}>
-     {command.cancel?'Cancel':'Queue'} {kind}
+     {command.cancel?'Stop':'Make'} {kind}
     </button>}
    </div>)}
    {!site&&<div className="hw-household-actions">
     <button type="button" className="is-primary" disabled={disabled} onClick={showSite}>
      {unfinished?'Show unfinished '+BUILDINGS[unfinished.type].name.toLowerCase():'Place cooking hearth'}
     </button>
-    <small>{unfinished?'Finish this workplace to make weapons.':BUILDINGS.hearth.wood+' logs · '+BUILDINGS.hearth.stone+' stone · Makes both weapons'}</small>
+    <small>{unfinished?'Finish this workplace to make weapons.':BUILDINGS.hearth.wood+' logs · '+BUILDINGS.hearth.stone+' stone'}</small>
    </div>}
    {message&&<small role="status">{message}</small>}
   </article>

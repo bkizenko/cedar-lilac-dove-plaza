@@ -54,7 +54,7 @@ test('the Craft panel starts empire-wide with district names, the live work queu
  worker.weaponWork={workplace:eastHearth.id,kind:'spear',progress:4,duration:32,paused:true};
  const {SettlementProduction}=await import('../src/ui/hearth/SettlementProduction.tsx');
  const html=renderToStaticMarkup(h(SettlementProduction,{engine:{game:g,dispatchEpoch:1},onChooseSite(){}},'Empire shortcuts'));
- for(const s of ['Entire empire','Eastbank','Westwatch','Paused','Resume','Recent completed batches','Cook meat','Empire shortcuts','Locate'])assert.ok(html.includes(s),s);
+ for(const s of ['All towns','Eastbank','Westwatch','Stopped','Resume','Made lately','Cook meat','Empire shortcuts','Locate'])assert.ok(html.includes(s),s);
 });
 test('a single town shows practiced crafts and exchange, excludes empire shortcuts and outlying workplaces',async()=>{
  const {SettlementProduction}=await import('../src/ui/hearth/SettlementProduction.tsx');

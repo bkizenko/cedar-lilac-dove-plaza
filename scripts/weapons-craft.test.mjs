@@ -18,7 +18,7 @@ function fixture(){
 }
 test('one row per weapon, cancellation follows the original order across bench changes',()=>{
  const {g,add,render}=fixture();
- assert.match(render(),/Place cooking hearth/);assert.doesNotMatch(render(),/Queue spear/);
+ assert.match(render(),/Place cooking hearth/);assert.doesNotMatch(render(),/Make spear/);
  const hearth=add('hearth');hearth.build=.3;
  assert.match(render(),/Show unfinished cooking hearth/);hearth.build=1;
  const [spear,bow]=weaponRows(g).rows;assert.equal(spear.stock,3);assert.equal(bow.stock,2);
@@ -26,7 +26,7 @@ test('one row per weapon, cancellation follows the original order across bench c
  assert.equal(applyEngineCommand(g,spear.command).accepted,true);
  const barracks=add('barracks');
  const [cancel,next]=weaponRows(g).rows;assert.equal(next.command.workplaceId,barracks.id);assert.equal(cancel.command.workplaceId,hearth.id);
- const html=render();assert.match(html,/Cancel spear/);assert.doesNotMatch(html,/Queue spear/);assert.match(html,/Queue bow/);
+ const html=render();assert.match(html,/Stop spear/);assert.doesNotMatch(html,/Make spear/);assert.match(html,/Make bow/);
  assert.equal(applyEngineCommand(g,cancel.command).accepted,true);assert.deepEqual(g.state.equipmentOrders,[]);
 });
 test('a bow goes through paid work to actual inventory',()=>{

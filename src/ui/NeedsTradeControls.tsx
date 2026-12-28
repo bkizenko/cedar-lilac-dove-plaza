@@ -147,7 +147,7 @@ export function NeedsTradeSheet({model,inboxOnly,busy,run,onSuggest,feedback,cou
 function TradeCraft({model,busy,run}:Omit<SheetProps,'inboxOnly'>){
  const button='min-h-9 rounded border border-bronze/40 px-2 py-1';
  return (
-  <details><summary className="cursor-pointer py-2">Coinage, regional goods &amp; containers</summary>
+  <details><summary className="cursor-pointer py-2">Coins, oil, wine and jars</summary>
   <div className="flex flex-wrap items-center gap-2 border-t border-bronze/20 pt-2" aria-label="Coinage">
    <span className="text-parchment-dim">{Math.floor(model.goods.find(g=>g.kind==='coins')?.held||0)} coins in stores</span>
    <button type="button" className={button} disabled={busy} title="Strike 1 copper into 6 coins at a market or town hall" onClick={()=>run({kind:'mint-coins',copper:1})}>Strike coins from 1 copper</button>

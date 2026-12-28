@@ -34,7 +34,7 @@ test('Pine Strait pottery survey opens a real Dig clay order, with a single phys
  const engine={game:g};
  const renderCraft=()=>render(h(HouseholdOrders,{engine,onChooseSite(){}}));
  const send=cmd=>applyEngineCommand(g,cmd,{selectedUnitIds:[]});
- assert.match(renderCraft(),/Survey near/);
+ assert.match(renderCraft(),/Look for clay nearby/);
  const survey=send(householdOrder(g,'pottery').survey);
  assert.ok(survey.accepted,survey.reason);
  assert.match(renderCraft(),/Dig clay/);

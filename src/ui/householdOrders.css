@@ -24,3 +24,11 @@
 .hw-outfit span{font-size:var(--hw-fs-s);color:var(--hw-dim)}
 .hw-outfit progress{width:100%;height:.6rem;accent-color:#b2ce83}
 .hw-outfit button{justify-self:start}
+.hw-made>summary{cursor:pointer;padding:12px 2px;font-size:17px;font-weight:600}
+.hw-made input{width:min(340px,100%);min-height:44px;padding:0 12px;margin-bottom:10px;border:1px solid var(--hw-line-strong);border-radius:6px;background:transparent;color:var(--hw-text);font-size:16px}
+.hw-made section{padding:10px 0;border-top:1px solid var(--hw-line)}
+.hw-made header{display:flex;align-items:center;gap:10px}.hw-made h4{margin:0;font-size:17px}.hw-made header span{color:var(--hw-dim)}
+.hw-made header button{margin-left:auto;min-height:40px;padding:0 14px;border:1px solid var(--hw-line-strong);border-radius:6px;background:transparent;color:var(--hw-text);cursor:pointer}
+.hw-made ul{list-style:none;margin:6px 0 0;padding:0 0 0 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 18px}
+.hw-made li small{display:block;color:var(--hw-dim);font-size:14px}
+.hw-household-detail ol small.is-low{color:var(--hw-warn)}

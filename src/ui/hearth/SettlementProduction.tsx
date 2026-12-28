@@ -130,28 +130,29 @@ export function SettlementProduction({engine,onChooseSite,children,initialHallId
  const selected=site?.b.id;
  useEffect(()=>{if(selected!==undefined&&selected!==siteId)setSiteId(selected);},[selected,siteId]);
  return <>
-  <section className="hw-production" aria-label="Settlement production">
-   <header><h3><Factory aria-hidden="true" size={24}/> Production</h3>
+  {!site&&!district&&hallId===null&&children}
+  <section className="hw-production" aria-label="Settlement production" hidden={!site&&!district&&!view.history.length}>
+   <header><h3><Factory aria-hidden="true" size={24}/> Workplaces</h3>
     {!lockedHall&&<select aria-label="Production area" value={hallId??'empire'} onChange={e=>{setHallId(e.target.value==='empire'?null:+e.target.value);setSiteId(null);}}>
-     <option value="empire">Entire empire</option>
-     {view.districts.map(d=><option key={d.id} value={d.id}>{d.name} · #{d.id}</option>)}
+     <option value="empire">All towns</option>
+     {view.districts.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}
     </select>}
    </header>
-   <div className="hw-production-counts">
-    {[[view.rows.length,'Sites'],[view.active,'Active'],[view.queued,'Queued'],[view.paused,'Paused']].map(([n,label])=><div key={label}><b>{n}</b> {label}</div>)}
-   </div>
+   {view.active+view.queued+view.paused>0&&<div className="hw-production-counts">
+    {[[view.active,'At work'],[view.queued,'Waiting'],[view.paused,'Stopped']].filter(([n])=>n).map(([n,label])=><div key={label}><b>{n}</b> {label}</div>)}
+   </div>}
    {site?<div className="hw-production-layout">
     <div className="hw-production-sites" role="group" aria-label="Workplaces">
      {view.rows.map(s=><button key={s.b.id} type="button" aria-pressed={site.b.id===s.b.id} onClick={()=>setSiteId(s.b.id)}>
       {bldIcon(s.b.type,24)}<span>{s.name} · #{s.b.id}
-       <small>{hallId===null?s.district+' · ':''}{[s.active&&s.active+' active',s.paused&&s.paused+' paused',(s.gear.length+s.batches.length)&&s.gear.length+s.batches.length+' queued'].filter(Boolean).join(' · ')||'Idle'}</small>
+       <small>{hallId===null?s.district+' · ':''}{[s.active&&s.active+' at work',s.paused&&s.paused+' stopped',(s.gear.length+s.batches.length)&&s.gear.length+s.batches.length+' waiting'].filter(Boolean).join(' · ')||'Nothing to do'}</small>
       </span>
      </button>)}
     </div>
     <Workplace key={`${epoch}-${site.b.id}`} engine={engine} site={site} onChooseSite={onChooseSite} refresh={()=>bump(r=>r+1)}/>
    </div>:<p>Finish a hearth, workshop or field to begin production here.</p>}
    {view.history.length>0&&<details>
-    <summary>Recent completed batches · {view.history.length}</summary>
+    <summary>Made lately · {view.history.length}</summary>
     <ol>{view.history.map(({site:s,project:p})=><li key={p.id}>
      {p.finished!==undefined&&<b>Y{Math.floor(p.finished/yearSecondsOf(g.state))+1} · </b>}
      {productionRecovery(p)?'Recovered tools after spoilage':PRODUCTION_RECIPES[p.recipe].name} · {s.name} #{s.b.id}{hallId===null?' · '+s.district:''}
@@ -159,6 +160,6 @@ export function SettlementProduction({engine,onChooseSite,children,initialHallId
    </details>}
    {district&&<TownSkills engine={engine} hallId={district.id}/>}
   </section>
-  {district?<TownExchange key={district.id} engine={engine} hallId={district.id} onLocate={onChooseSite}/>:hallId===null&&children}
+  {district?<TownExchange key={district.id} engine={engine} hallId={district.id} onLocate={onChooseSite}/>:hallId===null&&!!site&&children}
  </>;
 }
