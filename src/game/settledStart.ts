@@ -14,7 +14,8 @@ import {openWater} from './waterNavigation';
 import {ensureNaval} from './navalPorts';
 import {siteOf} from './sea/harbour';
 import {methodsOn} from './methods/state';
-import {handDown} from './methods/handDown';
+import {clothe,handDown} from './methods/handDown';
+export {clothe};
 
 export const OTHERS=['same','behind','mixed','ahead'] as const;
 export type Others=typeof OTHERS[number];
@@ -63,12 +64,6 @@ export function harbourFor(g:Game,team:number,age:number):boolean{
 export function clearBeasts(g:Game,start:number){
  const towns=g.state.buildings.filter(b=>b.type==='townhall'&&b.hp>0&&(g.tribe(b.team)?.age??0)>=2);
  g.state.wildlife=g.state.wildlife.filter(c=>{const f=faunaSpec(c.species);if(!f)return true;if(!faunaAvailableAt(c.species,start))return false;return f.temper!=='aggressive'||!towns.some(t=>Math.hypot(t.x-c.x,t.z-c.z)<190);});
-}
-/** A people of a later age is clothed when its story begins, each in clothes of another age and wear, with coats laid by for a part of them. */
-export function clothe(g:Game,team:number,age:number){
- const t=g.tribe(team);let n=0;
- for(const u of g.state.units)if(u.team===team&&u.hp>0){n++;if(!u.garment||u.garment.item==='skinClothes')u.garment={item:age<2&&u.id%2?'leatherClothes':'lightClothes',condition:.7+((u.id*37)%28)/100};}
- const items=t.items??={};items.woolCoat=Math.max(items.woolCoat??0,Math.ceil(n*.4));
 }
 export function settleWorld(g:Game,q:SettledRequest){
  const top=lastWorldAge(g.state),last=q.lastAge===undefined?top:Math.max(1,Math.min(top,q.lastAge));if(last<top)g.state.lastAge=last;else delete g.state.lastAge;
