@@ -12,7 +12,7 @@ import {BUILDINGS} from '../../game/constants';
 import {hallOrders} from '../../game/settlements/hallOrders';
 import type {TermId} from '../../game/settlements/schema';
 import type {Good} from '../../game/settlements/purpose';
-import {answerArrival} from '../../game/civs/behaviour';
+import {arrivalOptionId} from '../../game/civs/behaviour';
 import {SendSettlers} from './SendSettlers';
 import {FoundingCard,SiteAlternatives} from './FoundingCard';
 import {DockSlot} from '../hearth/HandleDock';
@@ -168,7 +168,7 @@ function HallCard({h,engine,open,onToggle,refresh}:{h:HallRow;engine:Engine;open
 function PeoplesPanel({engine,refresh}:{engine:Engine;refresh:()=>void}){
  const view=readC(engine),[msg,setMsg]=useState('');
  if(!view)return null;
- const answer=(team:number,id:string)=>{const r=answerArrival(engine.game,team,id);setMsg(r.reason);refresh();};
+ const answer=async(team:number,id:string)=>{const r=await engine.dispatch({kind:'settlement-decision',option:arrivalOptionId(team,id)});setMsg(r.reason);refresh();};
  return <>
   {msg&&<small role="status" className="hw-hl-msg">{msg}</small>}
   {view.offers.map(o=><div key={o.team} className={'hw-hl-card '+(o.hostile?'is-alarm':'is-ask')}><b>{o.name} have landed · {o.kindLabel}</b><small>{o.behaviour}.{o.against?` Sheltering them angers ${o.against}.`:''}</small>

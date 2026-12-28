@@ -79,3 +79,11 @@ test('occupied territory is not available to an independent arrival',()=>seeded(
  assert.equal(test(-360,100),false);
  assert.equal(test(360,-100),false);
 }));
+
+test('the buttons themselves: every answer on the realm card reaches the game as an accepted kind of command, also from an older report',async()=>{
+ const {realmView}=await import('../src/game/realm/view.ts');const {isEngineDispatchCommand,applyEngineCommand}=await import('../src/game/engineDispatch.ts');const {wholeOptionId}=await import('../src/game/civs/behaviour.ts');
+ for(const b of Object.values(ARRIVAL_BEHAVIOURS))for(const o of b.options)assert.ok(isEngineDispatchCommand({kind:'settlement-decision',option:wholeOptionId('civs:arrival:5',o.id)}),o.id);
+ const g=pangaea(),s=g.state,res=landArrival(g,{id:70,at:s.time-450,side:'w',kind:'landSeekers',lands:s.time});assert.ok(res);s.realm??=undefined;
+ if(!s.realm)return;const row=realmView(g).reports.find(r=>r.options?.some(o=>o.id===`civs:${res.team}:host`));assert.ok(row,'the card shows whole answers');
+ g.popCap=team=>team===0?999:Object.getPrototypeOf(g).popCap.call(g,team);const r=applyEngineCommand(g,{kind:'settlement-decision',option:`civs:${res.team}:host`});assert.equal(r.accepted,true,r.reason);assert.equal(s.units.filter(u=>u.team===res.team&&u.hp>0).length,0,'they moved in');
+});

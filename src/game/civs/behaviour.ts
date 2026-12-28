@@ -84,6 +84,10 @@ export function announceArrival(g:Game,team:number,kind:ArrivalKind,why?:keyof t
 }
 
 export type AnswerResult={ok:boolean;reason:string};
+/** The answers of an arrival as the one decision command takes them. Reports keep the bare word (saves of before hold those too), so the words are made whole where they are shown. */
+export const arrivalOptionId=(team:number,option:string)=>`civs:${team}:${option}`;
+export function wholeOptionId(cause:string,id:string):string{const m=/^civs:arrival:(\d+)$/.exec(cause);return m&&!id.includes(':')?arrivalOptionId(Number(m[1]),id):id;}
+export function answerArrivalOption(g:Game,id:string):AnswerResult|undefined{const m=/^civs:(\d+):([a-zA-Z]+)$/.exec(id);return m?answerArrival(g,Number(m[1]),m[2]):undefined;}
 /**
  * The player's answer to an arrival (the options of its report). Once only, while the offer stands.
  * Returns ok:false with a stated reason when the option does not apply or cannot be paid.

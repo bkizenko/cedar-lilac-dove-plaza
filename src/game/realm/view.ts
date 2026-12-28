@@ -1,4 +1,5 @@
 /** Read model for the Realm panel (src/ui/realm). Pure read of state; null when realm records are off. */
+import {wholeOptionId} from '../civs/behaviour';
 import type {Game} from '../sim';
 import {rankedReports,scopeKey} from './reports';
 import {stewardFor,stewardPlaces,STANCE_LABEL,type Stance} from './policy';
@@ -21,7 +22,7 @@ export function realmView(g:Game,reportLimit=12):RealmView|null{
   return {key:scopeKey(scope),scope,label:scopeLabel(g,scope),stance,stanceLabel:STANCE_LABEL[stance],paused:!!p?.paused,steward:st?.name??null,competence:st?Math.round(st.competence*100):null,via:st?.via??null};
  });
  return {places,
-  reports:rankedReports(realm,g.state.time,reportLimit).map(r=>({id:r.id,severity:r.severity,text:r.text,at:r.at,x:r.jump.x,z:r.jump.z,...(r.orderId!==undefined?{orderId:r.orderId}:{}),...(r.options?.length?{options:r.options.map(o=>({id:o.id,label:o.label}))}:{}),...(r.expiresAt!==undefined?{expiresIn:Math.max(0,Math.round(r.expiresAt-g.state.time))}:{})})),
+  reports:rankedReports(realm,g.state.time,reportLimit).map(r=>({id:r.id,severity:r.severity,text:r.text,at:r.at,x:r.jump.x,z:r.jump.z,...(r.orderId!==undefined?{orderId:r.orderId}:{}),...(r.options?.length?{options:r.options.map(o=>({id:wholeOptionId(r.cause,o.id),label:o.label}))}:{}),...(r.expiresAt!==undefined?{expiresIn:Math.max(0,Math.round(r.expiresAt-g.state.time))}:{})})),
   orders:realm.orders.slice(0,32).map(o=>({id:o.id,text:describeOrder(o),enabled:o.enabled,fired:o.fired,scopeLabel:scopeLabel(g,o.scope)})),
   stewardPlaces:stewardPlaces(g)};
 }
