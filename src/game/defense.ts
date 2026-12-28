@@ -240,7 +240,13 @@ export function raiseAttackAlarm(g:Game,victim:Unit|Building,attackerTeam:number
     sentAt.set(u,g.state.time);
     if(attackers[0]){
       // Each to the enemy nearest themselves, not all to the one who struck.
-      let foe=attackers[0],near=Infinity;if(u.militia||u.type!=='worker'){u.order='attack';const best=g.acquireTarget(u,45);if(best?.kind==='unit'&&!isNonAttackingHost(u,best)){foe=best;near=-1;}}
+      let foe=attackers[0],near=Infinity;
+      if(u.militia||u.type!=='worker'){
+        u.order='attack';
+        const best=g.acquireTarget(u,45);
+        // General combat targeting can pursue a retreat. An automatic alarm answers an active threat.
+        if(best?.kind==='unit'&&!withdrawingFromDefense(best)&&!isNonAttackingHost(u,best)){foe=best;near=-1;}
+      }
       if(near>0)for(const e of attackers){if(u!==victim&&isNonAttackingHost(u,e))continue;const d=(e.x-u.x)**2+(e.z-u.z)**2;if(d<near){near=d;foe=e;}}
       u.target=foe;u.order='attack';u.tx=foe.x;u.tz=foe.z;}
     else u.order='hold';
@@ -512,7 +518,8 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
     if (foe) {
       u.target = foe;
       u.order = "attack";
-      g.combatAI(u, dt);
+      // The local defense check has already selected a reachable threat or a deliberate pursuit.
+      g.combatAI(u, dt, false);
     } else if(horn)hornWatch(g,u,dt);
     else {u.target=null;u.order='hold';u.workReason=foes.length?'Defending from dry ground — waiting for the enemy to come within reach':'Watching for more of them';}
     return true;
