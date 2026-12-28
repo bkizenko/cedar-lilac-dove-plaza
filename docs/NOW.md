@@ -8,6 +8,15 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 
 
 
+## Twenty-sixth update (28 Dec)
+
+- **No more twitching in battle** (`sim.ts` separate, `battle.ts` ownSpot, `fieldStep.ts`): men who ran all made for one single spot, and the push that keeps bodies apart threw them half a metre to and fro. Reversals for each man in a minute: Ancient 34 -> 11, Gunpowder 31 -> 5, Modern 23 -> 6, Solar 52 -> 7 or less. Measured with /tmp/lead/jit.mjs. Crowds in villages use the same push.
+- **Riders wait for their prisoner** instead of riding to and fro (`captivity.ts`). Gun crews turn smoothly.
+- **A save could be refused** when nomads kept sheep: their newborn lambs had no fleece record. Fixed where they are born, and such saves load again. Test: `nomad-lambs`.
+- AI peoples in one world over two years: nobody was pushed into hunger by raids or payments; they did not raid each other for pay at all. That is too peaceful: next.
+- `standing-order` 3 now has a fixed random seed; its limit is unchanged. Average survivors 12.4 before and 12.2 after.
+- Old failures, not touched: sheep-wool 1, 2, 3, 7 and sheep-native 1.
+
 ## Twenty-fifth update (28 Dec)
 
 - **Raiders take whatever that people really has** (`lootPlace.ts`): before, a raid could carry off only food, copper, iron, stone or wood, food first. Now gold, coins, cloth and the rest too, from the building they break into. One table for raids and night theft. Test: `loot-place`.
