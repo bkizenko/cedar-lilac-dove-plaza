@@ -17,16 +17,20 @@ const st=(g:Game)=>g.state as S;
 const ARM_NAMES:Record<ArmType,string>={spearman:'spear',swordsman:'sword',archer:'bow',pikeman:'pike',warden:'axe',arquebusier:'gun',rifleman:'rifle'};
 export const armName=(a:PackedArm)=>a.gun?FIREARMS[a.gun].name:ARM_NAMES[a.type][0].toUpperCase()+ARM_NAMES[a.type].slice(1);
 export const isArm=(t:string):t is ArmType=>(SPOILS.types as readonly string[]).includes(t);
+const earlySpearRecruit=(u:Unit)=>u.type==='worker'&&u.militia&&u.range===UNITS.spearman.range;
 /** What this one has in the hand, as a thing that can be laid down. */
 export function armInHand(u:Unit):PackedArm|null{
- if(u.fullWeaponKit||!isArm(u.type)||u.type!=='swordsman'&&u.bladeMaterial)return null;const far=u.type==='archer'||u.type==='arquebusier'||u.type==='rifleman';return{type:u.type,...(u.firearm?{gun:u.firearm}:{}),...(far?{n:arrowsOf(u)}:{})};
+ const type=earlySpearRecruit(u)?'spearman':u.type;
+ if(u.fullWeaponKit||!isArm(type)||type!=='swordsman'&&u.bladeMaterial)return null;const far=type==='archer'||type==='arquebusier'||type==='rifleman';return{type,...(u.firearm?{gun:u.firearm}:{}),...(far?{n:arrowsOf(u)}:{})};
 }
 function lay(g:Game,x:number,z:number,a:PackedArm){if(g.height(x,z)<g.waterAt(x,z))return;const l=st(g).fallenArms??=[];l.push({x:+x.toFixed(2),z:+z.toFixed(2),at:g.state.time,...a});if(l.length>SPOILS.most)l.splice(0,l.length-SPOILS.most);}
 /** Called once for one who has just been killed in a fight. */
 export function dropArms(g:Game,u:Unit){const a=armInHand(u);if(a)lay(g,u.x,u.z,{...a,...(a.n!==undefined?{n:0}:{})});for(const p of u.pack??[])lay(g,u.x+.7,u.z+.4,p);delete u.pack;}
 /** Put it in the hand: reach, blow and pace become those of the weapon; the body stays as it is. */
 function wield(g:Game,u:Unit,a:PackedArm){
- const age=g.tribe(u.team)?.age??0,k=AGE_STAT[Math.max(0,Math.min(AGE_STAT.length-1,age))]??1,d=UNITS[a.type];delete u.bowAside;delete u.firearm;u.type=a.type as UnitType;u.militia=true;u.range=d.range;u.dmg=d.dmg*k;u.rof=d.rof;
+ // A weapon swap changes the combat profile, not the person's enlistment.
+ const regular=earlySpearRecruit(u)||!u.militia&&isArm(u.type);
+ const age=g.tribe(u.team)?.age??0,k=AGE_STAT[Math.max(0,Math.min(AGE_STAT.length-1,age))]??1,d=UNITS[a.type];delete u.bowAside;delete u.firearm;u.type=a.type as UnitType;u.militia=!regular;u.range=d.range;u.dmg=d.dmg*k;u.rof=d.rof;
  if(a.gun){const pace=u.speed;takeGun(u,a.gun,age);u.speed=pace;}if(a.n!==undefined)u.arrows=Math.max(0,Math.min(QUIVER_RULES.full,Math.floor(a.n)));else delete u.arrows;u.cd=Math.max(u.cd,.5);
 }
 export const armsBearer=(g:Game,u:Unit)=>u.hp>0&&!u.prisoner&&!u.boat&&!isDependent(g,u)&&!u.fullWeaponKit&&(u.type==='worker'||isArm(u.type))&&u.enslavedFrom===undefined;
@@ -42,6 +46,12 @@ export function takeArm(g:Game,u:Unit,a:FallenArm):boolean{
 }
 const STORE:Partial<Record<ArmType,'spears'|'blades'|'bows'>>={spearman:'spears',pikeman:'spears',swordsman:'blades',warden:'blades',archer:'bows'};
 function home(g:Game,team:number,a:PackedArm){const t=g.tribe(team);if(!t)return;const k=STORE[a.type];if(k)t[k]=(t[k]??0)+1;else if(a.type==='rifleman'){const i=(t.items??={}) as Record<string,number>;i.rifle=(i.rifle??0)+1;}}
+/** Unpack at the same cache that receives the held weapon on physical stand-down. */
+export function returnPackedArms(g:Game,u:Unit){
+ if(!u.pack)return;
+ for(const arm of u.pack)home(g,u.team,arm);
+ delete u.pack;
+}
 /** The people's own weapons, kept in the barracks and the great stores: what stands ready there that this one has not in the hand or on the back. */
 const RACKS=new Set(['barracks','armoury','warehouse','townhall','keep','trainingGround']);
 export function armOnRack(g:Game,u:Unit,type:string):PackedArm|null{
@@ -55,7 +65,7 @@ export function takeFromRack(g:Game,u:Unit,type:string):boolean{
 const swept=new WeakMap<Game,number>();
 export function tickSpoils(g:Game){
  const now=g.state.time,last=swept.get(g);if(last!==undefined&&now>=last&&now-last<8)return;swept.set(g,now);
- for(const u of g.state.units)if(u.pack&&u.hp>0&&!u.prisoner&&u.type==='worker'&&!u.militia){for(const p of u.pack)home(g,u.team,p);delete u.pack;}
+ for(const u of g.state.units)if(u.pack&&u.hp>0&&!u.prisoner&&u.type==='worker'&&!u.militia)returnPackedArms(g,u);
  const l=st(g).fallenArms;if(!l?.length)return;
  st(g).fallenArms=l.filter(a=>{
   if(now-a.at>SPOILS.lieSeconds||a.at>now)return false;if(now-a.at<SPOILS.gatherAfter||g.fieldOnly)return true;

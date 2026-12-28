@@ -11,6 +11,8 @@ import {encodeGame,decodeGame,validateGameSave,validateGameSnapshotForWrite} fro
 import {ageFixture,run} from './helpers/age-buildings.mjs';
 import {MAKE_RULES,makeReach} from '../src/game/meleeKinds.ts';
 import {reachOf} from '../src/game/armsSkill.ts';
+import {dropArms,swapArm} from '../src/game/arms/spoils.ts';
+import {doDeed} from '../src/game/walkTarget.ts';
 
 // Native generated terrain and paid conversion; never manufacture a
 // militia=true flag on the trained soldier to get the duty command accepted.
@@ -34,6 +36,57 @@ function trained(age=3){
  return {g,u};
 }
 const advance=(g,n)=>{for(let i=0;i<n;i++){g.step(.1);assert.deepEqual(g.simulationErrors,[]);}};
+for(const paid of [true,false])test(`sword pickup keeps the original spear for a ${paid?'paid recruit':'stock borrower'}`,()=>{
+ let {g,people:[u],hall}=ageFixture(0,2,1);
+ Object.assign(g.tribe(0),{spears:paid?0:1,bows:0,blades:0});
+ if(paid){
+  const b=g.makeBld('barracks',12,52,0);
+  g.state.buildings.push(b);g.rebuildWalk();
+  const order=applyEngineCommand(g,{kind:'train-unit',unitType:'spearman',buildingId:b.id});
+  assert.equal(order.accepted,true,order.reason);
+  run(g,80,()=>u.militia&&b.queue.length===0);
+  assert.equal(u.type,'worker');
+ }else{
+  g.clearSelect();g.selectEntity(u);g.callToArms();
+  run(g,60,()=>u.militia);
+ }
+ assert.equal(u.range,UNITS.spearman.range);
+ const fallen=g.spawnUnit('swordsman',u.x+1,u.z,1);
+ fallen.hp=0;dropArms(g,fallen);
+ assert.ok(doDeed(g,u,{deed:'arm',word:'Pick up sword',can:true,id:0},()=>{}));
+ assert.equal(u.type,'swordsman');
+ assert.equal(u.militia,!paid);
+ assert.deepEqual(u.pack?.map(p=>p.type),['spearman']);
+ assert.equal(g.tribe(0).spears,0);
+ const raw=encodeGame(g);validateGameSnapshotForWrite(raw);g=decodeGame(raw);
+ const id=u.id;u=g.state.units.find(p=>p.id===id);
+ g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.world.waterBodies=[];g.world.waterfalls=[];
+ g.world.waterHeights=undefined;g.world.ecology=undefined;
+ for(const obj of [...g.state.units,...g.state.buildings])obj.y=4;
+ g.rebuildWalk();g.vision.fill(2);
+ assert.deepEqual(u.pack?.map(p=>p.type),['spearman']);
+ const handoffs=[];
+ g.observeDefenseKit=(action,p,store)=>{if(action==='return'&&p.id===id)return()=>handoffs.push({id:store.id,spears:g.tribe(0).spears,blades:g.tribe(0).blades});};
+ g.standDown();
+ if(paid){
+  advance(g,50);
+  assert.equal(u.militia,false);
+  assert.equal(u.type,'swordsman');
+  assert.deepEqual(u.pack?.map(p=>p.type),['spearman']);
+  assert.deepEqual(handoffs,[]);
+  assert.equal(g.tribe(0).spears,0);
+  assert.ok(swapArm(g,u,0));
+  assert.equal(u.type,'spearman');
+  assert.equal(u.militia,false);
+  assert.deepEqual(u.pack?.map(p=>p.type),['swordsman']);
+ }else{
+  run(g,100,()=>!u.militia);
+  assert.deepEqual(handoffs,[{id:hall.id,spears:1,blades:1}]);
+  assert.equal(u.pack,undefined);
+ }
+ validateGameSnapshotForWrite(encodeGame(g));
+ console.log('pickup custody',JSON.stringify({paid,actor:id,type:u.type,pack:u.pack,stock:g.tribe(0).spears,handoffs}));
+});
 test('an early paid spear receives long reach without becoming a borrowed weapon',()=>{
  let {g,people}=ageFixture(0,2,2);
  const barracks=g.makeBld('barracks',12,52,0);

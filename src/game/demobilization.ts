@@ -12,6 +12,7 @@ import {dismountRider} from './siege/riding';
 import {hasActiveRustling} from './rustling';
 import {workOf} from './calledUp';
 import {underOrder} from './standingOrder';
+import {returnPackedArms} from './arms/spoils';
 
 export function militiaStoresReached(g:Game,u:Unit){
  const camp=supplyDrops(g,u.team).find(drop=>drop.kind==='camp');
@@ -122,6 +123,7 @@ function finish(g:Game,u:Unit){
   if(batch&&(batch.phase==='returning'||batch.phase==='paused'&&batch.resumePhase==='returning'))batch.requiresSupplyDelivery=true;
  }
  returnKit(g,u);
+ returnPackedArms(g,u);
  delete u.make;
  const loaded=Object.values(u.itemCargo??{}).some(amount=>(amount??0)>0),d=UNITS.worker;
  Object.assign(u,{type:'worker',militia:false,range:d.range,dmg:d.dmg,rof:d.rof,order:loaded?'return':'idle',target:null,node:null,pillage:-1});
