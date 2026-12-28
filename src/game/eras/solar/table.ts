@@ -3,7 +3,7 @@ import {define as D} from '../../ages/define';
 import {defineRecipe as R} from '../../recipeDefine';
 export const SOLAR_BUILDINGS={
  // Built in the Information Age: the port is what opens the last age
- spaceport:D('Spaceport',{wood:120,stone:260,copper:50,iron:120},760,9,60,'barracks','Village',2,'civic','Builds ships that leave the world, loads them, and speaks with those who went.'),
+ spaceport:D('Spaceport',{wood:120,stone:260,copper:50,iron:120},760,9,60,'barracks','Village',2,'civic','Builds ships that leave the world, loads them, and speaks with those who went. Each launch throws stones over what stands close.'),
  solarField:D('Solar field',{wood:40,stone:30,copper:20},280,9,28,'stables','Industry',0,'civic','Current from daylight with nothing to burn. It wants open ground that could grow bread.'),
  batteryHouse:D('Battery house',{wood:50,stone:60,copper:40,iron:20},380,9,28,'warehouse','Industry',0,'storage','Keeps the day\'s spare current for the night. Needs batteries in store.'),
  panelWorks:D('Panel works',{wood:60,stone:100,copper:30,iron:30},440,9,36,'forge','Industry',2,'workshop','Makes solar panels and batteries. Both want chips or metals that others also want.'),

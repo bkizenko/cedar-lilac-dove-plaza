@@ -10,7 +10,7 @@ import {SIDE_GUNS,SIDE_GUN_KINDS,validGunLoadSpent,type SideGunKind} from './fir
  *  whoever has none left goes for more, or draws a knife when the enemy is upon them. The same for every people. */
 export const QUIVER_RULES={full:24,/** made at one sitting */batch:12,/** goes looking for more at this many */low:5,
  /** share that can be used again after a miss, and after a hit */missKeeps:.7,hitKeeps:.35,/** how long they lie before they are lost in the grass */lieSeconds:500,cell:1.4,mostPlaces:320,
- /** as far as a bowman walks for fallen arrows, and for the store */gatherMeters:18,storeMeters:130,/** nobody looks for arrows with a fighter this near */foeMeters:14,
+ /** as far as a bowman walks for fallen arrows, and for the store */gatherMeters:18,/** what lies behind him counts as this much farther */turnMeters:5,/** what one stoop takes up, and how long it lasts */sweepMeters:2.6,stoopSeconds:.5,storeMeters:130,/** nobody looks for arrows with a fighter this near */foeMeters:14,
  knife:{range:1.7,dmg:6,rof:1.1},/** kept in the stores for each bow and each tower */perBow:24,perTower:30} as const;
 const R=QUIVER_RULES;
 export type FallenArrows={x:number;z:number;n:number;at:number;/** loads for a gun, from the belt of one who fell */gun?:true};
@@ -70,7 +70,9 @@ export function gatherHere(g:Game,u:Unit):number{
 }
 /** More at the belt, and the same weapon in the hand. */
 function giveArrowsKeep(u:Unit,n:number){delete u.sidearmRounds;u.arrows=Math.min(R.full,arrowsOf(u)+n);}
-type Errand={x:number;z:number;to:'ground'|'store';at:number;backX:number;backZ:number;back?:boolean};
+type Errand={x:number;z:number;to:'ground'|'store';at:number;backX:number;backZ:number;back?:boolean;/** bends down till then */stoop?:number};
+/** One man to a handful: two never run for the same arrows. */
+const claims=new WeakMap<FallenArrows,{u:Unit;at:number}>();
 const errands=new WeakMap<Unit,Errand>(),looked=new WeakMap<Unit,number>();
 export const fetchingArrows=(u:Unit)=>errands.has(u);
 /** Runs before the ordinary fighting rules. True while this person is busy with arrows. */
@@ -83,8 +85,9 @@ export function quiverAI(g:Game,u:Unit,dt:number):boolean{
   if(now<(looked.get(u)??-1)&&(looked.get(u)??0)-now<4)return false;looked.set(u,now+1.5+u.id%5*.2);
   const fighting=u.order==='attack'||u.order==='attackmove';if(fighting&&n>R.low)return false;
   let foe=false;eachNear(g,u.x,u.z,n>0&&!fighting?26:R.foeMeters,o=>{if(!foe&&o.team!==u.team&&(o.militia||o.type!=='worker')&&!o.rout&&!o.prisoner&&g.isFoe(u.team,o.team))foe=true;});if(foe)return false;
-  let best:FallenArrows|undefined,bd:number=R.gatherMeters;for(const p of st(g).fallenArrows??[]){if(!!p.gun!==gun)continue;const d=Math.hypot(p.x-u.x,p.z-u.z)-Math.min(6,p.n);if(d<bd&&g.workBoard.connected(g,u.x,u.z,p.x,p.z)){bd=d;best=p;}}
+  let best:FallenArrows|undefined,bd:number=R.gatherMeters;for(const p of st(g).fallenArrows??[]){if(!!p.gun!==gun)continue;const c=claims.get(p);if(c&&c.u!==u&&c.u.hp>0&&now-c.at<8&&now>=c.at)continue;const m=Math.hypot(p.x-u.x,p.z-u.z),d=m-Math.min(6,p.n)+(m>1.5&&Math.cos(Math.atan2(p.x-u.x,p.z-u.z)-u.facing)<-.2?R.turnMeters:0);if(d<bd&&g.workBoard.connected(g,u.x,u.z,p.x,p.z)){bd=d;best=p;}}
   const pile=!best&&n<=R.low?pileFor(g,u,gun,R.storeMeters):undefined;
+  if(best)claims.set(best,{u,at:now});
   if(best)e={x:best.x,z:best.z,to:'ground',at:now,backX:u.x,backZ:u.z};
   else if(pile)e={x:pile.x+(u.id%5-2)*.6,z:pile.z+(u.id%3-1)*.9,to:'store',at:now,backX:u.x,backZ:u.z};
   else if(supply(items(g,u.team),u)>=1&&(!gun||n<=R.full-LOADS_PER_POWDER)&&(n<=R.low||g.tribe(u.team)&&supplyDrops(g,u.team).some(d=>Math.hypot(d.x-u.x,d.z-u.z)<12))){
@@ -99,11 +102,17 @@ export function quiverAI(g:Game,u:Unit,dt:number):boolean{
  if(Math.hypot(u.x-px,u.z-pz)>1.3&&u.stuckT<4){const x=u.tx,z=u.tz;u.tx=px;u.tz=pz;const there=g.steer(u,dt);u.tx=x;u.tz=z;if(e.to==='store')u.workReason=gun?'Going for powder':'Going for arrows';else if(!e.back)u.workReason=gun?'Gathering ammunition':'Gathering arrows';if(!there)return true;}
  if(e.back){errands.delete(u);g.invalidateRoute(u);return false;}
  if(e.to==='store'){fillQuiver(g,u);const pile=arrowsOf(u)<R.full?pileFor(g,u,gun,5):undefined;if(pile)giveArrows(u,takeFrom(pile,gun,R.full-arrowsOf(u)));if(u.order==='hold'){e.back=true;e.at=now;return true;}}
- else{const list=st(g).fallenArrows??[],i=list.findIndex(p=>Math.abs(p.x-e!.x)<.05&&Math.abs(p.z-e!.z)<.05);if(i>=0){const take=Math.min(list[i].n,R.full-arrowsOf(u));giveArrows(u,take);list[i].n-=take;if(list[i].n<=0)list.splice(i,1);}}
+ else{
+  if(e.stoop===undefined){e.stoop=now+R.stoopSeconds;}
+  if(now<e.stoop){u.vx=0;u.vz=0;u.workReason=gun?'Gathering ammunition':'Gathering arrows';return true;}
+  // One stoop takes up all that lies within an arm and a step.
+  const list=st(g).fallenArrows??[];for(let i=list.length-1;i>=0&&arrowsOf(u)<R.full;i--){const p=list[i];if(!!p.gun!==gun||Math.hypot(p.x-e.x,p.z-e.z)>R.sweepMeters)continue;const take=Math.min(p.n,R.full-arrowsOf(u));giveArrows(u,take);p.n-=take;if(p.n<=0)list.splice(i,1);}
+ }
  // More lie about: go on gathering. A man with a post goes back to it.
  looked.set(u,now);if(u.order==='hold'&&Math.hypot(u.x-e.backX,u.z-e.backZ)>2){const more=arrowsOf(u)<R.full&&(st(g).fallenArrows??[]).some(p=>!!p.gun===gun&&Math.hypot(p.x-e!.backX,p.z-e!.backZ)<R.gatherMeters);if(!more){e.back=true;e.at=now;return true;}
   errands.delete(u);const next=(st(g).fallenArrows??[]).filter(p=>!!p.gun===gun&&Math.hypot(p.x-e!.backX,p.z-e!.backZ)<R.gatherMeters).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];errands.set(u,{x:next.x,z:next.z,to:'ground',at:now,backX:e.backX,backZ:e.backZ});return true;}
- errands.delete(u);return false;
+ // Straight to the next, without a step back towards the fight in between.
+ errands.delete(u);return e.to==='ground'&&arrowsOf(u)<R.full&&u.order!=='hold'?quiverAI(g,u,dt):false;
 }
 /** A tower looses the people's arrows; when there are none its crew throw stones. */
 export function towerArrow(g:Game,b:Building):boolean{const s=items(g,b.team);if(b.team===3)return true;if((s?.arrows??0)>=1){s!.arrows!--;return true;}return false;}

@@ -147,26 +147,24 @@ function farWorld(gap,profileA,profileB){
  return {g,hall1,hall2};
 }
 
-test('distance-based awareness: a far-sighted rival learns of a neighbour about 700 m away with no one standing near its hall; a near-sighted one does not',()=>{
- const A=P(.8,.8,.9,.95,.9),B=P(.2,.2,.1,.1,.1);
- const {g}=farWorld(700,A,B);
- assert.equal(knownSettlementSite(g,2,1),undefined,'fixture: no sighting at all');
- assert.ok(rivalAwarenessRadius(g,1)>=700,'radius '+rivalAwarenessRadius(g,1));assert.ok(rivalAwarenessRadius(g,2)<450);
- assert.equal(noteNeighbourSites(g,1),1,'one hall becomes known');
- const site=knownSettlementSite(g,2,1);assert.ok(site&&site.team===2);assert.equal(noteNeighbourSites(g,2),0,'the near-sighted rival learns nothing at that range');
- assert.equal(knownSettlementSite(g,1,2),undefined);
+// The rule was changed on purpose (28 Dec 2026): no people hears of a town by rumour. One of its own must have come near it, as for the player.
+const seenHall=(g,by,of)=>{const h=g.state.buildings.find(b=>b.team===of&&b.type==='townhall');(g.state.observedSettlements??=[]).push({version:1,observer:by,owner:of,siteId:h.id,x:h.x,z:h.z,observedAt:g.state.time,witnessId:g.state.units.find(u=>u.team===by).id,active:true});};
+test('a town 700 m away is known only once somebody has walked there, however able the ruler',()=>{
+ const {g}=farWorld(700,P(.8,.8,.9,.95,.9),P(.2,.2,.1,.1,.1));
+ assert.equal(rivalAwarenessRadius(g,1),rivalAwarenessRadius(g,2),'the same eyes for all');assert.equal(noteNeighbourSites(g,1),0);assert.equal(knownSettlementSite(g,2,1),undefined);
+ const hall=g.state.buildings.find(b=>b.team===2&&b.type==='townhall'),u=g.state.units.find(u=>u.team===1),was=[u.x,u.z];u.x=hall.x+20;u.z=hall.z;
+ assert.equal(noteNeighbourSites(g,1),1,'one hall becomes known');assert.equal(knownSettlementSite(g,2,1)?.team,2);assert.equal(knownSettlementSite(g,1,2),undefined,'the other people learnt nothing by it');
  validateGameSave(JSON.parse(JSON.stringify(encodeGame(g))));
- // refreshing does not duplicate memories
  noteNeighbourSites(g,1);assert.equal(g.state.observedSettlements.filter(m=>m.observer===1&&m.owner===2).length,1);
- // a destroyed hall is forgotten once the rival's own people are still in awareness of the spot
- for(const b of g.state.buildings)if(b.team===2&&b.type==='townhall')b.hp=0;
- noteNeighbourSites(g,1);assert.equal(g.state.observedSettlements.find(m=>m.observer===1&&m.owner===2).active,false);
+ // gone from there, they do not know that it fell; back again, they see it
+ hall.hp=0;[u.x,u.z]=was;noteNeighbourSites(g,1);assert.equal(g.state.observedSettlements.find(m=>m.observer===1&&m.owner===2).active,true);
+ u.x=hall.x+20;u.z=hall.z;noteNeighbourSites(g,1);assert.equal(g.state.observedSettlements.find(m=>m.observer===1&&m.owner===2).active,false);
  assert.equal(knownSettlementSite(g,2,1),undefined);
 });
 
-test('a strong, far-sighted rival annexes a weak neighbour 700 m away through the real minute tick, with everything conserved, once awareness has made it known',()=>{
+test('a strong, far-sighted rival annexes a weak neighbour 700 m away through the real minute tick, with everything conserved, once it has been there',()=>{
  const run=()=>{
-  const {g}=farWorld(700,P(.8,.8,.9,.95,.9),P(.2,.2,.1,.1,.1));
+  const {g}=farWorld(700,P(.8,.8,.9,.95,.9),P(.2,.2,.1,.1,.1));seenHall(g,1,2);
   const sum=()=>{let n=0;for(const t of g.state.tribes)n+=t.food+t.wood+t.stone;return n+g.state.units.filter(u=>u.hp>0).length+g.state.buildings.filter(b=>b.hp>0).length;};
   const before=sum();let t=0;
   for(;t<7200&&g.tribe(2).alive;t+=1){g.state.time+=1;tickRivalConquest(g);}
@@ -176,14 +174,9 @@ test('a strong, far-sighted rival annexes a weak neighbour 700 m away through th
  assert.equal(a.g.tribe(2).alive,false,'annexed');assert.ok(a.g.tribe(1).alive);assert.equal(a.t,b.t,'deterministic');
  assert.equal(a.g.state.rivalCompetence.annexed.length,1);assert.equal(a.g.state.rivalCompetence.annexed[0].winner,1);
  assert.ok(Math.abs(a.before-a.after)<1e-6,'conserved');
- // the same world with a near-sighted aggressor never starts: nothing is known, nothing is pressed
- const {g}=farWorld(700,P(.8,.8,.9,.1,.1),P(.2,.2,.1,.1,.1));for(let t=0;t<3600;t+=1){g.state.time+=1;tickRivalConquest(g);}
+ // the same world where nobody has been there never starts: nothing is known, nothing is pressed
+ const {g}=farWorld(700,P(.8,.8,.9,.95,.9),P(.2,.2,.1,.1,.1));for(let t=0;t<3600;t+=1){g.state.time+=1;tickRivalConquest(g);}
  assert.equal(g.tribe(2).alive,true);assert.equal(conquestTarget(g,1),undefined);
-});
-
-test('the awareness radius is bounded and the conquest reach follows military ability',()=>{
- const {g}=farWorld(700,P(.5,.5,1,1,1),P(.5,.5,0,0,0));
- const R=CONQUEST_PRESSURE_RULES;assert.equal(rivalAwarenessRadius(g,1),R.awarenessBase+R.awarenessPerReach);assert.equal(rivalAwarenessRadius(g,2),R.awarenessBase);
 });
 
 // ---- Harness baseline player -------------------------------------------------------------------------------------------------

@@ -71,4 +71,4 @@ export function futureHome(g:Game,team:number,type:string,camp:{x:number;z:numbe
  return camp;
 }
 MORE_ROWS.needs=FUTURE_NEEDS;MORE_ROWS.work=FUTURE_WORK;MORE_ROWS.older=OLDER_SHOPS;MORE_ROWS.home=futureHome;
-const APART=new Set(['arsenal','refinery','reactor','rocketBase','wasteVault','weaponsLab','solarField','airfield','golfCourse','windFarm']);
+const APART=new Set(['arsenal','refinery','reactor','rocketBase','spaceport','wasteVault','weaponsLab','solarField','airfield','golfCourse','windFarm']);

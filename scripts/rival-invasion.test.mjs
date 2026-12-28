@@ -25,7 +25,7 @@ function stage(difficulty='hard',seed=1,{army=14,unarmed=6}={}){return seeded(se
  g.tribe(rival).food=Math.max(g.tribe(rival).food,4000);
  g.state.time=INVASION_DIFFICULTY[difficulty].first+5;
  // The rival's own people have been out on the land: one of its residents walks within sight of the player's hall (awareness, not omniscience).
- const watcher=g.spawnUnit('worker',hall.x+30,hall.z+30,rival);watcher.maturesAt=0;
+ const watcher=g.spawnUnit('worker',hall.x+20,hall.z+20,rival);watcher.maturesAt=0;
  return {g,rival,hall};});}
 
 test('a strong rival that knows a weak player picks the player as its invasion target',()=>{

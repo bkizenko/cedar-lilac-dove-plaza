@@ -204,6 +204,19 @@ function groupMorale(g:Game){
 
 // -- breaking, running, rallying -------------------------------------------------------------------------------------
 function foesAround(g:Game,u:Unit,r:number){const out:Unit[]=[];eachNear(g,u.x,u.z,r,o=>{if(fighter(o)&&!isLeaving(o)&&o.team!==u.team&&g.isFoe(u.team,o.team))out.push(o);});return out;}
+/** A runner with foes ahead swings past them on the emptier side. He does not turn on his heel towards those behind him. */
+export function veer(g:Game,u:Unit,run:Point,foes:readonly Point[]):Point|undefined{
+ if(!foes.length||g.walkable(u.x,u.z)===false)return undefined;
+ const way=Math.atan2(run.x-u.x,run.z-u.z),half=g.world.size/2-3;let best:Point|undefined,most=-Infinity;
+ for(const off of [.5,-.5,.9,-.9,1.3,-1.3,1.6,-1.6]){
+  const a=way+off;let room=0;for(const f of foes)room-=Math.max(0,Math.cos(Math.atan2(f.x-u.x,f.z-u.z)-a))/Math.max(3,dist(f,u));
+  room-=Math.abs(off)*.01;if(room<=most)continue;
+  const x=clamp(u.x+Math.sin(a)*R.fleeMeters,-half,half),z=clamp(u.z+Math.cos(a)*R.fleeMeters,-half,half);
+  if(g.walkable(x,z)&&g.workBoard.connected(g,u.x,u.z,x,z)){best={x,z};most=room;}
+ }
+ // Shut in on every side but the back: then he does turn.
+ return most>-.2?best:undefined;
+}
 /** Home if the way is open, otherwise simply away from the enemy. */
 export function safetyFrom(g:Game,u:Unit,foes:readonly Point[]):Point{
  const homes=u.team===3&&u.seaRaid?[{x:u.seaRaid.x,z:u.seaRaid.z}]:ownHomes(g,u.team);
@@ -293,7 +306,7 @@ function routAI(g:Game,u:Unit,dt:number){
  const arrived=dist(u,r)<3;
  if(arrived&&!close.length&&u.hp<u.maxHp*.5){const home=ownHomes(g,u.team).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(home&&dist(home,u)>R.homeSafeMeters){r.x=home.x;r.z=home.z;g.invalidateRoute(u);}}
  if(dist(u,r)<3&&!close.length){u.order='hold';u.tx=u.x;u.tz=u.z;u.workReason='Catching breath';return;}
- if(arrived||close.length&&(g.state.time*2|0)!==((g.state.time-dt)*2|0)&&close.some(f=>Math.cos(Math.atan2(f.x-u.x,f.z-u.z)-Math.atan2(r.x-u.x,r.z-u.z))>.6)){const to=safetyFrom(g,u,close);r.x=to.x;r.z=to.z;g.invalidateRoute(u);}
+ if(arrived||close.length&&(g.state.time*2|0)!==((g.state.time-dt)*2|0)&&close.some(f=>Math.cos(Math.atan2(f.x-u.x,f.z-u.z)-Math.atan2(r.x-u.x,r.z-u.z))>.6)){const to=veer(g,u,r,arrived?[]:close)??safetyFrom(g,u,close);r.x=to.x;r.z=to.z;g.invalidateRoute(u);}
  u.target=null;u.order='move';u.tx=r.x;u.tz=r.z;u.workReason=r.why+' — running';g.steer(u,dt);
 }
 

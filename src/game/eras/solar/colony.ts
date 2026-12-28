@@ -18,6 +18,7 @@ import {planFoodWithdrawal,commitFoodWithdrawal} from '../../tradeFood';
 import {choiceId} from '../choices';
 import {FUTURE_CAPS,futureState,type WorldId,gain,nameOf,nextId,pay,put,stock,type Colony,type Voyage} from '../future';
 import {running} from '../grid';
+import {liftOff} from '../strikes';
 import {KINDS,whereIs,worldOf,type OtherWorld} from './system';
 import {OF_KIND,TRIALS,type TrialId} from './trials';
 
@@ -59,14 +60,14 @@ function loadUp(g:Game,team:number,load:Readonly<Record<string,number>>):boolean
 /** Real people walk aboard and are gone from this world, with real loads out of the stores. */
 export function settle(g:Game,team:number,world:World):Voyage|null{
  if(settleIssue(g,team,world))return null;const n=crewSize(g,team),port=running(g,team,'spaceport')[0],crew=goers(g,team,port,n);if(!loadUp(g,team,{...R.load,...worldIn(g,world).also})||!pay(g,team,{starship:1}))return null;
- const gone=new Set(crew.map(u=>u.id));for(const u of crew){g.interruptMission(u);g.invalidateRoute(u);}g.state.units=g.state.units.filter(u=>!gone.has(u.id));
+ const gone=new Set(crew.map(u=>u.id));for(const u of crew){g.interruptMission(u);g.invalidateRoute(u);}g.state.units=g.state.units.filter(u=>!gone.has(u.id));liftOff(g,port);
  const f=futureState(g.state),v=put(f.voyages,{id:nextId(f),team,colony:0,world,people:n,goods:{...R.load},at:g.state.time,arrives:g.state.time+worldIn(g,world).trip*yearSecondsOf(g.state)},FUTURE_CAPS.voyages);
  lifeEvent(g,0,team===0?`${n} of us have left for ${whereIs(worldIn(g,world))}`:`${nameOf(g,team)} has sent people to ${whereIs(worldIn(g,world))}`,port.x,port.z);if(team===0)g.banner(`${n} of us have left for ${whereIs(worldIn(g,world))}`,7);return v;
 }
 /** A rocket with goods for those who are there. No people, no colony ship. */
 export function supplyIssue(g:Game,team:number,c:Colony):string|null{if(!running(g,team,'spaceport').length)return 'The spaceport has no current';if(stock(g,team,'rocket')<1||stock(g,team,'motorFuel')<4)return 'Needs a rocket and 4 motor fuel';if((g.state.future?.voyages??[]).some(v=>v.colony===c.id&&!v.home))return 'Supplies are on their way';return short(g,team,R.supply);}
 export function supply(g:Game,team:number,c:Colony):Voyage|null{
- if(supplyIssue(g,team,c)||!loadUp(g,team,R.supply)||!pay(g,team,{rocket:1,motorFuel:4}))return null;const f=futureState(g.state);
+ if(supplyIssue(g,team,c)||!loadUp(g,team,R.supply)||!pay(g,team,{rocket:1,motorFuel:4}))return null;liftOff(g,running(g,team,'spaceport')[0],.75);const f=futureState(g.state);
  return put(f.voyages,{id:nextId(f),team,colony:c.id,world:c.world,people:0,goods:{...R.supply},at:g.state.time,arrives:g.state.time+worldIn(g,c.world).trip*yearSecondsOf(g.state)},FUTURE_CAPS.voyages);
 }
 function unload(c:Colony,goods:Readonly<Record<string,number>>){c.nitrogen+=(goods.airTank??0)*4;c.food+=goods.food??0;c.parts+=(goods.steel??0)+(goods.microchip??0)*4;c.panels+=goods.solarPanel??0;}
@@ -90,7 +91,7 @@ export function starsIssue(g:Game,team:number):string|null{
 }
 export function sailForStars(g:Game,team:number):boolean{
  if(starsIssue(g,team))return false;const port=running(g,team,'spaceport')[0],crew=goers(g,team,port,STARS.crew);if(!loadUp(g,team,STARS.load)||!pay(g,team,{starship:STARS.ships}))return false;
- const gone=new Set(crew.map(u=>u.id));for(const u of crew){g.interruptMission(u);g.invalidateRoute(u);}g.state.units=g.state.units.filter(u=>!gone.has(u.id));
+ const gone=new Set(crew.map(u=>u.id));for(const u of crew){g.interruptMission(u);g.invalidateRoute(u);}g.state.units=g.state.units.filter(u=>!gone.has(u.id));liftOff(g,port,1.4);
  const f=futureState(g.state),name=STARS.names[((g.state.seed>>>0)+team)%STARS.names.length];(f.stars??=[]).push({team,at:g.state.time,people:crew.length,name});
  const text=team===0?`The ${name} has left for another star with ${crew.length} of us. Their children's children will arrive`:`${nameOf(g,team)} has sent the ${name} to another star`;lifeEvent(g,0,text,port.x,port.z);g.banner(text,9);return true;
 }

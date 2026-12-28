@@ -53,6 +53,7 @@ export class EngineLayer{
   this.hulks=this.hulks.filter(w=>now>=w.at&&now-w.at<WRECK_FIRES.tank*1.6);
   for(const w of this.hulks){const k=w.age>=10?2:w.age>=8?1:0;this.put((['tank','tank2','tank3'] as const)[k],tanks[k]++,w.x,g.height(w.x,w.z)-.12,w.z,w.facing,.05,'#2b2825');}
  }
+ private puffed=-1;
  /** Something of its own left to draw? */
  get busy(){return this.hulks.length>0||this.alive.size>0;}
  sync(game:Game,seen:(x:number,z:number)=>boolean){
@@ -60,6 +61,8 @@ export class EngineLayer{
   for(const f of game.state.future?.flights??[]){const at=flightAt(f,now);if(f.team!==0&&!seen(at.x,at.z))continue;const s=at.home?-1:1,yaw=Math.atan2((f.tx-f.x)*s,(f.tz-f.z)*s),k=Math.max(0,Math.min(1,(now-f.at)/Math.max(.01,f.hit-f.at))),ground=game.height(at.x,at.z),color=game.tribe(f.team)?.color??'#888888';
    if(f.kind==='rocket')this.put('rocket',rockets++,at.x,ground+4+90*Math.sin(Math.PI*k),at.z,yaw,-Math.atan(1.2*Math.cos(Math.PI*k)),color);
    else for(let i=0;i<Math.min(6,f.n);i++){const side=(i%2?1:-1)*Math.ceil(i/2)*7,back=Math.ceil(i/2)*6;this.put('plane',planes++,at.x+Math.cos(yaw)*side-Math.sin(yaw)*back,ground+26,at.z-Math.sin(yaw)*side-Math.cos(yaw)*back,yaw,0,color);}}
+  // Leaving this world: straight up from the pad, slowly at first.
+  for(const v of game.state.future?.voyages??[]){const t=now-v.at;if(v.home||t<0||t>LIFT_SECONDS)continue;const pad=game.state.buildings.find(b=>b.team===v.team&&b.type==='spaceport'&&b.hp>0);if(!pad||v.team!==0&&!seen(pad.x,pad.z))continue;const y=pad.y+5+t*2+t*t*1.6;this.put('rocket',rockets++,pad.x,y,pad.z,0,-Math.PI/2,game.tribe(v.team)?.color??'#888888');if(Math.abs(now-this.puffed)>.25){this.puffed=now;burnHere(game,pad.x,y-4,pad.z,.6,1.6);}}
   this.lost(game,tanks);
   for(const u of game.state.units)if(u.type==='tank'&&u.hp>0&&(u.team===0||seen(u.x,u.z))){this.alive.set(u.id,{x:u.x,z:u.z,facing:u.facing??0,age:game.tribe(u.team)?.age??7});const age=game.tribe(u.team)?.age??7,k=age>=10?2:age>=8?1:0,s=Math.sin(u.facing??0),c=Math.cos(u.facing??0),y=game.height(u.x,u.z);this.put((['tank','tank2','tank3'] as const)[k],tanks[k]++,u.x,y+(k===2?.35+.05*Math.sin(now*2+u.id):0),u.z,u.facing??0,-Math.atan((game.height(u.x+s*1.8,u.z+c*1.8)-game.height(u.x-s*1.8,u.z-c*1.8))/3.6),paint(game.tribe(u.team)?.color??'#6a6a52'));}
   for(const i of Object.values(this.meshes)){i!.instanceMatrix.needsUpdate=true;if(i!.instanceColor)i!.instanceColor.needsUpdate=true;}
@@ -67,4 +70,5 @@ export class EngineLayer{
  dispose(){for(const i of Object.values(this.meshes)){this.scene.remove(i!);i!.geometry.dispose();(i!.material as THREE.Material).dispose();}this.meshes={};}
 }
 /** Is there anything of the kind to draw? */
-export const enginesAbout=(g:Game)=>!!g.state.future?.flights.length||g.state.units.some(u=>u.type==='tank'&&u.hp>0);
+const LIFT_SECONDS=11;
+export const enginesAbout=(g:Game)=>!!g.state.future?.flights.length||!!g.state.future?.voyages.some(v=>!v.home&&g.state.time-v.at<LIFT_SECONDS)||g.state.units.some(u=>u.type==='tank'&&u.hp>0);

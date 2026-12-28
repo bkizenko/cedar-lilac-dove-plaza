@@ -21,7 +21,7 @@ import type {ObservedSettlement} from './settlementKnowledge';
 
 export const CONQUEST_PRESSURE_RULES={reviewSeconds:60,firstSeconds:1500,minAdults:10,minFoodSeconds:450,annexMinMilitary:.5,
  /** pressure at which annexation happens, in aggressor-seconds */threshold:2700,/** share of the threshold at which war is declared */warShare:.35,
- drain:30,reachBase:400,reachPerMilitary:600,reachWorldShare:.95,awarenessBase:300,awarenessPerReach:700,awarenessExpansionShare:.6,fortWeight:2,homeAdvantage:1.15,unarmedWeight:.3,maxTrust:.7} as const;
+ drain:30,reachBase:400,reachPerMilitary:600,reachWorldShare:.95,fortWeight:2,homeAdvantage:1.15,unarmedWeight:.3,maxTrust:.7} as const;
 
 // Short years should keep the same strategic timetable. Keep travel,
  // combat and review costs in real simulation seconds.
@@ -83,13 +83,9 @@ export function reviewRivalConquest(g:Game,team:number):number|undefined{
  if(societyRelation(g,0,team).known||societyRelation(g,0,target.team).known)g.banner(names(g,team,target.team),8);
  return target.team;
 }
-/** How far from its nearest people or buildings a rival becomes aware of a neighbour's hall: smoke, hunting parties, traders' talk and rumour,
- * not a sighting. 300 to 1000 m, rising with expansion and diplomacy ability. Settlement sightings used to need a person standing within 26 m of the
- * hall, so two rivals on a pangaea map (about 850 to 1200 m apart) never learned of each other and no annexation could start. */
-export function rivalAwarenessRadius(g:Game,team:number):number{
- const p=rivalProfile(g,team);if(!p)return 0;const R=CONQUEST_PRESSURE_RULES;
- return R.awarenessBase+R.awarenessPerReach*(R.awarenessExpansionShare*p.expansion+(1-R.awarenessExpansionShare)*p.diplomacy);
-}
+/** A people knows only the towns its own have seen. They must come as near to a hall as the player's explorers must. */
+export const TOWN_SEEN_FROM=34;
+export const rivalAwarenessRadius=(g:Game,team:number):number=>rivalProfile(g,team)?TOWN_SEEN_FROM:0;
 /** Record (or refresh) the neighbouring halls this rival is aware of, using the ordinary observed-settlement memory that trade, raids and conquest
  * already read; mark a remembered hall gone when none stands there any more and the rival's own people are still within awareness of the spot.
  * Returns the number of facts written. Pure read of positions; deterministic. */

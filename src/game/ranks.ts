@@ -7,7 +7,7 @@ import {formationOf,unitCombatRole} from './combatDoctrine';
 
 /** What it means to fight in ranks, for every people: come on together, let the front rank fight, and step up when it opens. */
 export const RANK_RULES={/** this many fighters this close together are a band */band:4,bandMeters:9,/** men in ranks leave them for an enemy only this near */closeMeters:6.5,rideMeters:13,/** ranks this broken no longer hold anyone */hold:.35,
- /** a comrade this near, in the way, keeps the man behind him back */behindMeters:2.1,lane:.82,/** spears in close ranks strike past the man in front by this much */overMeters:2.1,/** a man kept waiting this long goes round the end of the fight instead; a wall keeps its place longer */patience:3,wallPatience:7,/** how far beyond reach a man waits out his recovery rather than shuffling */settle:.35,/** a new mark must be this much nearer to be worth turning for */betterBy:2.2} as const;
+ /** a comrade this near, in the way, keeps the man behind him back */behindMeters:2.1,lane:.82,/** spears in close ranks strike past the man in front by this much */overMeters:2.1,/** a man kept waiting this long goes round the end of the fight instead; a wall keeps its place longer */patience:3,wallPatience:7,/** how far beyond reach a man waits out his recovery rather than shuffling */settle:.35,/** and how far the press may move him before he steps up again */stand:1.1,/** a new mark must be this much nearer to be worth turning for */betterBy:2.2} as const;
 const R=RANK_RULES;
 const inRanks=(g:Game,u:Unit)=>{const gr=formationOf(g,u);return !!gr&&gr.kind!=='loose'&&gr.cohesion>=R.hold;};
 /** Does this enemy stand with others who fight? */

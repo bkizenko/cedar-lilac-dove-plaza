@@ -100,7 +100,7 @@ export function assessRivalPairRaid(g:Game,team:number,reserve:number,partner?:n
   if(partner!==undefined&&other!==partner)return false;if((other===0&&g.isAlly(team)||g.isAlly(team)&&g.isAlly(other))&&!societiesAreFoes(g,team,other))return false;const relation=societyRelation(g,team,other),reverse=societyRelation(g,other,team);
   if(relation.peaceUntil>g.state.time&&reverse.peaceUntil>g.state.time)return false;
   if(g.state.conflict==='quiet'&&!societiesAreFoes(g,team,other))return false;
-  if(wild&&wildPrey(g,other,relation.trust))return true;if(other===0&&partner===undefined&&strategyOf(g.state,team)&&!wildPrey(g,0,-1))return false; // no unplanned party comes to the player before the war years
+  if(wild&&wildPrey(relation.trust))return true;
 
   if(g.state.time<(g.state.conflict==='dangerous'?300:600))return false;
   const grievance=other===0&&inFrontierGrace(g)?recordedGrievance(g,team,0):relation.grievance; // BF3: no grievance raid on the player from frontier tension in years 0-1

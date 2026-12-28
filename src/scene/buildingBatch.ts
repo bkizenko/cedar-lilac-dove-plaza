@@ -25,8 +25,8 @@ export class BuildingBatch{
  remove(geo:number){const s=this.sizes.get(geo);if(!s)return;this.live-=s[0];this.liveIndex-=s[1];this.sizes.delete(geo);this.mesh.deleteGeometry(geo);this.slots=this.slots.filter(q=>q.geo!==geo);}
  begin(){this.used=0;}
  /** `stand`: how its people stand, 0 poor .. 1 rich; the shader dirties or freshens the walls by it (wealthLook.ts). */
- put(geo:number,matrix:THREE.Matrix4,stand?:number){
-  this.place(geo,matrix);const s=this.slots[this.used-1],v=stand===undefined?1:2+Math.round(Math.max(0,Math.min(1,stand))*20)/20;
+ put(geo:number,matrix:THREE.Matrix4,stand?:number,/** how much of it is burnt, 0..1 */burnt=0){
+  this.place(geo,matrix);const s=this.slots[this.used-1],v=(stand===undefined?1:2+Math.round(Math.max(0,Math.min(1,stand))*20)/20)+Math.round(Math.max(0,Math.min(1,burnt))*20)*10;
   if(s.stand!==v){s.stand=v;this.tone.w=v;this.mesh.setColorAt(s.id,this.tone);}
  }
  private place(geo:number,matrix:THREE.Matrix4){

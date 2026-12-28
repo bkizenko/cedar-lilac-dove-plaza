@@ -24,7 +24,7 @@ import {setTerm,termOn} from '../state';
 import {FUTURE_CAPS,futureState,itemsOf,nameOf,nextId,pay,peoples,put,standing,stock,type Alarm,type Flight} from '../future';
 import {running} from '../grid';
 import {FLIGHTS,watched} from '../flights';
-import {burst,poison,struck} from '../strikes';
+import {burst,liftOff,poison,struck} from '../strikes';
 
 export const ROCKETS={fuel:2,/** metres a warhead empties, and how hard */reach:85,power:900,fallout:110,falloutYears:2,/** what everyone else thinks of whoever fired */horror:.3,
  /** false alarms: chance a minute with one well kept radar, and how much worse with too little current; a second radar to compare makes them rare */ghost:.012,flicker:6,second:.15,ghostSeconds:70,watch:60,
@@ -40,7 +40,7 @@ export function launchIssue(g:Game,team:number,foe:number):string|null{
 /** One rocket at their town. It is seen on its way only by somebody who watches. */
 export function launch(g:Game,team:number,foe:number):Flight|null{
  if(launchIssue(g,team,foe)||!pay(g,team,{rocket:1,warhead:1,motorFuel:ROCKETS.fuel}))return null;const f=futureState(g.state),base=running(g,team,'rocketBase')[0],to=knownSettlementSite(g,foe,team)!;
- const way=Math.max(20,Math.hypot(to.x-base.x,to.z-base.z)/FLIGHTS.rocketPace),now=g.state.time;
+ liftOff(g,base,.6);const way=Math.max(20,Math.hypot(to.x-base.x,to.z-base.z)/FLIGHTS.rocketPace),now=g.state.time;
  const r=put(f.flights,{id:nextId(f),team,foe,kind:'rocket',x:base.x,z:base.z,tx:to.x,tz:to.z,target:to.id,n:1,at:now,hit:now+way,back:now+way},FUTURE_CAPS.flights);
  if(team===0)lifeEvent(g,0,`We fired at ${nameOf(g,foe)}. Nobody can call it back`);if(watched(g,foe))warn(g,foe,team,now+way,r.id);return r;
 }

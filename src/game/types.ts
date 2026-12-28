@@ -483,6 +483,8 @@ export type Building = {
   townResourceFlow?:import('./townResourceDelivery').TownResourceFlow;
   /** Stone building hardened once with dressed stone and lime (masonry.ts); absent on old saves. */
   faced?:boolean;
+  /** blackened by fire this far, 0..1 (forces/fire.ts) */
+  charred?:number;
   /** Halls only: the peoples it belonged to before, the last one last. */
   pastTeams?:number[];
   /** Earth piled behind and before a wall, 0..1: it swallows cannon balls (siege/banks.ts). */

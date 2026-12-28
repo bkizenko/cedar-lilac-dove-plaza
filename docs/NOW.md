@@ -8,6 +8,23 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 
 
 
+## Twenty-eighth update (28 Dec)
+
+- No early protection: the player can be robbed and fought as early as anyone.
+- AI peoples no longer know where others live. Before, they knew any town within 300 to 1000 m by "rumour", and scouts were steered to unfound peoples. Now somebody has to walk within 34 m of the hall, as the player's explorers must. Scouts go farther out, each time another way.
+- Burnt buildings look burnt: scorched, then the roof falls in, then black walls. It stays until mended.
+- Rocket launches throw fire and stones up to 60 m: buildings lose up to 55%, people are hurt. AI peoples build spaceports apart from their town. A colony ship is seen to rise from its pad.
+- Combat: fleeing men swing past foes instead of turning back and forth; pikemen keep their feet between blows; archers stoop once for all arrows near them and two no longer run for the same ones.
+- Tests: new `first-meeting`, `burnt-and-launch`. Changed on purpose because the rule changed: rival-growth 9 to 11 (rumour is gone), and setups in rival-invasion, auto-defence, rival-rearm-ages, coastal-trade, wild-years (somebody must first have seen the town). What those tests ask for is otherwise the same.
+
+### Asked 28 Dec 13:01, still to build
+1. Volcanoes: eruptions, ash and lava, and more fertile soil round them afterwards.
+2. Sea level that rises and falls very slowly; glaciers; other natural events. (The game already counts burnt coal and oil and warms from it.)
+3. Trains: stations, engines, cargo and passenger cars. Today there are only rails that make carts faster: no train at all.
+4. Round war harbour with ship sheds; bigger, deeper ports; other great works. (Ports already have jetty, berths, crane, deep quay, drydock, dredging.)
+5. AI peoples weigh today's needs against building ahead, in everything and not only armour.
+6. Ancient ruins: they have stages of decay, finds to dig up and old knowledge. Not yet: guardians, inscriptions, a story that joins them.
+
 ## Twenty-seventh update (28 Dec)
 
 - The beginning is wilder: AI peoples know their neighbours, the hungry rob each other in the first year, and they go to war among themselves from about second 600. The player keeps his early protection.
@@ -126,6 +143,7 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 - Boris, 28 Dec 08:54: "I thought that was already in store? U can steal what each civ has why do we need to program that in?"
 - Boris, 28 Dec 08:58: "Comtinue"
 - Boris, 28 Dec 09:16: "Codex doung the testing?"
+- Boris, 28 Dec 13:01: "Indont think we should keep esrly protection. Also do the AIs have same brain as me? If so they shoukdnt rob someone unless they habe explored and know they exist. Are the ancient ruins fleshed out? / Some ppl shoukd be wiped out. Also when buikdings get burned they basically stay the same there is mo change. / Also should have volcanoes in game, soil around should get more fertile afrer eriptions, / Rising and lowering sea levels but this should be very slow. Other natural things. Maybe glaciers as well idk / There has to be this tug btwn immediate priorities and being proactice richt so w heavy armor lime everything else it has to be a balance on investing in infra. / Also is the railcar railway system fully srt up w train stations? And cargo cars and passenger card and stuff too? Bigger and deeper ports? All that. Want to be able to buikd ports like the carthaginian circle port and other cool types of infra. / The space launch pad shoild kick uo debris when rockets go off which is harmful to incentivize ppl to build further away"
 - Boris, 27 Dec 19:53: "No auto work should start off. But in ur tests u can turn it on. / Is everything from the battle sim in the game?" Decided: Auto work is off at the start of every game.
 - Battle page kinds that the village game cannot make yet: all artillery pieces with crews (guns/), all aircraft (air/), light horse and lancers (horseKinds.ts). placeGun, launchCraft and Unit.horse are only used by battleField.ts (nomad riders apart). Battle page only: nobody idles (fieldStep keepAtIt), first-person company keys (walkMode FIELD_KEYS). Next: bring these in, for every people.
 

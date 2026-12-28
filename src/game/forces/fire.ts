@@ -121,6 +121,8 @@ function endBurn(g:Game,f:FireState,burn:Burn,outcome:FireEnd['outcome']){
 export function douseBurn(g:Game,burnId:number,outcome:FireEnd['outcome']='saved'){
  const f=root(g),burn=f?.burning.find(x=>x.id===burnId);if(!f||!burn)return false;endBurn(g,f,burn,outcome);return true;
 }
+/** How much of a building is black from fire, 0..1. What has been mended since is clean again. */
+export const burntShare=(b:Pick<Building,'charred'|'hp'|'maxHp'>):number=>b.charred?Math.max(0,Math.min(1,b.charred,(1-b.hp/Math.max(1,b.maxHp))/FIRE_RULES.hpLoss)):0;
 function ruin(g:Game,b:Building){collapseStructure(g,b,'burned in a fire',FIRE_RULES.salvageScale);}
 
 /** Chance that fire at `from` jumps to `to` on one check (0..1). Pure given game state; exported for tests and the UI hover. */
@@ -148,7 +150,7 @@ export function tickFire(g:Game,_dt:number){
   if(wf.wet>=R.douseWet&&g.state.time-burn.startedAt>=R.douseDelaySeconds){endBurn(g,f,burn,burn.progress>0.05?'saved':'doused');continue;}
   const w=windHere(g,b.x,b.z),sup=suppression(g,b.x,b.z,b.team)*bucketFactor(b),rate=R.checkSeconds/R.burnSeconds[wallMaterial(b)]*(1+R.windBurn*w.strength)*(1-sup)*burnFactor(f,b.id);
   burn.progress=Math.min(1,burn.progress+rate);
-  b.hp=Math.max(1,Math.min(b.hp,b.maxHp*(1-R.hpLoss*burn.progress)));
+  b.hp=Math.max(1,Math.min(b.hp,b.maxHp*(1-R.hpLoss*burn.progress)));b.charred=Math.max(burntShare(b),burn.progress);
   if(burn.progress>=1){endBurn(g,f,burn,'ruin');ruin(g,b);}
  }
  // 2. spread from fires past the spread threshold

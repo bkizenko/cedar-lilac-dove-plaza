@@ -509,6 +509,9 @@ const ARROW_SPEED=26;
 const trainedForce=(u:Unit)=>1+BATTLE_RULES.levelForce*combatLevel(u)+BATTLE_RULES.drillForce*(u.discipline??0);
 const cap1=(s:string)=>s[0].toUpperCase()+s.slice(1);
 /** metres a second at which a crowd can shift a body: to and fro, and steadily one way */
+/** Once a man stands for the foe he keeps his feet till the next blow, though the press moves him a little. */
+const footed=new WeakSet<Unit>();
+const keepsFeet=(u:Unit,over:number)=>{if(over<=RANK_RULES.settle){footed.add(u);return true;}if(over<=RANK_RULES.stand&&footed.has(u))return true;footed.delete(u);return false;};
 const CROWD_SHIFT={sway:.8,slip:3.2},shifted=new WeakMap<Unit,{x:number;z:number}>();
 export class Game {
   testMode = false;
@@ -6493,7 +6496,7 @@ export class Game {
       const keepRange=t.kind==='unit'&&this.state.combatDoctrine?.counters&&
         (u.type==='archer'||u.type==='ranger'||bracedFront(this,u,t));
       // Between blows nobody shuffles after a foe who is only just out of reach.
-      if(t.kind==='unit'&&d>reach&&d<=reach+RANK_RULES.settle&&u.cd>.2&&u.range<8){u.facing=Math.atan2(t.x-u.x,t.z-u.z);return;}
+      if(t.kind==='unit'&&d>reach&&u.cd>.2&&u.range<8&&keepsFeet(u,d-reach)){u.facing=Math.atan2(t.x-u.x,t.z-u.z);return;}
       if(d>reach||tactic&&!keepRange&&Math.hypot(u.tx-u.x,u.tz-u.z)>PLAYER_TACTICS.slotTolerance){
         const approach=t.kind==='unit'?mountedApproach(this,u,t,d):1;
         this.steer(u,dt,approach);if(!tactic)return;d=this.attackDistance(u,t);

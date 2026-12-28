@@ -67,18 +67,6 @@ export function printerFor(g:Game,team:number,age:number):boolean{
  const at=g.findDryFoundation('printShop',h.x,h.z,140);if(!at)return false;const b=g.makeBld('printShop',at.x,at.z,team);b.build=1;b.hp=b.maxHp;delete b.plannedCost;g.state.buildings.push(b);
  const items=g.tribe(team).items??={};items.paper=Math.max(items.paper??0,16);return true;
 }
-/** Peoples who have had towns for generations know who lives in the next valley: where the hall and the stores stand, and about how well they are kept. Only what one can walk to; what the player knows, he finds out himself. */
-export const NEXT_VALLEY=560;
-export function neighboursKnown(g:Game):number{
- let n=0;const halls=g.state.buildings.filter(b=>b.type==='townhall'&&b.hp>0&&isRivalTeam(b.team)&&(g.tribe(b.team)?.age??0)>=1);
- for(const h of halls)for(const o of halls){if(h.team===o.team||Math.hypot(h.x-o.x,h.z-o.z)>NEXT_VALLEY)continue;
-  const w=g.state.units.find(u=>u.team===h.team&&u.hp>0&&u.type==='worker'),door=w&&g.interactionSpot(w,o);if(!w||!door||!g.workBoard.connected(g,w.x,w.z,door.x,door.z))continue;
-  (g.state.observedSettlements??=[]).push({version:1,observer:h.team,owner:o.team,siteId:o.id,x:o.x,z:o.z,observedAt:g.state.time,witnessId:w.id,active:true});n++;
-  for(const b of g.state.buildings){if(b.team!==o.team||b.hp<=0||!g.finished(b)||!['townhall','warehouse','market','pen','farm'].includes(b.type))continue;const men=g.state.units.filter(u=>u.team===o.team&&u.hp>0&&u.type!=='worker'&&u.type!=='leader'&&Math.hypot(u.x-b.x,u.z-b.z)<55);
-   (g.state.structureReports??=[]).push({version:1,observer:h.team,witnessId:w.id,observedAt:g.state.time,active:true,site:{id:b.id,type:b.type,team:b.team,x:b.x,y:b.y,z:b.z,w:b.w,d:b.d,hp:b.hp,maxHp:b.maxHp},defenders:men.length,defensePower:men.reduce((s,u)=>s+defenderWorth(u),0)});}
- }
- return n;
-}
 /** Beasts that died out long before are gone, and those that attack people do not graze at the edge of an old town. */
 export function clearBeasts(g:Game,start:number){
  const towns=g.state.buildings.filter(b=>b.type==='townhall'&&b.hp>0&&(g.tribe(b.team)?.age??0)>=2);
@@ -94,5 +82,4 @@ export function settleWorld(g:Game,q:SettledRequest){
  if(start>1)clearBeasts(g,start);
  for(const t of g.state.tribes)if(t.alive&&t.id!==3&&t.age>=HARBOUR.age&&!(t.id===0&&q.raiders)){harbourFor(g,t.id,t.age);printerFor(g,t.id,t.age);}
  g.state.walkDirty=true;g.rebuildWalk();g.workBoard.reset();
- if(start>0)neighboursKnown(g);
 }

@@ -83,6 +83,7 @@ function stage(seed=1){return seeded(seed*97+5,()=>{
  const rh=g.campOf(rival);
  for(let i=0;i<20;i++){const u=g.spawnUnit('worker',rh.x+3+(i%6),rh.z+3+Math.floor(i/6),rival);u.maturesAt=0;if(i<14){u.militia=true;u.dmg=UNITS.spearman.dmg;u.range=UNITS.spearman.range;u.rof=UNITS.spearman.rof;}}
  g.tribe(rival).food=Math.max(g.tribe(rival).food,4000);g.state.time=INVASION_DIFFICULTY.hard.first+5;
+ const watcher=g.spawnUnit('worker',hall.x+20,hall.z+20,rival);watcher.maturesAt=0; // one of them has seen the player's hall
  return {g,rival,hall};});}
 /** After the hall is gone: the game is not lost while people live, a new hall can be founded free, and builders raise it. */
 function refound(g,lost){

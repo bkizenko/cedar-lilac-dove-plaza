@@ -118,7 +118,7 @@ export function createCarvedMaterial():THREE.MeshStandardMaterial{
  reflectedLight.indirectDiffuse+=diffuseColor.rgb*hemisphereLights[0].skyColor*.3*smoothstep(.15,.8,-inverseTransformDirection(normal,viewMatrix).y);
 #endif`);
  };
- m.customProgramCacheKey=()=>'carved-h-grain-snow-v6-'+BUILDING_SHADER_KEY+(m.bumpMap?'-bump':'');
+ m.customProgramCacheKey=()=>'carved-h-grain-snow-v7-'+BUILDING_SHADER_KEY+(m.bumpMap?'-bump':'');
  return m;
 }
 
@@ -152,6 +152,7 @@ type Rotor={mesh:THREE.InstancedMesh;anim:PartAnim;bases:Float32Array;axis:THREE
 type Bucket={batch:BuildingBatch;geo:number;tris:number;mesh:THREE.InstancedMesh;count:number;owners:CarvedInstance[];used:number;rotors:Rotor[]};
 const QUARTER=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI/2);
 const SNOW_CARD=new THREE.Color(.94,.96,.99);
+const BURNT_CARD=new THREE.Color('#1b1714');
 export class CarvedBuildingLayer{
  private scene:THREE.Scene;
  private material=createCarvedMaterial();
@@ -250,7 +251,7 @@ export class CarvedBuildingLayer{
      const base=inst.type==='watchtower'||inst.type==='keep'?3:1;
      const height=grow*(1+.45*Math.max(0,(inst.type==='watchtower'||inst.type==='keep'?owner?.storeys??base:base)-base));
      this.s.set(inst.stretch??1,height,1);this.m.compose(this.p,this.q,this.s);
-     b.mesh.setMatrixAt(b.count,this.m);b.batch.put(b.geo,this.m,inst.prosperity);
+     b.mesh.setMatrixAt(b.count,this.m);b.batch.put(b.geo,this.m,inst.prosperity,inst.burnt);
      for(const ro of b.rotors){if(b.count>=ro.mesh.instanceMatrix.count)ro.mesh=ensureInstanceCapacity(this.scene,ro.mesh,b.count+1);if((b.count+1)*16>ro.bases.length){const g=new Float32Array(Math.max(ro.bases.length*2,(b.count+1)*16));g.set(ro.bases);ro.bases=g;}this.m.toArray(ro.bases,b.count*16);}
      b.count++;b.owners.push(inst);continue;}}
    const spec=this.specs.get(key);if(!spec)continue;
@@ -267,7 +268,8 @@ export class CarvedBuildingLayer{
    }
    this.orient(inst);
    this.c.set(specSwatch(spec.materials,card.wall).hex);if(this.snow>0)this.c.lerp(SNOW_CARD,this.snow*.35);
-   this.rc.set(specSwatch(spec.materials,card.roof).hex);if(this.snow>0)this.rc.lerp(SNOW_CARD,this.snow*.85);const form=(card.windows?4:0)+(card.form??0)+Math.max(.05,Math.min(.95,card.eave/Math.max(.1,card.height)));
+   if(inst.burnt)this.c.lerp(BURNT_CARD,inst.burnt*.85);
+   this.rc.set(specSwatch(spec.materials,card.roof).hex);if(this.snow>0)this.rc.lerp(SNOW_CARD,this.snow*.85);if(inst.burnt)this.rc.lerp(BURNT_CARD,Math.min(1,inst.burnt*1.3)*.95);const form=(card.windows?4:0)+(card.form??0)+Math.max(.05,Math.min(.95,card.eave/Math.max(.1,card.height)));
    for(const m of modules){
     if(this.card.count>=this.card.mesh.instanceMatrix.count){this.card.mesh=ensureInstanceCapacity(this.scene,this.card.mesh,this.card.count+1);this.growRoofCards();}
     this.p.set(m.x,0,m.z).applyQuaternion(this.q);this.p.x+=inst.x;this.p.y+=inst.y;this.p.z+=inst.z;

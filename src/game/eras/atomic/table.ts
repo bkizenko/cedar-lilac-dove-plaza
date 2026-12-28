@@ -7,7 +7,7 @@ export const ATOMIC_BUILDINGS={
  uraniumMine:D('Uranium mine',{wood:70,stone:50,iron:20},380,7,30,'forge','Industry',1,'workshop','Digs uranium at a vein. The dust makes miners ill.'),
  enrichmentWorks:D('Enrichment works',{wood:80,stone:160,copper:40,iron:60},560,7,44,'barracks','Industry',1,'workshop','Makes fuel rods with a great deal of current. With far more of it, the heart of a bomb.'),
  weaponsLab:D('Weapons laboratory',{wood:60,stone:160,iron:40},560,8,42,'workshop','Defense',1,'workshop','Makes a warhead: one ends a town. Neighbours who learn of it will want their own.'),
- rocketBase:D('Rocket base',{wood:60,stone:200,iron:60},640,8,44,'watchtower','Defense',1,'workshop','Builds rockets and holds them ready. Once one flies nobody can call it back.'),
+ rocketBase:D('Rocket base',{wood:60,stone:200,iron:60},640,8,44,'watchtower','Defense',1,'workshop','Builds rockets and holds them ready. Once one flies nobody can call it back. Each launch throws stones over what stands close.'),
  radarStation:D('Radar station',{wood:50,stone:70,copper:24,iron:16},400,8,30,'watchtower','Defense',1,'workshop','Sees planes and rockets coming. Neglected or short of current, it sees things that are not there.'),
  hotline:D('Hotline office',{wood:50,stone:40,copper:12},300,8,22,'fibreWorkshop','Village',1,'civic','A line to every ruler who has one too. A false alarm can be asked about instead of answered.'),
  wasteVault:D('Waste vault',{wood:40,stone:220,iron:20},800,8,46,'greatCistern','Industry',1,'storage','Seals spent fuel under rock and lead. It must be left alone longer than anyone remembers.'),

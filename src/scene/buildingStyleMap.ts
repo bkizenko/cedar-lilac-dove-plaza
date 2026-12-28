@@ -49,6 +49,8 @@ export type CarvedBuildingInput={/** a world without air */airless?:boolean;comm
  mourning?:boolean;
  /** Building condition 0..1 (hp/maxHp); quantised to three wear tiers for skin grammars. */
  condition?:number;
+ /** share black from fire 0..1 (game/forces/fire.ts burntShare) */
+ burnt?:number;
  /** Share of the building work done, for the rebuilt buildings: posts, walls, rafters and cover appear in turn. */progress?:number};
 /** Distinct dwelling/granary geometries a skinned society keeps resident (id-keyed, so two huts in one village never match). */
 export const SKIN_DWELLING_VARIANTS=64;

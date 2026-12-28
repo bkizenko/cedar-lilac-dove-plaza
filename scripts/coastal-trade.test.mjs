@@ -62,6 +62,8 @@ test('a visiting builder keeps the trade load across Continue and funds one hull
  // The visitor review at 300s falls between dock construction and the
  // next 90s coastal review. Only the actual builder can take either job.
  let g=commissioningVillage(t,true,220);
+ // The visitor can only go where one of his people has been: they have seen the other halls.
+ for(const h of g.state.buildings.filter(b=>b.type==='townhall'&&b.team!==1&&b.team!==3&&!(g.state.observedSettlements??[]).some(m=>m.observer===1&&m.siteId===b.id)))(g.state.observedSettlements??=[]).push({version:1,observer:1,owner:h.team,siteId:h.id,x:h.x,z:h.z,observedAt:g.state.time,witnessId:g.state.units.find(u=>u.team===1).id,active:true});
  const commission=()=>g.state.coastalCommissions?.find(c=>c.team===1);
  drive(g,230,()=>!!commission()?.dockId);
  assert.ok(commission()?.dockId,commission()?.reason);

@@ -24,6 +24,15 @@ export function burst(g:Game,x:number,z:number,r:number,power:number,cause:strin
  for(const u of g.state.units){if(u.hp<=0)continue;const d=Math.hypot(u.x-x,u.z-z);if(d>=r)continue;u.hp-=power*STRIKES.personShare*(1-.6*d/r);if(u.hp<=0){u.hp=0;markFatal(u,'combat');dead++;}}
  return{dead,fallen};
 }
+/** What a rocket does to the ground it leaves: fire under it, stones and dust thrown wide. The pad and what rockets need beside it are built for it; homes are not. */
+export const LIFT={reach:60,/** share of its strength a building loses right at the pad */walls:.55,body:45,stands:new Set(['spaceport','rocketBase','road','cornerstone'])} as const;
+export function liftOff(g:Game,pad:Building,size=1):{hurt:number;fallen:number}{
+ const r=LIFT.reach*size,rim=Math.max(pad.w,pad.d)/2;let hurt=0,fallen=0;markBurst(g,pad.x,pad.z,14*size);
+ for(const b of [...g.state.buildings]){if(b.hp<=0||b.id===pad.id||LIFT.stands.has(b.type))continue;const d=Math.max(0,Math.hypot(b.x-pad.x,b.z-pad.z)-rim-Math.max(b.w,b.d)/2);if(d>=r)continue;hurt++;if(wreck(g,b,b.maxHp*LIFT.walls*(1-d/r),'shaken down by a rocket'))fallen++;}
+ for(const u of g.state.units){if(u.hp<=0||u.shelterId)continue;const d=Math.max(0,Math.hypot(u.x-pad.x,u.z-pad.z)-rim);if(d>=r*.6)continue;u.hp-=LIFT.body*(1-d/(r*.6));if(u.hp<=0){u.hp=0;markFatal(u,'combat');}hurt++;}
+ if(pad.team===0&&hurt>0)g.banner(fallen?`The launch threw stones over ${hurt} homes and people. ${fallen} buildings fell`:`The launch threw stones over ${hurt} buildings and people close by`,7);
+ return{hurt,fallen};
+}
 /** A store of shells or fuel that burns or falls goes up, with what it held. */
 const going=new WeakSet<Building>();
 export function burstStore(g:Game,b:Building){
