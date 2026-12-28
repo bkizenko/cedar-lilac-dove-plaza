@@ -23,3 +23,15 @@ node --experimental-strip-types --import ./scripts/game-loader.mjs --test --test
 3. The next independent C01 trial is the first native mounted hit after the fourth spear leaves and before the stored combat group loses cohesion. Its premise is different from the matched collision study already shipped.
 
 The original two-town C00 checkpoint and mature Mac review remain open. Acceptance remains 37/98.
+
+## A drafted woodworker returns to the same work
+
+On `a2c1c1306810a61ba0360eb57c3681d0bf6de90d`, the existing society-2 resident 2332 entered the known-town raid with Wood locked and borrowed the one stocked spear. After real contact at 577.00 seconds, the harness starts withdrawal through the same executor used by the raid leader. Continue preserves the original resident, mission and borrowed spear. On the base build, the resident returned the spear to owned cache 2771 at 619.30 seconds and began unlocked Food work. The original assignment was gone.
+
+The departure now remembers the current assignment before creating the raid and drawing weapons. The original lock uses the existing saved assignment field. The return consumes that record at a reachable owned cache and uses the normal weapon handoff, which can still wait for nearby danger. New orders and captivity use the existing interruption rules. The raid return defers to guard, escort and prisoner relief duties. Permanent enlisted soldiers do not receive a temporary levy record. A refused mission at the capacity limit cannot draw weapons because the mission must exist first.
+
+The corrected branch starts the return with room for more wood and an observer near a reachable generated grove. Resident 2332 returned one spear to cache 2771 at 616.00 seconds and delivered 49 timber to the same cache at 716.40 seconds. Wood stayed locked. This exercises regular work assignment and cargo delivery with no job command between withdrawal and the receipt. It does not validate the unavailable original two-town village.
+
+Both older `society-live.test.mjs` cases fail identically on untouched `a2c1c13` and the patch. One stops before automatic raid dispatch at line 31. The peace-messenger case fails its earlier hostility expectation at line 35. Those fixtures are unchanged.
+
+The next independent C00 witness is a saved Food specialization or a new duty assigned mid-return. Confirm the same resident keeps the newer assignment while retaining any physical loan until an authorized handoff. Separately trace a real carried raid load through Continue to one delivery at an owned cache. The known group-versus-physical-frontage C01 comparison remains queued. No gate is closed.

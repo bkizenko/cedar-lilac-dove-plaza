@@ -28,7 +28,9 @@ import {societyRelation,societiesAreFoes,recordSocietyContact,declareSocietyHost
 import {inFrontierGrace} from './antagonism';
 import {WILD_YEARS,wildNow,wildPrey} from './wildYears';
 import {armFromStock} from './armingCall';
-import {queueStandDown} from './demobilization';
+import {protectedStandingService,queueStandDown} from './demobilization';
+import {workOf} from './calledUp';
+import {hasPrisonerGuardDuty} from './prisonerGuardQueries';
 
 export const RIVAL_ACTIVITY_RULES={version:1,reviewSeconds:90,firstReviewSeconds:120,raidRecoverySeconds:360,peaceRetrySeconds:180,recentLimit:128,maximumMissions:256,contactMeters:12,talkSeconds:4,minimumDiplomaticAdults:4,minimumFoodSeconds:180,maximumJourneySeconds:480,travelAllowance:1.6,waterPerSecond:.008,foodGraceSeconds:60,waterGraceSeconds:180} as const;
 export type RivalActivityKind='raid'|'peace'|'message';
@@ -37,7 +39,7 @@ export type RivalActivityEvent={timeSeconds:number;team:number;partner:number;ki
 export type RivalActivityJournal={version:1;totals:Record<string,number>;recent:RivalActivityEvent[]};
 export type RivalMissionActor={id:number;lastX:number;lastZ:number;lost?:boolean;returned?:boolean};
 export type RivalMission=import("./communityHandoverTypes").HandoverProvenance&{id:number;team:number;partner:number;kind:RivalActivityKind;messageId?:number;targetId:number;targetSite?:{x:number;z:number;w:number;d:number};phase:'outbound'|'contact'|'returning'|'suspended'|'completed'|'lost';actors:RivalMissionActor[];createdAt:number;talkSeconds:number;food:number;waterLiters:number;resolved:boolean;blockedReason?:string};
-export type RivalActivityUnit=Unit&{societyMissionId?:number};
+export type RivalActivityUnit=Unit&{societyMissionId?:number;raidLevy?:1};
 export type RivalActivityState={rivalActivity?:RivalActivityJournal;rivalMissions?:RivalMission[];rivalActivityNextReview?:{team:number;timeSeconds:number}[]};
 const state=(g:Game)=>g.state as Game['state']&RivalActivityState;
 const missionIndexes=new WeakMap<Game,{list:RivalMission[];length:number;byId:Map<number,RivalMission>}>();
@@ -135,8 +137,13 @@ export function dispatchPairRaid(g:Game,team:number,reserve:number,partner:numbe
  if(state(g).rivalMissions?.some(m=>m.team===team&&m.kind==='raid'&&active(m)))return refusal(g,team,other,'raid','An existing party must finish or return');
  const assessment=assessRivalPairRaid(g,team,reserve,partner),plan=assessment.plan;if(!plan)return refusal(g,team,other,'raid',assessment.reason||'No feasible raid target');
  recordRivalActivity(g,{team,partner:plan.target.team,kind:'raid',stage:'feasible'});
- for(const u of plan.fighters)if(u.type==='worker'&&!u.militia){if(!armFromStock(g,u,team))u.militia=true;(u as Unit&{raidLevy?:1}).raidLevy=1;}
- const m=newMission(g,team,plan.target.team,'raid',plan.target.id,plan.fighters);if(!m)return refusal(g,team,plan.target.team,'raid','All bounded mission slots are active');
+ const levies=plan.fighters.filter(u=>u.type==='worker'&&!u.militia).map(u=>({u,work:workOf(u)}));
+ const m=newMission(g,team,plan.target.team,'raid',plan.target.id,plan.fighters);if(!m)return refusal(g,team,other,'raid','All bounded mission slots are active');
+ for(const {u,work} of levies){
+  if(!armFromStock(g,u,team))u.militia=true;
+  (u as RivalActivityUnit).raidLevy=1;
+  u.called={...work,since:g.state.time};
+ }
  m.targetSite={x:plan.target.x,z:plan.target.z,w:plan.target.w,d:plan.target.d};
  const goal=goalAgainst(g,team,plan.target.team),aim=goal==='conquer'?'raid':goal; // a small party cannot hold a town
  for(const u of plan.fighters){u.townGoal=aim;u.order='attackmove';u.tx=plan.target.x;u.tz=plan.target.z;u.attackDestination={x:plan.target.x,z:plan.target.z};u.target=null;u.pillage=plan.target.team;u.workReason='Raiding a known neighboring society';g.invalidateRoute(u);}return {accepted:true as const,missionId:m.id,partner:plan.target.team};
@@ -244,7 +251,10 @@ export function societyMissionAI(g:Game,u:Unit,dt:number){
  }
  if(m.phase==='suspended'||u.emergency)return false;
  if(m.phase!=='returning'&&g.state.time-m.createdAt>RIVAL_ACTIVITY_RULES.maximumJourneySeconds)returnMission(g,m,'Journey time limit reached — returning the same resident');
- const returning=m.phase==='returning',target=returning?supplyDrops(g,m.team).sort((a,b)=>distance(u,a)-distance(u,b)).find(d=>!!supplyApproach(g,u,d)):m.kind==='message'?(localSettlementHall(g,u,m.partner)||settlementJourneySite(g,u,m.partner)):supplyDrops(g,m.partner).find(d=>d.kind==='camp'?m.targetId===-m.partner-1:d.id===m.targetId);
+ const returning=m.phase==='returning';
+ const levy=m.kind==='raid'&&(u as RivalActivityUnit).raidLevy===1;
+ if(returning&&levy&&(protectedStandingService(g,u)||u.escortId!==undefined||hasPrisonerGuardDuty(g,u.id)))return false;
+ const target=returning?supplyDrops(g,m.team).sort((a,b)=>distance(u,a)-distance(u,b)).find(d=>!!supplyApproach(g,u,d)):m.kind==='message'?(localSettlementHall(g,u,m.partner)||settlementJourneySite(g,u,m.partner)):supplyDrops(g,m.partner).find(d=>d.kind==='camp'?m.targetId===-m.partner-1:d.id===m.targetId);
  const spot=target&&supplyApproach(g,u,target);if(!target||!spot){if(!returning){returnMission(g,m,'Partner or route lost — returning with paid supplies');return true;}m.blockedReason='No reachable cache or settlement entrance';u.order='hold';return true;}
  u.tx=spot.x;u.tz=spot.z;u.target=null;u.order=returning?'return':'move';
  if(!supplyReached(g,u,target,spot)){g.steer(u,dt);return true;}
@@ -253,7 +263,20 @@ export function societyMissionAI(g:Game,u:Unit,dt:number){
   if(u.carry>0&&u.carryType){const kind=u.carryType,amount=u.carry;if(!deliverSamples(g,u))return true;recordCargoDelivery(g,u,target);noteLoot(g,u);if(kind==='food')receiveFood(g,u.team,amount,u.carryFood);else g.tribe(u.team)[kind]+=amount;recordHaulDelivery(g,u);recordRivalActivity(g,{team:m.team,partner:m.partner,kind:m.kind,stage:'goods_delivered',amount,missionId:m.id,actorIds:[u.id],reason:kind});u.carry=0;u.carryType=null;u.carryFood=undefined;}
   if(m.kind!=='raid'){receiveFood(g,m.team,m.food);const stock=g.tribe(m.team).survival;if(stock)stock.waterLiters+=m.waterLiters;m.food=0;m.waterLiters=0;}
   if(m.kind==='message'){const message=g.state.diplomaticMessages?.find(p=>p.id===m.messageId);if(message&&message.phase!=='delivered'&&message.phase!=='lost')message.missionId=undefined;}
-  const actor=m.actors.find(a=>a.id===u.id)!;actor.returned=true;(u as RivalActivityUnit).societyMissionId=undefined;u.order='idle';u.recalled=false;u.workReason='Journey completed — physically home';{const l=u as Unit&{raidLevy?:1};if(l.raidLevy){delete l.raidLevy;if(u.type==='worker')u.militia=false;else queueStandDown(g,u);}}recordRivalActivity(g,{team:m.team,partner:m.partner,kind:m.kind,stage:'actors_returned',missionId:m.id,actorIds:[u.id]});g.workBoard.reset();return true;
+  const actor=m.actors.find(a=>a.id===u.id)!;
+  actor.returned=true;
+  (u as RivalActivityUnit).societyMissionId=undefined;
+  u.order='idle';u.recalled=false;u.workReason='Journey completed — physically home';
+  if(levy){
+   delete (u as RivalActivityUnit).raidLevy;
+   // A renewed alarm may already have transferred the remembered job back to the resident.
+   const work=workOf(u);
+   delete u.called;
+   u.job=work.job;u.jobLock=work.jobLock;u.workCheckAt=0;
+   if(u.type==='worker')u.militia=false;
+   else queueStandDown(g,u,true);
+  }
+  recordRivalActivity(g,{team:m.team,partner:m.partner,kind:m.kind,stage:'actors_returned',missionId:m.id,actorIds:[u.id]});g.workBoard.reset();return true;
  }
  const receiver=g.state.units.find(p=>p.team===m.partner&&p.hp>0&&!p.prisoner&&!isDependent(g,p)&&distance(p,u)<=RIVAL_ACTIVITY_RULES.contactMeters&&distance(p,target)<=RIVAL_ACTIVITY_RULES.contactMeters+('w'in target?Math.max(target.w,target.d)*.5:target.radius));
  if(!receiver){m.blockedReason='Waiting for a living local representative';return true;}

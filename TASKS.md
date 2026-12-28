@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 28 · A temporary raid levy returns to the same locked job.** A drafted woodworker switched to unlocked Food after handing in a borrowed spear. After the correction, the original resident returned the spear once and delivered 49 timber with Wood locked through Continue. Original two-town C00 remains open. [Levy return evidence](docs/playtests/first-sighting-continue-dec28.md#a-drafted-woodworker-returns-to-the-same-work)
+
 **Dec 28 · A real rival scout, its report and the first raid survive Continue.** A scout carried the hall report home. The raid stayed blocked until physical delivery, and the original party made contact after another reload. This is a save and launch witness. Original two-town C00 remains open. [First-sighting evidence](docs/playtests/first-sighting-continue-dec28.md)
 
 **Dec 28 · A loose matchlock returns its iron when the field is quiet.** An actual fallen gun previously disappeared after Continue without crediting the holder. The quiet-field sweep now uses the same stock rules as carried returns. A nearby armed rival blocks recovery. Claude’s intervening integration removed the startup reports that had blocked strict saves. Fresh age-2 and age-6 worlds now reload. Original C00 remains open. [Recovery evidence](docs/playtests/pursuit-return-dec27.md)
