@@ -6,7 +6,8 @@ import {BUILDINGS,UNITS} from './constants';
 import {foodInventory,receiveFood,takeFoodLot} from './pantry';
 import {setCarriedFood} from './tradeFood';
 import {carryingCapacity} from './haulage';
-import {PARCEL_ITEMS,beginLootReturn} from './stolenCargo';
+import {beginLootReturn} from './stolenCargo';
+import {LOOT_PLACES,loadAt} from './lootPlace';
 import {acceptPrisonerSurrender} from './captivity';
 import {nudgeSocietyRelation,recordedGrievance,recordSocietyContact} from './societyRelations';
 import {villagePersonality} from './villagePersonality';
@@ -35,26 +36,19 @@ const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z
 const hash=(a:number,b:number,c:number)=>{let h=(Math.imul(a+1,0x9e3779b1)^Math.imul(b+7,0x85ebca6b)^Math.imul(c+31,0xc2b2ae35))>>>0;h=Math.imul(h^(h>>>15),0x2c1b3c6d)>>>0;h=Math.imul(h^(h>>>12),0x297a2d39)>>>0;return((h^(h>>>15))>>>0)/4294967296;};
 const armed=(u:Unit)=>!!u.militia||!['worker','leader'].includes(u.type);
 const RES:readonly ResKind[]=['food','iron','copper','wood','stone'];
-/** What is worth carrying from where: treasure houses hold treasure, stores hold stores. */
-const TREASURE=new Set(['market','mint','countingHouse','silverYard','temple','townhall','monastery','guildHall','hut','house']);
-const PLACES=new Set([...TREASURE,'warehouse','smokehouse','raisedGranary','titheBarn','coldStore','pen','forge','smithy','armoury','workshop','inn','weavingHall','dyeHouse','lumber','quarry','dock']);
-export const canRob=(b:Building)=>PLACES.has(b.type)&&b.hp>0&&!b.plannedCost;
+/** Homes, pens, and every place that holds goods (lootPlace.ts). */
+export const canRob=(b:Building)=>(['pen','hut','house'].includes(b.type)||!!LOOT_PLACES[b.type])&&b.hp>0&&!b.plannedCost;
 
 export type Load={kind:ResKind|ItemKind;amount:number};
 /** What one person would find there and could carry. */
 /** Those who live by raiding know what to take and how to carry it. */
 export function lootAt(g:Game,u:Unit,b:Building):Load|null{const l=lootThere(g,u,b),k=1+edge(g,u.team,'raids');if(!l||k<=1)return l;const t=g.tribe(b.team),has=l.kind==='food'||(RES as readonly string[]).includes(l.kind)?t[l.kind as ResKind]??0:(t.items as Record<string,number>)?.[l.kind]??0;return{...l,amount:Math.max(l.amount,Math.min(Math.floor(l.amount*k),Math.floor(has)))};}
 function lootThere(g:Game,u:Unit,b:Building):Load|null{
- const t=g.tribe(b.team),items=(t.items??{}) as Partial<Record<ItemKind,number>>;
+ const t=g.tribe(b.team);
  if(b.type==='pen')return (g.state.livestock??[]).some(a=>a.pen===b.id&&a.hp>0&&a.ledBy===undefined)?{kind:'food',amount:6}:null;
- const fine=PARCEL_ITEMS.filter(k=>(items[k]??0)>=1).sort((a,c)=>rank(a)-rank(c)||(items[c]??0)-(items[a]??0))[0];
- if(fine&&TREASURE.has(b.type))return{kind:fine,amount:Math.min(8,Math.floor(items[fine]!))};
  if(b.type==='hut'||b.type==='house')return (t.food??0)>=6?{kind:'food',amount:3}:null;
- const hungry=reserveSeconds(g,u.team)<R.hungrySeconds,kind=[...RES].filter(k=>(t[k]??0)>=8).sort((a,c)=>(hungry?+(c==='food')-+(a==='food'):0)||(t[c]??0)*worth(c)-(t[a]??0)*worth(a))[0];
- return kind?{kind,amount:Math.floor(Math.min(carryingCapacity(u,kind),t[kind]*.25,14))}:fine?{kind:fine,amount:Math.min(8,Math.floor(items[fine]!))}:null;
+ const l=loadAt(g,b,14,reserveSeconds(g,u.team)<R.hungrySeconds);if(!l)return null;return{kind:l.kind,amount:l.fine?l.amount:Math.max(1,Math.floor(Math.min(l.amount,carryingCapacity(u,l.kind))))};
 }
-const rank=(k:string)=>{const i=['gold','silver','coins','purpleCloth','blueCloth','bronze','ironMetal','copperMetal','saltLoaf'].indexOf(k);return i<0?99:i;};
-const worth=(k:ResKind)=>k==='iron'?4:k==='copper'?3:k==='food'?2:1;
 export const loadWords=(l:Load)=>`${l.amount} ${({saltLoaf:'salt',ironMetal:'iron bars',copperMetal:'copper bars',purpleCloth:'purple cloth',blueCloth:'blue cloth'} as Record<string,string>)[l.kind]??l.kind}`;
 /** Out of their store and into these hands. The same goods, nothing made. */
 export function takeLoad(g:Game,u:Unit,b:Building):Load|null{

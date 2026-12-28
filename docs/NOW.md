@@ -97,6 +97,7 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 - Camels: a full herd species (milk, meat, strongest pack animal). Desert riders sit on them. No wild camels yet: a village can only get them from a clan's herd.
 - Tests: scripts/nomads.test.mjs. Known failing before this: civs-landing 1, husbandry-commands 5.
 
+- Boris, 28 Dec 08:54: "Yes. Obviously how much loot u can take on a raid depends on place ur raiding but i think thats common sense" (yes = delete the seven oldest builds on the Mac: done.)
 - Boris, 27 Dec 19:53: "No auto work should start off. But in ur tests u can turn it on. / Is everything from the battle sim in the game?" Decided: Auto work is off at the start of every game.
 - Battle page kinds that the village game cannot make yet: all artillery pieces with crews (guns/), all aircraft (air/), light horse and lancers (horseKinds.ts). placeGun, launchCraft and Unit.horse are only used by battleField.ts (nomad riders apart). Battle page only: nobody idles (fieldStep keepAtIt), first-person company keys (walkMode FIELD_KEYS). Next: bring these in, for every people.
 

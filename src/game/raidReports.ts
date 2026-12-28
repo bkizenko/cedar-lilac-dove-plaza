@@ -51,9 +51,9 @@ export function noteRaidExposed(g:Game,attackerTeam:number,defender:number,loot:
 }
 const carriedHooks:((g:Game,by:number,from:number)=>void)[]=[];
 export function registerRaidCarried(f:(g:Game,by:number,from:number)=>void){carriedHooks.push(f);}
-export function noteRaidCarried(g:Game,u:Unit,defender:number,kind:LootKind,amount:number){
+export function noteRaidCarried(g:Game,u:Unit,defender:number,kind:LootKind|'goods',amount:number){
  if(u.team!==3)(u as Unit&{plunder?:1}).plunder=1;if(amount>0)for(const f of carriedHooks)f(g,u.team,defender);
- if(!enabled(g)||!(amount>0))return;const rec=recordFor(g,u.team,defender,false);if(!rec)return;
+ if(!enabled(g)||!(amount>0)||kind==='goods')return;const rec=recordFor(g,u.team,defender,false);if(!rec)return;
  rec.carried[kind]=(rec.carried[kind]||0)+amount;addIds(rec.attackerIds,u.id);rec.lastActivityAt=g.state.time;
 }
 const living=(g:Game,ids:number[])=>{const by=new Map(g.state.units.map(u=>[u.id,u]));return ids.map(i=>by.get(i)).filter((u):u is Unit=>!!u&&u.hp>0);};
