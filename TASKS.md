@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 28 · A spent sidearm stays empty through Continue.** The issued revolver keeps zero rounds whether drawn, stowed or kept in reserve. A paid refill and the subsequent physical rifle return were exercised on the same villager. Original C00 remains open. [Sidearm evidence](docs/playtests/pursuit-return-dec27.md)
+
 **Dec 28 · A packed matchlock returns its iron at the cache.** After a real alarm, the same villager carries a recovered matchlock and a borrowed rifle through Continue from 46 metres away. Either held weapon gives the same stock receipt, then the villager delivers timber with Wood still locked. Original C00 remains open. [Matchlock evidence](docs/playtests/pursuit-return-dec27.md)
 
 **Dec 28 · A repeating rifle keeps its remaining shots through Continue.** A paid rifle with 71 or 70 shots keeps that exact count, including after Keep Arms or packing it behind a spear. The last shot runs out once, and returning the rifle credits one weapon. Original C00 remains open. [Repeater evidence](docs/playtests/pursuit-return-dec27.md)
