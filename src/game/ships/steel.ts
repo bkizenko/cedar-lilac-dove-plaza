@@ -25,9 +25,9 @@ export const STEEL_PLANS:Readonly<Record<string,PlanTemplate>>=Object.freeze({
 export type ShipArms={reach:number;off:number;every:number;ball:number;shore:number;ammo:'gunpowder'|'shell';/** turrets turn; other guns stand along the sides */turret?:true;/** strikes under the armour */low?:true};
 export const SHIP_ARMS:Readonly<Record<string,ShipArms>>=Object.freeze({
  'fighting.guns':{reach:70,off:48,every:9,ball:46,shore:30,ammo:'gunpowder'},
- 'fighting.turrets':{reach:88,off:62,every:8,ball:52,shore:34,ammo:'gunpowder',turret:true},
- 'fighting.quickGuns':{reach:85,off:55,every:4,ball:30,shore:14,ammo:'shell',turret:true},
- 'fighting.bigGuns':{reach:135,off:100,every:10,ball:66,shore:42,ammo:'shell',turret:true},
- 'fighting.torpedoes':{reach:52,off:34,every:16,ball:95,shore:0,ammo:'shell',turret:true,low:true},
+ 'fighting.turrets':{reach:88,off:62,every:8,ball:80,shore:34,ammo:'gunpowder',turret:true},
+ 'fighting.quickGuns':{reach:85,off:55,every:4,ball:38,shore:14,ammo:'shell',turret:true},
+ 'fighting.bigGuns':{reach:135,off:100,every:10,ball:112,shore:42,ammo:'shell',turret:true},
+ 'fighting.torpedoes':{reach:52,off:34,every:16,ball:120,shore:0,ammo:'shell',turret:true,low:true},
 });
 export const FARTHEST=Math.max(...Object.values(SHIP_ARMS).map(a=>a.reach));

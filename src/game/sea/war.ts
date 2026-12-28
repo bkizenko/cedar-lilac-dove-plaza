@@ -51,9 +51,16 @@ export function tickSeaWar(g:Game){
  unloadPrizes(g);
  const crew=crews(g);if(crew.size<1)return;
  const afloat=boats.filter(b=>b.hp>0&&crew.has(b.id)),teams=new Set(afloat.map(b=>b.team));if(teams.size<2&&!afloat.some(b=>b.war))return;
+ keepApart(g,afloat,dt);
  for(const b of afloat){const men=crew.get(b.id)!;
   let near:Riverboat|undefined,nd:number=FARTHEST;for(const o of boats)if(o.hp>0&&o.team!==b.team&&crew.has(o.id)&&foes(g,b.team,o.team)){const d=dist(o,b);if(underWater(g,o,d,b))continue;if(d<nd&&(b.team!==0||sailInSight(g,o))){nd=d;near=o;}}
   if(near&&nd<R.gunReach)m.close.set(b.id,now+3);order(g,b,men,near,nd,crew,m);shoot(g,b,men,near,nd,crew,m,dt);}
+}
+/** Two hulls do not lie in the same water, unless one is being boarded or rammed. */
+function keepApart(g:Game,l:readonly Riverboat[],dt:number){
+ const busy=navalState(g)?.boardings;for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){const a=l[i],b=l[j];if(a.team!==b.team&&(a.war?.target===b.id||b.war?.target===a.id)&&!armsOf(a)&&!armsOf(b)||busy?.some(x=>(x.attackerBoat===a.id||x.targetBoat===a.id)&&(x.attackerBoat===b.id||x.targetBoat===b.id)))continue;
+  const room=Math.max(5,(boatClass(a).length+boatClass(b).length)*.36);let dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d>=room)continue;if(d<.1){dx=Math.cos(a.id);dz=Math.sin(a.id);d=1;}const k=Math.min(2.2*dt,(room-d)/2);
+  for(const [o,s] of [[a,-1],[b,1]] as const){const x=o.x+dx/d*k*s,z=o.z+dz/d*k*s;if(g.height(x,z)>g.waterAt(x,z)-1)continue;const cap=g.state.units.find(u=>u.id===o.captain);o.x=x;o.z=z;if(cap){cap.x=x;cap.z=z;}}}
 }
 function order(g:Game,b:Riverboat,men:Unit[],near:Riverboat|undefined,nd:number,crew:Map<number,Unit[]>,m:Mem){
  const w=b.war,cap=men.find(u=>u.id===b.captain),busy=navalState(g)?.boardings.some(x=>x.attackerBoat===b.id||x.targetBoat===b.id);
@@ -102,7 +109,7 @@ function engage(g:Game,b:Riverboat,men:Unit[],t:Riverboat,them:Unit[]){
  const td=designOfBoat(g,t.id),board=men.filter(fighter).length*Math.max(.3,designStrength(d,'boarding',men.length)),repel=them.reduce((n,u)=>n+(fighter(u)?1:.35),0)*Math.max(.3,designStrength(td,'boarding',them.length)+.2);
  const shooters=men.filter(u=>u.range>4).length;
  const engines=!guns&&hasEngines(b)&&board<repel*1.5;
- if((guns||engines)&&t.hp>boatClass(t).maxHp*.3||shooters>=3&&board<repel*1.2){const want=guns?armsOf(b)!.off:engines?R.engineStandOff:R.standOff;if(range>want+6)to(g,b,cap,t.x-dx*want,t.z-dz*want);else if(range<want-8)to(g,b,cap,b.x-dx*14,b.z-dz*14);else{cap.order='hold';if(!armsOf(b)?.turret){b.facing=Math.atan2(dx,dz)+Math.PI/2;cap.facing=b.facing;}}return;}
+ if((guns||engines)&&t.hp>boatClass(t).maxHp*.3||shooters>=3&&board<repel*1.2){const want=guns?armsOf(b)!.off:engines?R.engineStandOff:R.standOff;if(range>want+6)to(g,b,cap,t.x-dx*want,t.z-dz*want);else if(range<(guns?want*.4:want-8))to(g,b,cap,b.x-dx*14,b.z-dz*14);else{cap.order='hold';if(!armsOf(b)?.turret){b.facing=Math.atan2(dx,dz)+Math.PI/2;cap.facing=b.facing;}}return;}
  const why=boardingIssue(g,b.id,t.id,b.team);if(!why){ensureNaval(g);beginBoarding(g,b.id,t.id,b.team);return;}
  to(g,b,cap,t.x,t.z);
 }

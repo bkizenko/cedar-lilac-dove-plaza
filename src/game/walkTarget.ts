@@ -1,3 +1,4 @@
+import {armNow} from './fighterHands';
 import type {Game} from './sim';
 import type {Building,Critter,ResourceNode,Unit} from './types';
 import {BUILDINGS} from './constants';
@@ -91,8 +92,8 @@ export function doDeed(g:Game,u:Unit,seen:Seen,begin:()=>void):boolean{
   const n=Math.min(Math.floor(f.n),QUIVER_RULES.full-arrowsOf(u));if(n<1)return false;giveArrows(u,n);f.n-=n;if(f.n<1)g.state.fallenArrows=g.state.fallenArrows!.filter(o=>o!==f);g.onSfx('drop',{x:u.x,z:u.z});return true;
  }
  if(seen.deed==='glass'){const c=duskglass(g).find(c=>c.cell===seen.id);return !!c&&pickGlass(g,u,c);}
- if(seen.deed==='arm'){const m=meant.get(u),a=m&&(g.state as {fallenArms?:unknown[]}).fallenArms?.includes(m)?m:armNear(g,u.x,u.z,R.reach);if(!a||!takeArm(g,u,a))return false;g.onSfx('drop',{x:u.x,z:u.z});return true;}
- if(seen.deed==='rack'){if(!takeFromRack(g,u,(seen.node as Building).type))return false;g.onSfx('drop',{x:u.x,z:u.z});return true;}
+ if(seen.deed==='arm'){const m=meant.get(u),a=m&&(g.state as {fallenArms?:unknown[]}).fallenArms?.includes(m)?m:armNear(g,u.x,u.z,R.reach);if(!a||!takeArm(g,u,a))return false;armNow(u);g.onSfx('drop',{x:u.x,z:u.z});return true;}
+ if(seen.deed==='rack'){if(!takeFromRack(g,u,(seen.node as Building).type))return false;armNow(u);g.onSfx('drop',{x:u.x,z:u.z});return true;}
  if(seen.deed==='flag'){const r=raiseFlag(g,u,seen.id);if(!r)return false;g.onSfx('fight:horn',{x:u.x,z:u.z});g.banner(r,4);return true;}
  if(seen.deed==='take'){const o=seen.unit!,was=u.conflictIntent;u.conflictIntent='capture';const r=acceptPrisonerSurrender(g,o,u.team,true);if(was)u.conflictIntent=was;else delete u.conflictIntent;g.banner(r.accepted?`${o.name||'The prisoner'} walks with you. Lead them home`:r.reason,3);return r.accepted;}
  if(!seen.node)return false;

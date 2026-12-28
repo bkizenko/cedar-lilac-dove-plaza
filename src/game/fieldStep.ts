@@ -1,6 +1,7 @@
 import {handOf} from './fighterHands';
 import type {Game} from './sim';
 import type {Unit} from './types';
+import {riverboatAI} from './boats';
 import {battleAI,hostBroken,takeFinishedWoundedRout,tickBattle,wasSent} from './battle';
 import {tickFormations} from './combatDoctrine';
 import {tickFightCues} from './fightCues';
@@ -74,6 +75,7 @@ if(s.walkDirty)g.rebuildWalk();
  if(!town)for(const u of s.units)if(u.emergency)delete u.emergency;
  tickAir(g,dt);tickGuns(g,dt);tickLadders(g,dt);if(s.fires)tickFire(g,dt);
  g.eachFieldActor((u:Unit)=>{
+  if(u.boat){riverboatAI(g,u,dt);return;}if(g.fieldSea)return;
   if(raiderRetaliationAI(g,u,dt))return;
   if(u.frontierArrival&&u.seaRaid&&!u.prisoner&&(frontierArrivalAI(g,u,dt)||seaRaidAI(g,u,dt)))return;
   if(prisonerAI(g,u,dt)||battleAI(g,u,dt)||town&&emergencyResponse(g,u,dt)||siegeRamAI(g,u,dt)||captureIntentAI(g,u,dt)||massRaidAI(g,u,dt))return;

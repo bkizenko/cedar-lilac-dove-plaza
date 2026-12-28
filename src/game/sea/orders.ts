@@ -55,6 +55,10 @@ export function sendAboard(g:Game,boatId:number):{accepted:boolean;reason:string
 export function shipsAssault(g:Game,ships:readonly Riverboat[],target?:Unit|Building|P):number{
  if(target&&'kind' in target&&target.kind==='building')return shipsBatter(g,ships,target).accepted?ships.length:0;
  if(target&&!('kind' in target))return sailShips(g,ships,target,true);
+ if(!target){ // each takes the enemy nearest to her that fewest of the others are after
+  const foesNow=(g.state.boats??[]).filter(b=>b.hp>0&&b.captain!==undefined&&foes(g,0,b.team)&&(g.fieldSea||g.visibleAt(b.x,b.z)||sailInSight(g,b))),taken=new Map<number,number>();let n=0;
+  for(const b of ships){if(b.captain===undefined)continue;const t=[...foesNow].sort((p,q)=>dist(p,b)+60*(taken.get(p.id)??0)-dist(q,b)-60*(taken.get(q.id)??0))[0];if(!t)break;taken.set(t.id,(taken.get(t.id)??0)+1);b.war={v:1,kind:'hunt',target:t.id,until:g.state.time+R.seconds,own:true};n++;}
+  return n;}
  const at=ships[0],named=target&&(target as Unit).boat?.id,foe=named!==undefined?g.state.boats?.find(b=>b.id===named):(g.state.boats??[]).filter(b=>b.hp>0&&b.captain!==undefined&&foes(g,0,b.team)&&(g.visibleAt(b.x,b.z)||sailInSight(g,b))).sort((a,b)=>dist(a,at)-dist(b,at))[0];
  return foe&&shipsAttack(g,ships,foe.id).accepted?ships.length:0;
 }

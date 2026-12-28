@@ -517,6 +517,8 @@ export class Game {
   /** what else a ground of the battle page asks for, every step (battleField.ts) */
   /** nobody has raised the alarm yet */
   fieldQuiet?:boolean;
+  /** battle page: a fight between ships */
+  fieldSea?:boolean;
   fieldRule?:(g:Game,dt:number)=>void;
   /** battle page: once begun, when, and what the other side was told ('' = to stand) */
   fieldStarted?:()=>{at:number;enemy:'attack'|'hold'|''}|null;

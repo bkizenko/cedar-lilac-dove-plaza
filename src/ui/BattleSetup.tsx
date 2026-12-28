@@ -4,7 +4,7 @@ import type {Engine} from '../game/engine';
 import {COMBAT_RANKS} from '../game/warfare';
 import {GUNS,isGunKind} from '../game/guns';
 import {isAirKind} from '../game/air/rules';
-import {armySize,beginFight,enemyTeam,FIELD,kindName,kindStep,mostCraft,mostGuns,plainTune,reinforce,rosterOf,sendAway,usualEnemy,type FieldKind,type FieldSettings,type Place} from '../game/battleField';
+import {armySize,heads,isShipKind,mostShips,beginFight,enemyTeam,FIELD,kindName,kindStep,mostCraft,mostGuns,plainTune,reinforce,rosterOf,sendAway,usualEnemy,type FieldKind,type FieldSettings,type Place} from '../game/battleField';
 import {ageOfArmies,armyOf,readyOf,TIMES} from '../game/battleTimes';
 import {fieldSettings,openField,reopen,watchField} from '../game/battleOpen';
 import {armyNow,Count,FightBar,useNow} from './soldiers/FightBar';
@@ -12,18 +12,18 @@ import {BATTLE_SPEEDS} from '../game/simulationSpeed';
 import {GoalLine} from './soldiers/GoalLine';
 import './BattleSetup.css';
 
-const GROUNDS:[Place,string][]=[['field','Open field'],['forest','Forest ambush'],['pass','Mountain pass'],['bridge','Bridge'],['ford','River ford'],['hill','Take the hill'],['attack','Storm a town'],['defend','Defend the walls'],['land','Village raid'],['beach','Beach landing'],['desert','Desert wagons'],['street','Village streets'],['night','Night rescue']];
+const GROUNDS:[Place,string][]=[['field','Open field'],['forest','Forest ambush'],['pass','Mountain pass'],['bridge','Bridge'],['ford','River ford'],['hill','Take the hill'],['attack','Storm a town'],['defend','Defend the walls'],['land','Village raid'],['beach','Beach landing'],['desert','Desert wagons'],['street','Village streets'],['night','Night rescue'],['sea','Open sea']];
 type Count=Partial<Record<FieldKind,number>>;
 type SideNow={time:number;n:Count;skill:number};
 type Pick={place:Place;sides:[SideNow,SideNow]};
 const KEEP='hearthwild:battle-sides',ready=(time:number,skill=2):SideNow=>({time,n:readyOf(time),skill}),plain=():Pick=>({place:'field',sides:[ready(0),ready(0)]});
-const ALL=[...new Set(TIMES.flatMap(t=>t.kinds))];
+const ALL=[...new Set(TIMES.flatMap(t=>[...t.kinds,...t.ships]))],atSea=(p:Pick)=>p.place==='sea',kindsIn=(t:typeof TIMES[number],sea:boolean)=>sea?t.ships:t.kinds;
 function last():Pick{
  try{const p=JSON.parse(localStorage.getItem(KEEP)??'null') as Pick|null;if(p&&GROUNDS.some(g=>g[0]===p.place)&&p.sides?.length===2&&p.sides.every(s=>TIMES[s.time]&&s.n&&Object.entries(s.n).every(([k,n])=>ALL.includes(k as FieldKind)&&Number.isFinite(n))&&Object.values(s.n).some(n=>n!>0)&&COMBAT_RANKS[s.skill]))return p;}catch{/* a page that keeps nothing */}
  return plain();
 }
 const settingsOf=(p:Pick):FieldSettings=>{const armies=p.sides.map(s=>armyOf(s.n,s.skill)) as FieldSettings['armies'];return{...fieldSettings(),place:p.place,enemy:usualEnemy(p.place),armies,age:Math.max(ageOfArmies(armies),...p.sides.map(s=>TIMES[s.time].age??0)),tune:plainTune()};};
-const kindsOf=(s:SideNow)=>[...new Set([...TIMES[s.time].kinds,...(Object.keys(s.n) as FieldKind[]).filter(k=>s.n[k]!>0)])];
+const kindsOf=(s:SideNow,sea=false)=>[...new Set([...kindsIn(TIMES[s.time],sea),...(Object.keys(s.n) as FieldKind[]).filter(k=>s.n[k]!>0)])];
 /** Where fresh people come up: behind their own side. */
 function behind(engine:Engine,side:0|1){
  const r=rosterOf(engine.game),up=(side?r.theirs:r.mine).filter(u=>u.hp>0&&!u.rout),foes=(side?r.mine:r.theirs).filter(u=>u.hp>0),mid=(l:typeof up)=>({x:l.reduce((n,u)=>n+u.x,0)/l.length,z:l.reduce((n,u)=>n+u.z,0)/l.length});
@@ -35,7 +35,7 @@ function behind(engine:Engine,side:0|1){
 /** Everything about the battle is changed on the battle itself: more or fewer of any troop on either side, how good they are, the time and the ground. Before the fight the ranks are drawn up anew; during it, fresh people come up from behind. */
 export default function BattleSetup({engine}:{engine:Engine}){
  const [pick,setPick]=useState(last),[edit,setEdit]=useState(true),now=useRef(pick),done=useRef(false),first=useRef(true),later=useRef<ReturnType<typeof setTimeout>>(undefined);
- const view=useNow(()=>({paused:engine.game.state.paused,speed:engine.game.state.speed,begun:!!engine.game.fieldOnly&&rosterOf(engine.game)?.startedAt!==null,fp:!!engine.firstPerson?.active,picked:engine.game.selectedUnits().length>0,ordered:done.current||(done.current=!!engine.game.fieldOnly&&rosterOf(engine.game)?.startedAt!==null&&engine.game.selectedUnits().some(u=>u.order==='move'||u.order==='attack'||u.order==='attackmove'||!!u.assault)),own:armyNow(engine,0,[]).men,foe:armyNow(engine,1,[]).men,tiles:edit?([0,1] as const).map(i=>armyNow(engine,i,kindsOf(now.current.sides[i])).tiles):[]}));
+ const view=useNow(()=>({paused:engine.game.state.paused,speed:engine.game.state.speed,begun:!!engine.game.fieldOnly&&rosterOf(engine.game)?.startedAt!==null,fp:!!engine.firstPerson?.active,picked:engine.game.selectedUnits().length>0,ordered:done.current||(done.current=!!engine.game.fieldOnly&&rosterOf(engine.game)?.startedAt!==null&&engine.game.selectedUnits().some(u=>u.order==='move'||u.order==='attack'||u.order==='attackmove'||!!u.assault)),own:armyNow(engine,0,[]).men,foe:armyNow(engine,1,[]).men,tiles:edit?([0,1] as const).map(i=>armyNow(engine,i,kindsOf(now.current.sides[i],atSea(now.current))).tiles):[]}));
  const begun=!!view?.begun;
  useEffect(()=>{const t=setInterval(()=>watchField(engine,true),300);return()=>clearInterval(t);},[engine]);
  useEffect(()=>()=>clearTimeout(later.current),[]);
@@ -47,14 +47,14 @@ export default function BattleSetup({engine}:{engine:Engine}){
  const change=(i:0|1)=>(kind:FieldKind,by:1|-1)=>{
   const p=now.current,step=kindStep(kind)*by;
   if(rosterOf(engine.game)?.startedAt!=null){if(by>0){reinforce(engine.game,fieldSettings(),i,kind,step,behind(engine,i));reopen(engine);}else sendAway(engine.game,i,kind,-step);engine.pushHud();return;}
-  const s=p.sides[i],old=s.n[kind]??0,crew=isGunKind(kind)?GUNS[kind].crew:isAirKind(kind)?.001:1,room=Math.floor((FIELD.most-armySize(armyOf(s.n,s.skill)))/crew),to=Math.max(0,Math.min(old+Math.min(step,room),isAirKind(kind)?mostCraft:isGunKind(kind)?mostGuns:FIELD.most)),n={...s.n,[kind]:to};
+  const s=p.sides[i],old=s.n[kind]??0,crew=isAirKind(kind)?.001:heads(kind),room=Math.floor((FIELD.most-armySize(armyOf(s.n,s.skill)))/crew),to=Math.max(0,Math.min(old+Math.min(step,room),isAirKind(kind)?mostCraft:isShipKind(kind)?mostShips:isGunKind(kind)?mostGuns:FIELD.most)),n={...s.n,[kind]:to};
   if(!Object.values(n).some(v=>v!>0)||to===old)return;const next=sideOf(p,i,{n});keep(next);lay(next,false);
  };
  /** So many of a kind, typed in. */
  const exact=(i:0|1)=>(kind:FieldKind,to:number)=>{
   to=Math.max(0,Math.round(to));
   if(rosterOf(engine.game)?.startedAt!=null){const by=to-(armyNow(engine,i,[]).tiles.find(t=>t.kind===kind)?.n??0);if(by>0){reinforce(engine.game,fieldSettings(),i,kind,by,behind(engine,i));reopen(engine);}else if(by<0)sendAway(engine.game,i,kind,-by);engine.pushHud();return;}
-  const p=now.current,s=p.sides[i],crew=isGunKind(kind)?GUNS[kind].crew:isAirKind(kind)?.001:1,room=Math.floor((FIELD.most-armySize(armyOf({...s.n,[kind]:0},s.skill)))/crew),n={...s.n,[kind]:Math.min(to,room,isAirKind(kind)?mostCraft:isGunKind(kind)?mostGuns:FIELD.most)};
+  const p=now.current,s=p.sides[i],crew=isAirKind(kind)?.001:heads(kind),room=Math.floor((FIELD.most-armySize(armyOf({...s.n,[kind]:0},s.skill)))/crew),n={...s.n,[kind]:Math.min(to,room,isAirKind(kind)?mostCraft:isShipKind(kind)?mostShips:isGunKind(kind)?mostGuns:FIELD.most)};
   if(!Object.values(n).some(v=>v!>0))return;const next=sideOf(p,i,{n});keep(next);lay(next,false);
  };
  const anew=(p:Pick,look=true)=>{keep(p);lay(p,look);};
@@ -64,10 +64,10 @@ export default function BattleSetup({engine}:{engine:Engine}){
  const fight=()=>{setEdit(false);beginFight(engine.game,fieldSettings());engine.pushHud();};
  const panel=(i:0|1)=>{const s=pick.sides[i];return <aside key={i} className={'bs-panel'+(i?' is-foe':'')} aria-label={i?'Enemy':'You'}>
   <h2>{i?raiders?'Raiders':'Enemy':'You'}</h2>
-  <div className="bs-two"><label>Era<select value={s.time} onChange={e=>anew(sideOf(now.current,i,{time:Number(e.target.value),n:readyOf(Number(e.target.value))}))}>{TIMES.map((t,k)=><option key={t.name} value={k}>{t.name}</option>)}</select></label>
+  <div className="bs-two"><label>Era<select value={s.time} onChange={e=>anew(sideOf(now.current,i,{time:Number(e.target.value),n:readyOf(Number(e.target.value),atSea(now.current))}))}>{TIMES.map((t,k)=><option key={t.name} value={k}>{t.name}</option>)}</select></label>
    <label>Skill<select value={s.skill} onChange={e=>{const next=sideOf(now.current,i,{skill:Number(e.target.value)});if(begun){keep(next);Object.assign(fieldSettings(),{armies:settingsOf(next).armies});}else anew(next,false);}}>{COMBAT_RANKS.map((r,k)=><option key={r} value={k}>{r}</option>)}</select></label></div>
   {view?.tiles[i]?.map(t=><label key={t.kind} className="bs-kind"><span>{kindName(t.kind)}</span><Count label={`${i?'Enemy':'You'}: ${kindName(t.kind)}`} n={t.n} set={n=>exact(i)(t.kind,n)}/></label>)}
-  <select aria-label="Add another troop" value="" onChange={e=>{if(e.target.value)change(i)(e.target.value as FieldKind,1);}}><option value="">Add troops…</option>{TIMES.map(t=><optgroup key={t.name} label={t.name}>{t.kinds.map(k=><option key={k} value={k}>{kindName(k)}</option>)}</optgroup>)}</select>
+  <select aria-label="Add another troop" value="" onChange={e=>{if(e.target.value)change(i)(e.target.value as FieldKind,1);}}><option value="">Add troops…</option>{TIMES.map(t=><optgroup key={t.name} label={t.name}>{kindsIn(t,atSea(pick)).map(k=><option key={k} value={k}>{kindName(k)}</option>)}</optgroup>)}</select>
  </aside>;};
  return <div className="hw-battle">
   {view&&<div className="bs-score"><b>You {view.own}</b><b className="is-foe">{view.foe} Enemy</b>{hint&&<p role="status">{hint}</p>}</div>}
@@ -81,7 +81,7 @@ export default function BattleSetup({engine}:{engine:Engine}){
      <span className="bs-speed" role="group" aria-label="Speed">{BATTLE_SPEEDS.map(s=><button key={s} type="button" aria-label={`Speed ${s}`} aria-pressed={!view?.paused&&view?.speed===s} onClick={()=>engine.setSpeed(s)}>{s===.5?'½':s}×</button>)}</span></>}
     <button type="button" className={begun?'is-main':undefined} onClick={()=>{setEdit(true);lay(now.current,true);}}><RotateCcw size={17}/>Again</button>
     <button type="button" aria-pressed={edit} onClick={()=>setEdit(!edit)}><SlidersHorizontal size={17}/>{edit?'Hide armies':'Armies'}</button>
-    <select aria-label="Map" value={pick.place} onChange={e=>anew({...now.current,place:e.target.value as Place})}>{GROUNDS.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select>
+    <select aria-label="Map" value={pick.place} onChange={e=>{const place=e.target.value as Place,p=now.current,swap=(place==='sea')!==atSea(p);anew({...p,place,...(swap?{sides:p.sides.map(s=>({...s,n:readyOf(s.time,place==='sea')})) as Pick['sides']}:{})});}}>{GROUNDS.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select>
     <button type="button" title="Fight as one of them (Y)" onClick={()=>engine.toggleFirstPerson()}><PersonStanding size={18}/>First person</button>
    </div>
   </div>

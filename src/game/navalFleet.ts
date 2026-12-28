@@ -1,3 +1,4 @@
+import {sailInSight} from './sea/sight';
 import {hullCondition,hullRotSpeed,caulkPitchCost,hullRotActive,hullConditionLabel} from './ladder/hullCondition';
 import {SHIP_ITEM_COSTS,shipItemShortfall} from './ladder/navalStores';
 import type {Game} from './sim';
@@ -236,12 +237,13 @@ export function attackBoatIssue(g:Game,attackerId:number,targetId:number,team=0)
  const a=boatById(g,attackerId),t=boatById(g,targetId);
  if(!a||a.team!==team)return 'Not one of your hulls';
  if(!t||t.team===team)return 'Choose a foreign hull';
- if(team===0&&!g.visibleAt(t.x,t.z))return 'You cannot see that hull';
+ if(team===0&&!g.fieldSea&&!g.visibleAt(t.x,t.z)&&!sailInSight(g,t))return 'You cannot see that hull';
  if(t.team!==3&&!g.tribe(t.team))return 'That hull belongs to no society';
  if(team===0&&t.team!==3&&g.isAlly(t.team))return 'That hull belongs to an ally';
- if(designOfBoat(g,a.id).boarding<=0)return 'This hull carries no boarders';
+ const arms=designOfBoat(g,a.id),shoots=arms.missiles>=2||arms.ram>=1; // whoever has guns or a ram needs no boarders
+ if(arms.boarding<=0&&!shoots)return 'This hull carries no boarders';
  if(!a.captain)return 'Board residents to take the helm first';
- if(aboard(g,a.id).length<C.minimumBoarders)return `Needs at least ${C.minimumBoarders} fighters aboard`;
+ if(!shoots&&aboard(g,a.id).length<C.minimumBoarders)return `Needs at least ${C.minimumBoarders} fighters aboard`;
  return null;
 }
 export function attackBoat(g:Game,attackerId:number,targetId:number,team=0):NavalOutcome{

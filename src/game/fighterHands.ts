@@ -47,6 +47,8 @@ const fightsFor=(u:Unit)=>u.type!=='worker'||!!u.militia;
 /** Unit.facing of someone looking along this camera turn. */
 export const facingOf=(yaw:number)=>Math.atan2(-Math.sin(yaw),-Math.cos(yaw));
 export const handOf=(u:Unit)=>hands.get(u);
+/** A weapon just taken up is in the hand and ready, whatever the hands did before. */
+export function armNow(u:Unit){const h=hands.get(u);if(h){h.fists=false;h.out=true;h.next=null;h.heldAt=-1;}}
 export const byHand=(g:Game,u:Unit)=>{const h=hands.get(u);return !!h&&g.state.time-h.at<=R.letGo&&h.at<=g.state.time;};
 OWN_HAND.is=(g,u)=>byHand(g,u)&&!hands.get(u)!.work;
 export function takeHand(g:Game,u:Unit):Hand{setLead(g,u);

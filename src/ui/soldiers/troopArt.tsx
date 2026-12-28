@@ -5,6 +5,9 @@ const ART={
  pike:<><path d="M4 28 24 8M4 20 20 4M12 28 28 12"/><path d="m18 2 4 0 0 4M26 10l4 0 0 4M22 6l4 0 0 4"/></>,
  sword:<><path d="M27 4 11 20"/><path d="m27 4-1 5-13 13-3-3L22 6z" fill="currentColor"/><path d="m7 17 8 8M10 22l-6 6"/></>,
  bow:<><path d="M8 4c14 2 20 10 20 20"/><path d="M8 4l20 20" strokeWidth="1.3"/><path d="M4 28 21 11M21 11h-5M21 11v5"/></>,
+ ship:<><path d="M3 20h26l-4 7H8z" fill="currentColor"/><path d="M15 18V4M15 5l9 9h-9M14 8l-7 7h7"/></>,
+ steamship:<><path d="M2 20h28l-4 7H6z" fill="currentColor"/><path d="M9 19v-5h13v5M13 13V6M18 13V8" strokeWidth="3"/></>,
+ submarine:<><path d="M3 20c3-4 20-4 26 0-6 5-23 5-26 0z" fill="currentColor"/><path d="M14 16v-5h5v5M17 11V5h4"/></>,
  gun:<><path d="M3 21 28 9" strokeWidth="3.4"/><path d="M3 21l3 6 6-3-2-6" fill="currentColor"/><path d="M14 17l1 4"/></>,
  machine:<><path d="M6 14h22" strokeWidth="4"/><path d="M6 11v7M14 16l-6 11M14 16l7 11M19 17v5h4v-5"/></>,
  horse:<path d="M9 28c0-7 1-10 4-12l-5 2c-2 1-4-1-3-3l5-7c1-2 3-3 6-3l1-3 3 3c6 2 8 8 8 14v9z" fill="currentColor" stroke="none"/>,
@@ -20,6 +23,7 @@ const ART={
 export type TroopArt=keyof typeof ART;
 export const TroopIcon=({art,size=30}:{art:TroopArt;size?:number})=><svg viewBox="0 0 32 32" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ART[art]}</svg>;
 export function artOf(type:string):TroopArt{
+ if(type==='longSpear')return'pike';if(type==='submarine')return'submarine';if(/ironclad|destroyer|battleship/.test(type))return'steamship';if(/canoe|longship|galley|^cog$|ship$/i.test(type))return'ship';
  if(type==='ram')return'ram';if(type==='balloon')return'balloon';if(type==='biplane')return'biplane';if(type==='fighter')return'plane';if(/omber$/.test(type))return'bombs';if(type==='airGun')return'airgun';
  if(/cavalry|lancer|horse|rider/i.test(type))return'horse';if(/pike|hoplite/i.test(type))return'pike';if(/archer|ranger/.test(type))return'bow';if(/machine/i.test(type))return'machine';
  if(/arqueb|rifle|musket|matchlock|flintlock|handCannon|repeater/i.test(type))return'gun';if(/gunner|cannon|mortar|bombard|howitzer|quickGun/i.test(type))return'cannon';if(/thrower|trebuchet|^ram$/i.test(type))return'siege';if(/sword|blade/i.test(type))return'sword';return'spear';

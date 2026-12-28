@@ -11,14 +11,16 @@ import {kindName,kindOfUnit,type FieldKind} from '@/game/battleField';
 import {AIRCRAFT,craftOf,isAirKind,pickedCraft} from '@/game/air';
 import {artOf,TroopIcon} from './troopArt';
 import './fightBar.css';
+/** Soldiers ashore; in a fight at sea the crews. */
+const mineToFight=(g:Engine['game'],u:Unit)=>g.fieldSea?u.team===0&&u.hp>0&&!u.prisoner&&!!u.boat:playerCombatant(u);
 type Tile={kind:FieldKind;n:number;on:boolean;health:number;nerve:number};
 export type Army={tiles:Tile[];men:number;all:boolean};
 /** One side by kinds: people by the head, guns by the piece. `shown` are the kinds that keep their place even when nobody is left of them. */
 export function armyNow(engine:Pick<Engine,'game'>,side:0|1,shown:readonly FieldKind[]):Army{
  const g=engine.game,by=new Map<FieldKind,{ids:Set<number>;n:number;sel:number;hp:number;max:number;nerve:number}>();let men=0,sel=0;
  const at=(k:FieldKind)=>{let v=by.get(k);if(!v)by.set(k,v={ids:new Set(),n:0,sel:0,hp:0,max:0,nerve:0});return v;};for(const k of shown)at(k);
- for(const u of g.state.units){if(side?u.team===0||u.hp<=0||u.prisoner||!u.militia:!playerCombatant(u))continue;const kind=kindOfUnit(g,u);if(!kind)continue;
-  const v=at(kind);men++;v.n++;if(u.gunId!==undefined)v.ids.add(u.gunId);v.hp+=u.hp;v.max+=u.maxHp;v.nerve+=u.rout?0:nerveOf(u);if(u.selected){v.sel++;sel++;}}
+ for(const u of g.state.units){if(side?u.team===0||u.hp<=0||u.prisoner||!u.militia:!mineToFight(g,u))continue;const kind=kindOfUnit(g,u);if(!kind)continue;
+  const v=at(kind);men++;v.n++;if(u.gunId!==undefined)v.ids.add(u.gunId);else if(g.fieldSea&&u.boat)v.ids.add(u.boat.id);v.hp+=u.hp;v.max+=u.maxHp;v.nerve+=u.rout?0:nerveOf(u);if(u.selected){v.sel++;sel++;}}
  for(const c of craftOf(g)){if((c.team===0)===!!side)continue;const v=at(c.kind);v.n++;v.hp+=c.hp;v.max+=AIRCRAFT[c.kind].hp;v.nerve+=1;if(c.picked)v.sel++;}
  return{men,all:men>0&&sel===men,tiles:[...by].map(([kind,v])=>({kind,n:v.ids.size||v.n,on:v.n>0&&v.sel===v.n,health:v.max?Math.round(v.hp/v.max*20)/20:0,nerve:v.n?Math.round(v.nerve/v.n*10)/10:1}))};
 }
@@ -45,7 +47,7 @@ const SHAPES:[FormationKind,string,typeof Shield][]=[['line','Line · steady',Al
 const dutyOf=(g:Engine['game'],id:number)=>g.state.guardDuties?.find(d=>d.team===0&&d.unitId===id)?.kind;
 function ordersNow(engine:Engine):Orders{
  const g=engine.game,shapes=new Set<string>(),sel=new Set<number>();let attack=0,back=0,guard=0,patrol=0,drill=0;
- for(const u of g.state.units)if(u.selected&&playerCombatant(u)){sel.add(u.id);if(u.assault||u.order==='attack')attack++;if(u.withdraw)back++;if(u.drilling)drill++;const duty=dutyOf(g,u.id);if(duty==='post')guard++;else if(duty==='patrol')patrol++;shapes.add(formationOf(g,u)?.kind??'');}
+ for(const u of g.state.units)if(u.selected&&mineToFight(g,u)){sel.add(u.id);if(u.assault||u.order==='attack')attack++;if(u.withdraw)back++;if(u.drilling)drill++;const duty=dutyOf(g,u.id);if(duty==='post')guard++;else if(duty==='patrol')patrol++;shapes.add(formationOf(g,u)?.kind??'');}
  const picked=sel.size,cards=g.state.guns&&picked?gunCards(g,g.selectedUnits()):[],groups=engine.soldierGroups().map(q=>({n:q.n,count:q.ids.length,on:q.ids.length===picked&&q.ids.every(i=>sel.has(i))}));
  return{flying:pickedCraft(g).length,picked,groups,saved:groups.some(q=>q.on),run:engine.runOrders,attack:engine.attackMoveArmed||picked>0&&attack>picked/2,back:picked>0&&back===picked,guard:picked>0&&guard===picked,patrol:picked>0&&patrol===picked,drill:picked>0&&drill===picked,mixed:g.selectedUnits().length>picked,shape:shapes.size===1?[...shapes][0]:'',fire:cards.length?cards.some(c=>!c.quiet):null};
 }
@@ -60,7 +62,7 @@ export function FightBar({engine,home=false}:{engine:Engine;/** in the village: 
  const [more,setMore]=useState(false);
  const v=useNow(()=>({army:armyNow(engine,0,[]),orders:ordersNow(engine),fp:!!engine.firstPerson?.active}));
  if(!v||v.fp||!v.army.men||home&&!v.orders.picked&&!v.orders.flying)return null;const {army,orders:o}=v,g=engine.game;
- const pick=(kind?:FieldKind)=>isAirKind(kind)?engine.pickCraft(kind):engine.pickSoldiers(g.state.units.filter((u:Unit)=>playerCombatant(u)&&(!kind||kindOfUnit(g,u)===kind)).map(u=>u.id));
+ const pick=(kind?:FieldKind)=>isAirKind(kind)?engine.pickCraft(kind):engine.pickSoldiers(g.state.units.filter((u:Unit)=>mineToFight(g,u)&&(!kind||kindOfUnit(g,u)===kind)).map(u=>u.id));
  const say=(word:string,label:string,on:boolean,Icon:typeof Shield,go:()=>void,cls?:string)=><button key={label} type="button" className={'fb-do'+(cls?' '+cls:'')} aria-pressed={on} aria-label={label} title={label} onClick={go}><Icon size={24}/><small>{word}</small></button>;
  return <div className={'fb'+(home?' fb-home':'')+(more||o.mixed?' is-more':'')} role="toolbar" aria-label="Army">
   <Troops army={army} pick={pick}/>

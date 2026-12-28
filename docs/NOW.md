@@ -7,6 +7,14 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 
 
 
+
+## Twelfth update (27 Dec)
+- Weapon bug found: after a punch the hands stayed fists, so a weapon picked up later never came into the hand, and a fresh one was not drawn. Now it is in the hand at once, also with a load (fighterHands.ts armNow). Fighters with a load show their weapon.
+- Battle page: "Open sea" (src/game/battleSea.ts). Ships are troops; ten kinds from war canoe to submarine; the rules are those of the village game. Ours are tinted blue, theirs red there.
+- Ships keep apart, ships with guns may be ordered to attack without boarders, no ship sails off the field, big guns hit harder.
+- Peace of a great power now takes most of a year to settle or fade, and needs a real power (it was announced in the first seconds of a new world).
+- Not built: carriers, torpedo tracks, nomads (next).
+
 ## Eleventh update (27 Dec)
 - Late ships have hulls of their own (they were stretched cogs): ocean ship, gun ship, steamer, freighter. New: ironclad, destroyer, battleship, submarine (src/game/ships/steel.ts, src/scene/lateHulls.ts). Submarines are unseen until close; destroyers hear them.
 - Fighting ships burn coal or motor fuel as they go and crawl when it is gone (sea/bunkers.ts). Planes already needed motor fuel. Funnel smoke, gun smoke.

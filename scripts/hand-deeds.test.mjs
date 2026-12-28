@@ -9,3 +9,10 @@ test('the player fetches water and it comes home',()=>{const g=new Game(4242);g.
 test('the player puts water on a burning house of his own',()=>{const {g,hall,u}=start();g.state.fires??={burning:[]};g.state.fires.strategy=1;const b=g.state.buildings.filter(b=>b.team===0&&b!==hall&&g.finished(b)&&['hut','house'].includes(b.type))[0];if(!b)return;igniteBuilding(g,b,'cooking',true);const s=g.interactionSpot(u,b)??b;u.x=s.x;u.z=s.z;g.tribe(0).survival&&(g.tribe(0).survival.waterLiters=2000);
  const w=houseWork(g,u,b);assert.equal(w?.deed,'douse');work(g,u,w,20,()=>false);assert.ok(w.busy()||!g.state.fires.burning.some(x=>x.bid===b.id),u.workReason);});
 test('a wild goat can be led home when there is a pen',()=>{const {g,hall,u}=start();const a=g.state.wildlife.find(a=>a.hp>0&&['goat','sheep','cattle'].includes(a.species));if(!a)return;assert.equal(beastWork(g,u,a),null);const p=g.findOpenSpot(hall.x,hall.z,'pen',0);g.tribe(0).wood=200;g.placeBuilding('pen',p.x,p.z,0);const pen=g.state.buildings.at(-1);pen.build=1;pen.hp=pen.maxHp;const w=beastWork(g,u,a);assert.equal(w?.deed,'tame');});
+
+test('a weapon taken up is in the hand at once, also after a fist fight and with a load on the back',async()=>{
+ const {Game}=await import('../src/game/sim.ts');const {takeHand,heldThings,takeThing,handOf}=await import('../src/game/fighterHands.ts');const {doDeed}=await import('../src/game/walkTarget.ts');
+ const g=new Game();g.reset(7);if(g.awaitingStart)g.enterIsland();g.state.paused=false;g.banner=()=>{};const u=g.state.units.find(u=>u.team===0&&u.type==='worker'&&!u.maturesAt),hall=g.state.buildings.find(b=>b.team===0&&b.type==='townhall');g.tribe(0).spears=2;g.tribe(0).bows=0;g.tribe(0).blades=0;
+ takeHand(g,u);const l=heldThings(g,u);takeThing(g,u,l.length-1);u.carry=8;u.carryType='food';const node=hall??{id:0,type:'townhall',x:u.x,z:u.z};
+ assert.ok(doDeed(g,u,{deed:'rack',word:'',can:true,id:node.id,node},()=>{}));const h=handOf(u);assert.equal(h.fists,false);assert.equal(h.out,true);assert.equal(heldThings(g,u).find(t=>t.on)?.name,'Spear');assert.equal(u.carry,8);
+});

@@ -4,10 +4,11 @@ import type {Game} from './sim';
 import type {Unit} from './types';
 import {combatLevel} from './warfare';
 import {dominations} from './domination';
+import {yearSecondsOf} from './calendarPacing';
 import {registerTickHook} from './extensions';
 import {registerInvasionModifier} from './invasionModifiers';
 export const PAX={every:12,/** share of all armed strength at which the peace begins, and at which it is whole */from:.4,whole:.7,/** and so many times the next strongest */over:1.7,/** peoples needed before anybody can keep the peace among them */least:3,
- /** what it takes off the wish to attack somebody else, and what the wild times add */quiet:.7,wild:.18,/** bands: a wild land breeds more, a quiet one fewer */wildBands:1.6,quietBands:.3,/** a new peace is announced from here, and mourned below that */told:.35,gone:.1} as const;
+ /** what it takes off the wish to attack somebody else, and what the wild times add */quiet:.7,wild:.18,/** bands: a wild land breeds more, a quiet one fewer */wildBands:1.6,quietBands:.3,/** a people smaller or weaker than this keeps nobody's peace; and a peace takes so many years to settle or to fade */people:18,strong:14,years:.6,/** a new peace is announced from here, and mourned below that */told:.35,gone:.1} as const;
 const R=PAX;
 export type Pax={at:number;/** who keeps it */holder:number|null;/** 0 to 1 */depth:number;/** 0 to 1: how young and ungoverned the land is */wild:number};
 const paxes=new WeakMap<Game,Pax&{said:number|null}>();
@@ -19,11 +20,11 @@ function measure(g:Game):Pax{
  for(const u of g.state.units)if(u.hp>0&&!u.prisoner&&u.team!==3&&(u.militia||!['worker','leader'].includes(u.type))){const k=top(u.team);s.set(k,(s.get(k)??0)+strength(u,g.tribe(u.team)?.age??0));}
  for(const t of alive){const k=top(t.id);s.set(k,(s.get(k)??0)+g.popNow(t.id)*.12*(1+.35*t.age));}
  const l=[...s].sort((a,b)=>b[1]-a[1]),all=l.reduce((n,[,v])=>n+v,0),share=all>0?(l[0]?.[1]??0)/all:0;
- const depth=alive.length>=R.least&&l.length>1&&l[0][1]>=l[1][1]*R.over?Math.max(0,Math.min(1,(share-R.from)/(R.whole-R.from))):0;
+ const depth=alive.length>=R.least&&g.popNow(l[0]?.[0]??0)>=R.people&&(l[0]?.[1]??0)>=R.strong&&l.length>1&&l[0][1]>=l[1][1]*R.over?Math.max(0,Math.min(1,(share-R.from)/(R.whole-R.from))):0;
  const old=alive.reduce((n,t)=>n+t.age,0)/Math.max(1,alive.length);
  return{at:g.state.time,holder:depth>0?l[0][0]:null,depth,wild:Math.max(0,1-old/2.5)*(1-depth)};
 }
-export function paxOf(g:Game):Pax{let p=paxes.get(g);if(!p||g.state.time<p.at||g.state.time-p.at>=R.every){p={...measure(g),said:p&&g.state.time>=p.at?p.said:null};paxes.set(g,p);}return p;}
+export function paxOf(g:Game):Pax{let p=paxes.get(g);if(!p||g.state.time<p.at||g.state.time-p.at>=R.every){const now=measure(g);if(p&&g.state.time>=p.at){const k=Math.min(1,(g.state.time-p.at)/(yearSecondsOf(g.state)*R.years)),same=now.holder===p.holder||now.holder===null,was=same?p.depth:0;if(now.holder===null&&p.depth>0)now.holder=p.holder;now.depth=was+Math.max(-k,Math.min(k,now.depth-was));if(now.depth<=0)now.holder=null;}else now.depth*=.5;p={...now,said:p&&g.state.time>=p.at?p.said:null};paxes.set(g,p);}return p;}
 /** How many bands this land breeds, beside an ordinary one. */
 export const unrest=(g:Game)=>{const p=paxOf(g);return (1+(R.wildBands-1)*p.wild)*(1-(1-R.quietBands)*p.depth);};
 registerInvasionModifier((g,from,to)=>{const p=paxOf(g);return p.holder!==null&&from!==p.holder?-R.quiet*p.depth*(to===p.holder?.5:1):R.wild*p.wild;});
