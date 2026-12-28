@@ -5,9 +5,9 @@ import {Game} from '../src/game/sim.ts';
 import {reachedSupplyDrop,supplyApproach} from '../src/game/campAnchor.ts';
 import {UNITS} from '../src/game/constants.ts';
 import {callVillageDefense} from '../src/game/defense.ts';
-import {takeGun} from '../src/game/arms/firearms.ts';
+import {FIREARMS,takeGun} from '../src/game/arms/firearms.ts';
 import {shootAlong} from '../src/game/arms/gunfire.ts';
-import {swapArm,takeArm,tickSpoils} from '../src/game/arms/spoils.ts';
+import {SPOILS,swapArm,takeArm,tickSpoils} from '../src/game/arms/spoils.ts';
 import {coreStartOptions,defaultStartOptions,newWorldArgs} from '../src/game/startOptions.ts';
 import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 import {serializeStoredSave} from '../src/game/storageCodec.ts';
@@ -31,7 +31,7 @@ function save(g){
  validateGameSnapshotForWrite(raw);
  return raw;
 }
-function setup(){
+function setup({gun='matchlock',pickUp=true}={}){
  const {request}=newWorldArgs(coreStartOptions({...defaultStartOptions(),startAge:6,seed:42}));
  const g=new Game();
  g.reset(42,21,request);g.enterIsland();
@@ -57,8 +57,8 @@ function setup(){
  g.state.trees=[tree];
 
  const near=drySpot(g,hall,19,front);
- const enemy=g.spawnUnit('arquebusier',near.x,near.z,3);
- takeGun(enemy,'matchlock',5);
+ const enemy=g.spawnUnit(FIREARMS[gun].body,near.x,near.z,3);
+ takeGun(enemy,gun,FIREARMS[gun].age);
  Object.assign(enemy,{hp:1,arrows:0,order:'attack',target:actor});
  assert.equal(callVillageDefense(g,hall,[enemy],false,0).ready,1);
  assert.equal(actor.emergency?.autoArmed,true);
@@ -75,14 +75,16 @@ function setup(){
   hit=shootAlong(g,actor,0,1,(sx,sy,far,past)=>past?.has(enemy)?undefined:enemy);
  }
  assert.ok(hit&&enemy.hp<=0,'an actual shot defeats the raider');
- const loot=g.state.fallenArms.find(a=>a.gun==='matchlock');
+ const loot=g.state.fallenArms.find(a=>a.gun===gun);
  assert.ok(loot&&metres(actor,loot)<3);
- assert.ok(takeArm(g,actor,loot));
- assert.equal(actor.pack[0].type,'rifleman');
+ if(pickUp){
+  assert.ok(takeArm(g,actor,loot));
+  assert.equal(actor.pack[0].type,'rifleman');
+ }
  g.state.units=g.state.units.filter(u=>u.hp>0);
  actor.target=null;
  assert.equal(reachedSupplyDrop(g,actor),undefined);
- return {g,hall,actor,front,away};
+ return {g,hall,actor,front,away,loot};
 }
 function from(raw,id){
  const g=decodeGame(raw),actor=g.state.units.find(u=>u.id===id);
@@ -146,4 +148,80 @@ test('a civilian carrying a packed firearm unloads it only when actually at a ca
  tickSpoils(g);
  assert.deepEqual(stores(g),[early[0]+UNITS.arquebusier.iron,early[1],early[2]]);
  assert.equal(actor.pack,undefined);
+});
+
+
+function holdPost(g,p,team){
+ const guard=g.spawnUnit('spearman',p.x,p.z,team);
+ Object.assign(guard,{order:'hold',stationOnArrival:true});
+ return guard.id;
+}
+
+function leaveOnField(gun){
+ const start=setup({gun,pickUp:false});
+ const {g,actor,hall,loot}=start;
+ const guard=holdPost(g,drySpot(g,loot,3,start.front),0);
+ const returns=[];
+ g.observeDefenseKit=(action,u,cache)=>action==='return'&&u.id===actor.id?()=>returns.push(cache.id):undefined;
+ const delivery=()=>g.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===actor.id&&e.resource==='wood');
+ run(g,SPOILS.gatherAfter-12,()=>!!delivery());
+ assert.deepEqual(returns,[hall.id]);
+ assert.deepEqual(stores(g),[10,1,0]);
+ assert.equal(actor.type,'worker');
+ assert.equal(actor.job,'wood');assert.equal(actor.jobLock,true);
+ assert.equal(delivery().storeId,hall.id);assert.ok(delivery().amount>0);
+ const timber=delivery().amount,quietAt=loot.at+SPOILS.gatherAfter;
+ run(g,SPOILS.gatherAfter,()=>g.state.time>=quietAt-8);
+ assert.ok(g.state.time<quietAt);
+ assert.deepEqual(g.state.fallenArms,[loot]);
+ const nearby=g.state.units.find(u=>u.id===guard);
+ assert.equal(nearby.order,'hold');
+ assert.ok(metres(nearby,loot)<SPOILS.gatherMeters);
+ return {...start,guard,timber,quietAt};
+}
+
+test('unattended matchlock returns its iron once after the quiet-field sweep and Continue',()=>{
+ const start=leaveOnField('matchlock');
+ const {loot,quietAt,hall,front}=start,id=start.actor.id;
+ const shared=save(start.g);
+ const present=g=>g.state.fallenArms?.some(a=>a.gun===loot.gun&&a.at===loot.at&&a.x===loot.x&&a.z===loot.z);
+ for(const contested of [false,true]){
+  let {g}=from(shared,id);
+  if(contested){
+   g.makeHostile(1);
+   const foe=holdPost(g,drySpot(g,loot,38,front),1);
+   assert.ok(g.isFoe(0,1));
+   g=from(save(g),id).g;
+   run(g,25,()=>g.state.time>=quietAt+12);
+   const rival=g.state.units.find(u=>u.id===foe);
+   assert.ok(metres(rival,loot)>SPOILS.gatherMeters&&metres(rival,loot)<SPOILS.foeMeters);
+   assert.ok(present(g));assert.deepEqual(stores(g),[10,1,0]);
+   // The rival leaves the vicinity. The same fallen gun becomes eligible.
+   g.state.units=g.state.units.filter(u=>u!==rival);
+  }else if(process.env.HW_LOOSE_MATCHLOCK_FIXTURE){
+   writeFileSync(process.env.HW_LOOSE_MATCHLOCK_FIXTURE,JSON.stringify({
+    payload:serializeStoredSave(shared),actor:id,hall:hall.id,time:g.state.time,quietAt,loot,
+   }));
+  }
+  assert.ok(present(g));
+  run(g,25,()=>!present(g));
+  console.log('loose matchlock',JSON.stringify({contested,at:g.state.time,initialAge:loot.at,stock:stores(g),timber:start.timber}));
+  assert.ok(g.state.time>=quietAt);
+  const expected=[10+UNITS.arquebusier.iron,1,0];
+  assert.deepEqual(stores(g),expected);
+  g=from(save(g),id).g;
+  const done=g.state.time+17;
+  run(g,20,()=>g.state.time>=done);
+  assert.ok(!present(g));assert.deepEqual(stores(g),expected);
+ }
+});
+
+test('the same quiet-field sweep still recovers one intact fallen rifle',()=>{
+ const start=leaveOnField('repeater');
+ const {g}=from(save(start.g),start.actor.id);
+ assert.equal(g.state.fallenArms[0].gun,'repeater');
+ assert.deepEqual(stores(g),[10,1,0]);
+ run(g,25,()=>!g.state.fallenArms?.length);
+ assert.ok(g.state.time>=start.quietAt);
+ assert.deepEqual(stores(g),[10,2,0]);
 });

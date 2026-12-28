@@ -63,11 +63,13 @@ export function takeArm(g:Game,u:Unit,a:FallenArm):boolean{
  wield(g,u,a);if(had){if((u.pack?.length??0)>=SPOILS.carry)lay(g,u.x,u.z,had);else(u.pack??=[]).push(had);}return true;
 }
 const STORE:Partial<Record<ArmType,'spears'|'blades'|'bows'>>={spearman:'spears',pikeman:'spears',swordsman:'blades',warden:'blades',archer:'bows'};
-function home(g:Game,team:number,a:PackedArm){const t=g.tribe(team);if(!t)return;const k=STORE[a.type];if(k)t[k]=(t[k]??0)+1;else if(a.type==='rifleman'){const i=(t.items??={}) as Record<string,number>;i.rifle=(i.rifle??0)+1;}}
-/** The stores recover the same iron from a packed arquebusier as from a held one at stand-down. */
+// Loose finds and packed weapons go to the same stock. Early guns return their iron.
 function storeArm(g:Game,team:number,a:PackedArm){
- if(a.type==='arquebusier')g.tribe(team).iron+=UNITS.arquebusier.iron??0;
- else home(g,team,a);
+ const t=g.tribe(team);if(!t)return;
+ const k=STORE[a.type];
+ if(k)t[k]=(t[k]??0)+1;
+ else if(a.type==='arquebusier')t.iron+=UNITS.arquebusier.iron??0;
+ else if(a.type==='rifleman'){const i=t.items??={};i.rifle=(i.rifle??0)+1;}
 }
 /** Unpack at the same cache that receives the held weapon on physical stand-down. */
 export function returnPackedArms(g:Game,u:Unit){
@@ -110,7 +112,7 @@ export function tickSpoils(g:Game){
  st(g).fallenArms=l.filter(a=>{
   if(now-a.at>SPOILS.lieSeconds||a.at>now)return false;if(now-a.at<SPOILS.gatherAfter||g.fieldOnly)return true;
   let mine:Unit|undefined,low:number=SPOILS.gatherMeters;const near:Unit[]=[];eachNear(g,a.x,a.z,SPOILS.foeMeters,(o,d)=>{if(o.team===3||o.prisoner||isDependent(g,o))return;near.push(o);if(d<low&&(o.militia||o.type!=='worker'||d<14)&&['idle','hold','gather','move'].includes(o.order)){low=d;mine=o;}});
-  if(!mine||near.some(o=>(o.militia||o.type!=='worker')&&g.isFoe(mine!.team,o.team)))return true;home(g,mine.team,a);return false;
+  if(!mine||near.some(o=>(o.militia||o.type!=='worker')&&g.isFoe(mine!.team,o.team)))return true;storeArm(g,mine.team,a);return false;
  });if(!st(g).fallenArms!.length)delete st(g).fallenArms;
 }
 const good=(a:unknown):a is PackedArm=>{const p=a as PackedArm;return !!p&&typeof p==='object'&&isArm(p.type)&&(p.gun===undefined||p.gun in FIREARMS)&&(p.n===undefined||Number.isFinite(p.n)&&p.n>=0&&p.n<=QUIVER_RULES.full)&&validGunLoadSpent(p.gunLoadSpent,p.gun,p.n);};

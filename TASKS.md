@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 28 · A loose matchlock returns its iron when the field is quiet.** An actual fallen gun previously disappeared after Continue without crediting the holder. The quiet-field sweep now uses the same stock rules as carried returns. A nearby armed rival blocks recovery. Claude’s intervening integration removed the startup reports that had blocked strict saves. Fresh age-2 and age-6 worlds now reload. Original C00 remains open. [Recovery evidence](docs/playtests/pursuit-return-dec27.md)
+
 **Dec 28 · Measured first rider contact at four and three eligible spears.** A held group front doubled rider recovery. A live group flank did not, even after the struck spear turned to face the rider. The controlled trample cases separate hoof damage, direct recoil and a floored spear. C01 and the original two-town C00 remain open. [Matched contact evidence](docs/playtests/combat-field-dec26/contact-bearing.md)
 
 **Dec 28 · A guard answers the active gun after a raider withdraws.** The 38-metre hit now sends the temporary guard toward its source through Continue. A nearby raider who resumes attacking remains a valid target. Custody retains the loan, then the same villager returns one spear and delivers locked Wood after release. The original two-town C00 replay remains open. [Guard alarm evidence](docs/playtests/pursuit-return-dec27.md)
