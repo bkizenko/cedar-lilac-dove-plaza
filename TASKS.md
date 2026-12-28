@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 28 · A returning raid keeps mixed food and a writable save.** A real captured load of 7.25 fish and 12.75 grain survived Continue in transit. The original carrier delivered both lots once at an owned cache and passed another strict Continue. Original two-town C00, V01 and C05 remain open. [Mixed raid food evidence](docs/playtests/first-sighting-continue-dec28.md#a-rival-raid-returns-mixed-food-to-its-cache)
+
 **Dec 28 · A returning raid levy keeps its Food specialization.** Both residents returned a borrowed spear through Continue. The same Food specialist delivered 8 food and the Wood worker delivered 43 timber with both locks preserved. Original two-town C00 remains open. [Food specialization evidence](docs/playtests/first-sighting-continue-dec28.md#a-drafted-food-specialist-keeps-the-assignment)
 
 **Dec 28 · A temporary raid levy returns to the same locked job.** A drafted woodworker switched to unlocked Food after handing in a borrowed spear. After the correction, the original resident returned the spear once and delivered 49 timber with Wood locked through Continue. Original two-town C00 remains open. [Levy return evidence](docs/playtests/first-sighting-continue-dec28.md#a-drafted-woodworker-returns-to-the-same-work)
