@@ -4,7 +4,8 @@ import {henhouseWanted} from './hens';
 import {poweredWatermillSpot} from './autoWatermill';
 import {planFacilityScale,workplaceLoad} from './facilityScale';
 import {lodgeAbove} from './townDensity';
-import {floorSafe} from './forces/buildings';
+import {floorSafe,storeysOf} from './forces/buildings';
+import {TALL,TALL_TYPES} from './tallBuildings';
 import {planBetterWalls} from './betterWalls';
 import {storeRoomWanted,storeStep,storesAllowed} from './storePlanning';
 import {workplaceBlueprint} from './workplaceTypes';
@@ -306,7 +307,16 @@ export function planAutoGrowth(g:Game,team=0){
   return true;
  }
  if((council||team!==0)&&isStoneCamp(g.state,team))return false;
- return (full(g,team)&&planSatelliteHearth(g,team))||planSatelliteStore(g,team)||planBetterWalls(g,team);
+ return (full(g,team)&&planSatelliteHearth(g,team))||planSatelliteStore(g,team)||planBetterWalls(g,team)||buildUpward(g,team,hall);
+}
+/** With steel frames and lifts a rich town builds upward for its own sake, highest at the middle: one building at a time, and only from goods it can well spare. */
+export const SKYLINE=Object.freeze({spare:3,/** floors wanted beside the hall and at the edge, and how far out the edge is */middle:8,edge:3,reach:70});
+export function buildUpward(g:Game,team:number,hall:{x:number;z:number}):boolean{
+ const t=g.tribe(team);if(t.age<TALL.steelAge||g.state.buildings.some(b=>b.team===team&&b.hp>0&&(b.frameJob||b.renovation||b.growWish)))return false;
+ const want=(b:Building)=>SKYLINE.middle-(SKYLINE.middle-SKYLINE.edge)*Math.min(1,Math.hypot(b.x-hall.x,b.z-hall.z)/SKYLINE.reach);
+ const rows=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&g.finished(b)&&b.type!=='watchtower'&&b.type!=='keep'&&b.type!=='hut'&&(TALL_TYPES as readonly string[]).includes(b.type)).map(b=>({b,gap:want(b)-storeysOf(b)})).filter(r=>r.gap>=1).sort((p,q)=>q.gap-p.gap||p.b.id-q.b.id);
+ for(const {b} of rows.slice(0,8)){const o=growOption(g,b,'taller',team);if(o.why===null&&!o.clear.length&&floorSafe(g,b)&&(t.wood||0)>=o.cost.wood*SKYLINE.spare+R.woodSlack&&(t.stone||0)>=o.cost.stone*SKYLINE.spare&&orderGrowth(g,b.id,'taller',team).accepted)return true;}
+ return false;
 }
 /** FAM15 satelliteStore: fields spread to 25-45 m from the nearest store as the village grows (FAM13: farmers spent 45-53% of worker time walking). A shared-routes Auto village (any society running this planner) lays a storehouse
  * beside a cluster of SAT_MIN_FIELDS+ finished fields whose centre is over SAT_DIST m from every finished storehouse, hearth and hall, when the ready reserve is SAT_RESERVE s and the bill is paid with the usual wood margin; at most one more store than the homes call for, one open at a time.

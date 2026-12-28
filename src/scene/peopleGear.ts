@@ -11,6 +11,7 @@ import {dressFor,type Culture,type GarmentId,type Season} from './cultureGrammar
 import {mix,type UnitKind} from './unitAppearance';
 import type {BodyClass,RigBone,RigGear,RigInput,RigOutfit,RigPart,RigSlot} from './characterRig';
 import {ARM,armSeg,armX,bodyParts,earthy,TB,frameOf,frontZ,emptyBones,footParts,headParts,headwearParts,jewelParts,markParts,paletteFor,Q,shade,type KitCtx,type Palette} from './peopleKit';
+import {laterColours,laterDress,laterParts,type LaterIn} from './laterDress';
 import {garmentParts} from './peopleGarb';
 import {fibreOf,individualFor,lookForSkin,warmthOf,type ArmorStyle,type HelmStyle,type Individual,type PeopleLook,type Role,type ShieldShape} from './peopleLook';
 
@@ -146,7 +147,7 @@ export function peopleOutfit(input:PeopleInput):RigOutfit{
  const g=gear.garment&&Number.isFinite(gear.garment.condition)&&gear.garment.condition>0?gear.garment:undefined,item:GarmentId|undefined=g?.item;
  const dress=g?dressFor(culture,season,g.item):dressFor(culture,season),warmth=item?warmthOf(item):'light',fibre=item?fibreOf(look,item):null;
  const seasonCold=season==='winter'||season==='autumn',cold=warmth==='cold'||(warmth==='mild'&&season==='winter');
- let cut={...look.cuts[warmth]};
+ let cut={...look.cuts[warmth]};const at:LaterIn={era,woman:!!input.woman,child:bodyClass==='child',role,type,cold:cold||seasonCold&&warmth!=='light',n:ind.variant*3+ind.hairColour+ind.skinTone,uniform:input.uniform,team:input.teamColor};
  // role cuts: priest long sleeves and hem, smith sleeveless, farmer short sleeves, child plain
  if(role==='priest')cut={...cut,torso:'robe',hem:Math.min(cut.hem,.08),sleeve:'long',lower:cut.lower==='none'?'trousers':cut.lower,belt:'sash'};
  if(role==='smith')cut={...cut,sleeve:'none',mantle:'none',hem:Math.max(cut.hem,.2),belt:'wide'};
@@ -155,9 +156,11 @@ export function peopleOutfit(input:PeopleInput):RigOutfit{
  if(!cold&&!seasonCold&&cut.mantle!=='none'&&role!=='ruler')cut={...cut,mantle:cut.mantle==='feather'?'feather':'none'};
  if(!g)cut={torso:'bare',hem:.3,sleeve:'none',lower:'kilt',mantle:'none',belt:'cord'};
  if(input.woman&&bodyClass!=='child'&&(type==='worker'||type==='leader'))cut={...cut,hem:Math.min(cut.hem,.13),lower:cut.lower==='kilt'?'none':cut.lower};
+ const later=g?laterDress(at):null;if(later)cut=later.cut;
  const pal=paletteFor(look,ind,bodyClass,fibre,look.dyes.cloth[0]||dress.body,dress.trim||look.dyes.trim,role);
  if(!g){pal.cloth=mix(input.teamColor,pal.skin,.3);pal.cloth2=pal.cloth;}
- if(gear.fine){pal.cloth=gear.fine;pal.trim=mix(gear.fine,'#e8d8a8',.55);if(g)pal.sleeve=mix(gear.fine,pal.under,.25);} // a real bolt of dyed cloth, bought by the family
+ if(later)laterColours(pal,later,at);
+ if(gear.fine&&later?.front!=='field'){pal.cloth=gear.fine;pal.trim=mix(gear.fine,'#e8d8a8',.55);if(g)pal.sleeve=mix(gear.fine,pal.under,.25);} // a real bolt of dyed cloth, bought by the family
  if(input.uniform){pal.cloth=input.uniform;pal.cloth2=mix(input.uniform,'#000000',.25);pal.trim=mix(input.uniform,'#ffffff',.35);}
  const bones=emptyBones();
  const c:KitCtx={look,ind,cls:bodyClass,role,item,fibre,cond:g?.condition??1,season,rich,cut,pal,bones,v:ind.variant,cold};
@@ -166,13 +169,14 @@ export function peopleOutfit(input:PeopleInput):RigOutfit{
  if(g){rendered.garment=g.item;rendered.cut=dress.cut;}else if(gear.garment)ignored.push('garment with no condition left is not drawn');
  // headwear: the society's, by warmth; hood when the cut says so; role overrides
  let hk=cold?look.head.cold:look.head.light;if(cut.mantle==='hood'&&cold)hk='hood';if(role==='ruler'||role==='priest')hk=look.head.rank;if(role==='farmer'&&!cold)hk=look.head.light==='none'?'headcloth':look.head.light;if(role==='smith')hk='none';if(role==='child'&&hk==='plume')hk='fillet';
+ if(later&&type!=='leader')hk=later.hat;
  if(!g&&warmth==='light')hk=ind.variant%2?hk:'none';
  const hasHelm=!!(gear.helmet&&gear.helmet.condition>0);
  const hairCovered=!hasHelm&&headwearParts(c,hasHelm?'none':hk);
  if(!hasHelm&&hk!=='none'){rendered.headwear=dress.headwear;}
  headParts(c,hairCovered||hasHelm);
- footParts(c,cold?look.foot.cold:look.foot.warm);
- if(bodyClass!=='child'){jewelParts(c,ind.jewel);if(ind.mark)markParts(c,ind.mark);}
+ footParts(c,later?.foot??(cold?look.foot.cold:look.foot.warm));if(later)laterParts(c,later,at);
+ if(bodyClass!=='child'){if(!later||bodyClass==='leader')jewelParts(c,ind.jewel);if(ind.mark&&!later)markParts(c,ind.mark);}
  // insignia from the owned garment's cloth, cut to the new trunk: soldier shoulder cloth, a chest patch, a leader's collar badge
  if(g&&type!=='worker'){const F=frameOf(look.body),side=ind.variant%2?1:-1;const ins:RigPart[]=[];
   if(type==='spearman'||type==='hoplite'||type==='pikeman'||type==='archer'||type==='arquebusier'||type==='rifleman'||type==='fieldGun'||type==='tank'||type==='ranger'){ins.push(Q(pal.trim,'box',[.17,.04,.2],[-side*.2,.835,0],0));if(rich>=2)ins.push(Q(pal.trim,'box',[.17,.015,.21],[-side*.2,.875,0],0));}
@@ -198,7 +202,7 @@ export function peopleOutfit(input:PeopleInput):RigOutfit{
   bones.spine.push(TB(earthy(mix(flag.fields[0] as string,'#000000',.12),.45),[.56,.08],[.34,.06],.78,[0,.08,-(frameOf(look.body).cd/2+.05)],2,[.1,0,0]),Q(pal.metal,'box',[.06,.07,.02],[0,.8,frontZ(frameOf(look.body),.8)+.03],1));
  }
  // near-tier detail last, so it yields to armour, helmet, cloak and the held-item reserve (RIG_BUDGET.near)
- nearPersonDetail(c,{hairCovered:hairCovered||hasHelm,foot:cold?look.foot.cold:look.foot.warm,heavy:!!(gear.armor||hasHelm||(gear.shield&&gear.shield.condition>0)||type==='leader')});
+ nearPersonDetail(c,{hairCovered:hairCovered||hasHelm,foot:later?.foot??(cold?look.foot.cold:look.foot.warm),heavy:!!(gear.armor||hasHelm||(gear.shield&&gear.shield.condition>0)||type==='leader')});
  // sockets
  const itemR=type==='leader'?'standard':type==='spearman'||type==='hoplite'||type==='pikeman'?'spear':type==='swordsman'?'blade':type==='warden'?'axe':role==='priest'?'staff':undefined,itemL=type==='archer'||type==='ranger'?'bow':gear.shield&&gear.shield.condition>0?'shield':undefined;
  if(itemR)rendered.weapon=itemR==='spear'?'spear':itemR==='blade'?'blade':undefined;if(itemL==='bow')rendered.weapon='bow';if(itemR==='standard')rendered.standard=true;if(itemL==='shield'){rendered.shield=gear.shield!.kind;if(gear.shield!.condition<.75)rendered.shieldCondition=gear.shield!.condition;}
@@ -206,7 +210,7 @@ export function peopleOutfit(input:PeopleInput):RigOutfit{
  const garmentColor=pal.cloth,trimColor=pal.trim;
  Object.assign(colors,{garment:garmentColor,trim:trimColor,leather:pal.leather,padding:PADDED_BASE[look.armor.padded],stitch:input.affiliation??'#c2b080',wood:'#8a5a2c',metal:pal.metal,hair:pal.hair,skin:pal.skin,body:garmentColor,cloak:mix(flag.fields[0] as string,'#000000',.12),flag:flag.fields[0] as string,flag2:flag.fields[1] as string,charge:flag.chargeColor,team:input.teamColor,boot:shade(pal.leather,.6)});
  for(const k of SLOT_KINDS)if(!colors[k])colors[k]='#808080';
- const key=['rig2','nd1',look.id,bodyClass,type,role,rendered.garment??'-',item??'-',cut.torso,cut.mantle,hk,rendered.armor?look.armor.padded+(gear.armor?.kind??''):'-',rendered.helmet??'-',rendered.shield??'-',ind.skinTone,ind.hairColour,ind.hair,ind.beard,ind.jewel.join('+'),ind.mark?ind.mark.pattern+ind.mark.sites.join(''):'-',ind.patches,ind.variant,ind.hand,season,rich,culture.key,input.teamColor,input.affiliation??'-',g?Math.round((g.condition)*4):'-',wearTier(gear.armor?.condition),wearTier(gear.helmet?.condition),itemL==='shield'?wearTier(gear.shield?.condition):'-'].join('|');
+ const key=['rig2','nd1',later?`l${Math.min(10,era)}${input.woman?'f':'m'}${later.front}${cut.hem}${at.cold}`:'-',look.id,bodyClass,type,role,rendered.garment??'-',item??'-',cut.torso,cut.mantle,hk,rendered.armor?look.armor.padded+(gear.armor?.kind??''):'-',rendered.helmet??'-',rendered.shield??'-',ind.skinTone,ind.hairColour,ind.hair,ind.beard,ind.jewel.join('+'),ind.mark?ind.mark.pattern+ind.mark.sites.join(''):'-',ind.patches,ind.variant,ind.hand,season,rich,culture.key,input.teamColor,input.affiliation??'-',g?Math.round((g.condition)*4):'-',wearTier(gear.armor?.condition),wearTier(gear.helmet?.condition),itemL==='shield'?wearTier(gear.shield?.condition):'-'].join('|');
  void CLS_HEIGHT;void hashSeed;void lookForSkin;void individualFor;
  return {key,bones,colors,itemR,itemL,bodyClass,rendered,ignored,fit:bodyClass,look,role,ind,frame:{height:look.body.height*ind.height,build:ind.build,dirt:ind.dirt}} as RigOutfit;
 }

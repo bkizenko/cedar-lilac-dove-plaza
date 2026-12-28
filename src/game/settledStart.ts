@@ -45,11 +45,17 @@ export function growTown(g:Game,team:number,age:number){
  }
 }
 const TOWN_WORK=new Set<string>(['workshop','barracks','inn','guildHall','schoolhouse','university','weavingHall']);
+/** A people of a later age is clothed when its story begins, each in clothes of another age and wear, with coats laid by for a part of them. */
+export function clothe(g:Game,team:number,age:number){
+ const t=g.tribe(team);let n=0;
+ for(const u of g.state.units)if(u.team===team&&u.hp>0){n++;if(!u.garment||u.garment.item==='skinClothes')u.garment={item:age<2&&u.id%2?'leatherClothes':'lightClothes',condition:.7+((u.id*37)%28)/100};}
+ const items=t.items??={};items.woolCoat=Math.max(items.woolCoat??0,Math.ceil(n*.4));
+}
 export function settleWorld(g:Game,q:SettledRequest){
  const top=lastWorldAge(g.state),last=q.lastAge===undefined?top:Math.max(1,Math.min(top,q.lastAge));if(last<top)g.state.lastAge=last;else delete g.state.lastAge;
  const start=Math.max(q.raiders?1:0,Math.min(last,Math.floor(q.startAge??0))),others=q.others??'same';
  if(q.raiders){knowing(g,0,start);beginRaiderLife(g);}
- else if(start>0){knowing(g,0,start);labTown(g,start,0,true);growTown(g,0,start);herdFor(g,0);g.state.founding=false;g.state.placing=null;}
- for(const t of g.state.tribes){if(!isRivalTeam(t.id)||!t.alive)continue;const age=neighbourAge(g.state.seed,t.id,start,others,last);if(age<1)continue;knowing(g,t.id,age);labTown(g,age,t.id,true);growTown(g,t.id,age);herdFor(g,t.id);}
+ else if(start>0){knowing(g,0,start);labTown(g,start,0,true);growTown(g,0,start);herdFor(g,0);clothe(g,0,start);g.state.founding=false;g.state.placing=null;}
+ for(const t of g.state.tribes){if(!isRivalTeam(t.id)||!t.alive)continue;const age=neighbourAge(g.state.seed,t.id,start,others,last);if(age<1)continue;knowing(g,t.id,age);labTown(g,age,t.id,true);growTown(g,t.id,age);herdFor(g,t.id);clothe(g,t.id,age);}
  g.state.walkDirty=true;g.rebuildWalk();g.workBoard.reset();
 }

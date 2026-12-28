@@ -28,7 +28,7 @@ export class AirLayer{
  private solid=new T.MeshStandardMaterial({vertexColors:true,roughness:.95});private soft=new T.MeshLambertMaterial({transparent:true,opacity:.62,depthWrite:false});private bright=new T.MeshBasicMaterial({color:'#ffd27a'});private line=new T.MeshLambertMaterial({color:'#cfc3a2'});
  private m=new T.Matrix4();private b=new T.Matrix4();private p=new T.Vector3();private q=new T.Quaternion();private s=new T.Vector3();private e=new T.Euler(0,0,0,'YXZ');private c=new T.Color();private scene:T.Scene;
  constructor(scene:T.Scene){this.scene=scene;}
- private put(key:string,make:()=>T.BufferGeometry,cap:number,mat:T.Material,m:T.Matrix4,colour?:string){let mesh=this.meshes.get(key);if(!mesh){mesh=new T.InstancedMesh(make(),mat,cap);mesh.name='air-'+key;mesh.count=0;mesh.frustumCulled=false;mesh.raycast=()=>{};this.meshes.set(key,mesh);this.scene.add(mesh);}
+ private put(key:string,make:()=>T.BufferGeometry,cap:number,mat:T.Material,m:T.Matrix4,colour?:string){let mesh=this.meshes.get(key);if(!mesh){mesh=new T.InstancedMesh(make(),mat,cap);mesh.name='air-'+key;mesh.count=0;mesh.frustumCulled=false;mesh.raycast=()=>{};if(mat.transparent)mesh.renderOrder=4;this.meshes.set(key,mesh);this.scene.add(mesh);}
   const i=this.n.get(key)??0;if(i>=cap)return;this.n.set(key,i+1);mesh.setMatrixAt(i,m);if(colour)mesh.setColorAt(i,this.c.set(colour));}
  private at(x:number,y:number,z:number,sx=1,sy=sx,sz=sx,pitch=0,yaw=0,roll=0){this.e.set(pitch,yaw,roll);return this.m.compose(this.p.set(x,y,z),this.q.setFromEuler(this.e),this.s.set(sx,sy,sz));}
  private puff(p:Puff){this.puffs.push(p);if(this.puffs.length>280)this.puffs.shift();}

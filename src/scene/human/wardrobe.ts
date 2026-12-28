@@ -56,8 +56,11 @@ function laterWear(age:number,woman:boolean,role:Role,cold:boolean,rich:number,n
   :{w:{trunk:[rich?'tunic:knee':'tunic:short','sleeve:long'],arms:null,lower:['hose'],legs:null},hat:cold||n%3===0?'hood':n%3===1?'coif':'widebrim',shoes:'shoe',mantle:rich&&cold?'cape':undefined,belt:'wide'};
  if(age===5)return woman?{w:{trunk:['shift','bodice','sleeve:shirt'],arms:null,lower:['skirt:full'],legs:'calves'},hat:n%2?'coif':'kerchief',shoes:'shoe',mantle:cold?'shawl':undefined,belt:null}
   :{w:{trunk:['shirt','sleeve:shirt',rich||cold?'coat:open':'vest'],arms:null,lower:['breeches','leggings'],legs:null},hat:rich?'tricorn':n%2?'widebrim':'flatcap',shoes:'shoe',belt:null};
+ if(age>=10)return{w:{trunk:[woman&&n%3?'tunic:knee':'tunic:short',cold||n%2?'sleeve:shirt':'sleeve:short'],arms:cold||n%2?null:'forearms',lower:['leggings'],legs:null},hat:cold&&n%3===0?'hood':'none',shoes:'boot',mantle:rich||cold&&n%2?'capelet':undefined,belt:'wide'};
+ if(age===9)return{w:{trunk:['shirt',cold?'sleeve:shirt':'sleeve:short',...(cold||rich>1?['coat:open']:[])],arms:cold?null:'forearms',lower:['trousers'],legs:woman&&n%3===0?'calves':null},hat:cold&&n%4===0?'feltcap':'none',shoes:'shoe',belt:n%2?'cord':null};
+ if(age>=7&&woman)return{w:{trunk:n%3===0?['shirt','sleeve:shirt']:['tunic:knee',cold?'sleeve:shirt':'sleeve:short',...(cold?['coat:open']:[])],arms:cold||n%3===0?null:'forearms',lower:n%3===0?['trousers']:[],legs:n%3===0?'calves':'shins'},hat:n%4===0?'kerchief':'none',shoes:'shoe',belt:n%3===0?null:'cord'};
  return woman?{w:{trunk:['shirt',cold?'coat:open':'bodice','sleeve:shirt'],arms:null,lower:['skirt:full'],legs:'calves'},hat:n%3===0?'kerchief':'none',shoes:'shoe',mantle:cold&&n%2?'shawl':undefined,belt:null}
-  :{w:{trunk:['shirt','sleeve:shirt',cold||rich?'coat:open':'vest'],arms:null,lower:['trousers'],legs:null},hat:role==='smith'?'none':age>=8&&n%4===0?'hardhat':rich?'tophat':'flatcap',shoes:'boot',belt:null};
+  :{w:{trunk:['shirt','sleeve:shirt',cold||rich?'coat:open':'vest'],arms:null,lower:['trousers'],legs:null},hat:role==='smith'?'none':age>=8&&n%4===0?'hardhat':rich?age>=7?'widebrim':'tophat':age>=7&&n%3===0?'none':'flatcap',shoes:'boot',belt:null};
 }
 const ARMOUR:Record<string,string>={paddedTorso:'padded',hideCuirass:'hide',scaleCuirass:'scale',lamellar:'lamellar',mail:'mail',plate:'plate'};
 export function dress(i:DressInput):Outfit{

@@ -163,9 +163,16 @@ export function headwearParts(c:KitCtx,kind:HeadKind){
   case 'hood':h.push(Q(cl,'sphere',[.29*hs,.3,.3*hs],[0,.96,-.03],2),Q(cl,'cone',[.2,.2,.2],[0,.84,-.2*hs],1,[.9,0,0],6),Q(pal.fur,'cylinder',[.28*hs,.04,.27*hs],[0,1.0,.02],1,undefined,8));return false;
   case 'fillet':h.push(Q(tr,'cylinder',[.27*hs,.03,.27*hs],[0,1.08,-.01],1,undefined,8),Q(ac,'sphere',[.04,.04,.03],[0,1.085,.125*hs],0));break;
   case 'kerchief':h.push(crown(.285,1.08,.06,cl,1),Q(cl,'box',[.2*hs,.1,.06],[0,.94,-.145*hs],1),Q(ac,'box',[.04,.07,.03],[.12*hs,1.08,.1],0,[0,0,.5]));break;
+  case 'flatcap':h.push(Q(shade(cl2,.9),'cylinder',[.3*hs,.07,.27*hs],[0,1.08,-.02],2,undefined,8),Q(shade(cl2,.7),'box',[.17*hs,.02,.1*hs],[0,1.08,.15*hs],1));break;
+  case 'kepi':h.push(Q(cl2,'cylinder',[.27*hs,.13,.24*hs],[0,1.08,-.01],2,undefined,8),Q('#2a2623','box',[.17*hs,.02,.1*hs],[0,1.08,.15*hs],1),Q(tr,'cylinder',[.275*hs,.03,.272*hs],[0,1.09,-.01],1,undefined,8));break;
+  case 'cap':h.push(Q(ac,'cylinder',[.27*hs,.09,.22*hs],[0,1.08,-.01],2,undefined,8),Q(shade(ac,.8),'box',[.16*hs,.018,.15*hs],[0,1.085,.17*hs],1));break;
+  case 'tophat':h.push(Q('#2b2826','cylinder',[.4*hs,.022,.4*hs],[0,1.09,-.005],2,undefined,10),Q('#2b2826','cylinder',[.25*hs,.25,.27*hs],[0,1.1,-.01],2,undefined,10),Q(ac,'cylinder',[.256*hs,.035,.256*hs],[0,1.112,-.01],1,undefined,10));break;
+  case 'fedora':{const f=shade(mix(cl2,'#5a4d3f',.4),.85);h.push(Q(f,'cylinder',[.42*hs,.022,.42*hs],[0,1.09,-.005],2,undefined,10),Q(f,'cylinder',[.27*hs,.13,.21*hs],[0,1.1,-.01],2,undefined,8),Q(ac,'cylinder',[.274*hs,.03,.27*hs],[0,1.112,-.01],1,undefined,8));break;}
+  case 'hardhat':h.push(Q('#d9a62e','cylinder',[.33*hs,.022,.35*hs],[0,1.07,.01],1,undefined,10),Q('#e2b13a','sphere',[.3*hs,.2,.31*hs],[0,1.0,-.005],2),Q('#c8952a','box',[.04,.025,.26*hs],[0,1.19,-.005],0));break;
+  case 'bonnet':h.push(Q(cl2,'sphere',[.31*hs,.27,.28*hs],[0,.96,-.04],2),Q(shade(cl2,1.12),'cylinder',[.3*hs,.05,.33*hs],[0,1.06,.02],1,[.5,0,0],8),Q(ac,'box',[.05,.09,.03],[.09*hs,.86,.09*hs],0));break;
   case 'veilwrap':h.push(crown(.31,1.03,.13,cl),crown(.29,1.15,.07,shade(cl,1.12),2),Q(cl,'box',[.26*hs,.36,.06],[0,.62,-.14*hs],2),Q(mix(cl2,'#e8dcc0',.55),'box',[.17,.065,.04],[0,.9,.12*hs],0),Q(tr,'cylinder',[.31*hs,.02,.31*hs],[0,1.1,-.01],0,undefined,8));break;
  }
- const k:HeadKind=kind as HeadKind;return k==='turban'||k==='veilwrap'||k==='headcloth'||k==='feltcap'||k==='furcap'||k==='flapcap'||k==='cone'||k==='hood';
+ const k:HeadKind=kind as HeadKind;return k==='turban'||k==='veilwrap'||k==='headcloth'||k==='feltcap'||k==='furcap'||k==='flapcap'||k==='cone'||k==='hood'||k==='hardhat'||k==='bonnet';
 }
 
 // ---------------------------------------------------------------- footwear

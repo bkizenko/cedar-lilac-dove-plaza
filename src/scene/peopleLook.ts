@@ -24,7 +24,7 @@ import type {BodyClass} from './characterRig';
 export type Fibre='linen'|'wool'|'felt'|'hide'|'fur'|'cotton'|'bark'|'feather'|'silk'|'leather';
 export type HairStyle='crop'|'bob'|'long'|'topknot'|'braids'|'bun'|'shaved'|'crest'|'locks'|'sideplait'|'curls'|'wrapped';
 export type BeardStyle='none'|'stubble'|'short'|'full'|'braided'|'moustache';
-export type HeadKind='none'|'turban'|'headcloth'|'feltcap'|'furcap'|'flapcap'|'cone'|'widebrim'|'plume'|'circlet'|'hood'|'fillet'|'kerchief'|'veilwrap';
+export type HeadKind='none'|'turban'|'headcloth'|'feltcap'|'furcap'|'flapcap'|'cone'|'widebrim'|'plume'|'circlet'|'hood'|'fillet'|'kerchief'|'veilwrap'|'flatcap'|'tophat'|'fedora'|'hardhat'|'cap'|'bonnet'|'kepi';
 export type Foot='bare'|'sandal'|'moccasin'|'boot'|'tallboot'|'wraps'|'clog';
 export type Jewel='beads'|'collar'|'torc'|'earring'|'earspool'|'bangles'|'armlet'|'brooch'|'amulet'|'anklet'|'shells'|'browband';
 export type MarkKind='none'|'paint'|'tattoo'|'scar';

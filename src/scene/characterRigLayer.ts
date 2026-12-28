@@ -88,13 +88,13 @@ export class CharacterRigLayer{
   this.dressed.set(u.id,{until:this.frame+8+u.id%8,tier,cls,type:u.type,team:u.team,garment,season:w.season,era:w.era,outfit});return outfit;
  }
  private dress(u:UnitLike,cls:BodyClass,w:PeopleWorld,tier:LodTier=0):RigOutfit{
-  const gear=w.gearOf(u),id=w.identity(u.team),g=gear.garment,variant=hashSeed(u.id,'v')%4,look=id.look;
+  const era=w.ageOf?.(u.team)??w.era,woman=sexOf(u as {id:number;sex?:'f'|'m'})==='f',gear=w.gearOf(u),id=w.identity(u.team),g=gear.garment,variant=hashSeed(u.id,'v')%4,look=id.look;
   let role:Role|undefined,ind:Individual|undefined,use:Individual|undefined;
   if(look){role=w.roleOf?w.roleOf(u):roleOf({type:u.type,bodyClass:cls});ind=this.individual(u,cls,look,id.culture.key);use=tier===0?ind:lodIndividual(look,cls,ind,tier as 1|2);}
   const gq=g&&g.condition>0?g.item+Math.round(Math.min(1,g.condition)*4):'-';
-  const key=[u.type,cls,u.team,gq,gear.fine??'-',gear.armor&&gear.armor.condition>0?gear.armor.kind:'-',gear.helmet?.kind??'-',gear.shield?.kind??'-',w.season,w.era,id.culture.key,look?role+'|'+look.id+'|'+(tier===0?'n':'c'):variant,use?[use.skinTone,use.hairColour,use.hair,use.beard,use.jewel.join('+'),use.mark?.pattern??'-',use.patches,use.variant,use.hand].join(','):'-',id.teamColor,id.affiliation??'-'].join('|');
+  const key=[u.type,cls,u.team,gq,gear.fine??'-',gear.armor&&gear.armor.condition>0?gear.armor.kind:'-',gear.helmet?.kind??'-',gear.shield?.kind??'-',w.season,era,woman,id.culture.key,look?role+'|'+look.id+'|'+(tier===0?'n':'c'):variant,use?[use.skinTone,use.hairColour,use.hair,use.beard,use.jewel.join('+'),use.mark?.pattern??'-',use.patches,use.variant,use.hand].join(','):'-',id.teamColor,id.affiliation??'-'].join('|');
   let o=this.outfits.get(key);if(!o){
-   o=rigOutfit({type:u.type as never,bodyClass:cls,seed:u.id%4,gear,culture:id.culture,season:w.season,era:w.era,teamColor:id.teamColor,affiliation:id.affiliation,...(id.uniform?{uniform:id.uniform}:{}),...(look?{look,individual:use,role,unitId:u.id}:{})});
+   o=rigOutfit({type:u.type as never,bodyClass:cls,seed:u.id%4,gear,culture:id.culture,season:w.season,era,woman,teamColor:id.teamColor,affiliation:id.affiliation,...(id.uniform?{uniform:id.uniform}:{}),...(look?{look,individual:use,role,unitId:u.id}:{})});
    if(this.outfits.size>1500)this.outfits.clear();this.outfits.set(key,o);
   }
   return o;

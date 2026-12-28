@@ -116,6 +116,7 @@ import {earnedHex,type PaletteAllowance} from '@/game/palette/rules';
 import {earnSkin} from './eraPalette';
 import {WonderLayer} from './wonderLayer';
 import {EngineLayer,enginesAbout} from './engineLayer';
+import {WreckFires} from './wreckFires';
 import {CHIEF,StandardLayer} from './standardLayer';
 import {FallenArmsLayer} from './fallenArmsLayer';
 import {HallBorders} from './hallBorders';
@@ -2390,6 +2391,7 @@ export class WorldView {
     this.syncCarvedBuildings(carvedList);
     this.syncWonders(game);
     if(this.engineLayer||enginesAbout(game))(this.engineLayer??=new EngineLayer(this.scene)).sync(game,(x,z)=>game.visibleAt(x,z));
+    (this.wreckFires??=new WreckFires(this.scene)).sync(game,this.look);
     this.syncRuins(game);
     if(game.state.settlements||this.borders)(this.borders??=new HallBorders(this.scene)).update(game);
     this.hens?.sync(game,this.camera.position);this.jars?.sync(game.state.piles??[],(x,z)=>game.height(x,z),p=>p.team===0||game.visibleAt(p.x,p.z));
@@ -2443,7 +2445,7 @@ export class WorldView {
     layer.sync(ruinViews(game),this.camera.position,(x,z)=>game.height(x,z));
   }
   /** Planes, rockets and tanks (eras after steam); nothing is built until the first one exists. */
-  private engineLayer:EngineLayer|null=null;private standards:StandardLayer|null=null;private fallenArms:FallenArmsLayer|null=null;
+  private engineLayer:EngineLayer|null=null;private wreckFires:WreckFires|null=null;private standards:StandardLayer|null=null;private fallenArms:FallenArmsLayer|null=null;
   private wonderLayer:WonderLayer|null=null;
   /** Wonders (state.wonders) drawn through the owner's skin; nothing is built until a record exists. */
   private syncWonders(game:Game){
@@ -3863,7 +3865,7 @@ export class WorldView {
       (meshes.roof.material as THREE.Material).dispose();
     }
     if(this.lawnGlow){const glow=this.lawnGlow.material as THREE.MeshBasicMaterial;glow.map?.dispose();glow.dispose();this.lawnGlow=undefined;}
-    this.carvedLayer?.dispose();this.carvedLayer=null;this.fallenArms?.dispose();this.fallenArms=null;this.wonderLayer?.dispose();this.wonderLayer=null;this.engineLayer?.dispose();this.engineLayer=null;this.standards?.dispose();this.standards=null;this.ruinLayer?.dispose();this.ruinLayer=null;this.carvedOwners.clear();
+    this.carvedLayer?.dispose();this.carvedLayer=null;this.fallenArms?.dispose();this.fallenArms=null;this.wonderLayer?.dispose();this.wonderLayer=null;this.engineLayer?.dispose();this.engineLayer=null;this.wreckFires?.dispose();this.wreckFires=null;this.standards?.dispose();this.standards=null;this.ruinLayer?.dispose();this.ruinLayer=null;this.carvedOwners.clear();
     this.bldMeshes.clear();this.buildingInstances.clear();
     this.unitMeshes.clear();this.unitInstanceOwners.clear();
     this.haulageMeshes.clear();

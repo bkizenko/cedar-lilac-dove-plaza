@@ -15,7 +15,7 @@ export class SeaFight{
  constructor(scene:THREE.Scene){this.scene=scene;
   this.box=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({roughness:.95}),A.planks);
   this.fire=new THREE.InstancedMesh(new THREE.ConeGeometry(.45,1.9,5,1,true).translate(0,.95,0),new THREE.MeshBasicMaterial({color:0xff9a3a,transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide}),A.flames);
-  this.box.setColorAt(0,WOOD);for(const mesh of [this.box,this.fire]){mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(mesh);}this.box.name='sea-fight-planks';this.fire.name='sea-fight-flames';}
+  this.box.setColorAt(0,WOOD);for(const mesh of [this.box,this.fire]){mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(mesh);}this.box.name='sea-fight-planks';this.fire.name='sea-fight-flames';this.fire.renderOrder=4;}
  private put(x:number,y:number,z:number,yaw:number,pitch:number,w:number,h:number,d:number,c=WOOD){if(this.n>=A.planks)return;this.m.compose(this.p.set(x,y,z),this.q.setFromEuler(this.e.set(pitch,yaw,0)),this.s.set(w,h,d));this.box.setMatrixAt(this.n,this.m);this.box.setColorAt(this.n++,c);}
  /** A plank from one point to another. */
  private lay(x1:number,y1:number,z1:number,x2:number,y2:number,z2:number,wide:number){const dx=x2-x1,dy=y2-y1,dz=z2-z1,flat=Math.hypot(dx,dz);this.put((x1+x2)/2,(y1+y2)/2,(z1+z2)/2,Math.atan2(dx,dz),-Math.atan2(dy,flat),wide,.1,Math.hypot(flat,dy));}

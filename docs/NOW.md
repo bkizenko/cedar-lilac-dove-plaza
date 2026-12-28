@@ -8,6 +8,13 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 
 
 
+## Seventeenth update (28 Dec)
+- **In every later start nearly everybody was without clothes, and the blocky people (the default) had no dress for any age after the Middle Ages.** `clothe` in settledStart.ts gives every people clothes and some coats; `scene/laterDress.ts` cuts doublets, waistcoats and top hats, suits and dresses, shirts and jeans, solar dress, and field dress for soldiers. Each people now wears its own age, not the player's. Stone Age rivals still start without clothes (that would change the default world).
+- Rich Auto and AI towns build upward from age 7 (`buildUpward`): seed 5 age 8, all floors set to one: after 1,800 s the best town had 13 buildings of two floors and 2 of three. Slow on purpose.
+- A rebuilt house no longer loses floors above six.
+- Ships go down by one end, burning; guns and tanks burn after they are lost (`scene/wreckFires.ts`). **Smoke over water was drawn under the water and could not be seen**: guns, planes and burning ships fixed.
+- Not done: hitches (357 steps over 120 ms in 15 minutes of age 8), rooms, AI steel ships, long scouting.
+
 ## Sixteenth update (28 Dec)
 - **Every building was held to the look of the Renaissance (age 5) at most: `Math.min(5, age)` in buildingFabric.ts and sim.ts.** Now each age builds in its own look (LAST_STYLE 10). Models for the later ages existed already.
 - Towns that stand at the start of a later age are high in the middle and older and lower at the edge (settledStart.ts growTown). From age 7 steel frames let stone-faced buildings rise to ten floors anywhere.
