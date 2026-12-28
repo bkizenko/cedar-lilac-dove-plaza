@@ -143,8 +143,11 @@ function targetHall(g:Game,team:number,target:number):Building|undefined{
 export type InvasionChoice={target:number;hall:Building;score:number;ratio:number;need:number;grievance:number;weak:number;distance:number;reason:string};
 export type InvasionAssessment={choice?:InvasionChoice;blocked?:string;considered:{target:number;why:string;score?:number;ratio?:number}[]};
 /** Pure read (apart from refreshing the rival's memory of the player's hall): the best target, or why none. */
+/** The player gets the years his world promises before a neighbour's host comes. Among themselves the peoples begin sooner: the first years are wild ones. */
+export const AMONG_RIVALS=.22;
+export const firstWarAt=(g:Game,team:number,target:number)=>invasionTuning(g).first*(team===0||target===0?1:AMONG_RIVALS);
 /** The earliest any host of this people may be raised: the world's first war years, and rest after its last campaign. */
-export function warBegins(g:Game,team:number):number{return Math.max(invasionTuning(g).first,g.tribe(team).recoveryUntil||0);}
+export function warBegins(g:Game,team:number):number{return Math.max(invasionTuning(g).first*(team===0?1:AMONG_RIVALS),g.tribe(team).recoveryUntil||0);}
 export function assessInvasion(g:Game,team:number):InvasionAssessment{
  const T=invasionTuning(g),considered:InvasionAssessment['considered']=[];
  const blocked=(why:string):InvasionAssessment=>({blocked:why,considered});
@@ -171,7 +174,7 @@ export function assessInvasion(g:Game,team:number):InvasionAssessment{
   const d=dist(home,hall);if(d>reach){considered.push({target,why:`Too far (${Math.round(d)} m > ${Math.round(reach)} m)`});continue;}
   const rel=societyRelation(g,team,target),grievance=target===0&&inFrontierGrace(g)?recordedGrievance(g,team,0):Math.max(rel.grievance,target===0?g.tribe(team).tension||0:0); // BF3: frontier tension cannot start an invasion of the player in years 0-1
   const early=grievance>=R.grievanceEarly&&g.state.time>=R.graceSeconds;
-  if(g.state.time<T.first&&!early){considered.push({target,why:`Too early (${Math.round(g.state.time)} s < ${T.first} s)`});continue;}
+  const first=firstWarAt(g,team,target);if(g.state.time<first&&!early){considered.push({target,why:`Too early (${Math.round(g.state.time)} s < ${Math.round(first)} s)`});continue;}
   const style=posture(g,team);
   if(style==='trader'&&grievance<.52&&!g.isFoe(team,target)&&strategyOf(g.state,team)?.course[target]!=='take')continue; // a trading people still fights for what it cannot get otherwise
   // Last delivered estimate guides reconnaissance. Never read the remote army.

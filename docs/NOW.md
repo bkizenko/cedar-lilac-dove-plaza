@@ -8,6 +8,15 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 
 
 
+## Twenty-seventh update (28 Dec)
+
+- The beginning is wilder: AI peoples know their neighbours, the hungry rob each other in the first year, and they go to war among themselves from about second 600. The player keeps his early protection.
+- A robbing party is called from the fields and goes back to them. After half a party is lost, that people stays home for 900 seconds.
+- Bug found: AI towns spent half their food on heavy armour in the first minute and a half, then starved. Now they keep enough to eat first.
+- Checked in two new worlds for 1300 seconds: 2 and 4 raids, 2 and 3 war campaigns, and nobody wiped out.
+- New test: `wild-years`. Known old failures unchanged: campaign-host 6, rival-development 22, brain 1.
+- Still open: archers snapping round while gathering arrows, more strategy in battle, the first ship bargain hitch.
+
 ## Twenty-sixth update (28 Dec)
 
 - **No more twitching in battle** (`sim.ts` separate, `battle.ts` ownSpot, `fieldStep.ts`): men who ran all made for one single spot, and the push that keeps bodies apart threw them half a metre to and fro. Reversals for each man in a minute: Ancient 34 -> 9, Gunpowder 31 -> 4, Modern 23 -> 4, Solar 52 -> 2 to 6. A first version with one hard cap made sieges fail (men could not slip past each other at a wall) and was replaced: only being thrown back and forth is held down. Measured with /tmp/lead/jit.mjs. Crowds in villages use the same push.
@@ -114,6 +123,9 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 - Tests: scripts/nomads.test.mjs. Known failing before this: civs-landing 1, husbandry-commands 5.
 
 - Boris, 28 Dec 08:54: "Yes. Obviously how much loot u can take on a raid depends on place ur raiding but i think thats common sense" (yes = delete the seven oldest builds on the Mac: done.)
+- Boris, 28 Dec 08:54: "I thought that was already in store? U can steal what each civ has why do we need to program that in?"
+- Boris, 28 Dec 08:58: "Comtinue"
+- Boris, 28 Dec 09:16: "Codex doung the testing?"
 - Boris, 27 Dec 19:53: "No auto work should start off. But in ur tests u can turn it on. / Is everything from the battle sim in the game?" Decided: Auto work is off at the start of every game.
 - Battle page kinds that the village game cannot make yet: all artillery pieces with crews (guns/), all aircraft (air/), light horse and lancers (horseKinds.ts). placeGun, launchCraft and Unit.horse are only used by battleField.ts (nomad riders apart). Battle page only: nobody idles (fieldStep keepAtIt), first-person company keys (walkMode FIELD_KEYS). Next: bring these in, for every people.
 

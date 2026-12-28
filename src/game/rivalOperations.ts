@@ -1,3 +1,4 @@
+import {reserveSeconds} from './settlement.ts';
 import {doing} from './strategy/state';
 import {posture} from './fieldIntel';
 import {materialBladeDamage,weaponDamage} from './weaponGrades';
@@ -33,10 +34,12 @@ export function rivalMilitaryTarget(g:Game,team:number){
  // War footing (rivalInvasion.ts): a society preparing or fighting a campaign arms a larger share of its adults, still keeping two at work.
  return Math.max(base,Math.min(Math.max(0,pop-2),invasionArmyBonus(g,team)));
 }
-export const OPERATION_RULES={militaryReadinessHealthRatio:.6,minFoodSeconds:180,guardFraction:.06,raidFraction:.3,localDefenseRadius:55,maxTargets:8,minUtility:1,travelCostPerMeter:.01,defenseWeight:7,/** a mark this many times stronger than the party is left alone */tooStrong:2,nightBonus:.4};
+export const OPERATION_RULES={militaryReadinessHealthRatio:.6,minFoodSeconds:180,/** seconds of eating left after a man is given heavy armour */keepFed:700,guardFraction:.06,raidFraction:.3,localDefenseRadius:55,maxTargets:8,minUtility:1,travelCostPerMeter:.01,defenseWeight:7,/** a mark this many times stronger than the party is left alone */tooStrong:2,nightBonus:.4};
 export type RaidMetrics={reward:number;grievance:number;travelCost:number;defenseCost:number;structureCost:number;nightBonus:number;observedDefenders:number;power:number;guards:number};
 export type RivalRaidPlan={target:Building;fighters:Unit[];utility:number;reason:string;metrics:RaidMetrics};
 function freeWorker(g:Game,u:Unit){return u.hp>=u.maxHp*OPERATION_RULES.militaryReadinessHealthRatio&&u.type==='worker'&&!u.militia&&adult(g,u)&&!hasTaskCommitment(u)&&u.carry===0&&!u.jobLock&&!u.buildOrder&&!u.trade&&!u.tributeJourney&&!u.expedition&&!u.scout&&!u.visit&&!u.foundingJourney&&!u.envoy&&!u.emergency&&!u.recalled&&u.drill==null&&['idle','gather'].includes(u.order);}
+/** Armour is not bought with the winter's bread: what the town eats until help can come from the fields stays in the store. */
+const foodToSpare=(g:Game,team:number,cost:number)=>reserveSeconds(g,team)*(1-cost/Math.max(cost,g.tribe(team).food))>=OPERATION_RULES.keepFed/Math.max(1,rivalDifficulty(g,team).aggression);
 /** Heavy spear infantry at the rival's age: a hoplite (Iron) or pikeman (Classical) is an existing adult kitted from real iron, food and timber at a finished barracks. */
 export function heavyEquip(g:Game,team:number,u:Unit,stores:Building[]):boolean{
  const t=g.tribe(team);if(!stores.some(b=>b.type==='barracks'))return false;
@@ -47,6 +50,7 @@ export function heavyEquip(g:Game,team:number,u:Unit,stores:Building[]):boolean{
  const d=UNITS[kind];
  const need=d.iron??0;
  if(t.iron<need+4||t.wood<d.wood+20)return false;
+ if(!foodToSpare(g,team,d.food))return false;
  const lots=planFoodWithdrawal(g,team,d.food);if(!lots)return false;
  if(!commitFoodWithdrawal(g,team,lots))return false;
  t.iron-=need;t.wood-=d.wood;u.type=kind;u.militia=true;u.range=d.range;u.dmg=weaponDamage('spearman',t.age)*(d.dmg/UNITS.spearman.dmg);u.rof=d.rof;

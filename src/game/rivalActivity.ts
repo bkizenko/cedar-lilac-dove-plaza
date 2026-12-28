@@ -26,6 +26,9 @@ import {deliverSamples} from './cultivation';
 import {deliverWaterCargo} from './survivalNeeds';
 import {societyRelation,societiesAreFoes,recordSocietyContact,declareSocietyHostility,acceptSocietyPeace,recordedGrievance} from './societyRelations';
 import {inFrontierGrace} from './antagonism';
+import {WILD_YEARS,wildNow,wildPrey} from './wildYears';
+import {armFromStock} from './armingCall';
+import {queueStandDown} from './demobilization';
 
 export const RIVAL_ACTIVITY_RULES={version:1,reviewSeconds:90,firstReviewSeconds:120,raidRecoverySeconds:360,peaceRetrySeconds:180,recentLimit:128,maximumMissions:256,contactMeters:12,talkSeconds:4,minimumDiplomaticAdults:4,minimumFoodSeconds:180,maximumJourneySeconds:480,travelAllowance:1.6,waterPerSecond:.008,foodGraceSeconds:60,waterGraceSeconds:180} as const;
 export type RivalActivityKind='raid'|'peace'|'message';
@@ -50,6 +53,10 @@ export function recordRivalActivity(g:Game,event:Omit<RivalActivityEvent,'timeSe
  journal.recent.push({...event,timeSeconds:g.state.time,amount});if(journal.recent.length>RIVAL_ACTIVITY_RULES.recentLimit)journal.recent.shift();
 }
 function freeActor(g:Game,u:Unit){return u.hp>=u.maxHp*OPERATION_RULES.militaryReadinessHealthRatio&&!u.prisoner&&!isDependent(g,u)&&!(u as RivalActivityUnit).societyMissionId&&!hasTaskCommitment(u)&&u.carry===0&&!u.jobLock&&!u.buildOrder&&!u.trade&&!u.visit&&!u.envoy&&!u.scout&&!u.expedition&&!u.tributeJourney&&!u.foundingJourney&&!u.emergency&&!u.recalled&&u.escortId===undefined&&u.conflictIntent!=='capture'&&u.conflictIntent!=='occupy'&&!u.huntOnly&&u.massRaidTarget===undefined&&u.pillage<0&&u.drill==null&&['idle','hold','gather'].includes(u.order);}
+/** Half of the last party did not come home: nobody volunteers for a while. */
+const burntFingers=(g:Game,team:number)=>!!state(g).rivalMissions?.some(m=>m.team===team&&m.kind==='raid'&&g.state.time-m.createdAt<WILD_YEARS.sober&&m.actors.filter(a=>a.lost).length*2>=m.actors.length);
+/** Anybody not on the road, at sea or bound by a promise can be called from the field to a robbery. */
+const levyFree=(u:Unit)=>!u.prisoner&&!u.boat&&!(u as RivalActivityUnit).societyMissionId&&u.carry===0&&!u.trade&&!u.visit&&!u.envoy&&!u.scout&&!u.expedition&&!u.tributeJourney&&!u.foundingJourney&&!u.emergency&&!u.recalled&&!u.conflictIntent&&u.productionProjectId===undefined&&['idle','gather','hold','move'].includes(u.order);
 function knownPartners(g:Game,team:number){const remembered=knownStructures(g,team);return g.state.tribes.filter(t=>t.id!==team&&t.id!==3&&(knownSettlementSite(g,t.id,team)||remembered.some(p=>p.site.team===t.id))).map(t=>t.id);}
 const refusal=(g:Game,team:number,partner:number,kind:RivalActivityKind,reason:string)=>{recordRivalActivity(g,{team,partner,kind,stage:'blocked',reason});return {accepted:false as const,reason};};
 
@@ -69,16 +76,19 @@ export function assessRivalPairRaid(g:Game,team:number,reserve:number,partner?:n
  const counts={adults:0,readyFighters:0,retainedGuards:0,availableFighters:0,knownPartners:0,eligiblePartners:0,knownTargets:0,reachableTargets:0};
  const blocked=(reason:string):RivalRaidAssessment=>({plan:null,reason,counts});
  if(!isRivalTeam(team)||!g.tribe(team)?.alive)return blocked('No living rival society can dispatch this party');
- if(reserve<OPERATION_RULES.minFoodSeconds)return blocked('Food reserve is below the raid departure minimum');
+ const wild=wildNow(g,team,reserve)&&!burntFingers(g,team);if(reserve<(wild?WILD_YEARS.least:OPERATION_RULES.minFoodSeconds))return blocked('Food reserve is below the raid departure minimum');
  const t=g.tribe(team),home=supplyDrops(g,team)[0];if(!home)return blocked('No existing home cache can support a round trip');
  const adults=g.state.units.filter(u=>u.team===team&&u.hp>0&&!isDependent(g,u));
  const ready=adults.filter(u=>u.type!=='leader'&&(u.militia||u.type!=='worker')&&u.hp>=u.maxHp*OPERATION_RULES.militaryReadinessHealthRatio&&freeActor(g,u));
+
+ // in the wild years a robbing party is neighbours with what the rack holds, or with an axe or a club, not a standing army
+ if(wild){const levy=adults.filter(u=>u.type==='worker'&&!u.militia&&u.hp>=u.maxHp*.8&&levyFree(u)&&!isDependent(g,u)).sort((a,b)=>a.id-b.id).slice(0,Math.floor(adults.length*.2));ready.push(...levy);}
  counts.adults=adults.length;counts.readyFighters=ready.length;
  const guards=Math.max(1,Math.ceil(adults.length*OPERATION_RULES.guardFraction));
- const homeGuards=ready.filter(u=>distance(u,home)<OPERATION_RULES.localDefenseRadius).sort((a,b)=>distance(a,home)-distance(b,home)).slice(0,guards);counts.retainedGuards=homeGuards.length;if(homeGuards.length<guards)return blocked('Not enough ready guards would remain near home');
+ const homeGuards=ready.filter(u=>distance(u,home)<OPERATION_RULES.localDefenseRadius).sort((a,b)=>distance(a,home)-distance(b,home)).slice(0,guards);counts.retainedGuards=homeGuards.length;if(homeGuards.length<guards&&!wild)return blocked('Not enough ready guards would remain near home');
  const aggression=rivalDifficulty(g,team).aggression;
- const available=ready.filter(u=>!homeGuards.includes(u));const count=Math.min(raidForceCap(g,team)??Infinity,Math.round((12+t.age*3)*Math.max(1,aggression)),Math.max(MIN_RAID_PARTY,Math.floor(adults.length*Math.min(.6,OPERATION_RULES.raidFraction*Math.max(1,aggression)))),available.length);counts.availableFighters=available.length;if(!raidPartyViable(count))return blocked(`At least ${MIN_RAID_PARTY} available fighters are needed after retaining guards`);
- const strength=(u:Unit)=>Math.max(.2,u.dmg/10)*Math.min(1,u.hp/Math.max(1,u.maxHp));
+ const available=ready.filter(u=>!homeGuards.includes(u));const count=Math.min(raidForceCap(g,team)??Infinity,Math.round((12+t.age*3)*Math.max(1,aggression)),Math.max(MIN_RAID_PARTY,Math.floor(adults.length*Math.min(.6,(wild?.22:OPERATION_RULES.raidFraction)*Math.max(1,aggression)))),available.length);counts.availableFighters=available.length;if(!raidPartyViable(count))return blocked(`At least ${MIN_RAID_PARTY} available fighters are needed after retaining guards`);
+ const strength=(u:Unit)=>Math.max(u.type==='worker'?1:.2,u.dmg/10)*Math.min(1,u.hp/Math.max(1,u.maxHp));
  const fighters=available.sort((a,b)=>strength(b)-strength(a)||a.id-b.id).slice(0,count),power=fighters.reduce((n,u)=>n+strength(u),0);
  const conquest=opportunistWorld(g,team);
  const values:Partial<Record<Building['type'],number>>={warehouse:7,farm:5,lumber:5,quarry:4,market:6,cornerstone:3,hut:2,dock:4,townhall:9};
@@ -90,12 +100,14 @@ export function assessRivalPairRaid(g:Game,team:number,reserve:number,partner?:n
   if(partner!==undefined&&other!==partner)return false;if((other===0&&g.isAlly(team)||g.isAlly(team)&&g.isAlly(other))&&!societiesAreFoes(g,team,other))return false;const relation=societyRelation(g,team,other),reverse=societyRelation(g,other,team);
   if(relation.peaceUntil>g.state.time&&reverse.peaceUntil>g.state.time)return false;
   if(g.state.conflict==='quiet'&&!societiesAreFoes(g,team,other))return false;
+  if(wild&&wildPrey(g,other,relation.trust))return true;if(other===0&&partner===undefined&&strategyOf(g.state,team)&&!wildPrey(g,0,-1))return false; // no unplanned party comes to the player before the war years
+
   if(g.state.time<(g.state.conflict==='dangerous'?300:600))return false;
   const grievance=other===0&&inFrontierGrace(g)?recordedGrievance(g,team,0):relation.grievance; // BF3: no grievance raid on the player from frontier tension in years 0-1
   return societiesAreFoes(g,team,other)||grievance>.52||style!=='trader'&&t.aggro>.65&&relation.trust<.35||opportunity(other);
  });
  counts.eligiblePartners=partners.length;if(!partners.length)return blocked('No known partner is eligible after treaty, grievance and opening protection checks');
- const facts=seen;const candidates=facts.filter(p=>partners.includes(p.site.team)&&(conquest||p.site.type!=='townhall'||p.site.team!==0&&societiesAreFoes(g,team,p.site.team))&&distance(home,p.site)<Math.min((raidReachCap(g,team)??700)*Math.max(1,aggression),Math.max(180,g.world.size*.4)*Math.max(1,aggression))).map(rememberedStructure)
+ const facts=seen;const candidates=facts.filter(p=>partners.includes(p.site.team)&&(conquest||wild||p.site.type!=='townhall'||p.site.team!==0&&societiesAreFoes(g,team,p.site.team))&&distance(home,p.site)<Math.min((raidReachCap(g,team)??700)*Math.max(1,aggression),Math.max(180,g.world.size*.4)*Math.max(1,aggression))).map(rememberedStructure)
   .sort((a,b)=>(values[b.type]??1)-(values[a.type]??1)||distance(home,a)-distance(home,b)).slice(0,OPERATION_RULES.maxTargets);
  counts.knownTargets=candidates.length;if(!candidates.length)return blocked('No exposed known structure offers a raid target');
  let best:RivalRaidPlan|null=null;for(const target of candidates){
@@ -123,6 +135,7 @@ export function dispatchPairRaid(g:Game,team:number,reserve:number,partner:numbe
  if(state(g).rivalMissions?.some(m=>m.team===team&&m.kind==='raid'&&active(m)))return refusal(g,team,other,'raid','An existing party must finish or return');
  const assessment=assessRivalPairRaid(g,team,reserve,partner),plan=assessment.plan;if(!plan)return refusal(g,team,other,'raid',assessment.reason||'No feasible raid target');
  recordRivalActivity(g,{team,partner:plan.target.team,kind:'raid',stage:'feasible'});
+ for(const u of plan.fighters)if(u.type==='worker'&&!u.militia){if(!armFromStock(g,u,team))u.militia=true;(u as Unit&{raidLevy?:1}).raidLevy=1;}
  const m=newMission(g,team,plan.target.team,'raid',plan.target.id,plan.fighters);if(!m)return refusal(g,team,plan.target.team,'raid','All bounded mission slots are active');
  m.targetSite={x:plan.target.x,z:plan.target.z,w:plan.target.w,d:plan.target.d};
  const goal=goalAgainst(g,team,plan.target.team),aim=goal==='conquer'?'raid':goal; // a small party cannot hold a town
@@ -240,7 +253,7 @@ export function societyMissionAI(g:Game,u:Unit,dt:number){
   if(u.carry>0&&u.carryType){const kind=u.carryType,amount=u.carry;if(!deliverSamples(g,u))return true;recordCargoDelivery(g,u,target);noteLoot(g,u);if(kind==='food')receiveFood(g,u.team,amount,u.carryFood);else g.tribe(u.team)[kind]+=amount;recordHaulDelivery(g,u);recordRivalActivity(g,{team:m.team,partner:m.partner,kind:m.kind,stage:'goods_delivered',amount,missionId:m.id,actorIds:[u.id],reason:kind});u.carry=0;u.carryType=null;u.carryFood=undefined;}
   if(m.kind!=='raid'){receiveFood(g,m.team,m.food);const stock=g.tribe(m.team).survival;if(stock)stock.waterLiters+=m.waterLiters;m.food=0;m.waterLiters=0;}
   if(m.kind==='message'){const message=g.state.diplomaticMessages?.find(p=>p.id===m.messageId);if(message&&message.phase!=='delivered'&&message.phase!=='lost')message.missionId=undefined;}
-  const actor=m.actors.find(a=>a.id===u.id)!;actor.returned=true;(u as RivalActivityUnit).societyMissionId=undefined;u.order='idle';u.recalled=false;u.workReason='Journey completed — physically home';recordRivalActivity(g,{team:m.team,partner:m.partner,kind:m.kind,stage:'actors_returned',missionId:m.id,actorIds:[u.id]});g.workBoard.reset();return true;
+  const actor=m.actors.find(a=>a.id===u.id)!;actor.returned=true;(u as RivalActivityUnit).societyMissionId=undefined;u.order='idle';u.recalled=false;u.workReason='Journey completed — physically home';{const l=u as Unit&{raidLevy?:1};if(l.raidLevy){delete l.raidLevy;if(u.type==='worker')u.militia=false;else queueStandDown(g,u);}}recordRivalActivity(g,{team:m.team,partner:m.partner,kind:m.kind,stage:'actors_returned',missionId:m.id,actorIds:[u.id]});g.workBoard.reset();return true;
  }
  const receiver=g.state.units.find(p=>p.team===m.partner&&p.hp>0&&!p.prisoner&&!isDependent(g,p)&&distance(p,u)<=RIVAL_ACTIVITY_RULES.contactMeters&&distance(p,target)<=RIVAL_ACTIVITY_RULES.contactMeters+('w'in target?Math.max(target.w,target.d)*.5:target.radius));
  if(!receiver){m.blockedReason='Waiting for a living local representative';return true;}
@@ -334,8 +347,8 @@ export function reviewRivalSocietyActivity(g:Game,team:number,reserve:number){
  if(g.state.time<(t.recoveryUntil||0))return false;
  {const c=activeCampaign(g,team);if(c&&c.phase!=='scouting'&&c.phase!=='demand')return false;} // an invasion host is being raised or is in the field (rivalInvasion.ts)
  // where a ruler thinks for its people, raiders go only where it has resolved to send them
- const thinks=strategyOf(g.state,team),step=stepOf(g.state,team);if(thinks&&(step?.v!=='raid'&&step?.v!=='demand'||step.to===undefined))return false;
- const assessment=assessRivalPairRaid(g,team,reserve,thinks?step!.to:undefined);if(!assessment.plan)return false;const partner=assessment.plan.target.team;
+ const thinks=strategyOf(g.state,team),step=stepOf(g.state,team);const sent=thinks&&(step?.v==='raid'||step?.v==='demand')&&step.to!==undefined;if(thinks&&!sent&&(!wildNow(g,team,reserve)||burntFingers(g,team)))return false;
+ const assessment=assessRivalPairRaid(g,team,reserve,sent?step!.to:undefined);if(!assessment.plan)return false;const partner=assessment.plan.target.team;
  if(state(g).rivalMissions?.some(m=>m.team===team&&m.partner===partner&&m.kind==='raid'&&g.state.time-m.createdAt<RIVAL_ACTIVITY_RULES.raidRecoverySeconds))return false;
  return dispatchPairRaid(g,team,reserve,partner).accepted;
 }
