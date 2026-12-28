@@ -4,7 +4,7 @@ import type {Game} from '../../sim';
 import type {Building,Unit} from '../../types';
 import {activeGovernors,dismissGovernor,governanceOf} from '../../governance';
 import {localFoodBalance} from '../../settlements/economy';
-import {commitFoodWithdrawal,planFoodWithdrawal} from '../../tradeFood';
+import {TRADE_FOOD_RULES,commitFoodWithdrawal,planFoodWithdrawal} from '../../tradeFood';
 import {receiveFood} from '../../pantry';
 import {shakenWish} from '../../oneManRealm';
 import {isDependent,reserveSeconds} from '../../settlement';
@@ -53,7 +53,7 @@ export function reviewOffices(g:Game,team:number,years:number){
  for(const s of seats){const seat=all.find(b=>b.id===s.hall);if(!seat||seat===home)continue;
   const o=offices[s.hall]??={unit:s.unit,since:g.state.time,food:0},bought=(o.bought??0)>g.state.time;
   const share=OFFICE.most*greed(o.unit)*unseen(g,seat,home)*Math.min(1,.3+(g.state.time-o.since)/yearSecondsOf(g.state)/OFFICE.settled)*(bought?1.3:1);
-  const made=localFoodBalance(g,seat).localFood*years*yearSecondsOf(g.state)/60,take=Math.min(made*share,g.tribe(team).food*.02);
+  const made=localFoodBalance(g,seat).localFood*years*yearSecondsOf(g.state)/60,take=Math.min(made*share,g.tribe(team).food*.02,TRADE_FOOD_RULES.maximumUnits); // more than carts can take at once stays where it is
   if(o.defies!==undefined)continue;
   if(take>.01&&reserveSeconds(g,team)>OFFICE.spare){const lots=planFoodWithdrawal(g,team,take);if(lots&&commitFoodWithdrawal(g,team,lots))o.food+=take;}
   if(o.auditor!==undefined){const u=g.state.units.find(u=>u.id===o.auditor&&u.hp>0&&u.team===team);
