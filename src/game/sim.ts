@@ -6343,7 +6343,7 @@ export class Game {
     this.banner(bits.length ? "Stores exposed: " + bits.join(", ") + " — raiders must carry them home" : "The stores were empty", 1.8);
   }
 
-  combatAI(u: Unit, dt: number) {
+  combatAI(u: Unit, dt: number, allowRetarget = true) {
     if(u.prisoner)return;
     const tactic=u.team===0&&(u.order==='attack'||u.order==='attackmove'||u.order==='move')?u.playerTactical:undefined;
     if(!tactic&&u.playerTactical)delete u.playerTactical;
@@ -6470,7 +6470,7 @@ export class Game {
         u.target=null;if(u.attackDestination){u.tx=u.attackDestination.x;u.tz=u.attackDestination.z;u.order='attackmove';}else u.order='idle';return;
       }
       // A clicked foe stays the mark; otherwise take a better one close at hand instead of pushing through the press.
-      if(t.kind==='unit'&&tactic?.mode!=='focus'&&u.contactAttackTargetId===undefined&&fighter(u)&&d>u.range+t.r+.35&&shouldLookAgain(this,u)){
+      if(allowRetarget&&t.kind==='unit'&&tactic?.mode!=='focus'&&u.contactAttackTargetId===undefined&&fighter(u)&&d>u.range+t.r+.35&&shouldLookAgain(this,u)){
         const other=this.acquireTarget(u,Math.min(PLAYER_TACTICS.acquireMeters,Math.max(u.range+3,Math.min(d,9))),tactic?.ignoredTarget);
         if(other?.kind==='unit'&&other!==t&&this.attackDistance(u,other)<d-RANK_RULES.betterBy){u.target=other;this.invalidateRoute(u);return;}
       }
@@ -6502,7 +6502,7 @@ export class Game {
         u.facing = Math.atan2(t.x - u.x, t.z - u.z);
         u.stride += dt * 10;
         // Every arrow has its own mark: whoever is now the easiest to hit and hurt, not whoever came into sight first.
-        if(u.cd<=0&&u.range>=8&&t.kind==='unit'&&unitCombatRole(u)!=='artillery'&&tactic?.mode!=='focus'&&u.contactAttackTargetId===undefined){const other=this.acquireTarget(u,reach-.6,tactic?.ignoredTarget);if(other?.kind==='unit'&&other!==t){u.target=other;this.invalidateRoute(u);return;}}
+        if(allowRetarget&&u.cd<=0&&u.range>=8&&t.kind==='unit'&&unitCombatRole(u)!=='artillery'&&tactic?.mode!=='focus'&&u.contactAttackTargetId===undefined){const other=this.acquireTarget(u,reach-.6,tactic?.ignoredTarget);if(other?.kind==='unit'&&other!==t){u.target=other;this.invalidateRoute(u);return;}}
         if (u.cd <= 0) {
           u.cd = strikeRecovery(this,u,t);
           if ((u.type === "archer" || u.type === "ranger")&&u.range>=8) this.fireArrow(u, t);

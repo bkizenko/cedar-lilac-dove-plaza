@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 28 · A guard answers the active gun after a raider withdraws.** The 38-metre hit now sends the temporary guard toward its source through Continue. A nearby raider who resumes attacking remains a valid target. Custody retains the loan, then the same villager returns one spear and delivers locked Wood after release. The original two-town C00 replay remains open. [Guard alarm evidence](docs/playtests/pursuit-return-dec27.md)
+
 **Dec 28 · A retreating defender keeps a reachable destination beside water.** Individual spacing stays active on connected ground. When the offset points across a split bank, the same wounded borrower keeps the reachable refuge, returns one spear and delivers timber after Continue. The original two-town C00 replay remains open. [Split-bank evidence](docs/playtests/pursuit-return-dec27.md)
 
 **Dec 28 · A temporary escort closes the gap when the captive needs to wait.** After Continue, a guard 10 metres away walks back to the captive and completes custody. After release the same villager returns one spear and delivers timber with Wood still locked. The original two-town C00 replay remains open. [Escort evidence](docs/playtests/pursuit-return-dec27.md)
