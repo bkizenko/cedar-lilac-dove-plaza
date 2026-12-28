@@ -169,14 +169,14 @@ export function peopleOutfit(input:PeopleInput):RigOutfit{
  if(g){rendered.garment=g.item;rendered.cut=dress.cut;}else if(gear.garment)ignored.push('garment with no condition left is not drawn');
  // headwear: the society's, by warmth; hood when the cut says so; role overrides
  let hk=cold?look.head.cold:look.head.light;if(cut.mantle==='hood'&&cold)hk='hood';if(role==='ruler'||role==='priest')hk=look.head.rank;if(role==='farmer'&&!cold)hk=look.head.light==='none'?'headcloth':look.head.light;if(role==='smith')hk='none';if(role==='child'&&hk==='plume')hk='fillet';
- if(later&&type!=='leader')hk=later.hat;
+ if(later&&(type!=='leader'||era>=6))hk=type==='leader'?era===6&&!input.woman?'tophat':era<9&&!input.woman?'fedora':'none':later.hat;
  if(!g&&warmth==='light')hk=ind.variant%2?hk:'none';
  const hasHelm=!!(gear.helmet&&gear.helmet.condition>0);
  const hairCovered=!hasHelm&&headwearParts(c,hasHelm?'none':hk);
  if(!hasHelm&&hk!=='none'){rendered.headwear=dress.headwear;}
  headParts(c,hairCovered||hasHelm);
  footParts(c,later?.foot??(cold?look.foot.cold:look.foot.warm));if(later)laterParts(c,later,at);
- if(bodyClass!=='child'){if(!later||bodyClass==='leader')jewelParts(c,ind.jewel);if(ind.mark&&!later)markParts(c,ind.mark);}
+ if(bodyClass!=='child'){if(!later||bodyClass==='leader'&&era<6)jewelParts(c,ind.jewel);if(ind.mark&&!later)markParts(c,ind.mark);}
  // insignia from the owned garment's cloth, cut to the new trunk: soldier shoulder cloth, a chest patch, a leader's collar badge
  if(g&&type!=='worker'){const F=frameOf(look.body),side=ind.variant%2?1:-1;const ins:RigPart[]=[];
   if(type==='spearman'||type==='hoplite'||type==='pikeman'||type==='archer'||type==='arquebusier'||type==='rifleman'||type==='fieldGun'||type==='tank'||type==='ranger'){ins.push(Q(pal.trim,'box',[.17,.04,.2],[-side*.2,.835,0],0));if(rich>=2)ins.push(Q(pal.trim,'box',[.17,.015,.21],[-side*.2,.875,0],0));}
@@ -198,7 +198,9 @@ export function peopleOutfit(input:PeopleInput):RigOutfit{
  if(hm){rendered.helmet=hm.kind;for(const q of helmetParts(c,hm.kind,look.helm,role==='ruler'))bones.head.push(q);for(const q of wornGearParts(c,'helm',hm.condition,HELM_COL[hm.kind]))bones.head.push(q);}else if(gear.helmet)ignored.push('helmet with no condition left is not drawn');
  // ruler: cloak and circlet from the society's flag, as the first rig, on top of the society's rank headwear
  const flag=culture.flag;
- if(type==='leader'){
+ if(type==='leader'&&later&&era>=6){ // no cape and crown any more: a sash in the colours of the people, and a badge
+  const F=frameOf(look.body),f=flag.fields[0] as string,z=frontZ(F,.7)+.035;bones.spine.push(Q(f,'box',[.075,.36,.016],[.02,.53,z],2,[.08,0,.62]),Q(f,'box',[.075,.36,.016],[.02,.53,-(F.cd/2+.035)],1,[0,0,.62]),Q(pal.metal,'cylinder',[.07,.016,.07],[-.1,.72,z+.004],1,[Math.PI/2,0,0],8));
+ }else if(type==='leader'){
   bones.spine.push(TB(earthy(mix(flag.fields[0] as string,'#000000',.12),.45),[.56,.08],[.34,.06],.78,[0,.08,-(frameOf(look.body).cd/2+.05)],2,[.1,0,0]),Q(pal.metal,'box',[.06,.07,.02],[0,.8,frontZ(frameOf(look.body),.8)+.03],1));
  }
  // near-tier detail last, so it yields to armour, helmet, cloak and the held-item reserve (RIG_BUDGET.near)

@@ -466,7 +466,7 @@ import type {
 } from "./types";
 import { eraText } from "./vocab";
 import { walkCells, fowCells } from "./gridScale";
-import { resolveGate, runExtensionTicks, notifySocietyEvent } from "./extensions";
+import { resolveGate, extensionTickParts, notifySocietyEvent } from "./extensions";
 import { buildingEraIssue, unitEraIssue } from "./methodGates";
 import { agePracticeIssue } from "./methods/ages";
 import { ensureMethodsState } from "./methods/index";
@@ -2199,7 +2199,7 @@ export class Game {
       if (hasTaskCommitment(u) || u.tributeJourney || u.buildOrder || u.drill!=null) continue;
       if (u.envoy || u.scout || u.expedition || u.foundingJourney || u.visit || u.recalled || u.order === "explore" || u.order === "build" || u.order === "hold" || u.order === "trade" || u.order === "attack" || u.carry > 0)
         continue;
-      if (u.team===0 ? !availableToPlanner(u) : u.jobLock && u.order==="gather") continue;
+      if (u.team===0 ? !availableToPlanner(u) : u.jobLock && (u.order==="gather"||!!u.stationOnArrival)) continue; // somebody sent somewhere, a war scout for one, is not called to a building site
       if(b.renovation&&!housingApproach(this,u,b))continue;
       u.order = "build";
       if(b.type==="townhall")u.homeHall=b.id;
@@ -7379,7 +7379,7 @@ export class Game {
         advanceRulers(this); // Claude rulers lane: no-op unless worldOptions.rulersVersion===1
         advanceGovernance(this, sdt);
         advanceSkillDay(this); // per-person skills: one batch per sim day, no-op without state.skillModel
-        runExtensionTicks(this, sdt); // extensions.ts registry (methods, realm, ...): no-op when nothing is registered
+        yield* extensionTickParts(this, sdt); // extensions.ts registry (methods, realm, ...): no-op when nothing is registered
         reconcileSiegeRams(this);
         updateSeasonReports(this);
         phases?.mark('production');

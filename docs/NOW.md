@@ -8,6 +8,14 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 
 
 
+## Eighteenth update (28 Dec)
+- **Whoever started in a later age knew almost nothing of it: 134 of 148 methods were missing at the Atomic age.** The record of what a people knows was opened on the first day, after `knowing` had run. Now it is opened first (settledStart.ts). Saves begun before this keep the gap.
+- **AI scouts were called off to building sites** (`assignBuilders` took anybody under orders), so campaigns waited up to 13 minutes and ended. Seed 12 age 5: the host of 34 now marches after about 11 minutes, most of it the scout's walk (291 m each way, a rhinoceros on the way). A scout within 96 m of a shut town may count it from there.
+- AI navies: only the dearest known ship was ever weighed, so nothing was built when it did not pay. Now the best that pays; they build the slipway and deepen the quay first. Late towns by the sea begin with a harbour. Seen: an AI people laid down and launched a submarine on its own (seed 5 age 8, with an enemy port put there by the test). Carrier by an AI: not seen.
+- Reviews may now be spread over several pictures (`extensionTickParts`); trade reckoning does a third less. Parts over 25 ms at age 8: 106 before in 200 s, 61 after in 150 s. The longest is still 399 ms.
+- Leaders dress for their age: top hat, felt hat, sash.
+- Not done: rooms, faster town growth, portrait drawing.
+
 ## Seventeenth update (28 Dec)
 - **In every later start nearly everybody was without clothes, and the blocky people (the default) had no dress for any age after the Middle Ages.** `clothe` in settledStart.ts gives every people clothes and some coats; `scene/laterDress.ts` cuts doublets, waistcoats and top hats, suits and dresses, shirts and jeans, solar dress, and field dress for soldiers. Each people now wears its own age, not the player's. Stone Age rivals still start without clothes (that would change the default world).
 - Rich Auto and AI towns build upward from age 7 (`buildUpward`): seed 5 age 8, all floors set to one: after 1,800 s the best town had 13 buildings of two floors and 2 of three. Slow on purpose.

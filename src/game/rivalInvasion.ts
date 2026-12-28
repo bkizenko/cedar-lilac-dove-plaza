@@ -78,7 +78,7 @@ export const INVASION_DIFFICULTY:Record<Difficulty,InvasionTuning>={
 export const INVASION_RULES={version:1,reviewSeconds:60,minAdults:8,minArmy:4,/** less than this at home and nobody can be spared; short of plenty, a host goes for the stores of others (campaign/aims.ts) */minFoodSeconds:120,reachBase:500,reachPerMilitary:700,
  /** grievance at which a wronged rival may start early (after graceSeconds) */grievanceEarly:.45,graceSeconds:900,
  /** warning the player gets before their own council's host leaves */noticeSeconds:60,/** strength over the scouted defence a commander wants, and the most of the adults it may take */hostMargin:1.6,hostShare:.7,/** an unarmed grown person sent along, against one who fights at home for .9 */levyWorth:.75,/** years two peoples keep the peace after a war was fought out */quietYears:1.5,/** left behind in a taken town */garrisonShare:.3,garrisonMin:2,
- arriveMeters:60,autoAnswerSeconds:60,siegeMeters:55,/** a host that has lost this much of itself goes home */routedShare:.5,absentLimit:120,/** scouts sent before the plan is dropped */scouts:3,/** waits this long for somebody to be free to go */scoutWait:120,/** how slowly a scout may walk before he is given up, metres a second */scoutPace:.8,/** no nearer to where he is going for this long: he will not come */scoutStalls:120,scoutStandMeters:45,scoutRings:[22,34,46,58],demandShare:.25,demandMin:30,demandMax:400,
+ arriveMeters:60,autoAnswerSeconds:60,siegeMeters:55,/** a host that has lost this much of itself goes home */routedShare:.5,absentLimit:120,/** scouts sent before the plan is dropped */scouts:3,/** waits this long for somebody to be free to go */scoutWait:120,/** how slowly a scout may walk before he is given up, metres a second */scoutPace:.8,/** no nearer to where he is going for this long: he will not come */scoutStalls:120,scoutStandMeters:45,scoutRings:[22,34,46,58,74,92],/** from here a shut town can still be counted from outside */scoutSees:96,demandShare:.25,demandMin:30,demandMax:400,
  maxCampaigns:64,maxArmy:96,minimumScore:0} as const;
 const R=INVASION_RULES;
 const LIVE:InvasionPhase[]=['scouting','demand','declared','marching','siege'];
@@ -417,7 +417,8 @@ export function tickRivalInvasion(g:Game){
     c.scoutGone=undefined;c.scoutLeft=undefined;c.scoutLeftAt=undefined;c.scoutId=other.id;c.since=g.state.time;c.seen=undefined;c.survey=undefined;sendScout(g,other,c);continue;
    }
    if(!c.survey){
-    const far=dist(u,hall)>26;if(far&&!(u.order==='hold'&&dist(u,hall)<=62)){if(u.order!=='move'&&!u.target)sendScout(g,u,c);continue;}
+    // he has come as near as he can, or somebody at home called him off within sight of the place: what he saw is worth carrying home
+    const near=dist(u,hall),far=near>26;if(far&&!(near<=R.scoutSees&&u.order!=='move'&&!u.target)){if(u.order!=='move'&&!u.target)sendScout(g,u,c);continue;}
     c.survey=observeDefence(g,u,hall,far?70:35);c.scoutLeft=undefined;
    }
    const home=g.state.buildings.find(b=>b.team===c.team&&b.type==='townhall'&&b.hp>0)!;

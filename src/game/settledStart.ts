@@ -8,8 +8,12 @@ import {labTown} from './testTown';
 import {penAnimals} from './husbandry';
 import {penHousingCapacity} from './penGeometry';
 import {herdMaturity,herdRules} from './animalSpecies';
+import {knownCoastalLaunchSites} from './coastalStrategy';
+import {openWater} from './waterNavigation';
+import {ensureNaval} from './navalPorts';
+import {siteOf} from './sea/harbour';
 import {METHOD_DEFS} from './methods/defs';
-import {ensureMethodRecord,methodInWorld,methodsOn,pushProvenance,stageWorks,teamTracked} from './methods/state';
+import {ensureMethodRecord,ensureTeam,methodInWorld,methodsOn,pushProvenance,stageWorks} from './methods/state';
 
 export const OTHERS=['same','behind','mixed','ahead'] as const;
 export type Others=typeof OTHERS[number];
@@ -22,7 +26,7 @@ export function neighbourAge(seed:number,team:number,start:number,others:Others,
 /** Everything their forebears worked out by then. */
 function knowing(g:Game,team:number,age:number){
  const t=g.tribe(team);t.age=age;if(team===0)g.state.age=age;if(age<1)return;t.cultivated=['grain','pulses','tubers'];t.cropTrial=undefined;t.seeds=Math.max(t.seeds??0,120);
- if(!methodsOn(g)||!teamTracked(g,team))return;
+ if(!methodsOn(g))return;ensureTeam(g,team); // the book of what a people knows is otherwise opened on the first day, after this, and empty
  for(const d of METHOD_DEFS){if(!d.parents.length||d.eraHint>age||!methodInWorld(g,d.id))continue;const m=ensureMethodRecord(g,team,d.id);if(!m||stageWorks(m.stage))continue;m.stage='working';m.insight=1;m.ceiling=1;m.workingAt=g.state.time;pushProvenance(m,{kind:'unrecorded',at:g.state.time,summary:'Handed down from their forebears',method:d.id});}
 }
 /** Their pen is not empty either: a small herd that breeds, and from the age of stables one that carries. */
@@ -45,6 +49,16 @@ export function growTown(g:Game,team:number,age:number){
  }
 }
 const TOWN_WORK=new Set<string>(['workshop','barracks','inn','guildHall','schoolhouse','university','weavingHall']);
+/** From the classical age on a town with open water near has a dock already: its fathers sailed. */
+const HARBOUR={age:3,reach:170} as const;
+export function harbourFor(g:Game,team:number,age:number):boolean{
+ if(age<HARBOUR.age||g.state.buildings.some(b=>b.team===team&&b.type==='dock'))return false;const home=g.campOf(team),seen=g.revealMap;g.revealMap=true;
+ try{// where big ships are to lie, deep water beside the quay is worth a longer walk to town
+  const deep=(s:{x:number;z:number})=>age<6?0:Math.min(2.6,siteOf(g,s).depth.deepQuay),site=knownCoastalLaunchSites(g,team,(x,z)=>Math.hypot(x-home.x,z-home.z)<HARBOUR.reach).filter(s=>openWater(g,s.launch)).slice(0,16).map((s,i)=>({s,v:deep(s)-i*.04})).sort((p,q)=>q.v-p.v)[0]?.s;if(!site)return false;
+  const b=g.makeBld('dock',site.x,site.z,team);b.build=1;b.hp=b.maxHp;delete b.plannedCost;g.state.buildings.push(b);
+  // the port grew with the town: a landing stage, then a breakwater, and from the age of the cog a slipway to build on
+  const at={builtAt:g.state.time};ensureNaval(g).ports.push({dockId:b.id,team,works:{jetty:{...at},...(age>=4?{breakwater:{...at},slipway:{...at}}:{}),...(age>=6?{deepQuay:{...at},crane:{...at},dredge:{...at}}:{})}});return true;}finally{g.revealMap=seen;}
+}
 /** A people of a later age is clothed when its story begins, each in clothes of another age and wear, with coats laid by for a part of them. */
 export function clothe(g:Game,team:number,age:number){
  const t=g.tribe(team);let n=0;
@@ -57,5 +71,7 @@ export function settleWorld(g:Game,q:SettledRequest){
  if(q.raiders){knowing(g,0,start);beginRaiderLife(g);}
  else if(start>0){knowing(g,0,start);labTown(g,start,0,true);growTown(g,0,start);herdFor(g,0);clothe(g,0,start);g.state.founding=false;g.state.placing=null;}
  for(const t of g.state.tribes){if(!isRivalTeam(t.id)||!t.alive)continue;const age=neighbourAge(g.state.seed,t.id,start,others,last);if(age<1)continue;knowing(g,t.id,age);labTown(g,age,t.id,true);growTown(g,t.id,age);herdFor(g,t.id);clothe(g,t.id,age);}
+ g.state.walkDirty=true;g.rebuildWalk();g.workBoard.reset();
+ for(const t of g.state.tribes)if(t.alive&&t.id!==3&&t.age>=HARBOUR.age&&!(t.id===0&&q.raiders))harbourFor(g,t.id,t.age);
  g.state.walkDirty=true;g.rebuildWalk();g.workBoard.reset();
 }

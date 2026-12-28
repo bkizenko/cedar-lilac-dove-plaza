@@ -149,7 +149,10 @@ export function bargains(g:Game,from:number,to:number,o:Options={},most=1):Barga
   for(const part of [1,.6,.35]){
    const maxGive=Math.floor(Math.min(x.spare,m.cap(x.k),limB,foodCap(x.k,m))*part),maxGet=Math.floor(Math.min(y.spare,m.cap(y.k),limA,foodCap(y.k,m))*part);
    if(maxGive<TRADE_GOODS[x.k].lot||maxGet<TRADE_GOODS[y.k].lot)continue;
-   const net=(p:number,q:number)=>{const load=costOf(A,x.k,p,x.dish);return{a:sent(y.k,q,y.dish)-load-m.work-talk-m.risk*.2*(load+costOf(B,y.k,q,y.dish)),b:gainOf(B,x.k,p,x.dish)-costOf(B,y.k,q,y.dish)-talk};};
+   // one side stands still while the other is sought: its worth is reckoned once
+   let pAt=-1,load=0,glad=0,qAt=-1,theirs=0,ours=0;
+   const net=(p:number,q:number)=>{if(p!==pAt){pAt=p;load=costOf(A,x.k,p,x.dish);glad=gainOf(B,x.k,p,x.dish);}if(q!==qAt){qAt=q;theirs=costOf(B,y.k,q,y.dish);ours=sent(y.k,q,y.dish);}
+    return{a:ours-load-m.work-talk-m.risk*.2*(load+theirs),b:glad-theirs-talk};};
    let p=maxGive,q=maxGet,v=net(p,q);
    // share the gain: whoever comes off worse gives less, until both have about the same
    if(Math.abs(v.a-v.b)>1){const less=v.a<v.b,limit=less?TRADE_GOODS[x.k].lot:TRADE_GOODS[y.k].lot;let lo=limit,hi=less?p:q;

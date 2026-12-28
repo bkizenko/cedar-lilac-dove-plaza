@@ -86,6 +86,8 @@ export function runExtensionTicks(g:Game,dt:number){
  if(!tickProfiler){for(const e of ticks)e.fn(g,dt);return;}
  for(const e of ticks){const t=performance.now();e.fn(g,dt);tickProfiler(e.id,performance.now()-t);}
 }
+/** The same, with a rest offered after each: the live game may draw a picture in between, so that several slow reviews do not fall into one frame. */
+export function* extensionTickParts(g:Game,dt:number):Generator<void,void>{if(tickProfiler){runExtensionTicks(g,dt);return;}for(const e of ticks){e.fn(g,dt);yield;}}
 export function extensionKnowledgeTopics(g:Game):KnowledgeTopic[]{const out:KnowledgeTopic[]=[];for(const e of topics)out.push(...e.fn(g));return out;}
 export function runExtensionKnowledgeAction(g:Game,id:string):KnowledgeActionResult|undefined{for(const e of actions){const r=e.fn(g,id);if(r)return r;}return undefined;}
 export function notifyProductionPractice(g:Game,ev:ProductionPracticeEvent){for(const e of practice)e.fn(g,ev);}
