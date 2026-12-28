@@ -43,9 +43,13 @@ export function postOf(q:Gun,u:Unit):P{
  else{const turn=(l*3+i*.37)%1,back=busy?Math.abs(1-2*turn):1;a=[(i%2?1.1:-1.1)+(i>4?.7:0),-1.9-back*3.2];}
  const s=Math.sin(q.facing),c=Math.cos(q.facing);return{x:q.x+c*a[0]*big+s*a[1]*big,z:q.z-s*a[0]*big+c*a[1]*big};
 }
+/** A village says when its pieces are needed (ordnance.ts). */
+let atPiece:(g:Game,q:Gun)=>boolean=()=>true;
+export const callCrewsBy=(f:(g:Game,q:Gun)=>boolean)=>{atPiece=f;};
 /** What a crewman does this step. False: he fights like anybody. */
 export function crewAI(g:Game,u:Unit,dt:number):boolean{
  const q=gunOf(g,u);if(!q||!q.crew.includes(u.id)){delete u.gunId;return false;}
+ if(!g.fieldOnly&&!atPiece(g,q))return false; // in a village they serve it when it is needed and live like other soldiers besides
  // with steel at their throats they let the piece be and defend themselves, badly
  const care=GUNS[q.kind].touch?R.atRam:R.melee;let foe:Unit|undefined,best=care as number;eachNear(g,u.x,u.z,care,(o,d)=>{if(d<best&&!onTop(o)&&enemy(g,u.team,o)){best=d;foe=o;}});
  if(foe){if(u.target!==foe||u.order!=='attack'){u.target=foe;u.order='attack';u.workReason='Defending the gun';g.invalidateRoute(u);}return false;}

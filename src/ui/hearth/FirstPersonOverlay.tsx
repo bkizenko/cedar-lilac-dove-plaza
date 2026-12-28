@@ -66,7 +66,7 @@ export function WalkOverlay({engine}:{engine:Engine}){
    {!engine.game.fieldOnly&&<li className={v.torch?'is-on':''}><kbd>T</kbd>Torch</li>}
   </ol>
   {v.leads&&v.company>0&&engine.game.fieldOnly&&<p style={{position:'absolute',left:'50%',bottom:64,transform:'translateX(-50%)',display:'flex',gap:14,margin:0,padding:'8px 14px',borderRadius:10,background:'rgba(20,16,12,.72)',color:'#fff',fontWeight:600,fontSize:14,whiteSpace:'nowrap'}}><span>{v.company} men</span>{COMPANY_ORDERS.map(([k,n])=><span key={k} style={v.order===n||String(v.order)===k?{color:'#f0b54a'}:undefined}><kbd>{FIELD_KEYS[k]}</kbd> {n}</span>)}</p>}
-  {v.leads&&v.company>0&&!v.wheel&&!engine.game.fieldOnly&&<p className="hw-walk-company"><kbd>Q</kbd>{v.company} with you</p>}
+  {v.leads&&v.company>0&&!v.wheel&&!engine.game.fieldOnly&&<p className="hw-walk-company"><kbd>Q</kbd>{v.company} with you {COMPANY_ORDERS.filter(([k])=>k!=='follow').map(([k,n])=><span key={k} style={{marginLeft:10}}><kbd>{FIELD_KEYS[k]}</kbd>{n}</span>)}</p>}
   {v.wheel&&<div className="hw-walk-wheel" role="group" aria-label={`Orders for ${v.company}`}>
    <b>{v.company}</b>
    {COMPANY_ORDERS.map(([k,n],i)=>{const a=i/COMPANY_ORDERS.length*TURN;return <span key={k} className={v.wheel!.pick===i?'is-on':''} style={{left:50+Math.sin(a)*42+'%',top:50-Math.cos(a)*42+'%'}}><kbd>{i+1}</kbd>{n}</span>;})}

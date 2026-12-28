@@ -1,7 +1,6 @@
 {
   "name": "app-builder-workspace",
   "private": true,
-  "sideEffects": false,
   "type": "module",
   "overrides": {
     "nf3": "0.3.17"

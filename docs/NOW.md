@@ -8,6 +8,11 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 
 
 
+## Fourteenth update (28 Dec)
+- **Build fault found: package.json said "sideEffects": false (since the first export, 26 Sep). Files that only register themselves were cut from every built game.** 20 system hooks never ran in the played game though all tests passed: arriving peoples (civs:review), AI strategy (strategy:think), village minds, safeTown, pursuit, autoPack, arrow jars, powder, rails, wealth, war relief, power grid, atomic, information, solar worlds. The line is gone; scripts/ordnance.test.mjs guards it. Watch balance and frame rate now that they run.
+- Heavy arms in the village (src/game/ordnance.ts), for every people: the barracks builds the artillery of its age (paid, crewed by free people, refilled from the stores within 46 m); the airfield sends up planes (fuel each minute); balloon at the barracks; riders are lancers and light horse, chosen at the stables. AI peoples build pieces, take them to war and send up planes.
+- First person in the village: G charge, H hold, L line, B back (Q still opens the orders).
+
 ## Thirteenth update (28 Dec)
 - Nomads (src/game/nomads.ts): peoples without a town. Horse herders and desert herders, all invented. Tents, fire, folds; every season they strike camp and walk with the herd to the next of about four camps. They trade meat, wool and hides with a village near by, drive off beasts at night when their own herd is small, fight, and leave when outnumbered. First clan after about a third of a year, at most two at a time. They do not count for the dominion victory.
 - Camels: a full herd species (milk, meat, strongest pack animal). Desert riders sit on them. No wild camels yet: a village can only get them from a clan's herd.

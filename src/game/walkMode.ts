@@ -87,7 +87,7 @@ export class WalkMode{
   if(WALKS.includes(c)){if(down)this.e.keys.add(c);return true;}
   if(c===K.orders){if(down){if(!ev.repeat&&this.leads(u))this.wheel={x:0,y:0,pick:-1};}else if(this.wheel){const p=this.wheel.pick;this.wheel=null;if(p>=0)this.order(COMPANY_ORDERS[p][0]);}return true;}
   if(!down||ev.repeat)return true;
-  if(this.host.world().fieldOnly&&this.leads(u)){const o=COMPANY_ORDERS.find(([k])=>'Key'+FIELD_KEYS[k]===c);if(o){this.order(o[0]);return true;}}
+  if(this.leads(u)){const field=this.host.world().fieldOnly,o=field||companyOf(this.host.world(),b).length?COMPANY_ORDERS.find(([k])=>'Key'+FIELD_KEYS[k]===c&&(field||k!=='follow')):undefined;if(o){this.order(o[0]);return true;}}
   const n=/^Digit([1-9])$/.exec(c);if(n){const i=+n[1]-1;if(this.wheel){if(COMPANY_ORDERS[i]){this.wheel=null;this.order(COMPANY_ORDERS[i][0]);}}else{takeThing(this.host.whole(),u,i);this.host.crossed();}return true;}
   const page=this.host.world().fieldOnly?undefined:WALK_PANELS.find(([k])=>k===c);if(page){if(!this.e.firstPersonCursorFree)this.e.toggleFirstPersonCursor();window.dispatchEvent(new CustomEvent(WALK_PANEL_EVENT,{detail:page[1]}));return true;}
   if(c===K.shoulder){this.shoulder=!this.shoulder;try{localStorage.setItem(SHOULDER_KEY,this.shoulder?'1':'0');}catch{/* a preference only */}return true;}
