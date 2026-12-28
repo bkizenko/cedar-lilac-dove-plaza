@@ -1,3 +1,4 @@
+import {chaseHook} from './pursuitHook';
 import {OWN_HAND} from './ownHand';
 import {wallTowards} from './breakIn';
 import {goalMayStrike} from './townGoal';
@@ -60,7 +61,7 @@ export function missionMayTargetCivilian(_g:Game,actor:Unit,target:Unit){
  const u=actor as ConflictUnit;if(u.conflictIntent==='capture'&&u.captureTargetId===target.id)return false;
  const activeThreat=target.order==='attack'&&target.target?.team===actor.team&&target.target.hp>0&&Math.hypot(target.x-target.target.x,target.z-target.target.z)<=Math.max(6,target.range+3);
  if(actor.townGoal==='prisoners'&&target.type==='worker'&&!target.militia)return !target.prisoner&&!isDependent(_g,target);
- if(letGo(_g,actor,target))return false;
+ if(chaseHook.of(_g,actor)!==target.id&&letGo(_g,actor,target))return false;
  // Nobody hunts down people who neither carry arms nor fight. Only a band out to wipe a village away does, or a hand that was told to strike this very person.
  if(target.type==='worker'&&!target.militia&&target.order!=='attack'&&target.order!=='attackmove'&&actor.seaRaid?.plan?.intent!=='annihilation'&&actor.contactAttackTargetId!==target.id&&actor.playerTactical?.mode!=='focus')return false;
  // People who laid down their arms to us are left alone, armed or not, unless they strike again.

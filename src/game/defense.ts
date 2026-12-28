@@ -487,12 +487,14 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
     u.workReason = u.militia ? "Militia defending the settlement" : "Defending the tribe with work tools";
     let foe:Unit|undefined,best=Infinity;const held=hasFight(g,u)?u.target:null; // keep to the one in hand
     for(const e of foes){const d=(e.x-u.x)**2+(e.z-u.z)**2+(e===held?-1e3:0);if(d>=best)continue;if(g.attackDistance(u,e)<=u.range+e.r+.35||g.workBoard.connected(g,u.x,u.z,e.x,e.z)){foe=e;best=d;}}
+    // the beaten are run down (pursuit.ts)
+    if(!foe&&!horn){const id=chaseHook.of?.(g,u);if(id!==undefined)foe=g.state.units.find(e=>e.id===id&&e.hp>0&&!e.prisoner);}
     if (foe) {
       u.target = foe;
       u.order = "attack";
       g.combatAI(u, dt);
     } else if(horn)hornWatch(g,u,dt);
-    else {u.target=null;u.order='hold';u.workReason='Defending from dry ground — waiting for the enemy to come within reach';}
+    else {u.target=null;u.order='hold';u.workReason=foes.length?'Defending from dry ground — waiting for the enemy to come within reach':'Watching for more of them';}
     return true;
   }
   if(seekEmergencyShelter(g,u,foes,dt))return true;

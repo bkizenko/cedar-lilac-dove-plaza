@@ -51,6 +51,8 @@ function wallAt(g:Game,x:number,y:number,z:number,from:{team:number;x:number;z:n
 function mark(g:Game,x:number,z:number,r:number,kind:Burst['kind'],y=g.height(x,z)){const b=ensureGuns(g).bursts;b.push({x,y,z,at:g.state.time,r,kind});while(b.length>R.maxBursts)b.shift();}
 /** For what bursts without coming from a piece: a rocket, a tank's shell. */
 export const markBurst=(g:Game,x:number,z:number,r:number)=>mark(g,x,z,r,'shell');
+/** On or over the water: a hit on a hull, a column of spray, the track of a torpedo. */
+export const markAt=(g:Game,x:number,y:number,z:number,r:number,kind:Burst['kind'])=>mark(g,x,z,r,kind,y);
 function breakWall(g:Game,s:Shot,b:Building,share=1){const w=GUNS[s.by].wall,m=matterOfWall(b);strike(g,s,b,share*(m==='wood'?w[0]:m==='stone'?w[1]:w[2]));}
 /** Off their feet, away from the blow. Horses only start aside; those on a wall keep their hold. */
 function floor(g:Game,u:Unit,x:number,z:number,k:number){

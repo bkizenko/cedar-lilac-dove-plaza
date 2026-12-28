@@ -1,4 +1,5 @@
 /** Harm that falls out of the sky or bursts from within, by the same rules for everyone: walls break, fires start, people nearby are hurt, and some ground stays poisoned. */
+import {markBurst} from '../guns/flight';
 import type {Game} from '../sim';
 import type {Building} from '../types';
 import {collapseStructure} from '../forces/buildings';
@@ -18,7 +19,7 @@ export function wreck(g:Game,b:Building,harm:number,cause:string,burn=false):boo
 }
 /** Everything within r of a point is hit, less at the rim. Returns who died and what fell. */
 export function burst(g:Game,x:number,z:number,r:number,power:number,cause:string,/** walls also lose this share of all they have: a blow that spares nothing, however strong it was built */whole=0):{dead:number;fallen:number}{
- let dead=0,fallen=0;
+ let dead=0,fallen=0;markBurst(g,x,z,Math.min(24,r));
  for(const b of [...g.state.buildings]){if(b.hp<=0)continue;const d=Math.max(0,Math.hypot(b.x-x,b.z-z)-Math.max(b.w,b.d)/2);if(d<r&&wreck(g,b,(power+whole*b.maxHp)*(1-.7*d/r),cause,d<r*.6&&b.hp>0))fallen++;}
  for(const u of g.state.units){if(u.hp<=0)continue;const d=Math.hypot(u.x-x,u.z-z);if(d>=r)continue;u.hp-=power*STRIKES.personShare*(1-.6*d/r);if(u.hp<=0){u.hp=0;markFatal(u,'combat');dead++;}}
  return{dead,fallen};

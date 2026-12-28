@@ -8,6 +8,13 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 
 
 
+## Fifteenth update (28 Dec)
+- Soldiers and horsemen stood about 5 to 40 m from beaten raiders. Three causes: the pursuit was missing from the build, the alarm told them to hold, and badly hurt runners could not be struck. Now soldiers by trade all go after beaten or lingering raiders, riders up to 150 m; called-up villagers still only a few more than flee (pursuit.ts, defense.ts, conflictIntent.ts). In the same fight 14 raiders were down to 1 in 24 s; before, 10 of 14 were left after 60 s. Test changed on purpose: pursuit 1.
+- Torpedoes run through the water, leave a white track and strike later (sea/war.ts). Shells throw up water round a ship.
+- Big explosions: fireball, thrown earth, a column of dark smoke; bombs, rockets, warheads and exploding stores are now seen at all (strikes.ts burst).
+- Wild camels on open dry ground, one or two herds.
+- Cost of the newly built-in systems: 4 to 7 percent of the simulation. About 11 ms a step at the start, 28 ms in the Electric age, longest step 533 ms (measured on the cloud machine).
+
 ## Fourteenth update (28 Dec)
 - **Build fault found: package.json said "sideEffects": false (since the first export, 26 Sep). Files that only register themselves were cut from every built game.** 20 system hooks never ran in the played game though all tests passed: arriving peoples (civs:review), AI strategy (strategy:think), village minds, safeTown, pursuit, autoPack, arrow jars, powder, rails, wealth, war relief, power grid, atomic, information, solar worlds. The line is gone; scripts/ordnance.test.mjs guards it. Watch balance and frame rate now that they run.
 - Heavy arms in the village (src/game/ordnance.ts), for every people: the barracks builds the artillery of its age (paid, crewed by free people, refilled from the stores within 46 m); the airfield sends up planes (fuel each minute); balloon at the barracks; riders are lancers and light horse, chosen at the stables. AI peoples build pieces, take them to war and send up planes.
