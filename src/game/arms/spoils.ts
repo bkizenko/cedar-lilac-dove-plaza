@@ -5,6 +5,7 @@ import {isDependent} from '../settlement';
 import {eachNear} from '../strike';
 import {FIREARMS,takeGun,type FirearmKind} from './firearms';
 import {QUIVER_RULES,arrowsOf,takeUpBow} from './quiver';
+import {takeUpArms} from '../soldierLife';
 
 /** What the fallen leave behind. A weapon lies where its owner fell; anybody may take it up, carry it on the back and change between what they have.
  *  What nobody takes goes home with whoever holds the field. The same for every people. */
@@ -17,10 +18,12 @@ const st=(g:Game)=>g.state as S;
 const ARM_NAMES:Record<ArmType,string>={spearman:'spear',swordsman:'sword',archer:'bow',pikeman:'pike',warden:'axe',arquebusier:'gun',rifleman:'rifle'};
 export const armName=(a:PackedArm)=>a.gun?FIREARMS[a.gun].name:ARM_NAMES[a.type][0].toUpperCase()+ARM_NAMES[a.type].slice(1);
 export const isArm=(t:string):t is ArmType=>(SPOILS.types as readonly string[]).includes(t);
-const earlySpearRecruit=(u:Unit)=>u.type==='worker'&&u.militia&&u.range===UNITS.spearman.range;
+type ArmProfile=Pick<Unit,'type'|'militia'|'range'>;
+const earlySpearRecruit=(u:ArmProfile)=>u.type==='worker'&&u.militia&&u.range===UNITS.spearman.range;
+const heldType=(u:ArmProfile)=>earlySpearRecruit(u)?'spearman':u.type;
 /** What this one has in the hand, as a thing that can be laid down. */
 export function armInHand(u:Unit):PackedArm|null{
- const type=earlySpearRecruit(u)?'spearman':u.type;
+ const type=heldType(u);
  if(u.fullWeaponKit||!isArm(type)||type!=='swordsman'&&u.bladeMaterial)return null;const far=type==='archer'||type==='arquebusier'||type==='rifleman';return{type,...(u.firearm?{gun:u.firearm}:{}),...(far?{n:arrowsOf(u)}:{})};
 }
 function lay(g:Game,x:number,z:number,a:PackedArm){if(g.height(x,z)<g.waterAt(x,z))return;const l=st(g).fallenArms??=[];l.push({x:+x.toFixed(2),z:+z.toFixed(2),at:g.state.time,...a});if(l.length>SPOILS.most)l.splice(0,l.length-SPOILS.most);}
@@ -33,15 +36,25 @@ function wield(g:Game,u:Unit,a:PackedArm){
  const age=g.tribe(u.team)?.age??0,k=AGE_STAT[Math.max(0,Math.min(AGE_STAT.length-1,age))]??1,d=UNITS[a.type];delete u.bowAside;delete u.firearm;u.type=a.type as UnitType;u.militia=!regular;u.range=d.range;u.dmg=d.dmg*k;u.rof=d.rof;
  if(a.gun){const pace=u.speed;takeGun(u,a.gun,age);u.speed=pace;}if(a.n!==undefined)u.arrows=Math.max(0,Math.min(QUIVER_RULES.full,Math.floor(a.n)));else delete u.arrows;u.cd=Math.max(u.cd,.5);
 }
-export const armsBearer=(g:Game,u:Unit)=>u.hp>0&&!u.prisoner&&!u.boat&&!isDependent(g,u)&&!u.fullWeaponKit&&(u.type==='worker'||isArm(u.type))&&u.enslavedFrom===undefined;
+export function armsBearer(g:Game,u:Unit){
+ const kit=u.reserve??u;
+ // A pack cannot represent the material of a reserved blade.
+ return u.hp>0&&!u.prisoner&&!u.boat&&!isDependent(g,u)&&!kit.fullWeaponKit&&!u.reserve?.bladeMaterial&&(kit.type==='worker'||isArm(kit.type))&&u.enslavedFrom===undefined;
+}
+/** Handling another weapon draws the existing reserve first, so the same kit changes hands. */
+function drawCurrentArm(u:Unit){
+ takeUpArms(u);
+ takeUpBow(u);
+ return armInHand(u);
+}
 /** Change to the n-th thing on the back; what was in the hand goes there instead. */
 export function swapArm(g:Game,u:Unit,n:number):boolean{
- const p=u.pack?.[n];if(!p||!armsBearer(g,u))return false;takeUpBow(u);const had=armInHand(u);wield(g,u,p);if(had)u.pack![n]=had;else u.pack!.splice(n,1);if(!u.pack!.length)delete u.pack;return true;
+ const p=u.pack?.[n];if(!p||!armsBearer(g,u))return false;const had=drawCurrentArm(u);wield(g,u,p);if(had)u.pack![n]=had;else u.pack!.splice(n,1);if(!u.pack!.length)delete u.pack;return true;
 }
 export const armNear=(g:Game,x:number,z:number,r:number,/** nearest to this point rather than to the feet */aim:{x:number;z:number}={x,z})=>(st(g).fallenArms??[]).filter(a=>Math.hypot(a.x-x,a.z-z)<r).sort((a,b)=>Math.hypot(a.x-aim.x,a.z-aim.z)-Math.hypot(b.x-aim.x,b.z-aim.z))[0];
 /** Take it up: into the hand, and the old one onto the back. With no room there the old one is left lying. */
 export function takeArm(g:Game,u:Unit,a:FallenArm):boolean{
- const l=st(g).fallenArms,i=l?.indexOf(a)??-1;if(i<0||!armsBearer(g,u))return false;l!.splice(i,1);takeUpBow(u);const had=armInHand(u);
+ const l=st(g).fallenArms,i=l?.indexOf(a)??-1;if(i<0||!armsBearer(g,u))return false;l!.splice(i,1);const had=drawCurrentArm(u);
  wield(g,u,a);if(had){if((u.pack?.length??0)>=SPOILS.carry)lay(g,u.x,u.z,had);else(u.pack??=[]).push(had);}return true;
 }
 const STORE:Partial<Record<ArmType,'spears'|'blades'|'bows'>>={spearman:'spears',pikeman:'spears',swordsman:'blades',warden:'blades',archer:'bows'};
@@ -55,17 +68,17 @@ export function returnPackedArms(g:Game,u:Unit){
 /** The people's own weapons, kept in the barracks and the great stores: what stands ready there that this one has not in the hand or on the back. */
 const RACKS=new Set(['barracks','armoury','warehouse','townhall','keep','trainingGround']);
 export function armOnRack(g:Game,u:Unit,type:string):PackedArm|null{
- if(!RACKS.has(type)||!armsBearer(g,u))return null;const t=g.tribe(u.team),i=(t.items??{}) as Record<string,number>,has=new Set([armInHand(u)?.type,...(u.pack??[]).map(p=>p.type)]);
+ if(!RACKS.has(type)||!armsBearer(g,u))return null;const t=g.tribe(u.team),i=(t.items??{}) as Record<string,number>,has=new Set([u.reserve?heldType(u.reserve):armInHand(u)?.type,...(u.pack??[]).map(p=>p.type)]);
  const all:[ArmType,number][]=[['rifleman',i.rifle??0],['swordsman',(t.blades??0)],['spearman',t.spears??0],['archer',t.bows??0]];const a=all.find(([k,n])=>n>=1&&!has.has(k));return a?{type:a[0],...(a[0]==='archer'||a[0]==='rifleman'?{n:QUIVER_RULES.full}:{})}:null;
 }
 export function takeFromRack(g:Game,u:Unit,type:string):boolean{
  const a=armOnRack(g,u,type);if(!a)return false;const t=g.tribe(u.team);if(a.type==='rifleman')(t.items as Record<string,number>).rifle--;else t[STORE[a.type]!]-=1;
- takeUpBow(u);const had=armInHand(u);wield(g,u,a);if(had){if((u.pack?.length??0)>=SPOILS.carry)home(g,u.team,had);else(u.pack??=[]).push(had);}return true;
+ const had=drawCurrentArm(u);wield(g,u,a);if(had){if((u.pack?.length??0)>=SPOILS.carry)home(g,u.team,had);else(u.pack??=[]).push(had);}return true;
 }
 const swept=new WeakMap<Game,number>();
 export function tickSpoils(g:Game){
  const now=g.state.time,last=swept.get(g);if(last!==undefined&&now>=last&&now-last<8)return;swept.set(g,now);
- for(const u of g.state.units)if(u.pack&&u.hp>0&&!u.prisoner&&u.type==='worker'&&!u.militia)returnPackedArms(g,u);
+ for(const u of g.state.units)if(u.pack&&u.hp>0&&!u.prisoner&&u.type==='worker'&&!u.militia&&!u.reserve)returnPackedArms(g,u);
  const l=st(g).fallenArms;if(!l?.length)return;
  st(g).fallenArms=l.filter(a=>{
   if(now-a.at>SPOILS.lieSeconds||a.at>now)return false;if(now-a.at<SPOILS.gatherAfter||g.fieldOnly)return true;

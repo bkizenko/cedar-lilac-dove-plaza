@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 27 · Keep Arms at Home retains the whole kit while the soldier works.** A paid recruit delivers timber with the reserve sword and packed spear intact. Call Up, weapon switching and pickup reuse the same equipment. Original C00 remains open. [Spear evidence](docs/playtests/long-spear-custody-dec27.md)
+
 **Dec 27 · A recovered sword preserves the paid recruit and original spear.** The recruit packs the spear and stays enlisted through Continue and village stand-down. A temporary borrower returns both carried weapons at the hall. Original C00 remains open. [Spear evidence](docs/playtests/long-spear-custody-dec27.md)
 
 **Dec 27 · Long-spear reach follows the held weapon.** Paid early-era recruits can use the long-spear profile. A borrower loses the profile as soon as the spear returns to the hall. Original C00 and the C01 combat matrix remain open. [Spear evidence](docs/playtests/long-spear-custody-dec27.md)

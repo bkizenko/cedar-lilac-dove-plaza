@@ -12,4 +12,10 @@ On `1096a216`, a paid early recruit's original spear disappeared when they took 
 
 The existing pickup and handoff rules apply to all societies. No new items, fields, controls or visuals were added. Older saves that already lost a spear cannot establish a replacement weapon. The original C00 two-town checkpoint stays first when available.
 
-Next in C00, verify packed equipment during Keep Arms at Home and distinguish borrowed versus recovered weapon custody after a swap. Verify transfer and captivity separately. Next under C01, check whether a first-person attack clicked during pickup recovery lands once when ready, then return to the mirrored matrix. V01/M3-04 still needs the stale raid-plunder receipt witness and Claude-owned food provenance work. Acceptance stays 37/98.
+## Keep Arms at Home
+
+On `68c515c2`, the trained resident carried a sword and packed spear, used the Fight panel’s stand-down order, then delivered 28 timber to hall 16696 after strict Continue with Auto off. The spear had already been moved to communal stock by the collection sweep. Immediate weapon switching and field pickup also activated a fighter who still had a sword recorded in reserve.
+
+Keep Arms now preserves the packed spear during ordinary work. Call Up restores the sword and spear in their prior places. Switching, field pickup and the rack draw the reserve first, retain paid service, and move the prior weapon to its physical place in the pack without a second reserve or free stock. Existing Call Up still handles reserves that the pack cannot represent as individual weapons. The rule applies to each society and uses existing orders and save fields. No methods, controls, visuals or balance values were added.
+
+Next in C00/C03, distinguish the borrowed weapon from recovered equipment after a swap, then verify ownership after capture or transfer. A paid material blade needs its grade carried through the separate active pack and drop paths. C01’s independent source review found a 0.5-second pickup recovery with a 0.4-second attack input window. Reproduce one immediate press against a reachable target, then return to the mirrored matrix after the next compatible C00 case. V01/M3-04 still needs the stale raid-plunder receipt witness and Claude-owned food provenance work. The original two-town checkpoint remains first when available. Acceptance stays 37/98.

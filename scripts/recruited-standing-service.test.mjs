@@ -36,6 +36,13 @@ function trained(age=3){
  return {g,u};
 }
 const advance=(g,n)=>{for(let i=0;i<n;i++){g.step(.1);assert.deepEqual(g.simulationErrors,[]);}};
+function ground(g){
+ g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.world.waterBodies=[];g.world.waterfalls=[];
+ g.world.waterHeights=undefined;g.world.ecology=undefined;
+ for(const obj of [...g.state.units,...g.state.buildings])obj.y=4;
+ g.rebuildWalk();g.vision.fill(2);
+}
+
 for(const paid of [true,false])test(`sword pickup keeps the original spear for a ${paid?'paid recruit':'stock borrower'}`,()=>{
  let {g,people:[u],hall}=ageFixture(0,2,1);
  Object.assign(g.tribe(0),{spears:paid?0:1,bows:0,blades:0});
@@ -60,10 +67,7 @@ for(const paid of [true,false])test(`sword pickup keeps the original spear for a
  assert.equal(g.tribe(0).spears,0);
  const raw=encodeGame(g);validateGameSnapshotForWrite(raw);g=decodeGame(raw);
  const id=u.id;u=g.state.units.find(p=>p.id===id);
- g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.world.waterBodies=[];g.world.waterfalls=[];
- g.world.waterHeights=undefined;g.world.ecology=undefined;
- for(const obj of [...g.state.units,...g.state.buildings])obj.y=4;
- g.rebuildWalk();g.vision.fill(2);
+ ground(g);
  assert.deepEqual(u.pack?.map(p=>p.type),['spearman']);
  const handoffs=[];
  g.observeDefenseKit=(action,p,store)=>{if(action==='return'&&p.id===id)return()=>handoffs.push({id:store.id,spears:g.tribe(0).spears,blades:g.tribe(0).blades});};
@@ -86,6 +90,60 @@ for(const paid of [true,false])test(`sword pickup keeps the original spear for a
  }
  validateGameSnapshotForWrite(encodeGame(g));
  console.log('pickup custody',JSON.stringify({paid,actor:id,type:u.type,pack:u.pack,stock:g.tribe(0).spears,handoffs}));
+});
+for(const next of ['call-up','swap','pickup','rack'])test(`Keep Arms retains the paid kit through civilian work and ${next}`,()=>{
+ let {g,people:[u],hall}=ageFixture(0,2,1);
+ const actor=u.id;
+ enableCombatDoctrine(g);
+ Object.assign(g.tribe(0),{spears:0,bows:0,blades:0});
+ const b=g.makeBld('barracks',12,52,0);
+ g.state.buildings.push(b);g.rebuildWalk();
+ const order=order=>applyEngineCommand(g,{kind:'soldier-life',unitIds:[actor],order});
+ assert.equal(applyEngineCommand(g,{kind:'train-unit',unitType:'spearman',buildingId:b.id}).accepted,true);
+ run(g,80,()=>u.militia&&b.queue.length===0);
+ const pick=type=>{
+  const fallen=g.spawnUnit(type,u.x+1,u.z,1);
+  fallen.hp=0;dropArms(g,fallen);
+  assert.ok(doDeed(g,u,{deed:'arm',word:'Pick up weapon',can:true,id:0},()=>{}));
+ };
+ pick('swordsman');
+ assert.equal(order('stand-down').accepted,true);
+ assert.equal(u.reserve?.type,'swordsman');
+ assert.deepEqual(u.pack?.map(p=>p.type),['spearman']);
+ if(next==='call-up'){
+  g.tribe(0).wood=0;
+  g.state.trees=[{id:g.id(),kind:'tree',x:-12,y:4,z:34,amount:38,maxAmt:38,regenT:0,rich:1,scale:1,felledAt:g.state.time}];
+  g.clearSelect();g.selectEntity(u);g.assignJob('wood');
+ }
+ const raw=encodeGame(g);validateGameSnapshotForWrite(raw);g=decodeGame(raw);
+ u=g.state.units.find(p=>p.id===actor);ground(g);
+ const receipt=()=>g.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===actor&&e.resource==='wood');
+ if(next==='call-up'){
+  try{run(g,220,receipt);}catch(error){
+   error.message+=' '+JSON.stringify({actor,job:u.job,jobLock:u.jobLock,reason:u.workReason,order:u.order,x:u.x,z:u.z,pack:u.pack,stock:g.tribe(0).spears,carry:u.carry,receipts:g.state.simulationEvents?.recent.filter(e=>e.actorId===actor)});
+   throw error;
+  }
+  assert.ok(receipt().amount>0);
+  assert.equal(receipt().storeId,hall.id);
+  console.log('working reserve',JSON.stringify({actor,wood:receipt().amount,store:receipt().storeId,stock:g.tribe(0).spears,reserve:u.reserve?.type,pack:u.pack}));
+  assert.deepEqual(u.pack?.map(p=>p.type),['spearman']);
+  assert.equal(g.tribe(0).spears,0);
+  assert.equal(order('call-up').accepted,true);
+ }else if(next==='swap')assert.ok(swapArm(g,u,0));
+ else if(next==='pickup')pick('archer');
+ else {
+  g.tribe(0).bows=1;
+  const rack=g.state.buildings.find(node=>node.id===b.id);
+  assert.ok(doDeed(g,u,{deed:'rack',word:'Take a bow',can:true,id:rack.id,node:rack},()=>{}));
+  assert.equal(g.tribe(0).bows,0);
+ }
+ assert.equal(u.reserve,undefined,'a rearmed resident has one active kit');
+ assert.equal(u.militia,false,'the paid resident remains enlisted');
+ assert.equal(u.type,{'call-up':'swordsman',swap:'spearman',pickup:'archer',rack:'archer'}[next]);
+ assert.deepEqual(u.pack?.map(p=>p.type),{'call-up':['spearman'],swap:['swordsman'],pickup:['spearman','swordsman'],rack:['spearman','swordsman']}[next]);
+ assert.equal(g.tribe(0).spears,0);
+ assert.equal(g.tribe(0).blades,0);
+ validateGameSnapshotForWrite(encodeGame(g));
 });
 test('an early paid spear receives long reach without becoming a borrowed weapon',()=>{
  let {g,people}=ageFixture(0,2,2);
