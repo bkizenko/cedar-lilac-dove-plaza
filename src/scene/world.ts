@@ -29,6 +29,8 @@ import type {Cargo} from './haul/models';
 import {SiegeRamLayer} from './siegeRams';
 import {SiegeEngineLayer} from './siegeEngines';
 import {GunLayer,gunTeam} from './gunLayer';
+import {VolcanoLayer} from './volcanoLayer';
+import {eruptionsOf} from '../game/volcano';
 import {AirLayer} from './airLayer';
 import {SailRigs} from './sailRigs';
 import {InstanceCameraCull} from './instanceCameraCull';
@@ -481,7 +483,7 @@ export class WorldView {
   people:PeopleAdapter|null=null;
   private walkerContacts:WalkerContacts|null=null;
   private siegeRamLayer:SiegeRamLayer|null=null;
-  private siegeEngines:SiegeEngineLayer|null=null;private gunLayer:GunLayer|null=null;private airLayer:AirLayer|null=null;
+  private siegeEngines:SiegeEngineLayer|null=null;private gunLayer:GunLayer|null=null;private airLayer:AirLayer|null=null;private volcanoLayer:VolcanoLayer|null=null;
   private waterVessels:WaterVesselLayer|null=null;
   private baskets:BasketLayer|null=null;
   private housingPackets:HousingPacketLayer|null=null;
@@ -1835,7 +1837,7 @@ export class WorldView {
     this.carvedLayer?.animate(game.state.paused?0:dt);
     this.syncUnits(game);
     this.walkerContacts?.end();
-    this.siegeRamLayer?.sync(game,this.camera,this.quality,this.shadowsEnabled);this.siegeEngines?.sync(game,this.camera,this.quality,this.shadowsEnabled);this.gunLayer?.sync(game,this.camera,this.quality,this.shadowsEnabled);this.airLayer?.sync(game,this.quality,this.shadowsEnabled);
+    this.siegeRamLayer?.sync(game,this.camera,this.quality,this.shadowsEnabled);this.siegeEngines?.sync(game,this.camera,this.quality,this.shadowsEnabled);if(this.volcanoLayer||eruptionsOf(game).length)(this.volcanoLayer??=new VolcanoLayer(this.scene)).sync(game,performance.now()/1000,Math.min(1,.18+this.litSun*.82));this.gunLayer?.sync(game,this.camera,this.quality,this.shadowsEnabled);this.airLayer?.sync(game,this.quality,this.shadowsEnabled);
     this.syncTrails(game);
     this.syncCargo(game);
     this.syncRiverboatMeshes(game);
@@ -3772,7 +3774,7 @@ export class WorldView {
     this.people?.dispose();this.people=null;this.haul?.dispose();this.haul=null;this.walkerHands?.dispose();this.walkerHands=null;
     this.walkerContacts?.dispose();this.walkerContacts=null;
     this.animals?.dispose();this.animals=null;this.fishAdapter?.dispose();this.fishAdapter=null;
-    this.siegeRamLayer?.dispose();this.siegeRamLayer=null;this.siegeEngines?.dispose();this.siegeEngines=null;this.gunLayer?.dispose();this.gunLayer=null;this.airLayer?.dispose();this.airLayer=null;
+    this.siegeRamLayer?.dispose();this.siegeRamLayer=null;this.siegeEngines?.dispose();this.siegeEngines=null;this.volcanoLayer?.dispose();this.volcanoLayer=null;this.gunLayer?.dispose();this.gunLayer=null;this.airLayer?.dispose();this.airLayer=null;
     this.housingPackets?.dispose();this.housingPackets=null;
     this.bridgePiers?.dispose();this.bridgePiers=null;this.forcesScene?.dispose();this.forcesScene=null;
     this.draftCarts?.dispose();this.draftCarts=null;

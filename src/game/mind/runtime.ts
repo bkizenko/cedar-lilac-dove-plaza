@@ -4,6 +4,7 @@
  * from real stock, judged by placementIssue like any hand-placed building. No goods, people, sight or knowledge are created here.
  * Slice 1 acts on two projects (the town wall ring, contiguous field blocks); the others are measured, ranked and explained while the
  * planners that already own them (autoGrowth, autoDefence, rivalTick, societyRuntime) keep carrying them out. */
+import {VOLCANO,ashSoil} from '../volcano';
 import {savingFor,seasonSafe} from '../autoWorth';
 import type {Game} from '../sim';
 import type {BldType,Building} from '../types';
@@ -387,7 +388,7 @@ export function towerSpot(g:Game,team:number,bareGatesOnly=false,town:TownWall|u
 }
 
 /* ---------- field blocks ---------- */
-const fertility=(g:Game,x:number,z:number)=>habitatAt(g,x,z).crops*(.65+soilQuality(g,x,z)*.5);
+const fertility=(g:Game,x:number,z:number)=>habitatAt(g,x,z).crops*(.65+soilQuality(g,x,z)*.5)*(1+VOLCANO.good.more*ashSoil(g,x,z));
 function blockFertility(g:Game,x:number,z:number,w:number,d:number){let s=0;for(const [i,j] of [[0,0],[-.3,-.3],[.3,-.3],[-.3,.3],[.3,.3]])s+=fertility(g,x+i*w,z+j*d);return s/5;}
 /** Lay or extend a field so the society's fields form full, contiguous blocks. In order: stretch an existing field by one row (planExpansion,
  * real seed), else a new field edge to edge with an existing one, else a new block on the best fertile ground near the town. `deficit` is

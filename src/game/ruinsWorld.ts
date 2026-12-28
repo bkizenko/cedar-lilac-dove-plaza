@@ -24,14 +24,14 @@ import {supplyApproach,supplyDrops} from './campAnchor';
  *  - Sources: hp-0 finished buildings (destroyed or abandoned halls), wonders whose society is gone, and "ancient sites" of an earlier people
  *    placed at world start from the game seed alone (hashed positions; it never touches the map generator's random stream, so every map is
  *    unchanged). New games switch it on; old saves carry no switch and keep the legacy cairns only. */
-export const RUIN_RULES={version:1,yearSeconds:90,villageYears:20,maxSites:48,scanEvery:20,digCooldown:25,lootReach:3,ancient:{min:4,max:7,tries:400,fromCamp:110,spacing:80,edge:90,decay:[.45,.85] as const,years:60},
+export const RUIN_RULES={version:1,yearSeconds:90,villageYears:20,maxSites:48,scanEvery:4,digCooldown:25,lootReach:3,ancient:{min:4,max:7,tries:400,fromCamp:110,spacing:80,edge:90,decay:[.45,.85] as const,years:60},
  /** a building smaller than this (m2) leaves no ruin worth a name */minFootprint:9,kinds:['townhall','hut','house','barracks','warehouse','workshop','forge','kiln','potter','temple','market','keep','stables','university','smokehouse','oven','fibreWorkshop','tailor','tanner','butcher','lumber','dock','watchtower'] as readonly string[]} as const;
 export type RuinKind='village'|'wonder'|'ancient';
 export type LootKind='stone'|'wood'|'copper'|'iron'|'food'|'lore';
 export type SlotName='hearth'|'threshold'|'roofFall'|'rubble'|'floorPit'|'wallNiche'|'foundation';
 export type RuinLoot={slot:SlotName;kind:LootKind;amount:number;depthM:number;rarity:0|1|2;taken?:boolean};
 export type RuinSite={id:number;kind:RuinKind;x:number;z:number;w:number;d:number;yaw:number;seed:number;/** game time it fell (negative: older than the game) */fell:number;decay0:number;years:number;team:number;
- /** what it was: a building type or a wonder id; 'settlement' for an ancient site */was:string;/** civ id whose style it is built in */style:string;loot:RuinLoot[];src?:number;dugAt?:number};
+ /** what it was: a building type or a wonder id; 'settlement' for an ancient site */was:string;/** civ id whose style it is built in */style:string;loot:RuinLoot[];src?:number;dugAt?:number;/** it burnt down: black at first */burnt?:true};
 export type RuinsState={version:1;enabled:boolean;nextId:number;sites:RuinSite[];/** sites a worker has searched */found:number;/** lore fragments recovered */lore:number;seen?:number[]};
 type St={ruins?:RuinsState};
 const st=(g:Pick<Game,'state'>)=>g.state as Game['state']&St;
@@ -66,7 +66,7 @@ export const RUIN_STAGE_WORDS:Record<RuinStage,string>={weathered:'Weathered: ro
 export function ruinClimate(g:Game,x:number,z:number):'arid'|'temperate'|'cold'|'wet'{
  const c=climateAt(g,x,z);return c.temperature<4?'cold':c.humidity>.65?'wet':c.humidity<.3&&c.temperature>14?'arid':'temperate';
 }
-export type RuinView={id:number;kind:RuinKind;x:number;z:number;w:number;d:number;yaw:number;seed:number;decay:number;stage:RuinStage;climate:'arid'|'temperate'|'cold'|'wet';style:string;was:string;team:number;open:number;left:number;salvageUnits?:number;lore:boolean;label:string;words:string};
+export type RuinView={id:number;kind:RuinKind;x:number;z:number;w:number;d:number;yaw:number;seed:number;decay:number;stage:RuinStage;climate:'arid'|'temperate'|'cold'|'wet';style:string;was:string;team:number;open:number;left:number;salvageUnits?:number;lore:boolean;label:string;words:string;/** 0..1: how black it still is from the fire */black?:number};
 /** Read model: what the player may see. Own ruins and any ruin on explored ground; finds are counted, not spoiled. */
 function coveredVillageRuin(g:Game,site:RuinSite){
  return ruinDecay(site,g.state.time)>=1||g.state.buildings.some(b=>b.hp>0&&Math.abs(b.x-site.x)<b.w/2&&Math.abs(b.z-site.z)<b.d/2);
@@ -120,7 +120,7 @@ export function ruinViews(g:Game):RuinView[]{
   const decay=ruinDecay(s,g.state.time),stage=ruinStage(decay),left=s.loot.filter(l=>!l.taken).length,open=s.loot.filter(l=>!l.taken&&SLOT_RULES[l.slot].open<=decay).length;
   const label=s.kind==='ancient'?'Ancient site':s.kind==='wonder'?`Fallen ${wonderDef(s.was)?.label??'wonder'}`:`Ruined ${s.was}`;
   const salvageUnits=workshopSalvageUnits(g,s);
-  return{id:s.id,kind:s.kind,x:s.x,z:s.z,w:s.w,d:s.d,yaw:s.yaw,seed:s.seed,decay,stage,climate:ruinClimate(g,s.x,s.z),style:s.style,was:s.was,team:s.team,open,left,salvageUnits,lore:s.loot.some(l=>!l.taken&&l.kind==='lore'),label,words:RUIN_STAGE_WORDS[stage]};
+  return{id:s.id,kind:s.kind,x:s.x,z:s.z,w:s.w,d:s.d,yaw:s.yaw,seed:s.seed,decay,stage,climate:ruinClimate(g,s.x,s.z),style:s.style,was:s.was,team:s.team,open,left,salvageUnits,lore:s.loot.some(l=>!l.taken&&l.kind==='lore'),label,words:RUIN_STAGE_WORDS[stage],...(s.burnt?{black:Math.max(0,1-(g.state.time-s.fell)/(RUIN_RULES.yearSeconds*8))}:{})};
  });
 }
 const styleOfTeam=(g:Game,team:number,seed:number)=>skinOfTeam(g.state,team)?.grammar??CIV_IDS[seed%CIV_IDS.length];
@@ -167,7 +167,7 @@ export function tickRuins(g:Game,dt:number){
  for(const b of g.state.buildings){
   if(b.hp>0||b.dismantled||seen.has(b.id)||!RUIN_RULES.kinds.includes(b.type)||b.w*b.d<RUIN_RULES.minFootprint||b.build<1)continue;
   seen.add(b.id);(R.seen??(R.seen=[])).push(b.id);if(R.seen.length>400)R.seen.splice(0,R.seen.length-400);
-  add(g,{kind:'village',x:b.x,z:b.z,w:b.w,d:b.d,yaw:0,seed:hash32('ruin-village',g.state.seed,b.id)>>>0,fell:g.state.time,team:b.team,was:b.type,style:styleOfTeam(g,b.team,b.id),src:b.id});
+  add(g,{kind:'village',x:b.x,z:b.z,w:b.w,d:b.d,yaw:0,seed:hash32('ruin-village',g.state.seed,b.id)>>>0,fell:g.state.time,team:b.team,was:b.type,style:styleOfTeam(g,b.team,b.id),src:b.id,...((b.charred??0)>.4?{burnt:true as const}:{})});
  }
 }
 export type DigResult={ok:true;kind:LootKind;amount:number;site:number;slot:SlotName}|{ok:false};
@@ -201,7 +201,7 @@ export function validRuins(s:any):boolean{
   if(!q||!Number.isInteger(q.id)||q.id<1||q.id>=r.nextId||ids.has(q.id)||!['village','wonder','ancient'].includes(q.kind)||![q.x,q.z,q.w,q.d,q.yaw,q.seed,q.fell,q.decay0,q.years].every(fin)||q.w<4||q.w>90||q.d<4||q.d>90||q.decay0<0||q.decay0>1||q.years<=0||typeof q.was!=='string'||typeof q.style!=='string'||!Number.isInteger(q.team))return false;
   ids.add(q.id);if(!Array.isArray(q.loot)||q.loot.length>8)return false;
   for(const l of q.loot)if(!l||!(l.slot in SLOT_RULES)||!['stone','wood','copper','iron','food','lore'].includes(l.kind)||!Number.isInteger(l.amount)||l.amount<1||l.amount>40||![0,1,2].includes(l.rarity)||!fin(l.depthM)||(l.taken!==undefined&&typeof l.taken!=='boolean'))return false;
-  if(q.dugAt!==undefined&&!fin(q.dugAt))return false;
+  if(q.dugAt!==undefined&&!fin(q.dugAt)||q.burnt!==undefined&&q.burnt!==true)return false;
  }
  return true;
 }

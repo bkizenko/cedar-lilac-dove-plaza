@@ -17,6 +17,8 @@ import {STAGE_COUNT} from '../game/wonderDefs';
 
 export const RUIN_DECAY_STEPS=20;
 const ANCIENT_KINDS:WonderKind[]=['stoneCircle','mausoleum','ziggurat','granary','citadel','beaconTower'];
+/** What was thrown down or burnt has no roof from the first day; only the green comes with the years. */
+export const FALLEN=.8;
 const quant=(d:number)=>Math.round(Math.max(0,Math.min(1,d))*RUIN_DECAY_STEPS)/RUIN_DECAY_STEPS;
 /** The clean source a ruin was before it fell (pure). Wonders and ancient sites come from the kit in their own civ style; villages from the carved building generator. */
 export function ruinSource(v:Pick<RuinView,'kind'|'was'|'style'|'seed'|'w'|'d'|'id'>,habitat:'plains'|'desert'|'hills'|'forest'|'wetland'='plains'):BuildingSpec|null{
@@ -28,11 +30,11 @@ export function ruinSource(v:Pick<RuinView,'kind'|'was'|'style'|'seed'|'w'|'d'|'
 /** The ruin spec at a decay step (pure; exported for tests and the harness). */
 export function ruinSpecFor(v:Pick<RuinView,'kind'|'was'|'style'|'seed'|'w'|'d'|'id'|'decay'|'climate'>,habitat?:Parameters<typeof ruinSource>[1]):RuinSpec|null{
  const src=ruinSource(v,habitat);if(!src)return null;
- const decay=quant(v.decay),spec=ruinSpec(src,{seed:hashSeed(v.seed,'ruin'),decay,overgrowth:Math.min(1,decay*(v.climate==='arid'?.35:v.climate==='wet'?1:.8)),climate:v.climate});
+ const decay=quant(v.decay),spec=ruinSpec(src,{seed:hashSeed(v.seed,'ruin'),decay:v.kind==='village'?Math.max(FALLEN,decay):decay,overgrowth:Math.min(1,decay*(v.climate==='arid'?.35:v.climate==='wet'?1:.8)),climate:v.climate});
  return{...spec,...(src.materials?{materials:src.materials}:{}),variantKey:`ruin.${v.id}.${Math.round(decay*RUIN_DECAY_STEPS)}`};
 }
 type Entry={spec:RuinSpec;meshes:Map<LodTier,THREE.InstancedMesh>;used:number};
-const m4=new THREE.Matrix4(),q4=new THREE.Quaternion(),p3=new THREE.Vector3(),s3=new THREE.Vector3(1,1,1),up=new THREE.Vector3(0,1,0);
+const soot=new THREE.Color(),m4=new THREE.Matrix4(),q4=new THREE.Quaternion(),p3=new THREE.Vector3(),s3=new THREE.Vector3(1,1,1),up=new THREE.Vector3(0,1,0);
 export class RuinLayer{
  private scene:THREE.Scene;private material=createCarvedMaterial();private entries=new Map<string,Entry>();private frame=0;
  constructor(scene:THREE.Scene){this.scene=scene;}
@@ -49,7 +51,7 @@ export class RuinLayer{
    if(!mesh){mesh=new THREE.InstancedMesh(carvedGeometry(buildCarvedMesh(e.spec,tier)),this.material,1);mesh.name=`ruin-${key}#${tier}`;mesh.frustumCulled=false;mesh.castShadow=tier<2;mesh.receiveShadow=true;this.scene.add(mesh);e.meshes.set(tier,mesh);}
    const hw=v.w/2,hd=v.d/2,y=Math.min(groundAt(v.x,v.z),groundAt(v.x-hw,v.z-hd),groundAt(v.x+hw,v.z-hd),groundAt(v.x-hw,v.z+hd),groundAt(v.x+hw,v.z+hd));
    q4.setFromAxisAngle(up,v.yaw);p3.set(v.x,y,v.z);m4.compose(p3,q4,s3);
-   mesh.setMatrixAt(0,m4);mesh.count=1;mesh.instanceMatrix.needsUpdate=true;mesh.visible=true;
+   mesh.setMatrixAt(0,m4);if(v.black!==undefined){mesh.setColorAt(0,soot.setScalar(1-.86*v.black));mesh.instanceColor!.needsUpdate=true;}mesh.count=1;mesh.instanceMatrix.needsUpdate=true;mesh.visible=true;
   }
   for(const [k,e] of this.entries)if(e.used<this.frame-600){for(const m of e.meshes.values()){m.parent?.remove(m);m.geometry.dispose();m.dispose();}this.entries.delete(k);}
  }

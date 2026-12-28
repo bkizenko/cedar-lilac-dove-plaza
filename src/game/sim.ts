@@ -151,6 +151,7 @@ import {sharedAuto,buildsAlike} from './autoScope';
 import {knownTo} from './autoKnown';
 import {runPeopleAuto} from './autoPeoples';
 import {clanCamp,isNomad} from './nomads';
+import './volcano';
 import './ordnance';
 import {tickNewcomers} from './newcomers';
 import {tickHallPlans} from './hallPlans';

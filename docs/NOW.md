@@ -8,6 +8,14 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 
 
 
+## Twenty-ninth update (28 Dec)
+
+- Volcanoes. The maps already had young volcanoes; now they wake, first 2 to 6 years in, then every 5 to 13 years. 75 seconds of smoke as a warning, and people run. Then lava goes down the steepest way: it takes every building it runs over and starts fires. Ash falls downwind: up to 95% of this year's crop is lost, roofs are damaged.
+- One to eighteen years later fields on old ash bear up to 40% more. AI peoples count that when they choose where to live.
+- Found: a destroyed building was drawn as a whole one, because ruins only grew old over 20 years. Now it is broken and roofless at once, and black if it burnt. Seen on screen.
+- New test: `volcano`. Older failures unchanged: farm-depth 1 and 8, ruins 2.
+- Only new worlds have the maps with volcanoes marked. Saves from before that have none.
+
 ## Twenty-eighth update (28 Dec)
 
 - No early protection: the player can be robbed and fought as early as anyone.
@@ -18,7 +26,7 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 - Tests: new `first-meeting`, `burnt-and-launch`. Changed on purpose because the rule changed: rival-growth 9 to 11 (rumour is gone), and setups in rival-invasion, auto-defence, rival-rearm-ages, coastal-trade, wild-years (somebody must first have seen the town). What those tests ask for is otherwise the same.
 
 ### Asked 28 Dec 13:01, still to build
-1. Volcanoes: eruptions, ash and lava, and more fertile soil round them afterwards.
+1. (Done in the twenty-ninth update) Volcanoes.
 2. Sea level that rises and falls very slowly; glaciers; other natural events. (The game already counts burnt coal and oil and warms from it.)
 3. Trains: stations, engines, cargo and passenger cars. Today there are only rails that make carts faster: no train at all.
 4. Round war harbour with ship sheds; bigger, deeper ports; other great works. (Ports already have jetty, berths, crane, deep quay, drydock, dredging.)
