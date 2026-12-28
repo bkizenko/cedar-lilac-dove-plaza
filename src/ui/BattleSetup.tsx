@@ -59,9 +59,9 @@ export default function BattleSetup({engine}:{engine:Engine}){
  };
  const anew=(p:Pick,look=true)=>{keep(p);lay(p,look);};
  const raiders=enemyTeam(pick.place)===FIELD.raiders;
- const hint=!begun?'Set up both armies, then press Start':view&&!view.picked?'Click your soldiers, or drag a box round them':view&&!view.ordered?'Click an enemy to attack, or the ground to move':'';
+ const hint=!begun?'Set up both armies, then press Start':view&&!view.picked?engine.game.fieldSea?'Click your ships, or drag a box round them':'Click your soldiers, or drag a box round them':view&&!view.ordered?engine.game.fieldSea?'Click an enemy ship to attack, or the water to sail':'Click an enemy to attack, or the ground to move':'';
  if(view?.fp)return null;
- const fight=()=>{setEdit(false);beginFight(engine.game,fieldSettings());engine.pushHud();};
+ const fight=()=>{setEdit(false);beginFight(engine.game,fieldSettings());/* a fleet waits for its orders with all ships picked: the bar is there at once */if(engine.game.fieldSea)engine.pickSoldiers(engine.game.state.units.filter(u=>u.team===0&&u.hp>0&&u.boat).map(u=>u.id));engine.pushHud();};
  const panel=(i:0|1)=>{const s=pick.sides[i];return <aside key={i} className={'bs-panel'+(i?' is-foe':'')} aria-label={i?'Enemy':'You'}>
   <h2>{i?raiders?'Raiders':'Enemy':'You'}</h2>
   <div className="bs-two"><label>Era<select value={s.time} onChange={e=>anew(sideOf(now.current,i,{time:Number(e.target.value),n:readyOf(Number(e.target.value),atSea(now.current))}))}>{TIMES.map((t,k)=><option key={t.name} value={k}>{t.name}</option>)}</select></label>

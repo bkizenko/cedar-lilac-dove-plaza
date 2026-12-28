@@ -7,6 +7,7 @@ import {unitCombatRole} from './combatDoctrine';
 import {eachNear} from './strike';
 import {isRunning} from './running';
 import {aimNow} from './arms/aim';
+import {boatClass} from './boatClasses';
 
 /** An arrow goes where it was sent, near or not so near. Close by nearly everyone hits; at the far end of the range few do, whoever they are.
  * Sources and what is only a choice: docs/SHOOTING.md. What spoils an aim just now is in arms/aim.ts. */
@@ -94,6 +95,18 @@ function wayOf(g:Game,p:Projectile):Way|undefined{
 }
 const WALLS:ReadonlySet<string>=new Set(['palisade','stonewall','gate']);
 const mayStrike=(g:Game,p:Projectile,u:Unit)=>u.team!==p.team&&!u.prisoner&&!u.shelterId&&u.hp>0&&g.isFoe(p.team,u.team)&&(u===p.target||u.militia||u.type!=='worker'||u.order==='attack');
+/** Who is aboard, gathered once a tick. */
+const decks=new WeakMap<Game,{at:number;m:Map<number,Unit[]>}>();
+function deckOf(g:Game,id:number):readonly Unit[]{let d=decks.get(g);if(!d||d.at!==g.state.time){decks.set(g,d={at:g.state.time,m:new Map()});for(const u of g.state.units)if(u.hp>0&&u.boat?.phase==='aboard'&&!u.prisoner){const l=d.m.get(u.boat.id);if(l)l.push(u);else d.m.set(u.boat.id,[u]);}}return d.m.get(id)??[];}
+/** An arrow that comes over the rail of an enemy ship in this stretch of its way. */
+function overDeck(g:Game,p:Projectile,x0:number,y0:number,z0:number,x1:number,y1:number,z1:number):{hit?:Unit}|null{
+ for(const b of g.state.boats!){if(b.hp<=0||b.team===p.team||!g.isFoe(p.team,b.team)||Math.abs(b.x-x1)>24||Math.abs(b.z-z1)>24)continue;const c=boatClass(b),sn=Math.sin(b.facing),cs=Math.cos(b.facing),n=Math.max(1,Math.ceil(Math.hypot(x1-x0,z1-z0)/.7));
+  for(let i=1;i<=n;i++){const k=i/n,dx=x0+(x1-x0)*k-b.x,dz=z0+(z1-z0)*k-b.z,y=y0+(y1-y0)*k-b.y;if(Math.abs(dx*sn+dz*cs)>c.length*.42||Math.abs(dx*cs-dz*sn)>c.beam*.5||y<.2||y>2.3)continue;
+   const men=deckOf(g,b.id),mark=p.target?.kind==='unit'&&p.target.boat?.id===b.id&&p.target.hp>0?p.target:undefined;if(!men.length)return{};
+   const luck=((Math.imul(p.attackerId??1,1597334677)^Math.imul(Math.floor(g.state.time*20)+11,69069))>>>0)%1000/1000,near=Math.hypot(dx,dz)<1.1;
+   if(mark&&near)return{hit:mark};return luck<Math.min(.55,men.length*.035)?{hit:men[Math.floor(luck*7919)%men.length]}:{};}
+ }return null;
+}
 /** Moves it on. Returns what it met, or that it lies in the ground. Straight in its plane, bent only downward. */
 export function flyOn(g:Game,p:Projectile,dt:number):{done:boolean;hit?:Unit|Building}{
  const F=FLIGHT,way=wayOf(g,p);p.life-=dt;
@@ -109,6 +122,8 @@ export function flyOn(g:Game,p:Projectile,dt:number):{done:boolean;hit?:Unit|Bui
    const mark=p.target?.kind==='building'&&p.target.hp>0?p.target:undefined,near=way?.blocks??[];
    for(const b of mark?[mark,...near]:near){if(b.hp<=0||b.team===p.team&&b.type==='gate')continue;for(let s=0;s<=1;s+=.25){if(s>=at)break;const x=x0+(x1-x0)*s,z=z0+(z1-z0)*s,y=y0+(y1-y0)*s;if(inFoot(b,x,z,b===mark?.35:0)&&y<b.y+(WALLS.has(b.type)?F.wallTall:F.houseTall)){at=s;hit=b;break;}}}
   }
+  // people aboard stand crowded on a deck: what comes down over the rail strikes the one it was meant for, or whoever is beside him, or the planks
+  if(p.dmg>0&&at>1&&g.state.boats?.length){const o=overDeck(g,p,x0,y0,z0,x1,y1,z1);if(o){if(o.hit)return{done:true,hit:o.hit};return{done:true};}}
   const s=Math.min(1,at);p.x=x0+(x1-x0)*s;p.y=y0+(y1-y0)*s;p.z=z0+(z1-z0)*s;p.vy-=F.gravity*h;
   if(hit)return{done:true,hit};if(p.y<=g.height(p.x,p.z)+.02||p.life<=0)return{done:true};
  }

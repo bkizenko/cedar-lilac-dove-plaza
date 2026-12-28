@@ -100,7 +100,7 @@ export const STANDS:Record<Place,{mine:Stand;theirs:Stand;walls?:0|1;look:Stand;
  land:{mine:{x:100,z:-10},theirs:{x:94,z:50},walls:0,look:{x:98,z:10},dist:84},
  boat:{mine:{x:112,z:-24},theirs:{x:141,z:-26},walls:0,look:{x:126,z:-24},dist:84},
  forest:GROUNDS_MORE.forest,pass:GROUNDS_MORE.pass,bridge:GROUNDS_MORE.bridge,beach:GROUNDS_MORE.beach,desert:GROUNDS_MORE.desert,street:VILLAGE_GROUNDS.street,night:VILLAGE_GROUNDS.night,
- sea:{mine:{x:0,z:105},theirs:{x:0,z:-105},look:{x:0,z:40},dist:120},
+ sea:{mine:{x:0,z:44},theirs:{x:0,z:-44},look:{x:0,z:22},dist:66},
 };
 export const enemyTeam=(p:Place)=>p==='land'||p==='boat'?FIELD.raiders:FIELD.rival;
 

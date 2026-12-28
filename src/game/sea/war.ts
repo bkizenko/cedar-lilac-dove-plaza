@@ -3,6 +3,7 @@
  * The same for the player's ships, every other people, raiders and pirates. */
 import {gunOf} from '../arms/firearms';
 import {shoot as shootGun} from '../arms/gunfire';
+import {arrowsOf} from '../arms/quiver';
 import type {Game} from '../sim';
 import type {GameState,Unit} from '../types';
 import type {Riverboat} from '../boats';
@@ -28,7 +29,7 @@ import {FARTHEST,SHIP_ARMS,type ShipArms} from '../ships/steel';
 
 type P={x:number;z:number};
 export type WarOrder={v:1;/** hunt: until she is sunk, taken or safe. guard: stay by a ship of ours. hold: lie off a harbour and let nothing pass. home: back to the quay. land: put an army ashore. wait: lie on that beach for them */kind:'hunt'|'guard'|'hold'|'home'|'land'|'wait';target?:number;x?:number;z?:number;/** dry ground to step onto */lx?:number;lz?:number;/** when the army was called back */called?:number;until:number;/** the player's own order: nothing else changes it */own?:true};
-export const SEA_WAR={stepSeconds:.5,steerSeconds:1.5,sees:60,/** a merchant turns away from a stronger ship this near */fear:75,bowReach:24,gunReach:70,standOff:17,gunStandOff:48,/** seconds between arrows */loose:2.6,/** share of her pace a ship keeps with an enemy about */fightPace:.45,/** seconds between broadsides, and what one does */broadside:9,ball:46,crewShare:.35,/** deck catapults: how far, how often, what a stone does to a hull and a bolt to a man */engineReach:44,engineStandOff:32,engineSeconds:8,engineHull:11,engineBolt:34,/** a ram that is not yet beside her goes round first */abeam:20,swingSeconds:14,/** spare oars are run out again at sea; at home the broken ones are replaced */oarSeconds:300,
+export const SEA_WAR={stepSeconds:.5,steerSeconds:1.5,sees:60,/** a merchant turns away from a stronger ship this near */fear:75,bowReach:24,gunReach:70,standOff:17,gunStandOff:48,/** seconds between arrows */loose:2.6,/** share of her pace a ship keeps with an enemy about */fightPace:.45,/** seconds between broadsides, and what one does */broadside:9,ball:46,crewShare:.35,/** deck catapults: how far, how often, what a stone does to a hull and a bolt to a man */engineReach:44,engineStandOff:32,engineSeconds:8,engineHull:11,engineBolt:34,/** a ram that is not yet beside her goes round first */abeam:20,swingSeconds:14,/** seconds of one run along the enemy before she comes about */runSeconds:11,/** spare oars are run out again at sea; at home the broken ones are replaced */oarSeconds:300,
  
  fireAge:1,fireChance:.012,burnPerSecond:.011,/** how well one pair of hands fights the flames */quench:.035,/** a crew so outmatched gives up without a fight */yieldAt:2.4,/** fighters stand longer, but not against so many times their strength; raiders never give themselves up */surrenderAt:4.5,harbourMetres:32,waitSeconds:35,shoreGun:30}as const;
 const R=SEA_WAR,dist=(a:P,b:P)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -45,7 +46,7 @@ export function seaThreat(g:Game,b:Riverboat):Riverboat|undefined{
  const c=crews(g),mine=shipMight(g,b,c.get(b.id)??[])+(g.state.boats??[]).filter(o=>o!==b&&o.team===b.team&&o.hp>0&&dist(o,b)<40).reduce((n,o)=>n+shipMight(g,o,c.get(o.id)??[]),0);
  return (g.state.boats??[]).find(o=>o.hp>0&&foes(g,o.team,b.team)&&dist(o,b)<=R.fear&&(c.get(o.id)??[]).filter(fighter).length>=2&&shipMight(g,o,c.get(o.id)??[])>mine*1.25);
 }
-type Mem={state:object;at:number;steer:Map<number,number>;guns:Map<number,number>;wait:Map<number,number>;swing:Map<number,{target:number;until:number}>;/** ships with an enemy about them, and until when */close:Map<number,number>};
+type Mem={state:object;at:number;steer:Map<number,number>;guns:Map<number,number>;wait:Map<number,number>;swing:Map<number,{target:number;until:number;/** which way she runs past */turn?:number}>;/** ships with an enemy about them, and until when */close:Map<number,number>};
 const mems=new WeakMap<Game,Mem>();
 const mem=(g:Game)=>{let m=mems.get(g);if(!m||m.state!==g.state||g.state.time<m.at-1)mems.set(g,m={state:g.state,at:g.state.time-R.stepSeconds,steer:new Map(),guns:new Map(),wait:new Map(),swing:new Map(),close:new Map()});return m;};
 /** In a fight a ship is turned, backed and held, not driven: about half the pace of a voyage. The same for hunter and hunted. */
@@ -112,9 +113,11 @@ function engage(g:Game,b:Riverboat,men:Unit[],t:Riverboat,them:Unit[]){
   if(side<.6&&range>12&&range<70&&!(s&&s.target===t.id&&s.until<=now)){if(!s||s.target!==t.id)m.set(b.id,{target:t.id,until:now+R.swingSeconds});const px=Math.cos(t.facing),pz=-Math.sin(t.facing),k=(b.x-t.x)*px+(b.z-t.z)*pz<0?-1:1;to(g,b,cap,t.x+px*k*R.abeam,t.z+pz*k*R.abeam);return;}
   if(s&&s.until<=now-R.swingSeconds)m.delete(b.id);to(g,b,cap,t.x+dx*9,t.z+dz*9);return;}
  const td=designOfBoat(g,t.id),board=men.filter(fighter).length*Math.max(.3,designStrength(d,'boarding',men.length)),repel=them.reduce((n,u)=>n+(fighter(u)?1:.35),0)*Math.max(.3,designStrength(td,'boarding',them.length)+.2);
- const shooters=men.filter(u=>u.range>4).length;
+ const shooters=men.filter(u=>u.range>4&&(gunOf(g,u)||arrowsOf(u)>0)).length;
  const engines=!guns&&hasEngines(b)&&board<repel*1.5;
- if((guns||engines)&&t.hp>boatClass(t).maxHp*.3||shooters>=3&&board<repel*1.2){const want=guns?armsOf(b)!.off:engines?R.engineStandOff:R.standOff;if(range>want+6)to(g,b,cap,t.x-dx*want,t.z-dz*want);else if(range<(isCarrier(b)?want*.8:guns?want*.4:want-8))to(g,b,cap,b.x-dx*14,b.z-dz*14);else{cap.order='hold';if(!armsOf(b)?.turret){b.facing=Math.atan2(dx,dz)+Math.PI/2;cap.facing=b.facing;}}return;}
+ if((guns||engines)&&t.hp>boatClass(t).maxHp*.3||shooters>=3&&board<repel*1.2){const want=guns?armsOf(b)!.off:engines?R.engineStandOff:R.standOff;if(range>want+6)to(g,b,cap,t.x-dx*want,t.z-dz*want);else if(range<(isCarrier(b)?want*.8:guns?want*.4:want-8))to(g,b,cap,b.x-dx*14,b.z-dz*14);else{ // in reach: she does not lie still to be shot at, but runs on with her side to the enemy, and after each run comes about; the longer it lasts, the nearer
+    const m=mem(g).swing,s=m.get(b.id);let way=s&&s.target===t.id?s:undefined;if(!way||way.until<=g.state.time){way={target:t.id,until:g.state.time+R.runSeconds+b.id%5,turn:way?-(way.turn??1):(b.id&1?1:-1)};m.set(b.id,way);}
+    const k=way.turn??1,pull=(range-want*.8)*.5;to(g,b,cap,b.x-dz*k*22+dx*pull,b.z+dx*k*22+dz*pull);if(cap.order!=='move'&&!armsOf(b)?.turret){b.facing=Math.atan2(dx,dz)+Math.PI/2*k;cap.facing=b.facing;}}return;}
  const why=boardingIssue(g,b.id,t.id,b.team);if(!why){ensureNaval(g);beginBoarding(g,b.id,t.id,b.team);return;}
  to(g,b,cap,t.x,t.z);
 }
@@ -122,7 +125,7 @@ hidden.under=underWater;
 atSea.hit=(g,team,x,z,r,harm,by)=>{for(const b of g.state.boats??[]){if(b.hp<=0||b.team===team||!foes(g,team,b.team))continue;const d=dist(b,{x,z}),reach=r*.55+boatClass(b).length*.3;if(d>reach||underWater(g,b,d+4))continue;
  hitHull(g,team,b,harm*.55*designOfBoat(g,b.id).armour*(1-.6*d/reach),g.state.units.filter(u=>u.boat?.id===b.id&&u.hp>0),by);}};
 function hitHull(g:Game,team:number,t:Riverboat,harm:number,men:readonly Unit[],by:number){
- t.hp=Math.max(0,t.hp-harm);markAt(g,t.x+(roll(g,by)-.5)*4,g.world.waterY+2,t.z+(roll(g,by+3)-.5)*4,harm>60?6:3.4,'shell');for(const u of men)if(roll(g,u.id+7)<.18)g.applyCombatDamage(team,u,26,by);
+ t.hp=Math.max(0,t.hp-harm);markAt(g,t.x+(roll(g,by)-.5)*4,g.world.waterY+2,t.z+(roll(g,by+3)-.5)*4,harm>60?6:3.4,'shell');const worst=Math.min(.45,.1+harm/320);for(const u of men)if(roll(g,u.id+7)<worst)g.applyCombatDamage(team,u,24+harm*.35,by);
 }
 /** A torpedo runs for some seconds just under the water and leaves a white track, so a quick ship may be out of its way. */
 type Fish={x:number;z:number;dx:number;dz:number;at:number;last:number;far:number;to:number;team:number;harm:number;by:number};

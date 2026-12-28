@@ -24,8 +24,9 @@ export function bringFleets(g:Game,kinds:readonly [readonly ShipKind[],readonly 
  g.state.boats=[];for(const t of teams){const it=(g.tribe(t).items??={}) as Record<string,number>;it.gunpowder=it.shell=1e5;}
  const face=(i:0|1)=>Math.atan2(at[1-i].x-at[i].x,at[1-i].z-at[i].z),fleet=(i:0|1)=>({team:teams[i],ships:kinds[i].slice(0,mostShips),at:at[i],facing:face(i)});
  const r=setupSeaBattle(g,[fleet(0),fleet(1)]);
- // two lines when there are many
- r.ships.forEach((l,i)=>{const f=face(i as 0|1),row=l.length>6?Math.ceil(l.length/2):l.length;l.forEach((b,n)=>{const k=n%row-(Math.min(row,l.length)-1)/2,back=Math.floor(n/row)*42;b.x=at[i].x+Math.cos(f)*k*30-Math.sin(f)*back;b.z=at[i].z-Math.sin(f)*k*30-Math.cos(f)*back;for(const u of g.state.units)if(u.boat?.id===b.id){u.x=u.tx=b.x;u.z=u.tz=b.z;}});});
+ // two lines when there are many; as close as their oars and yards allow, so that one sees the fleet as a fleet
+ const wide=Math.max(17,...r.ships.flat().map(b=>boatClass(b).length*.8+6));
+ r.ships.forEach((l,i)=>{const f=face(i as 0|1),row=l.length>6?Math.ceil(l.length/2):l.length;l.forEach((b,n)=>{const k=n%row-(Math.min(row,l.length)-1)/2,back=Math.floor(n/row)*42;b.x=at[i].x+Math.cos(f)*k*wide-Math.sin(f)*back;b.z=at[i].z-Math.sin(f)*k*wide-Math.cos(f)*back;for(const u of g.state.units)if(u.boat?.id===b.id){u.x=u.tx=b.x;u.z=u.tz=b.z;}});});
  for(const [i,l] of [r.mine,r.theirs].entries())for(const u of l){u.combatXP=skill[i]?6*Math.min(5,skill[i])**2:0;u.stationOnArrival=true;}
  syncRiverboats(g,0);return[r.mine,r.theirs];
 }
