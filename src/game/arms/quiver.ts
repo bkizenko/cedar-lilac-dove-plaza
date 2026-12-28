@@ -4,7 +4,7 @@ import {hash32} from '../skills';
 import {supplyApproach,supplyDrops} from '../campAnchor';
 import {eachNear} from '../strike';
 import {pileFor,takeFrom} from './piles';
-import {SIDE_GUNS,SIDE_GUN_KINDS,type SideGunKind} from './firearms';
+import {SIDE_GUNS,SIDE_GUN_KINDS,validGunLoadSpent,type SideGunKind} from './firearms';
 
 /** A bowman carries a quiver, not an endless one. Arrows are made from a stone or flint and a stick of wood, lie where they fall, and are gathered up again;
  *  whoever has none left goes for more, or draws a knife when the enemy is upon them. The same for every people. */
@@ -36,15 +36,15 @@ const spare=new WeakMap<Unit,number>();
 export const pistolRounds=(u:Unit,kind:SideGunKind)=>spare.get(u)??SIDE_GUNS[kind].own??0;
 export const spendPistol=(u:Unit,kind:SideGunKind)=>{const n=pistolRounds(u,kind);if(n<=0)return false;spare.set(u,n-1);return true;};
 /** One arrow off the back. False when there is none. */
-export function spendArrow(u:Unit):boolean{const n=arrowsOf(u);if(n<=0){drawKnife(u);return false;}u.arrows=n-1;return true;}
-export function loadBelt(u:Unit,n:number){spare.delete(u);u.arrows=n;}
-export function giveArrows(u:Unit,n:number){const loads=Math.min(R.full,(u.arrows??0)+n);loadBelt(u,loads);if(loads>0)takeUpBow(u);}
+export function spendArrow(u:Unit):boolean{const n=arrowsOf(u);if(n<=0){drawKnife(u);return false;}u.arrows=n-1;if(!u.arrows)delete u.gunLoadSpent;return true;}
+export function loadBelt(u:Unit,n:number){spare.delete(u);u.arrows=n;delete u.gunLoadSpent;}
+export function giveArrows(u:Unit,n:number){const loads=Math.min(R.full,(u.arrows??0)+n);spare.delete(u);u.arrows=loads;if(loads>0)takeUpBow(u);}
 /** From the stores into the quiver. */
 export function fillQuiver(g:Game,u:Unit):number{
  const s=items(g,u.team),want=R.full-arrowsOf(u);if(!s||want<=0)return 0;if(gunner(u)){const lots=Math.min(Math.floor(want/LOADS_PER_POWDER),Math.floor(s.gunpowder??0));if(lots<=0)return 0;s.gunpowder!-=lots;giveArrows(u,lots*LOADS_PER_POWDER);return lots*LOADS_PER_POWDER;}
  const n=Math.min(want,Math.floor(s.arrows??0));if(n<=0)return 0;s.arrows!-=n;giveArrows(u,n);return n;
 }
-export function emptyQuiver(g:Game,u:Unit){const s=items(g,u.team);if(s&&(u.arrows??0)>0&&gunner(u))s.gunpowder=(s.gunpowder??0)+Math.floor(u.arrows!/LOADS_PER_POWDER);else if(s&&(u.arrows??0)>0)s.arrows=(s.arrows??0)+u.arrows!;delete u.arrows;delete u.bowAside;}
+export function emptyQuiver(g:Game,u:Unit){const s=items(g,u.team);if(s&&(u.arrows??0)>0&&gunner(u))s.gunpowder=(s.gunpowder??0)+Math.floor((u.arrows!-Number(!!u.gunLoadSpent))/LOADS_PER_POWDER);else if(s&&(u.arrows??0)>0)s.arrows=(s.arrows??0)+u.arrows!;delete u.arrows;delete u.gunLoadSpent;delete u.bowAside;}
 /** Lies where it fell, if it is still an arrow. */
 export function layArrow(g:Game,x:number,z:number,hit:boolean,n=1,gun=false){
  const list=st(g).fallenArrows??=[],now=g.state.time;if(n===1&&hash32(Math.round(x*50),Math.round(z*50),Math.round(now*20))/4294967296>(hit?R.hitKeeps:R.missKeeps))return;
@@ -110,4 +110,4 @@ export function validQuivers(s:object,half:number):boolean{
  const l=(s as S).fallenArrows;if(l===undefined)return true;
  return Array.isArray(l)&&l.length<=R.mostPlaces&&l.every(p=>!!p&&[p.x,p.z,p.n,p.at].every(Number.isFinite)&&Math.abs(p.x)<=half&&Math.abs(p.z)<=half&&p.n>0&&p.n<=60&&(p.gun===undefined||p.gun===true));
 }
-export const validQuiver=(u:Pick<Unit,'arrows'|'bowAside'>)=>(u.arrows===undefined||Number.isInteger(u.arrows)&&u.arrows>=0&&u.arrows<=R.full)&&(u.bowAside===undefined||!!u.bowAside&&[u.bowAside.range,u.bowAside.dmg,u.bowAside.rof].every(n=>Number.isFinite(n)&&n>0&&n<1e4)&&(u.bowAside.gun===undefined||SIDE_GUN_KINDS.includes(u.bowAside.gun)));
+export const validQuiver=(u:Pick<Unit,'arrows'|'bowAside'|'firearm'|'gunLoadSpent'>)=>validGunLoadSpent(u.gunLoadSpent,u.firearm,u.arrows)&&(u.arrows===undefined||Number.isInteger(u.arrows)&&u.arrows>=0&&u.arrows<=R.full)&&(u.bowAside===undefined||!!u.bowAside&&[u.bowAside.range,u.bowAside.dmg,u.bowAside.rof].every(n=>Number.isFinite(n)&&n>0&&n<1e4)&&(u.bowAside.gun===undefined||SIDE_GUN_KINDS.includes(u.bowAside.gun)));

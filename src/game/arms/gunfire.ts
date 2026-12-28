@@ -49,19 +49,23 @@ let pulls=0;
 const roll=(g:Game,u:Unit,n:number)=>hash32(g.state.seed|0,u.id*37+n,Math.round(g.state.time*50)+(pulls=(pulls+1)%991))/4294967296;
 /** 0..1 that a ball goes home on someone who stands still in clear air. */
 export const gunHit=(f:Firearm,skill:number,distance:number,aim=1)=>Math.min(1,(ARCHERY_RULES.close+ARCHERY_RULES.closeSkill*skill)*(.5+.5*Math.min(1,aim))/(1+(Math.max(0,distance)/((f.half+f.skill*skill)*aim))**2));
-type Gun={held:number;blocked:number;shotAt:number;readyAt:number;/** share of the load now begun that is shot away */part:number;/** the magazine is being changed: from when to when */from:number;till:number};
+type Gun={held:number;blocked:number;shotAt:number;readyAt:number;/** the magazine is being changed: from when to when */from:number;till:number};
 const guns=new WeakMap<Unit,Map<string,Gun>>();
 /** A fresh issue has its own load and magazine, even when its model is unchanged. */
 export const resetGunCycle=(u:Unit)=>guns.delete(u);
 /** Every gun a person carries keeps its own count: the pistol is still full when the rifle is empty. */
-const gunState=(g:Game,u:Unit,f:Firearm)=>{let all=guns.get(u);if(!all)guns.set(u,all=new Map());let s=all.get(f.name);if(!s||s.shotAt>g.state.time){s={held:Math.min(f.held??1,Math.max(1,roundsOf(u,f,0))),blocked:0,shotAt:-1e9,readyAt:-1,part:0,from:-1,till:-1};all.set(f.name,s);}return s;};
+const gunState=(g:Game,u:Unit,f:Firearm)=>{let all=guns.get(u);if(!all)guns.set(u,all=new Map());let s=all.get(f.name);if(!s||s.shotAt>g.state.time){s={held:Math.min(f.held??1,Math.max(1,roundsOf(u,f))),blocked:0,shotAt:-1e9,readyAt:-1,from:-1,till:-1};all.set(f.name,s);}return s;};
 /** Pulls of the trigger this person still has for this gun, the magazine counted in. */
-const roundsOf=(u:Unit,f:Firearm,part:number)=>f.own&&u.bowAside?.gun?pistolRounds(u,u.bowAside.gun):Math.max(0,arrowsOf(u)*(f.perLoad??1)-part);
+const roundsOf=(u:Unit,f:Firearm)=>f.own&&u.bowAside?.gun?pistolRounds(u,u.bowAside.gun):Math.max(0,arrowsOf(u)*(f.perLoad??1)-(u.gunLoadSpent??0));
 /** One pull, or a part of one, is gone from the magazine and from the belt. False when nothing was left. */
-function spendRound(g:Game,u:Unit,f:Firearm,s:Gun,pull=1):boolean{
+function spendRound(u:Unit,f:Firearm,pull=1):boolean{
  if(f.own&&u.bowAside?.gun)return spendPistol(u,u.bowAside.gun);
  if(arrowsOf(u)<=0){spendArrow(u);return false;}
- s.part+=pull;const n=f.perLoad??1;while(s.part>=n-1e-6){s.part-=n;if(Math.abs(s.part)<1e-6)s.part=0;spendArrow(u);}return true;
+ const perLoad=f.perLoad??1,spent=(u.gunLoadSpent??0)+pull;
+ for(let n=Math.floor(spent/perLoad);n>0&&arrowsOf(u)>0;n--)spendArrow(u);
+ const rest=spent%perLoad;
+ if(rest>0&&arrowsOf(u)>0)u.gunLoadSpent=rest;else delete u.gunLoadSpent;
+ return true;
 }
 /** After a pull: time to the next one, or a fresh magazine. */
 function chamber(g:Game,u:Unit,f:Firearm,s:Gun,pull=1){
@@ -69,16 +73,16 @@ function chamber(g:Game,u:Unit,f:Firearm,s:Gun,pull=1){
  if(s.held<=1e-6)changeMagazine(g,u,f,s,(f.held?f.fill!:f.load)*odd);else u.cd=(pull<1||f.auto&&!f.balls?f.auto!:f.load)*odd;
  if(s.from>now)s.from=s.till=-1;
 }
-function changeMagazine(g:Game,u:Unit,f:Firearm,s:Gun,takes:number){s.held=Math.min(f.held??1,Math.max(1,roundsOf(u,f,s.part)));s.from=g.state.time;s.till=s.from+takes;u.cd=takes;}
+function changeMagazine(g:Game,u:Unit,f:Firearm,s:Gun,takes:number){s.held=Math.min(f.held??1,Math.max(1,roundsOf(u,f)));s.from=g.state.time;s.till=s.from+takes;u.cd=takes;}
 /** The player calls for a fresh magazine before the old one is empty. */
 export function reloadGun(g:Game,u:Unit):boolean{
- const f=gunOf(g,u);if(!f||!f.held||u.range<8)return false;const s=gunState(g,u,f),now=g.state.time;if(s.till>now||s.held>=f.held-1e-6||roundsOf(u,f,s.part)<=s.held+1e-6)return false;
+ const f=gunOf(g,u);if(!f||!f.held||u.range<8)return false;const s=gunState(g,u,f),now=g.state.time;if(s.till>now||s.held>=f.held-1e-6||roundsOf(u,f)<=s.held+1e-6)return false;
  changeMagazine(g,u,f,s,f.fill!*(u.rof/f.load));return true;
 }
 export type GunCount={name:string;/** in the gun, what it holds, and what else is at the belt */mag:number;size:number;spare:number;/** 0..1 while it is being loaded */loading:number|null;auto:boolean};
 /** For the player's eye. */
 export function gunCount(g:Game,u:Unit):GunCount|null{
- const f=gunOf(g,u);if(!f||u.range<8)return null;const s=gunState(g,u,f),now=g.state.time,k=f.auto?f.balls??1:1,all=roundsOf(u,f,s.part),busy=s.till>now&&s.from<=now,mag=Math.min(s.held,all);
+ const f=gunOf(g,u);if(!f||u.range<8)return null;const s=gunState(g,u,f),now=g.state.time,k=f.auto?f.balls??1:1,all=roundsOf(u,f),busy=s.till>now&&s.from<=now,mag=Math.min(s.held,all);
  return{name:f.name,mag:busy?0:Math.round(mag*k),size:(f.held??1)*k,spare:Math.round((busy?all:all-mag)*k),loading:busy?(now-s.from)/Math.max(.01,s.till-s.from):null,auto:!!f.auto};
 }
 /** The long gun is empty or being loaded, and somebody is near: the pistol, if there is one. */
@@ -113,9 +117,9 @@ function frighten(g:Game,u:Unit,t:Unit|Building,f:Firearm){
  *  steady: 1 from the hip, less when the eye is along the barrel. False when nothing left the gun. */
 export function shootAlong(g:Game,u:Unit,yaw:number,steady:number,meet:(side:number,up:number,far:number,past?:ReadonlySet<Unit>)=>Unit|undefined):boolean{
  const f=gunOf(g,u);if(!f)return false;const now=g.state.time,s=gunState(g,u,f);if(u.cd>0)return false;u.facing=yaw;s.blocked=0;s.shotAt=now;
- const pull=f.auto&&f.balls?1/f.balls:1,balls=f.auto?1:f.balls??1;if(roundsOf(u,f,s.part)<=0){spendRound(g,u,f,s,pull);return false;}chamber(g,u,f,s,pull);
+ const pull=f.auto&&f.balls?1/f.balls:1,balls=f.auto?1:f.balls??1;if(roundsOf(u,f)<=0){spendRound(u,f,pull);return false;}chamber(g,u,f,s,pull);
  const wet=weatherFactors(g.state.weather).wet;if(roll(g,u,1)<f.fails+(f.wet-f.fails)*wet){puff(g,u,{...f,smoke:Math.min(.3,f.smoke)},yaw,false);cue(g,'fight:misfire',u);return false;}
- spendRound(g,u,f,s,pull);
+ spendRound(u,f,pull);
  const skill=armsLevel(u,'gunnery'),aim=Math.max(.25,aimNow(g,u,true)*throughSmoke(g,u,{x:u.x+Math.sin(yaw)*20,z:u.z+Math.cos(yaw)*20}));noteShot(g,u);learnArms(g,u,'gunnery',ARMS_RULES.arrow/(f.held??1)/(f.balls??1)*2);
  puff(g,u,f,yaw);cue(g,'fight:gun',u,{weapon:'gun',team:u.team,heavy:u.firearm==='handCannon'||u.firearm==='shotgun'});
  if(u.firearm==='rocketLauncher'&&!u.bowAside){const o=meet(0,0,f.reach*R.beyond),far=o?0:44;blast(g,u,o?.x??u.x+Math.sin(yaw)*far,o?.z??u.z+Math.cos(yaw)*far,HEAVY.rocket,o);return true;}
@@ -140,9 +144,9 @@ export function shoot(g:Game,u:Unit,t:Unit|Building):void{
  const line=formationOf(g,u),friend=inTheWay(g,u,fx,fz,Math.min(d-1.2,14),R.clear,o=>o.team===u.team&&!(Math.hypot(o.x-u.x,o.z-u.z)<(line&&line===formationOf(g,o)?R.kneelRanks:R.kneel)));
  if(friend){u.cd=.25;s.blocked+=.25;if(s.blocked>=R.patient&&u.order==='attack'){s.blocked=0;const side=u.id%2?1:-1;for(const k of [side,-side]){const x=u.x+fz*k*R.step,z=u.z-fx*k*R.step;if(g.canStep(u,x,z)){let taken=false;eachNear(g,x,z,.8,o=>{taken||=o!==u;});if(taken)continue;u.x=x;u.z=z;u.y=g.travelHeight(x,z);g.invalidateRoute(u);break;}}}return;}
  s.blocked=0;if(waitsForTheWord(g,u,f,s,fx,fz,d)){u.cd=.12;return;}
- s.shotAt=now;if(roundsOf(u,f,s.part)<=0){spendRound(g,u,f,s);if(u.bowAside?.gun)drawKnife(u,sideArmOf(g,u));else if(d<15)drawPistol(g,u);return;}chamber(g,u,f,s);
+ s.shotAt=now;if(roundsOf(u,f)<=0){spendRound(u,f);if(u.bowAside?.gun)drawKnife(u,sideArmOf(g,u));else if(d<15)drawPistol(g,u);return;}chamber(g,u,f,s);
  const wet=weatherFactors(g.state.weather).wet;if(roll(g,u,1)<f.fails+(f.wet-f.fails)*wet){u.cd*=.7;puff(g,u,{...f,smoke:Math.min(.3,f.smoke)},yaw,false);cue(g,'fight:misfire',u);return;}
- spendRound(g,u,f,s);
+ spendRound(u,f);
  const skill=armsLevel(u,'gunnery'),aim=aimNow(g,u,true)*throughSmoke(g,u,t);noteShot(g,u);learnArms(g,u,'gunnery',ARMS_RULES.arrow/(f.held??1)/(f.balls??1)*2);
  puff(g,u,f,yaw);cue(g,'fight:gun',u,{weapon:'gun',team:u.team,heavy:u.firearm==='handCannon'});
  frighten(g,u,t,f);const light=u.firearm==='beamRifle'&&!u.bowAside;

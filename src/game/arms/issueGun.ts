@@ -5,7 +5,7 @@ import {unitEraIssue} from '../methodGates';
 import {spendUnitItems,UNIT_ITEM_COSTS} from '../lateAgeRules';
 import {gunOf,isFirearm} from './firearms';
 import {resetGunCycle} from './gunfire';
-import {giveArrows,QUIVER_RULES} from './quiver';
+import {loadBelt,QUIVER_RULES} from './quiver';
 
 const rifleCost=UNIT_ITEM_COSTS.rifleman;
 /** From the age of rifled arms whoever is called up is handed a rifle and powder while there are any, before a blade or a spear. The same for every people. */
@@ -21,7 +21,7 @@ export function issueGun(g:Game,u:Unit):boolean{
  const d=UNITS.rifleman;
  u.type='rifleman';u.militia=true;u.range=d.range;u.dmg=d.dmg;u.rof=d.rof;
  delete u.bladeMaterial;delete u.firearm;delete u.bowAside;
- u.arrows=0;giveArrows(u,QUIVER_RULES.full);
+ loadBelt(u,QUIVER_RULES.full);
  resetGunCycle(u);gunOf(g,u);return true;
 }
 /** The rifle goes back on the rack; the powder is spent. */
@@ -30,5 +30,5 @@ export function returnGun(g:Game,u:Unit):boolean{
  const items=g.tribe(u.team).items??={};
  items.rifle=(items.rifle??0)+rifleCost.rifle;
  if(!u.reserve){delete u.arrows;resetGunCycle(u);}
- delete u.firearm;delete u.bowAside;u.speed=UNITS.worker.speed;return true;
+ delete u.firearm;delete u.gunLoadSpent;delete u.bowAside;u.speed=UNITS.worker.speed;return true;
 }

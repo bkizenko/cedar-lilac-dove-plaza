@@ -3,7 +3,7 @@ import type {Unit,UnitType} from '../types';
 import {AGE_STAT,UNITS} from '../constants';
 import {isDependent} from '../settlement';
 import {eachNear} from '../strike';
-import {FIREARMS,takeGun,type FirearmKind} from './firearms';
+import {FIREARMS,takeGun,validGunLoadSpent,type FirearmKind} from './firearms';
 import {LOADS_PER_POWDER,QUIVER_RULES,arrowsOf,loadBelt,takeUpBow} from './quiver';
 import {resetGunCycle} from './gunfire';
 import {takeUpArms} from '../soldierLife';
@@ -11,8 +11,8 @@ import {takeUpArms} from '../soldierLife';
 /** What the fallen leave behind. A weapon lies where its owner fell; anybody may take it up, carry it on the back and change between what they have.
  *  What nobody takes goes home with whoever holds the field. The same for every people. */
 export type ArmType='spearman'|'swordsman'|'archer'|'pikeman'|'warden'|'arquebusier'|'rifleman';
-export type FallenArm={x:number;z:number;at:number;type:ArmType;gun?:FirearmKind;/** arrows or loads with it */n?:number};
-export type PackedArm={type:ArmType;gun?:FirearmKind;n?:number};
+export type PackedArm={type:ArmType;gun?:FirearmKind;/** arrows or loads with it */n?:number;gunLoadSpent?:number};
+export type FallenArm=PackedArm&{x:number;z:number;at:number};
 export const SPOILS={types:['spearman','swordsman','archer','pikeman','warden','arquebusier','rifleman'] as readonly ArmType[],lieSeconds:900,most:120,/** weapons on the back besides the one in the hand */carry:2,/** when it is quiet, those who hold the field gather them */gatherAfter:240,gatherMeters:34,foeMeters:42} as const;
 type S={fallenArms?:FallenArm[]};
 const st=(g:Game)=>g.state as S;
@@ -25,17 +25,20 @@ const heldType=(u:ArmProfile)=>earlySpearRecruit(u)?'spearman':u.type;
 /** What this one has in the hand, as a thing that can be laid down. */
 export function armInHand(u:Unit):PackedArm|null{
  const type=heldType(u);
- if(u.fullWeaponKit||!isArm(type)||type!=='swordsman'&&u.bladeMaterial)return null;const far=type==='archer'||type==='arquebusier'||type==='rifleman';return{type,...(u.firearm?{gun:u.firearm}:{}),...(far?{n:arrowsOf(u)}:{})};
+ if(u.fullWeaponKit||!isArm(type)||type!=='swordsman'&&u.bladeMaterial)return null;const far=type==='archer'||type==='arquebusier'||type==='rifleman';return{type,...(u.firearm?{gun:u.firearm}:{}),...(far?{n:arrowsOf(u)}:{}),...(u.gunLoadSpent?{gunLoadSpent:u.gunLoadSpent}:{})};
 }
 function lay(g:Game,x:number,z:number,a:PackedArm){if(g.height(x,z)<g.waterAt(x,z))return;const l=st(g).fallenArms??=[];l.push({x:+x.toFixed(2),z:+z.toFixed(2),at:g.state.time,...a});if(l.length>SPOILS.most)l.splice(0,l.length-SPOILS.most);}
 /** Called once for one who has just been killed in a fight. */
-export function dropArms(g:Game,u:Unit){const a=armInHand(u);if(a)lay(g,u.x,u.z,{...a,...(a.n!==undefined?{n:0}:{})});for(const p of u.pack??[])lay(g,u.x+.7,u.z+.4,p);delete u.pack;}
+export function dropArms(g:Game,u:Unit){const a=armInHand(u);if(a)lay(g,u.x,u.z,{...a,...(a.n!==undefined?{n:0,gunLoadSpent:undefined}:{})});for(const p of u.pack??[])lay(g,u.x+.7,u.z+.4,p);delete u.pack;}
 /** Put it in the hand: reach, blow and pace become those of the weapon; the body stays as it is. */
 function wield(g:Game,u:Unit,a:PackedArm){
  // A weapon swap changes the combat profile, not the person's enlistment.
  const regular=earlySpearRecruit(u)||!u.militia&&isArm(u.type);
  const age=g.tribe(u.team)?.age??0,k=AGE_STAT[Math.max(0,Math.min(AGE_STAT.length-1,age))]??1,d=UNITS[a.type];delete u.bowAside;delete u.firearm;u.type=a.type as UnitType;u.militia=!regular;u.range=d.range;u.dmg=d.dmg*k;u.rof=d.rof;
- if(a.gun){const pace=u.speed;takeGun(u,a.gun,age);u.speed=pace;}if(a.n!==undefined)u.arrows=Math.max(0,Math.min(QUIVER_RULES.full,Math.floor(a.n)));else delete u.arrows;u.cd=Math.max(u.cd,.5);
+ if(a.gun){const pace=u.speed;takeGun(u,a.gun,age);u.speed=pace;}
+ if(a.n!==undefined)u.arrows=Math.max(0,Math.min(QUIVER_RULES.full,Math.floor(a.n)));else delete u.arrows;
+ if(a.gunLoadSpent!==undefined)u.gunLoadSpent=a.gunLoadSpent;else delete u.gunLoadSpent;
+ resetGunCycle(u);u.cd=Math.max(u.cd,.5);
 }
 export function armsBearer(g:Game,u:Unit){
  const kit=u.reserve??u;
@@ -90,7 +93,7 @@ export function takeFromRack(g:Game,u:Unit,type:string):boolean{
   if(a.n)stock.gunpowder!-=a.n/LOADS_PER_POWDER;
  }else t[STORE[a.type]!]-=1;
  const had=drawCurrentArm(u);wield(g,u,a);
- if(a.type==='rifleman'){loadBelt(u,a.n??0);resetGunCycle(u);}
+ if(a.type==='rifleman')loadBelt(u,a.n??0);
  if(had){if((u.pack?.length??0)>=SPOILS.carry)home(g,u.team,had);else(u.pack??=[]).push(had);}return true;
 }
 const swept=new WeakMap<Game,number>();
@@ -104,6 +107,6 @@ export function tickSpoils(g:Game){
   if(!mine||near.some(o=>(o.militia||o.type!=='worker')&&g.isFoe(mine!.team,o.team)))return true;home(g,mine.team,a);return false;
  });if(!st(g).fallenArms!.length)delete st(g).fallenArms;
 }
-const good=(a:unknown):a is PackedArm=>{const p=a as PackedArm;return !!p&&typeof p==='object'&&isArm(p.type)&&(p.gun===undefined||p.gun in FIREARMS)&&(p.n===undefined||Number.isFinite(p.n)&&p.n>=0&&p.n<=QUIVER_RULES.full);};
+const good=(a:unknown):a is PackedArm=>{const p=a as PackedArm;return !!p&&typeof p==='object'&&isArm(p.type)&&(p.gun===undefined||p.gun in FIREARMS)&&(p.n===undefined||Number.isFinite(p.n)&&p.n>=0&&p.n<=QUIVER_RULES.full)&&validGunLoadSpent(p.gunLoadSpent,p.gun,p.n);};
 export const validPack=(u:Pick<Unit,'pack'>)=>u.pack===undefined||Array.isArray(u.pack)&&u.pack.length>0&&u.pack.length<=SPOILS.carry&&u.pack.every(good);
 export function validSpoils(s:object,half:number):boolean{const l=(s as S).fallenArms;return l===undefined||Array.isArray(l)&&l.length<=SPOILS.most&&l.every(a=>good(a)&&[a.x,a.z,a.at].every(Number.isFinite)&&Math.abs(a.x)<=half&&Math.abs(a.z)<=half);}

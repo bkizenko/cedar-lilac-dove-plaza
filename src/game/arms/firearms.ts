@@ -43,6 +43,11 @@ export function sideGunOf(u:Pick<Unit,'type'|'firearm'|'id'>,age:number):SideGun
  const f=u.firearm;if(!f||!BODIES.has(u.type)||age<5)return undefined;if(age>=7||FIREARMS[f].age>=7)return 'autoPistol';if(age>=6&&u.type==='rifleman')return u.id%3===0||f==='repeater'?'revolver':undefined;return u.id%4===0?'pistol':undefined;
 }
 export const isFirearm=(k:unknown):k is FirearmKind=>typeof k==='string'&&Object.hasOwn(FIREARMS,k);
+/** Older saves have only whole loads. A partial load requires a named gun and a remaining load. */
+export function validGunLoadSpent(spent:unknown,gun:unknown,loads:unknown){
+ return spent===undefined||typeof spent==='number'&&spent>0&&isFirearm(gun)&&spent<(FIREARMS[gun].perLoad??1)
+  &&typeof loads==='number'&&Number.isInteger(loads)&&loads>0;
+}
 const BODIES:ReadonlySet<string>=new Set<UnitType>(['arquebusier','rifleman']);
 /** What a gunner of this people is handed: the newest their age makes, with a few of the special ones among them. The same for every people. */
 export function gunOfAge(type:string,age:number,id=0):FirearmKind{
@@ -51,7 +56,7 @@ export function gunOfAge(type:string,age:number,id=0):FirearmKind{
  return id%6===0?'repeater':'rifledMusket';
 }
 export function takeGun(u:Unit,kind:FirearmKind,age:number){
- const f=FIREARMS[kind];u.firearm=kind;delete u.bowAside;u.range=f.reach;u.dmg=f.dmg*(AGE_STAT[Math.max(0,Math.min(AGE_STAT.length-1,age))]??1);u.rof=f.load;if(f.pace)u.speed*=f.pace;
+ const f=FIREARMS[kind];if(u.firearm!==kind)delete u.gunLoadSpent;u.firearm=kind;delete u.bowAside;u.range=f.reach;u.dmg=f.dmg*(AGE_STAT[Math.max(0,Math.min(AGE_STAT.length-1,age))]??1);u.rof=f.load;if(f.pace)u.speed*=f.pace;
 }
 /** The gun of this gunner; one who never had it named gets the usual one of the age. Undefined for everybody else. */
 export function gunOf(g:Game,u:Unit):Firearm|undefined{

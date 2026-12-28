@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 28 · A repeating rifle keeps its remaining shots through Continue.** A paid rifle with 71 or 70 shots keeps that exact count, including after Keep Arms or packing it behind a spear. The last shot runs out once, and returning the rifle credits one weapon. Original C00 remains open. [Repeater evidence](docs/playtests/pursuit-return-dec27.md)
+
 **Dec 28 · Taking a rifle from the rack spends the powder it supplies.** The first-person action issues 12 loads per whole powder measure and shows when the rifle is unloaded. Two rifles and the first villager’s packed spear survive Continue and return at the same hall. Original C00 remains open. [Rack evidence](docs/playtests/pursuit-return-dec27.md)
 
 **Dec 28 · A second paid rifle loan starts with fresh ammunition.** The temporary defender fires, returns the rifle through Continue and delivers timber. The next loan debits two powder and starts with 24 loads. Readiness counts whole rifle-and-powder kits, and personal reserve ammunition keeps its own count. Original C00 remains open. [Rifle evidence](docs/playtests/pursuit-return-dec27.md)
