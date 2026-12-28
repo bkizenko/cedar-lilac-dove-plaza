@@ -27,6 +27,8 @@ import {isRivalTeam} from './factions';
 import {toolArm,toolSkill,wearToolArm} from './toolWeapons';
 import {wearFarmTool} from './farmTools';
 import {isDependent} from './settlement';
+import {epochAt} from './yearClimate';
+import {yearSecondsOf} from './calendarPacing';
 import {preciseSegmentClear} from './routeProgress';
 
 export const MEGAFAUNA_RULES=Object.freeze({
@@ -90,7 +92,24 @@ export function initializeMegafauna(g:Game){
    if(n)placedHerds++;st.stats.placed[spec.id]=(st.stats.placed[spec.id]||0)+n;
   }
  }
+  // The great herds of the first age pass near where people settle, unless the land there is hot: one to be found on foot from every camp.
+ for(const [i,c] of camps.entries())herdNear(g,'mammoth',c,i,fresh);
  if(fresh.length)initAnimalGroups(g,fresh);
+}
+/** When the ice comes the herds come with it: once in every ice age, while the world is still young enough to have them. */
+const iceSeen=new WeakMap<Game,number>();
+registerTickHook('ice-herds',g=>{const st=g.state.megafauna;if(!st?.placed)return;const now=g.state.time;if(now-(iceSeen.get(g)??-99)<20&&now>=(iceSeen.get(g)??0))return;iceSeen.set(g,now);
+ const Y=yearSecondsOf(g.state),e=epochAt(g.state.seed,Math.floor(now/Y));if(e?.kind!=='ice'||e.share<.6||(st as {iceOf?:number}).iceOf===e.from||!faunaAvailableAt('mammoth',worldAge(g)))return;(st as {iceOf?:number}).iceOf=e.from;
+ const fresh:Critter[]=[];for(const [i,c] of g.world.camps.entries())herdNear(g,'mammoth',c,i+50+e.from,fresh);if(fresh.length)initAnimalGroups(g,fresh);});
+/** A herd within a walk of this place, if there is none yet. */
+function herdNear(g:Game,id:'mammoth',c:{x:number;z:number},salt:number,fresh:Critter[]){
+ const spec=FAUNA[id],st=g.state.megafauna!;if(g.state.wildlife.some(w=>w.species===id&&w.hp>0&&Math.hypot(w.x-c.x,w.z-c.z)<260))return;
+ for(let a=0;a<60;a++){const r=(n:number)=>animalRand(g.state.seed^0x1ce,salt*97+a,n),turn=r(1)*Math.PI*2,far=R.campClearAggressive+8+r(2)*110,x=c.x+Math.cos(turn)*far,z=c.z+Math.sin(turn)*far,y=g.height(x,z);
+  if(Math.max(Math.abs(x),Math.abs(z))>g.world.size/2-12||!Number.isFinite(y)||y<=g.waterAt(x,z)+.4||!g.walkable(x,z)||g.world.camps.some(o=>Math.hypot(o.x-x,o.z-z)<R.campClearAggressive))continue;
+  if(zoneOfPoint(g,x,z).includes('savanna')||!g.workBoard.connected(g,c.x,c.z,x,z))continue;let n=0;const size=spec.group[0]+Math.floor(r(3)*3);
+  for(let k=0;k<size*3&&n<size;k++){const ox=x+(r(10+k*2)*2-1)*R.herdSpread,oz=z+(r(11+k*2)*2-1)*R.herdSpread,oy=g.height(ox,oz);if(!Number.isFinite(oy)||oy<=g.waterAt(ox,oz)+.4||!g.walkable(ox,oz))continue;
+   const m:Critter={id:g.id(),species:spec.id as Critter['species'],x:ox,y:oy,z:oz,facing:r(40+k)*Math.PI*2,vx:0,vz:0,wanderT:r(50+k)*4,hp:spec.hp,maxHp:spec.hp,fly:0,scale:spec.scale*(.92+r(60+k)*.16),grazing:{x,z}};g.state.wildlife.push(m);fresh.push(m);n++;}
+  if(n){st.stats.placed[id]=(st.stats.placed[id]||0)+n;return;}}
 }
 
 // ----------------------------------------------------------------------------------------------------------- courage

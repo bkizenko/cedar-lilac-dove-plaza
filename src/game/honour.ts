@@ -4,11 +4,11 @@ import type {Game} from './sim';
 import type {GameState} from './types';
 import {registerStateSanitizer,registerTickHook} from './extensions';
 import {reserveSeconds} from './settlement';
-export type Deed='raid'|'camp'|'hunt'|'harvest'|'sacked'|'plunder';
+export type Deed='raid'|'camp'|'hunt'|'harvest'|'sacked'|'plunder'|'fire';
 export type Honour={v:number;log:{at:number;deed:Deed;n:number}[]};
 type S={honour?:Record<string,Honour>};
-export const HONOUR={raid:5,camp:6,hunt:1,harvest:1.2,sacked:-6,plunder:3,most:18,/** seconds of the clock in which half of it is forgotten */half:1800,/** one kind of deed in one year gives no more than this */yearly:8,every:5,year:1800} as const;
-export const DEED_WORDS:Record<Deed,string>={raid:'Raiders beaten',camp:'Raider camp broken',hunt:'Good hunt',harvest:'Harvest in',sacked:'We were robbed',plunder:'A raid came home rich'};
+export const HONOUR={fire:6,raid:5,camp:6,hunt:1,harvest:1.2,sacked:-6,plunder:3,most:18,/** seconds of the clock in which half of it is forgotten */half:1800,/** one kind of deed in one year gives no more than this */yearly:8,every:5,year:1800} as const;
+export const DEED_WORDS:Record<Deed,string>={fire:'They tamed fire',raid:'Raiders beaten',camp:'Raider camp broken',hunt:'Good hunt',harvest:'Harvest in',sacked:'We were robbed',plunder:'A raid came home rich'};
 const root=(s:GameState)=>s as GameState&S;
 export const honourRecord=(s:GameState,team:number):Honour|undefined=>root(s).honour?.[String(team)];
 export function noteDeed(g:Game,team:number,deed:Deed,n:number=HONOUR[deed]){
@@ -32,6 +32,10 @@ export function goodLife(g:Game,team:number):{n:number;why:string[]}{
 /** Points added to the legitimacy of the house. */
 export const honourOf=(g:Game,team:number)=>(honourRecord(g.state,team)?.v??0)+goodLife(g,team).n;
 const seen=new WeakMap<Game,number>();
+/** Fire tamed: the first hearth of a people, once. */
+const fireLooked=new WeakMap<Game,number>();
+registerTickHook('honour:fire',g=>{const now=g.state.time;if(now-(fireLooked.get(g)??-9)<4&&now>=(fireLooked.get(g)??0))return;fireLooked.set(g,now);if(g.fieldOnly)return;const r=root(g.state) as {tamedFire?:number[]};
+ for(const b of g.state.buildings)if(b.type==='hearth'&&b.hp>0&&g.finished(b)&&g.tribe(b.team)&&b.team!==3&&!r.tamedFire?.includes(b.team)){(r.tamedFire??=[]).push(b.team);noteDeed(g,b.team,'fire');}});
 registerTickHook('honour',(g,dt)=>{void dt;const all=root(g.state).honour;if(!all)return;const was=seen.get(g)??g.state.time,now=g.state.time;if(now-was<HONOUR.every&&now>=was){if(!seen.has(g))seen.set(g,now);return;}seen.set(g,now);
  const keep=.5**(Math.max(0,Math.min(120,now-was))/HONOUR.half);for(const h of Object.values(all))h.v*=keep;});
 registerStateSanitizer('honour',s=>{const h=root(s).honour;if(h===undefined)return;if(!h||typeof h!=='object'||Array.isArray(h)){delete root(s).honour;return;}

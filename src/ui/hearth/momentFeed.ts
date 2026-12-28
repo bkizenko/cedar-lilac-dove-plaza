@@ -1,5 +1,7 @@
 import type {Game} from '@/game/sim';
 import {reserveSeconds} from '@/game/settlement';
+import {yearSecondsOf} from '@/game/calendarPacing';
+import {epochsUntil,type EpochKind} from '@/game/yearClimate';
 import {harvestNote} from '../firstHarvest';
 import type {CropKind} from '@/game/types';
 import {methodDef} from '@/game/methods/defs';
@@ -17,7 +19,7 @@ export type Moment={
  find?:ExplorationFind;point?:{x:number;z:number};expires?:number;panel?:'halls'|'realm'|'food';craft?:boolean;silent?:boolean;/** a warning about the larder: told with today's stores beside it */food?:boolean;/** offer to try this plant in the ground */seed?:CropKind;/** offer to lay out the first field */field?:boolean;
 };
 const memory:Record<string,string>={
- FIRST_FIRE:'Your people have built their first hearth. Keep a supply of wood nearby.',
+ FIRST_FIRE:'Fire is theirs. It warms the night, cooks the meat, keeps beasts away, and will one day bake clay and melt copper.',
  FIRST_WINTER:'Your people have lived to see their first winter. Check food, fuel and warm clothes.',
  FIRST_POT:'The first vessel has come out of the fire. Try a small batch for the village.',
  FIRST_COAT:'The first coat is ready. Check who still needs warmth before winter.',
@@ -29,7 +31,19 @@ const memory:Record<string,string>={
  SECOND_HALL:'A second hall stands. Check which tasks its people will manage.',
 };
 /** Deeds told on a card of their own; every other one is a small medal (achievements/DeedPopup.tsx). */
-export const majorDeed=(key:string)=>achievementFact(key)?.group==='Ages'||['FIRST_POT','FIRST_TRADE','FIRST_BOAT','SECOND_HALL','FIRST_WONDER','FIRST_WINTER','FIRST_COAT'].includes(key);
+export const majorDeed=(key:string)=>achievementFact(key)?.group==='Ages'||['FIRST_FIRE','FIRST_POT','FIRST_TRADE','FIRST_BOAT','SECOND_HALL','FIRST_WONDER','FIRST_WINTER','FIRST_COAT'].includes(key);
+const CLIMATE:Record<EpochKind,[string,string,string,string]>={
+ ice:['An ice age begins','Each year is colder than the last. Fields will fail early, and the great herds follow the cold. Lay in wood, coats and dried meat.','The ice age ends','The snow goes back to the hills. Fields bear again.'],
+ cold:['The years turn cold','Summers are short. Store more food and firewood than you did.','The cold years are over','Summers are long again.'],
+ warm:['The years turn warm','Summers are long and dry. Crops ripen sooner; wells run low.','The warm years are over','The air is as it was.']};
+/** The long swings of the climate, told when they come and when they go. */
+function skyMoments(g:Game):Moment[]{const Y=yearSecondsOf(g.state),year=Math.floor(g.state.time/Y),out:Moment[]=[];
+ for(const e of epochsUntil(g.state.seed,year)){const [a,b,c,d]=CLIMATE[e.kind];out.push({id:'climate-'+e.from,at:e.from*Y,kind:'major',title:a,body:b,food:true});if(e.to<=year)out.push({id:'climate-end-'+e.to,at:e.to*Y,kind:'major',title:c,body:d});}return out;}
+/** The great beasts of the first age are worth knowing of: where they graze, and what it takes to bring one down. */
+function herdMoments(g:Game):Moment[]{const at=100;if(!g.state.megafauna||g.state.time<at||g.state.time>at+900||g.tribe(0).age>1)return[];const c=g.campOf(0);let best:{x:number;z:number}|null=null,low=420;
+ for(const w of g.state.wildlife)if(w.species==='mammoth'&&w.hp>0){const d=Math.hypot(w.x-c.x,w.z-c.z);if(d<low){low=d;best=w;}}
+ if(!best)return[];const side=Math.abs(best.x-c.x)>Math.abs(best.z-c.z)?best.x>c.x?'east':'west':best.z>c.z?'south':'north';
+ return[{id:'mammoths',at,kind:'major',title:'Mammoth tracks',body:`A herd grazes to the ${side}. Go with five spears or more: hit one and they all charge. One feeds the camp for a season.`,point:{x:best.x,z:best.z}}];}
 // Routines stay in the journal. The half-second HUD poll need not sort or
 // allocate an entry for every old crop, seam or deed.
 export function readMoments(g:Game,journal=true):Moment[]{
@@ -45,9 +59,10 @@ export function readMoments(g:Game,journal=true):Moment[]{
   if(!a||a.kind!=='deed'||key==='MET_STRANGERS')continue;
   const major=majorDeed(key);
   if(!journal&&!major)continue;
-  const silent=key==='FIRST_FIELD'||key==='FIRST_FIRE'||(a.group==='Buildings'&&key!=='FIRST_BOAT');
+  const silent=key==='FIRST_FIELD'||(a.group==='Buildings'&&key!=='FIRST_BOAT');
   rows.push({id:'deed-'+key,at,silent,kind:major?'major':'ordinary',title:a.title,body:memory[key]??("Achieved · "+a.text),craft:['FIRST_POT','FIRST_COAT','FIRST_LEATHER','FIRST_WOOL_CLOTH'].includes(key)});
  }
+ rows.push(...skyMoments(g),...herdMoments(g));
  rows.push(...seedMoments(g),...methodMoments(g));
  for(const r of s.realm?.reports??[]){
   // Volunteer decisions have their own dedicated countdown and buttons.

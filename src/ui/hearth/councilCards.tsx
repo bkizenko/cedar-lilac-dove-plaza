@@ -46,6 +46,7 @@ export function HandoverCard({h,mourning}:{h:Handover;mourning?:CouncilModel['mo
    :<p className="hw-sub">A regent will hold the seat{h.regent?`: ${h.regent}`:''}.</p>}
   {h.heir&&<div className="hw-chips"><span className={cx('hw-chip',h.heir.adult?'t-good':'t-warn')}>{h.heir.adult?'Of age':'Too young: a regency would govern'}</span>{contested&&<span className="hw-chip t-warn"><TriangleAlert size={16}/>Claim contested · {h.heir.claim}</span>}</div>}
   <p className="hw-sub">{sentence(lawLabel(h.law))}.</p>
+  {p?.honour!==undefined&&<div className="hw-chips" title="Beaten raiders, good hunts, harvests, comforts and full plates make a ruler rightful"><span className="hw-row-label"><Crown size={18}/>Legitimacy {p.honour>0?'+':''}{p.honour}</span>{(p.deeds??[]).map(d=><span key={d} className="hw-chip">{d}</span>)}</div>}
   {p&&(stage||p.claimsAgainst>0||p.unrest>0)&&<div className="hw-pressure"><span className="hw-row-label"><TriangleAlert size={18}/>Pressure</span>
    <span className={cx('hw-meter',p.unrest>=60?'bad':p.unrest>=30?'mid':'good')} role="img" aria-label={`Unrest ${p.unrest} percent`}><i style={{width:Math.min(100,p.unrest)+'%'}}/></span>
    {stage&&<span className="hw-chip t-warn">{sentence(stage)}</span>}{p.claimsAgainst>0&&<span className="hw-chip t-bad"><Swords size={16}/>{p.claimsAgainst} claim{p.claimsAgainst>1?'s':''} against us</span>}

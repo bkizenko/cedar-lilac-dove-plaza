@@ -36,7 +36,7 @@ test('the chronicle links observed sites, player deeds and live decisions withou
 test('routine discoveries, including inaccessible sites, and ordinary deeds stay available only in the journal',()=>{
  const g=village(100);
  g.state.explorationFinds=[{id:'find-7-iron-8',site:8,kind:'iron',time:20,x:20,z:-8,scout:'Mira',title:'Dark iron seam',text:'Find a route.'}];
- g.state.achievements={teams:{0:{FIRST_FIRE:22,FIRST_BREAD:30,FIRST_FIELD:44}}};
+ g.state.achievements={teams:{0:{FIRST_SMOKE:22,/* fire became a day to remember: Boris, 28 Dec */FIRST_BREAD:30,FIRST_FIELD:44}}};
  const rows=readMoments(g);
  assert.equal(rows.length,4);assert.deepEqual(readMoments(g,false),[]);
  assert.deepEqual(updateFeed(startFeed([],0),rows,100,1).queue,[]);

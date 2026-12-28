@@ -1,9 +1,9 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {yearClimate,seasonalTemperature,YEAR_CLIMATE_RULES as R} from '../src/game/yearClimate.ts';
+import {epochAt,yearClimate,seasonalTemperature,YEAR_CLIMATE_RULES as R} from '../src/game/yearClimate.ts';
 test('year climate is deterministic, bounded, baseline in year 0 and varies year to year',()=>{
  assert.deepEqual(yearClimate(7,0),{amplitude:0,offset:0});
  const seen=new Set();
- for(let y=1;y<40;y++){const a=yearClimate(7,y),b=yearClimate(7,y);assert.deepEqual(a,b);assert.ok(a.amplitude>=R.amplitudeMin&&a.amplitude<=R.amplitudeMax);assert.ok(Math.abs(a.offset)<=R.offsetMax);seen.add(a.amplitude.toFixed(3));}
+ for(let y=1;y<40;y++){const a=yearClimate(7,y),b=yearClimate(7,y);assert.deepEqual(a,b);assert.ok(a.amplitude>=R.amplitudeMin&&a.amplitude<=R.amplitudeMax);/* the long swings (ice age, warm years) come on top: added on purpose, Boris 28 Dec */assert.ok(Math.abs(a.offset-(e=>e?e.depth*e.share:0)(epochAt(7,y)))<=R.offsetMax+1e-9);seen.add(a.amplitude.toFixed(3));}
  assert.ok(seen.size>30);
 });
 test('some winters are colder and some summers hotter than the baseline year',()=>{
