@@ -22,8 +22,8 @@ const items=(g:Game,team:number)=>{const t=g.tribe(team);return t?(t.items??={})
 export const bowman=(u:Pick<Unit,'type'|'fullWeaponKit'>)=>u.type==='archer'||u.type==='ranger'||!!u.fullWeaponKit;
 /** Gunners count their loads the same way; theirs are powder and ball, from the powder store, and nothing of them can be gathered up again. */
 export const gunner=(u:Pick<Unit,'type'|'fullWeaponKit'>)=>(u.type==='arquebusier'||u.type==='rifleman')&&!u.fullWeaponKit;
-const LOADS=12;/* shots from one measure of powder */
-const supply=(s:Partial<Record<string,number>>|undefined,u:Unit)=>gunner(u)?Math.floor(s?.gunpowder??0)*LOADS:Math.floor(s?.arrows??0);
+export const LOADS_PER_POWDER=12;
+const supply=(s:Partial<Record<string,number>>|undefined,u:Unit)=>gunner(u)?Math.floor(s?.gunpowder??0)*LOADS_PER_POWDER:Math.floor(s?.arrows??0);
 /** Never counted yet means a full quiver. */
 export const arrowsOf=(u:Unit)=>u.arrows??R.full;
 export function drawKnife(u:Unit,arm:{range:number;dmg:number;rof:number;gun?:SideGunKind}=R.knife){
@@ -37,13 +37,14 @@ export const pistolRounds=(u:Unit,kind:SideGunKind)=>spare.get(u)??SIDE_GUNS[kin
 export const spendPistol=(u:Unit,kind:SideGunKind)=>{const n=pistolRounds(u,kind);if(n<=0)return false;spare.set(u,n-1);return true;};
 /** One arrow off the back. False when there is none. */
 export function spendArrow(u:Unit):boolean{const n=arrowsOf(u);if(n<=0){drawKnife(u);return false;}u.arrows=n-1;return true;}
-export function giveArrows(u:Unit,n:number){spare.delete(u);u.arrows=Math.min(R.full,(u.arrows??0)+n);if(u.arrows>0)takeUpBow(u);}
+export function loadBelt(u:Unit,n:number){spare.delete(u);u.arrows=n;}
+export function giveArrows(u:Unit,n:number){const loads=Math.min(R.full,(u.arrows??0)+n);loadBelt(u,loads);if(loads>0)takeUpBow(u);}
 /** From the stores into the quiver. */
 export function fillQuiver(g:Game,u:Unit):number{
- const s=items(g,u.team),want=R.full-arrowsOf(u);if(!s||want<=0)return 0;if(gunner(u)){const lots=Math.min(Math.floor(want/LOADS),Math.floor(s.gunpowder??0));if(lots<=0)return 0;s.gunpowder!-=lots;giveArrows(u,lots*LOADS);return lots*LOADS;}
+ const s=items(g,u.team),want=R.full-arrowsOf(u);if(!s||want<=0)return 0;if(gunner(u)){const lots=Math.min(Math.floor(want/LOADS_PER_POWDER),Math.floor(s.gunpowder??0));if(lots<=0)return 0;s.gunpowder!-=lots;giveArrows(u,lots*LOADS_PER_POWDER);return lots*LOADS_PER_POWDER;}
  const n=Math.min(want,Math.floor(s.arrows??0));if(n<=0)return 0;s.arrows!-=n;giveArrows(u,n);return n;
 }
-export function emptyQuiver(g:Game,u:Unit){const s=items(g,u.team);if(s&&(u.arrows??0)>0&&gunner(u))s.gunpowder=(s.gunpowder??0)+Math.floor(u.arrows!/LOADS);else if(s&&(u.arrows??0)>0)s.arrows=(s.arrows??0)+u.arrows!;delete u.arrows;delete u.bowAside;}
+export function emptyQuiver(g:Game,u:Unit){const s=items(g,u.team);if(s&&(u.arrows??0)>0&&gunner(u))s.gunpowder=(s.gunpowder??0)+Math.floor(u.arrows!/LOADS_PER_POWDER);else if(s&&(u.arrows??0)>0)s.arrows=(s.arrows??0)+u.arrows!;delete u.arrows;delete u.bowAside;}
 /** Lies where it fell, if it is still an arrow. */
 export function layArrow(g:Game,x:number,z:number,hit:boolean,n=1,gun=false){
  const list=st(g).fallenArrows??=[],now=g.state.time;if(n===1&&hash32(Math.round(x*50),Math.round(z*50),Math.round(now*20))/4294967296>(hit?R.hitKeeps:R.missKeeps))return;
@@ -58,7 +59,7 @@ export function gatherHere(g:Game,u:Unit):number{
  const gun=gunner(u),was=arrowsOf(u);if(!gun&&!bowman(u)||was>=R.full)return 0;const list=st(g).fallenArrows??[];
  for(let i=list.length-1;i>=0&&arrowsOf(u)<R.full;i--){const p=list[i];if(!!p.gun!==gun||Math.hypot(p.x-u.x,p.z-u.z)>1.8)continue;const n=Math.min(p.n,R.full-arrowsOf(u));giveArrowsKeep(u,n);p.n-=n;if(p.n<=0)list.splice(i,1);}
  if(arrowsOf(u)<R.full){const p=pileFor(g,u,gun,2.6);if(p)giveArrowsKeep(u,takeFrom(p,gun,R.full-arrowsOf(u)));}
- if(arrowsOf(u)<=R.full-LOADS&&supply(items(g,u.team),u)>=1&&supplyDrops(g,u.team).some(d=>Math.hypot(d.x-u.x,d.z-u.z)<5))fillQuiver(g,u);
+ if(arrowsOf(u)<=R.full-LOADS_PER_POWDER&&supply(items(g,u.team),u)>=1&&supplyDrops(g,u.team).some(d=>Math.hypot(d.x-u.x,d.z-u.z)<5))fillQuiver(g,u);
  return arrowsOf(u)-was;
 }
 /** More at the belt, and the same weapon in the hand. */
@@ -80,7 +81,7 @@ export function quiverAI(g:Game,u:Unit,dt:number):boolean{
   const pile=!best&&n<=R.low?pileFor(g,u,gun,R.storeMeters):undefined;
   if(best)e={x:best.x,z:best.z,to:'ground',at:now,backX:u.x,backZ:u.z};
   else if(pile)e={x:pile.x+(u.id%5-2)*.6,z:pile.z+(u.id%3-1)*.9,to:'store',at:now,backX:u.x,backZ:u.z};
-  else if(supply(items(g,u.team),u)>=1&&(!gun||n<=R.full-LOADS)&&(n<=R.low||g.tribe(u.team)&&supplyDrops(g,u.team).some(d=>Math.hypot(d.x-u.x,d.z-u.z)<12))){
+  else if(supply(items(g,u.team),u)>=1&&(!gun||n<=R.full-LOADS_PER_POWDER)&&(n<=R.low||g.tribe(u.team)&&supplyDrops(g,u.team).some(d=>Math.hypot(d.x-u.x,d.z-u.z)<12))){
    for(const d of supplyDrops(g,u.team).filter(d=>Math.hypot(d.x-u.x,d.z-u.z)<R.storeMeters).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))){const p=supplyApproach(g,u,d);if(p){e={x:p.x,z:p.z,to:'store',at:now,backX:u.x,backZ:u.z};break;}}
   }
   if(!e)return false;errands.set(u,e);

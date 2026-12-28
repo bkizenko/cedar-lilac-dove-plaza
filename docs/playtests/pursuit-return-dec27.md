@@ -59,3 +59,11 @@ On `9ae3e04`, a team-1 defender on generated seed 42 at age 6 used the existing 
 Each paid loan now starts with 24 loads and its own magazine state. Only the rifle returns to the rack. Readiness derives from both existing costs, so spare rifles without powder do not count as ready. Temporary loans use the shared alarm and muster rule. Personal reserve guns retain their ammunition when called back. No new control, balance setting, visual or save field is required.
 
 The read-only equipment review found a separate conservation case in explicit rack pickup. Its stock check counts rifles alone and the pickup supplies a full belt. Verify that transfer separately before changing it. The planner follow-up remains the locked timber site beside an empty-handed stalled retreat. That replay observed the worker waiting until the survivor moved on. The original owner two-town checkpoint takes precedence when available. C01 and mature Mac review remain open. Acceptance stays 37/98.
+
+## First-person rifle rack
+
+On `f85a025`, the native action at hall 2538 took one rifle from a stock of two, put the existing spear in the visitor’s pack and gave the visitor 24 loads while leaving all 1.75 powder in stock. The repeatable age-6 fixture uses a version-21 seed-42 island and a real rack ray at the hall frontage. It starts with a spear issued to the villager from stock.
+
+The first pickup now gives 12 loads and spends one whole powder measure. The second villager sees an unloaded rifle at 0.75 powder. The action rechecks the stock when used, including after a preview made with two powder. Strict Continue preserves 12 and zero loads and the packed spear. Both villagers then return their kits through the physical handoff at hall 2538. The final stock is two rifles, one spear and 0.75 powder.
+
+The read-only review ranked the age-6 repeater’s fractional load after one or two shots and Continue as the next ammunition witness. A separate lower-priority witness is a packed fallen rifle returned near or away from a reachable store. Verify the legacy ammunition shape separately before changing it. Locked Wood near a stalled retreat remains the Claude-owned planner follow-up. The original two-town C00 save and mature Mac review remain open. Acceptance stays 37/98.

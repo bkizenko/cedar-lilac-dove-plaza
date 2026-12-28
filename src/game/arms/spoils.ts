@@ -4,7 +4,8 @@ import {AGE_STAT,UNITS} from '../constants';
 import {isDependent} from '../settlement';
 import {eachNear} from '../strike';
 import {FIREARMS,takeGun,type FirearmKind} from './firearms';
-import {QUIVER_RULES,arrowsOf,takeUpBow} from './quiver';
+import {LOADS_PER_POWDER,QUIVER_RULES,arrowsOf,loadBelt,takeUpBow} from './quiver';
+import {resetGunCycle} from './gunfire';
 import {takeUpArms} from '../soldierLife';
 
 /** What the fallen leave behind. A weapon lies where its owner fell; anybody may take it up, carry it on the back and change between what they have.
@@ -68,12 +69,29 @@ export function returnPackedArms(g:Game,u:Unit){
 /** The people's own weapons, kept in the barracks and the great stores: what stands ready there that this one has not in the hand or on the back. */
 const RACKS=new Set(['barracks','armoury','warehouse','townhall','keep','trainingGround']);
 export function armOnRack(g:Game,u:Unit,type:string):PackedArm|null{
- if(!RACKS.has(type)||!armsBearer(g,u))return null;const t=g.tribe(u.team),i=(t.items??{}) as Record<string,number>,has=new Set([u.reserve?heldType(u.reserve):armInHand(u)?.type,...(u.pack??[]).map(p=>p.type)]);
- const all:[ArmType,number][]=[['rifleman',i.rifle??0],['swordsman',(t.blades??0)],['spearman',t.spears??0],['archer',t.bows??0]];const a=all.find(([k,n])=>n>=1&&!has.has(k));return a?{type:a[0],...(a[0]==='archer'||a[0]==='rifleman'?{n:QUIVER_RULES.full}:{})}:null;
+ if(!RACKS.has(type)||!armsBearer(g,u))return null;
+ const t=g.tribe(u.team),stock=t.items,has=new Set([u.reserve?heldType(u.reserve):armInHand(u)?.type,...(u.pack??[]).map(p=>p.type)]);
+ const all:[ArmType,number][]=[['rifleman',stock?.rifle??0],['swordsman',t.blades??0],['spearman',t.spears??0],['archer',t.bows??0]];
+ const a=all.find(([kind,count])=>count>=1&&!has.has(kind));if(!a)return null;
+ if(a[0]==='rifleman'){
+  const measures=Math.min(Math.floor(stock?.gunpowder??0),Math.floor(QUIVER_RULES.full/LOADS_PER_POWDER));
+  return {type:a[0],n:measures*LOADS_PER_POWDER};
+ }
+ return {type:a[0],...(a[0]==='archer'?{n:QUIVER_RULES.full}:{})};
+}
+export function rackTakeWords(a:PackedArm){
+ if(a.type==='rifleman')return a.n?`Take a rifle · ${a.n} loads`:'Take an unloaded rifle';
+ return 'Take a '+armName(a).toLowerCase();
 }
 export function takeFromRack(g:Game,u:Unit,type:string):boolean{
- const a=armOnRack(g,u,type);if(!a)return false;const t=g.tribe(u.team);if(a.type==='rifleman')(t.items as Record<string,number>).rifle--;else t[STORE[a.type]!]-=1;
- const had=drawCurrentArm(u);wield(g,u,a);if(had){if((u.pack?.length??0)>=SPOILS.carry)home(g,u.team,had);else(u.pack??=[]).push(had);}return true;
+ const a=armOnRack(g,u,type);if(!a)return false;const t=g.tribe(u.team);
+ if(a.type==='rifleman'){
+  const stock=t.items!;stock.rifle!--;
+  if(a.n)stock.gunpowder!-=a.n/LOADS_PER_POWDER;
+ }else t[STORE[a.type]!]-=1;
+ const had=drawCurrentArm(u);wield(g,u,a);
+ if(a.type==='rifleman'){loadBelt(u,a.n??0);resetGunCycle(u);}
+ if(had){if((u.pack?.length??0)>=SPOILS.carry)home(g,u.team,had);else(u.pack??=[]).push(had);}return true;
 }
 const swept=new WeakMap<Game,number>();
 export function tickSpoils(g:Game){
