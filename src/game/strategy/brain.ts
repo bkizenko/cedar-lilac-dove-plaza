@@ -26,7 +26,7 @@ import type {Ambition} from '../rulerGenome';
 import type {MindFacts} from '../mind/core';
 import './instinct';
 import {DESTINY,nearTo} from './destiny';
-import {LAST,chooseStar,nearness,type Star,PLAIN_CRAFT,can,keyOf,forecastOf,liking,might,oddsOf,outcome,purposes,thinker,type Act,type Craft,type Heart,type Mindset,type People,type Plan,type Purpose,type Sketch,type Verb} from './imagine';
+import {LAST,chooseStar,nearness,type Star,PLAIN_CRAFT,can,keyOf,forecastOf,liking,might,oddsOf,outcome,purposeParts,purposes,thinker,type Act,type Craft,type Heart,type Mindset,type People,type Plan,type Purpose,type Sketch,type Verb} from './imagine';
 import {farmToolRequirement} from '../farmTools';
 import {unrestOf,expansionParty} from '../rulersRuntime';
 import {rivalStorageTarget} from '../rivalDevelopment';
@@ -122,7 +122,7 @@ function choosePlace(g:Game,team:number,L:Look,t:StrategyTeam){
  for(const o of L.offers){const site={land:o.land,wild:o.wild,ore:Math.min(BRAIN.oreCap,o.ore/BRAIN.metalUnit+2*o.rich),tin:Math.min(12,o.tin/BRAIN.tinUnit/2),far:clamp01(o.away/BRAIN.farMetres)},w:Sketch={...L.w,p:[{...me,site},...L.w.p.slice(1)]};
   const v=liking(forecastOf(w,0,[{v:'settle',to:-1},...years],t.craft,{...mind,ahead:7},seed,40,t.star).mean,heart);if(v>top){top=v;me.site=site;t.place={x:o.x,z:o.z,why:`${o.best}, ${o.sea?'over the water':`${Math.round(o.away)} m away`}`,...(o.sea?{sea:true as const}:{})};}}
 }
-type Thought={for:string;t:ReturnType<typeof thinker>;L:Look;heart:Heart;mind:Mindset;seed:number;why:string;news:boolean};
+type Thought={end?:{work?:ReturnType<typeof purposeParts>;plan:Plan;acts:Act[];why?:ReturnType<typeof purposes>;hope?:number};for:string;t:ReturnType<typeof thinker>;L:Look;heart:Heart;mind:Mindset;seed:number;why:string;news:boolean};
 /** Thoughts in progress are not saved: a ruler interrupted by a reload begins the thought again. */
 const thoughts=new WeakMap<object,Map<number,Thought>>();
 const busyMinds=(g:Game)=>{let m=thoughts.get(g.state);if(!m)thoughts.set(g.state,m=new Map());return m;};
@@ -144,15 +144,20 @@ function begin(g:Game,team:number,L:Look,t:StrategyTeam,why:string,news=false){
 /** A little thinking each tick, for whoever is thinking. */
 export function tickThoughts(g:Game){
  const m=thoughts.get(g.state);if(!m?.size)return;
- for(const [team,x] of m){const t=strategyOf(g.state,team);if(!t||!g.tribe(team)?.alive){m.delete(team);continue;}if(x.t.think(BRAIN.slice)>0)continue;m.delete(team);resolve(g,team,t,x);}
+ for(const [team,x] of m){const t=strategyOf(g.state,team);if(!t||!g.tribe(team)?.alive){m.delete(team);continue;}if(x.t.think(BRAIN.slice)>0||weigh(t,x,team))continue;m.delete(team);resolve(g,team,t,x);}
 }
 /** For studies only (scripts/study.mjs): replaces a ruler's choice, so that thinking can be compared with chance in the same world. Never set in the game. */
 export const STUDY:{choose?:(w:Sketch,team:number)=>Act[]|undefined;/** what a ruler sees, each time it looks */watch?:(team:number,w:Sketch)=>void;/** what it saw, wanted and chose */chose?:(team:number,w:Sketch,heart:Heart,acts:readonly Act[],hope:number)=>void}={};
+/** The last weighing of a finished thought, a part each tick, so that no picture waits for it. True while something is left. */
+function weigh(t:StrategyTeam,x:Thought,team:number):boolean{
+ const {L,heart,mind,seed}=x;
+ if(!x.end){const plan=x.t.plan();let acts=STUDY.choose?.(L.w,team)??plan.steps;if(!acts.length)acts=[{v:'rest',to:-1}];x.end={plan,acts};return true;}
+ if(!x.end.why){x.end.work??=purposeParts(L.w,0,{...x.end.plan,steps:x.end.acts},heart,t.craft,mind,seed^0x33);const r=x.end.work.next();if(!r.done)return true;x.end.why=r.value;while(x.end.acts.length>1&&x.end.acts.at(-1)!.v==='rest')x.end.acts=x.end.acts.slice(0,-1);return true;}
+ if(x.end.hope===undefined){x.end.hope=liking(forecastOf(L.w,0,x.end.acts,t.craft,mind,seed^0x77,120,heart.star).mean,heart);return true;}
+ return false;
+}
 function resolve(g:Game,team:number,t:StrategyTeam,x:Thought){
- const plan=x.t.plan(),{L,heart,mind,seed}=x;let acts=STUDY.choose?.(L.w,team)??plan.steps;if(!acts.length)acts=[{v:'rest',to:-1}];
- const why=purposes(L.w,0,{...plan,steps:acts},heart,t.craft,mind,seed^0x33);
- while(acts.length>1&&acts.at(-1)!.v==='rest')acts=acts.slice(0,-1);
- const hope=liking(forecastOf(L.w,0,acts,t.craft,mind,seed^0x77,120,heart.star).mean,heart);
+ const {L,heart,mind,seed}=x,{plan,acts}=x.end!,why=x.end!.why!,hope=x.end!.hope!;
  // on mere news a ruler stays the course unless the new thought is clearly better than what is left of the old plan
  if(x.news&&t.steps[t.at]){const now=t.steps.slice(t.at).map((q):Act=>({v:q.v,to:q.to===undefined?-1:L.ids.indexOf(q.to)}));
   if(now.every((q,i)=>t.steps[t.at+i].to===undefined||q.to>0)&&can(L.w,0,now[0])&&hope<=liking(forecastOf(L.w,0,now,t.craft,mind,seed^0x77,120,heart.star).mean,heart)+BRAIN.better){t.thoughtAt=g.state.time;return;}}

@@ -304,10 +304,13 @@ export function chooseStar(start:Sketch,me:number,heart:Heart,craft:Craft,mind:M
 }
 /** What a step is FOR: imagine the same line without it and see what is lost, and which later steps stop working. Nothing here is a stock phrase tied to a verb. */
 export type Purpose={step:number;/** outcomes this step protects or raises, strongest first */gains:{k:keyof Outcome;d:number}[];/** later steps that depend on it */enables:number[]};
-export function purposes(start:Sketch,me:number,plan:Plan,heart:Heart,craft:Craft,mind:Mindset,seed:number):Purpose[]{
+export function purposes(start:Sketch,me:number,plan:Plan,heart:Heart,craft:Craft,mind:Mindset,seed:number):Purpose[]{const w=purposeParts(start,me,plan,heart,craft,mind,seed);for(;;){const r=w.next();if(r.done)return r.value;}}
+/** The same, with a rest after each step. */
+export function* purposeParts(start:Sketch,me:number,plan:Plan,heart:Heart,craft:Craft,mind:Mindset,seed:number):Generator<void,Purpose[]>{
  const full=forecastOf(start,me,plan.steps,craft,mind,seed,140,heart.star).mean;
  const works=(steps:readonly Act[])=>{const ok=steps.map(()=>0),rng=makeRng(seed);for(let t=0;t<24;t++){const w=guess(start,me,mind.blur,rng),luck=luckOf(seed+t);steps.forEach((a,i)=>{if(can(w,me,a))ok[i]+=1/24;halfYear(w,me,a,craft,luck);});}return ok;};
- const base=works(plan.steps);
- return plan.steps.map((_,i)=>{const cut=plan.steps.map((a,j)=>j===i?{v:'rest' as Verb,to:-1}:a),without=forecastOf(start,me,cut,craft,mind,seed,140,heart.star).mean,ok=works(cut);
-  return{step:i,gains:KEYS.map(k=>({k,d:(full[k]-without[k])*heart[k]})).filter(x=>x.d>.006).sort((a,b)=>b.d-a.d),enables:base.flatMap((b,j)=>j>i&&b-ok[j]>.25?[j]:[])};});
+ const base=works(plan.steps),out:Purpose[]=[];
+ for(let i=0;i<plan.steps.length;i++){yield;const cut=plan.steps.map((a,j)=>j===i?{v:'rest' as Verb,to:-1}:a),without=forecastOf(start,me,cut,craft,mind,seed,140,heart.star).mean,ok=works(cut);
+  out.push({step:i,gains:KEYS.map(k=>({k,d:(full[k]-without[k])*heart[k]})).filter(x=>x.d>.006).sort((a,b)=>b.d-a.d),enables:base.flatMap((b,j)=>j>i&&b-ok[j]>.25?[j]:[])});}
+ return out;
 }
