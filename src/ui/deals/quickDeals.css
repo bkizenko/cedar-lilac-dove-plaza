@@ -1,6 +1,6 @@
 /* Quick deals: a people a row, each deal one button. */
 .qd{display:grid;gap:0}
-.qd-row{display:grid;grid-template-columns:minmax(150px,200px) minmax(0,1fr);gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--hw-line)}
+.qd-row{display:grid;grid-template-columns:minmax(150px,200px) minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--hw-line)}
 .qd-row:first-child{border-top:0}
 .hw .qd-who{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center;justify-content:start;text-align:left;min-height:52px;padding:6px 8px;border:0;background:none;color:var(--hw-text);border-radius:8px;cursor:pointer}
 .hw .qd-who:hover:enabled{background:rgba(var(--hw-tint,255,236,190),.12)}
@@ -21,3 +21,6 @@
 .qd-none{grid-column:1/-1}
 @media(max-width:900px){.qd-deals{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}}
 @media(max-width:760px){.qd-row{grid-template-columns:minmax(0,1fr)}}
+
+.hw .qd-talk{min-height:46px;padding:0 18px;border:1px solid var(--hw-line-strong);border-radius:6px;background:transparent;color:var(--hw-text);font-size:16px;font-weight:600;cursor:pointer}
+.hw .qd-talk:hover{background:rgba(var(--hw-tint,255,236,190),.14)}

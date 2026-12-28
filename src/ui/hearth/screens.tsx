@@ -214,7 +214,7 @@ export function CouncilScreen({engine,onClose,initial}:{engine:Engine;onClose:()
 /* ---------- village ---------- */
 export function VillageScreen({hud,engine,hallId=null,hallName,onClose,initial,onKnowledge}:{hud:HudSnapshot;engine:Engine;hallId?:number|null;hallName?:string;onClose:()=>void;initial?:string;onKnowledge:()=>void}){
  const [tab,setTab]=useState(initial||'stores');
- const [browseTrade,setBrowseTrade]=useState(false);
+ const [meeting,setMeeting]=useState<number|null>(null),[browseTrade,setBrowseTrade]=useState(false);
  const tabs=[{id:'stores',label:'Stores',icon:<Package size={20}/>},{id:'clothing',label:'Clothing',icon:<Shirt size={20}/>},{id:'animals',label:'Animals',icon:<PawPrint size={20}/>},{id:'work',label:'Work',icon:<Hammer size={20}/>},{id:'food',label:'Food',icon:<Wheat size={20}/>},{id:'craft',label:'Craft',icon:<Hammer size={20}/>},{id:'camp',label:'Camp',icon:<Home size={20}/>},{id:'trade',label:'Trade',icon:<Handshake size={20}/>,badge:hud.routeOffer?1:0},{id:'history',label:'History',icon:<Scroll size={20}/>}];
  const visibleTabs=hallId===null?tabs:tabs.filter(t=>t.id!=='history');
  const history=villageChronicle(engine.game.state.lifeHistory,engine.game.state.rulers?.societies?.['0']?.dynasty?.log);
@@ -230,7 +230,7 @@ export function VillageScreen({hud,engine,hallId=null,hallName,onClose,initial,o
    {tab==='camp'&&hallId!==null&&<LocalVillage engine={engine} hallId={hallId} page='camp' onClose={onClose}/>}
    {tab==='camp'&&hallId===null&&<><SeasonCamps engine={engine}/><NomadicCampControl engine={engine}/><SocietyIdentityEditor engine={engine}/><PrestigeReadout view={hud.prestigeBreakdown} rivals={hud.prestigeRivals} yearSeconds={yearSecondsOf(hud)}/></>}
    {tab==='trade'&&hallId!==null&&<TownExchange key={hallId} engine={engine} hallId={hallId} onLocate={onClose}/>}
-   {tab==='trade'&&hallId===null&&<>{hud.routeOffer&&!browseTrade?<><RouteInvitation offer={hud.routeOffer} engine={engine}/><button type="button" className="hw-ctl-s" onClick={()=>setBrowseTrade(true)}>Other trades</button></>:<>{hud.routeOffer&&<button type="button" className="hw-ctl-s" onClick={()=>setBrowseTrade(false)}>Route invitation</button>}<NeedsTradeControls engine={engine} directory/></>}</>}
+   {tab==='trade'&&hallId===null&&<>{hud.routeOffer&&!browseTrade?<><RouteInvitation offer={hud.routeOffer} engine={engine}/><button type="button" className="hw-ctl-s" onClick={()=>setBrowseTrade(true)}>Other trades</button></>:<>{hud.routeOffer&&<button type="button" className="hw-ctl-s" onClick={()=>setBrowseTrade(false)}>Route invitation</button>}<NeedsTradeControls engine={engine} directory onMeet={setMeeting}/></>}{meeting!==null&&<CourtLeaderScreen engine={engine} neighbour={{team:meeting,name:engine.game.tribe(meeting)?.name??''}} start="trade" onClose={()=>setMeeting(null)}/>}</>}
    {tab==='history'&&<CampaignHistory state={engine.game.state}/>}
    {tab==='history'&&(history.length===0?<p className="hw-empty">Nothing recorded yet.</p>:<ol className="hw-chron" aria-label="Village chronicle">{history.map((e,i)=><li key={i} data-source={e.source}><b>Y{Math.floor(e.time/yearSecondsOf(engine.game.state))+1}</b> {e.source==='house'?'♛ ':''}{e.text}</li>)}</ol>)}
   </div>

@@ -525,3 +525,10 @@ Host and every other answer to newcomers: the realm card sent a bare word the ga
 **Done:** all of the above except the craft screens and playing everything in first person. Walls did cost real wood already (measured: with no wood they wait). Mammoths existed already but could be 500 m off: now a herd within a walk of every camp in cool land, told by "Mammoth tracks". `yearClimate.ts` epochs (ice, cold, warm), `walls/watch.ts`, `honour.ts`, `workShown.ts`, `arms/setDown.ts`, `burnTime` in fire.ts.
 **Tests changed on purpose:** tutorial, graphics-settings 4, test-lab-button 1, year-climate 1, moment-feed 2.
 **Next:** craft and village screens in plain words; ships and sea battles; armies without orders; place buildings from first person.
+
+## Thirty-second update, 28 December, night
+
+**Boris, 18:19:** "Yes y can always delete any okd game files": after each Mac install only the current build and the one before stay; three old game copies in `.play/rc69check` were deleted too.
+
+**Done:** craft screen in plain words (`WhatCanBeMade.tsx` replaces the developer catalogue); sea battles: arrows never struck anybody aboard (crews are left out of the near index; `overDeck` in archery.ts), crews now carry the guns of their age, quicker guns, ships run past each other instead of lying still, stronger boarding, fleets closer, all ships picked and the bar up at the start. Every age now ends: Ancient 57 s, Medieval 82 s, Gunpowder 149 s, Industrial 150 s, Modern 183 s (measured, both sides attacking). The leader scene opens from Village > Trade ("Talk and trade") and from a neighbour's hall.
+**Next:** decks, helm and rooms on ships in first person; armies without orders; building and giving work from first person.

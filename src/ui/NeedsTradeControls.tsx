@@ -27,7 +27,7 @@ function Goods({goods,ours,selected,amount,onPick,less,more,busy}:{
  goods:Good[];ours:boolean;selected:Good;amount:number;onPick:(item:Good)=>void;
  less?:()=>void;more?:()=>void;busy:boolean;
 }){
- const rows=tradeGoods(goods,ours),count=6;
+ const all=tradeGoods(goods,ours),have=ours?all.filter(g=>g.held>=1||g===selected):all,rows=have.length?have:all,count=6; // nobody can give what he has not got
  const [page,setPage]=useState(()=>Math.max(0,Math.floor(rows.indexOf(selected)/count)));
  const pages=Math.ceil(rows.length/count),at=Math.min(page,pages-1);
  const title=ours?'You give':'They give';
@@ -177,10 +177,10 @@ function TradeCraft({model,busy,run}:Omit<SheetProps,'inboxOnly'>){
  );
 }
 
-export function NeedsTradeControls({engine,team,inboxOnly=false,craft=false,directory=false}:{engine:Engine;team?:number;inboxOnly?:boolean;craft?:boolean;directory?:boolean}){
- return <TradeSession key={engine.dispatchEpoch+':'+team} engine={engine} team={team} inboxOnly={inboxOnly} craft={craft} directory={directory}/>;
+export function NeedsTradeControls({engine,team,inboxOnly=false,craft=false,directory=false,onMeet}:{/** go and sit down with their leader */onMeet?:(team:number)=>void;engine:Engine;team?:number;inboxOnly?:boolean;craft?:boolean;directory?:boolean}){
+ return <TradeSession key={engine.dispatchEpoch+':'+team} engine={engine} team={team} inboxOnly={inboxOnly} craft={craft} directory={directory} onMeet={onMeet}/>;
 }
-function TradeSession({engine,team,inboxOnly,craft,directory}:{engine:Engine;team?:number;inboxOnly:boolean;craft:boolean;directory:boolean}){
+function TradeSession({engine,team,inboxOnly,craft,directory,onMeet}:{onMeet?:(team:number)=>void;engine:Engine;team?:number;inboxOnly:boolean;craft:boolean;directory:boolean}){
  const [selected,setSelected]=useState(team),[drafting,setDrafting]=useState<number>();
  const query={kind:'needs-trade' as const,...(selected===undefined?{}:{team:selected})};
  const read=useOwnerReadModels(engine,[query])(query),action=useLifecycleAction(engine),epoch=engine.dispatchEpoch;
@@ -200,7 +200,7 @@ function TradeSession({engine,team,inboxOnly,craft,directory}:{engine:Engine;tea
  const model=read.model,message=action.error||feedback;
  if(!model)return inboxOnly?null:<div role="status">{read.issue}</div>;
  if(craft)return <><TradeCraft model={model} busy={action.busy} run={run}/>{message&&<div role="status">{message}</div>}</>;
- const choose=(id:number|undefined,suggest?:number)=>{setSelected(id);setDrafting(suggest);setFeedback('');};
+ const choose=(id:number|undefined,suggest?:number)=>{if(onMeet&&id!==undefined&&suggest===undefined){onMeet(id);return;}setSelected(id);setDrafting(suggest);setFeedback('');};
  if(directory&&selected===undefined)return <PartnerList engine={engine} model={model} choose={choose} busy={action.busy} run={run} feedback={message}/>;
  return <>
   {team===undefined&&selected!==undefined&&<div className="bt bt-nav">

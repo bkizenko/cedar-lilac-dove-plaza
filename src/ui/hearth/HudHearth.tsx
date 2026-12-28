@@ -1,3 +1,4 @@
+import {CourtLeaderScreen} from '../LeaderScreen';
 import {WALK_PANEL_EVENT} from '@/game/walkMode';
 import {skinOfTeam} from '@/game/skinState';
 import {WallShapeControls} from '../WallShapeControls';
@@ -199,7 +200,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
   {screen?.k==='troubles'&&engine&&<TroubleScreen engine={engine} time={hud.time} onClose={close} onGo={goal=>{if(goal.k==='build'){setScreen(null);setTab('Village');setTray('hut');}else if(goal.k!=='person')setScreen(goal);}}/>}
   {screen?.k==='help'&&<HelpScreen onClose={close}/>}
   {screen?.k==='menu'&&<MenuScreen hud={hud} engine={engine} lifecycle={lifecycle as never} onClose={close} onTest={()=>setTest(true)} showTestLab={showTestLab} onShowTestLab={setShowTestLab} onHide={()=>setHidden(true)}/>}
-  {trade!==null&&engine&&<Screen wide title={`Trade · ${engine.game.tribe(trade)?.name??''}`} icon={<Handshake size={32}/>} onClose={()=>setTrade(null)}><div>{knownSettlement(engine.game,trade)?<TradeProposal key={trade} engine={engine} team={trade} expanded/>:<p>Find their settlement before sending a shipment.</p>}</div></Screen>}
+  {trade!==null&&engine&&knownSettlement(engine.game,trade)&&!engine.game.isFoe(0,trade)?<CourtLeaderScreen engine={engine} neighbour={{team:trade,name:engine.game.tribe(trade)?.name??''}} start="trade" onClose={()=>setTrade(null)}/>:trade!==null&&engine&&<Screen wide title={`Trade · ${engine.game.tribe(trade)?.name??''}`} icon={<Handshake size={32}/>} onClose={()=>setTrade(null)}><div>{knownSettlement(engine.game,trade)?<TradeProposal key={trade} engine={engine} team={trade} expanded/>:<p>Find their settlement before sending a shipment.</p>}</div></Screen>}
 
   {hud.pendingAge&&<div className="hw-scrim"><div className="hw-screen hw-choice" role="dialog" aria-modal="true" aria-label={`Enter the ${hud.pendingAge.next} Age`}>
    <header className="hw-screen-head"><h1>{hud.pendingAge.next} Age</h1></header>

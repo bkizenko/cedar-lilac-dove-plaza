@@ -27,7 +27,7 @@ export function QuickDealRows({partners,offers,open,foe,busy,flag,take,talk}:{pa
   return <li key={p.id} className="qd-row" data-people={p.id}>
    <button type="button" className="qd-who" title="Make your own offer" disabled={war} onClick={()=>talk(p.id)}>{flag(p.id)}<b>{p.name}</b>{bond>=.35&&<small>Old customers</small>}</button>
    <div className="qd-deals">{away&&<p className="qd-away"><Carved name="walk" size={26}/>{away.status}</p>}
-    {war?<p className="qd-none"><Swords size={22} aria-hidden="true"/>At war</p>:mine.length?mine.map(o=><DealCard key={o.key} o={o} busy={busy} onTake={()=>take(o.key)}/>):!away&&<p className="qd-none">Nothing worth the walk today</p>}</div>
+    {war?<p className="qd-none"><Swords size={22} aria-hidden="true"/>At war</p>:mine.length?mine.map(o=><DealCard key={o.key} o={o} busy={busy} onTake={()=>take(o.key)}/>):!away&&<p className="qd-none">No good deal today</p>}</div>{!war&&<button type="button" className="qd-talk" onClick={()=>talk(p.id)}>Talk and trade</button>}
   </li>;})}</ul>;
 }
 export function QuickDeals({engine,model,busy,run,talk}:{engine:Engine;model:PlayerTradeModel;busy:boolean;run:(c:PlayerTradeCommand)=>void;talk:(team:number)=>void}){

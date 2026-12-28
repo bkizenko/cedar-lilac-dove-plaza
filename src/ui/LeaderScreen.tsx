@@ -110,8 +110,8 @@ function LeaderFigure({engine,speakerId,name,expression,gesture,beat}:{engine:En
 }
 
 /** The leader screen: themed backdrop, animated leader, their line, and 2-5 options built by leaderScreenView. */
-export function LeaderScreen({engine,model,onClose,more,onDismiss}:{engine:Engine;model:LeaderScreenModel;onClose:()=>void;more?:ReactNode;onDismiss?:()=>void}){
- const [last,setLast]=useState<LeaderReaction|null>(null),[beat,setBeat]=useState(0),[panel,setPanel]=useState<null|'talk'|'trade'|'more'>(null),[busy,setBusy]=useState(false);
+export function LeaderScreen({engine,model,onClose,more,onDismiss,start=null}:{/** begin at the goods: they came to trade */start?:null|'trade';engine:Engine;model:LeaderScreenModel;onClose:()=>void;more?:ReactNode;onDismiss?:()=>void}){
+ const [last,setLast]=useState<LeaderReaction|null>(null),[beat,setBeat]=useState(0),[panel,setPanel]=useState<null|'talk'|'trade'|'more'>(start),[busy,setBusy]=useState(false);
  const [topic,setTopic]=useState<LeaderTopic>('welcome');
  // UI6 / BT12-3: the docked card clamps the line to two lines (CSS) and offers "more" only when the line really is longer; a new line starts clamped again.
  const lineRef=useRef<HTMLDivElement>(null),[expand,setExpand]=useState(false),[over,setOver]=useState(false);
@@ -176,11 +176,11 @@ export function LeaderScreen({engine,model,onClose,more,onDismiss}:{engine:Engin
  </div>;
 }
 /** Court mode: the Council opens a neighbour's leader as a full-screen overlay. Escape closes it (and only it). */
-export function CourtLeaderScreen({engine,neighbour,onClose}:{engine:Engine;neighbour:CourtNeighbour;onClose:()=>void}){
+export function CourtLeaderScreen({engine,neighbour,onClose,start}:{start?:'trade';engine:Engine;neighbour:CourtNeighbour;onClose:()=>void}){
  useEscapeClose(onClose,true);
  const model=courtModel(engine,neighbour);
  return <div className="ls-overlay" role="dialog" aria-modal="true" aria-label={`Meeting the leader of ${neighbour.name}`} data-ui>
   <button type="button" className="ls-close" aria-label="Close" onClick={onClose}>×</button>
-  <LeaderScreen engine={engine} model={model} onClose={onClose}/>
+  <LeaderScreen engine={engine} model={model} onClose={onClose} start={start}/>
  </div>;
 }
