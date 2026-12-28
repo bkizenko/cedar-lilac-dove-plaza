@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
 import test from 'node:test';
 import {rememberedSettlementSite} from '../src/game/barter.ts';
-import {supplyApproach} from '../src/game/campAnchor.ts';
+import {supplyApproach,supplyDrops} from '../src/game/campAnchor.ts';
 import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
-import {assessRivalPairRaid,dispatchPairRaid,rivalPairActivityStatus} from '../src/game/rivalActivity.ts';
+import {assessRivalPairRaid,dispatchPairRaid,rivalPairActivityStatus,withdrawSocietyRaid} from '../src/game/rivalActivity.ts';
 import {TOWN_SEEN_FROM} from '../src/game/rivalConquest.ts';
 import {mulberry32} from '../src/game/rng.ts';
 import {loadScoutProvisions} from '../src/game/scoutProvisions.ts';
-import {foodDemand,reserveSeconds} from '../src/game/settlement.ts';
+import {foodDemand,isDependent,reserveSeconds} from '../src/game/settlement.ts';
 import {Game} from '../src/game/sim.ts';
 import {coreStartOptions,defaultStartOptions,newWorldArgs} from '../src/game/startOptions.ts';
 import {serializeStoredSave} from '../src/game/storageCodec.ts';
@@ -96,7 +96,7 @@ function prepare(){
   return {g,scout:scout.id,home:home.id,hall,inside,outside};
 }
 
-test('a rival must see a town and bring home its report before the raid survives Continue',()=>{
+test('a rival scout brings home the report and a temporary levy returns to locked work across Continue',()=>{
   const original=Math.random;
   Math.random=mulberry32(11);
   try {
@@ -141,12 +141,24 @@ test('a rival must see a town and bring home its report before the raid survives
     const t=g.tribe(attacker),food=50*Math.max(.055,foodDemand(g,attacker));
     Object.assign(t,{food,foodLots:{provisions:food}});
     const reserve=reserveSeconds(g,attacker);
+    const levy=roster(g).filter(u=>u.type==='worker'&&!u.militia&&!isDependent(g,u)&&u.id!==id&&
+      u.hp>=u.maxHp*.8&&!u.societyMissionId&&!u.carry&&!u.weaponWork&&!u.scout&&!u.emergency&&
+      ['idle','gather','hold','move'].includes(u.order)).sort((a,b)=>a.id-b.id)[0];
+    assert.ok(levy);
+    const levyId=levy.id;
+    Object.assign(levy,{job:'wood',jobLock:true,order:'hold'});
+    Object.assign(t,{spears:1,bows:0,blades:0});
+    Object.assign(t.items??={}, {rifle:0,bronzeBlade:0,ironBlade:0,steelBlade:0});
     const plan=assessRivalPairRaid(g,attacker,reserve,defender);
     assert.ok(plan.plan,describe(plan));
     const known=plan.plan.target,ids=plan.plan.fighters.map(u=>u.id);
     assert.equal(known.team,defender);
+    assert.ok(ids.includes(levyId),JSON.stringify({ids,levyId}));
     const dispatch=dispatchPairRaid(g,attacker,reserve,defender);
     assert.ok(dispatch.accepted,dispatch.reason);
+    assert.equal(levy.raidLevy,1);
+    assert.equal(levy.type,'spearman');
+    assert.equal(t.spears,0);
     const mid=dispatch.missionId;
     const party=()=>g.state.rivalMissions.find(m=>m.id===mid);
     assert.deepEqual(party().actors.map(a=>a.id),ids);
@@ -170,6 +182,49 @@ test('a rival must see a town and bring home its report before the raid survives
     const saved=decodeGame(save(g));
     assert.equal(rivalPairActivityStatus(saved,attacker,defender,'raid').contacts,1);
     assert.equal(saved.isFoe(attacker,defender),true);
+    // The party has actually reached the town. End the controlled raid here while the drafted worker is alive.
+    g=saved;
+    assert.ok(withdrawSocietyRaid(g,find(g,levyId),'Returning after contact'));
+    const returnStart=g.state.time;
+    // Give the returning logger a visible, reachable tree and an open wood store.
+    // The generated settled start otherwise has a surplus of timber.
+    g.tribe(attacker).wood=0;
+    const returningLevy=find(g,levyId);
+    const cache=supplyDrops(g,attacker).sort((a,b)=>distance(a,returningLevy)-distance(b,returningLevy))
+      .find(store=>supplyApproach(g,returningLevy,store));
+    assert.ok(cache);
+    const grove=g.state.trees.filter(n=>n.amount>=28&&g.walkable(n.x,n.z)&&g.workBoard.connected(g,cache.x,cache.z,n.x,n.z))
+      .sort((a,b)=>distance(a,cache)-distance(b,cache))[0];
+    assert.ok(grove&&distance(grove,cache)<55);
+    const witness=g.state.units.find(u=>u.team===0&&u.type==='worker'&&!isDependent(g,u));
+    assert.ok(witness);
+    place(g,witness,grove);
+    witness.order='hold';
+    g.updateVision();
+    assert.ok(g.exploredAt(grove.x,grove.z));
+    const returning=save(g);
+    if(process.env.HW_LEVY_RETURN_FIXTURE)writeFileSync(process.env.HW_LEVY_RETURN_FIXTURE,JSON.stringify({
+      payload:serializeStoredSave(returning),actor:levyId,mission:mid,team:attacker,time:returnStart,
+    }));
+    g=decodeGame(returning);
+    const armedStock=g.tribe(attacker).spears;
+    assert.equal(armedStock,0);
+    const returned=find(g,levyId),weapons=[];
+    g.observeDefenseKit=(action,u,store)=>action==='return'&&u.id===levyId?()=>weapons.push(store.id):undefined;
+    stepUntil(g,130,()=>returned.type==='worker'&&party().actors.find(a=>a.id===levyId)?.returned,
+      'the same resident reaches its own cache and hands in the weapon');
+    console.log('levy return',JSON.stringify({id:levyId,job:returned.job,lock:returned.jobLock,type:returned.type,
+      returned:g.state.time,start:returnStart,weapons,spears:g.tribe(attacker).spears}));
+    assert.equal(g.tribe(attacker).spears,1);
+    assert.equal(weapons.length,1);
+    assert.deepEqual([returned.job,returned.jobLock],['wood',true]);
+    const delivery=()=>g.state.simulationEvents?.recent.find(e=>e.actorId===levyId&&e.kind==='cargo_delivered'&&e.resource==='wood'&&e.timeSeconds>returnStart);
+    stepUntil(g,150,()=>!!delivery(),'the same civilian makes an actual timber delivery');
+    assert.equal(delivery().team,attacker);
+    assert.ok(delivery().amount>0);
+    assert.equal(g.state.buildings.find(b=>b.id===delivery().storeId)?.team,attacker);
+    assert.deepEqual([returned.job,returned.jobLock],['wood',true]);
+    console.log('wood delivery',JSON.stringify(delivery()));
     console.log('first sighting',JSON.stringify({seed:11,observer:id,home,hall:hall.id,initialDistance:distance(outside,hall),
       observed:seen.observedAt,received:delivered.receivedAt,contactAt:event.timeSeconds,raid:mid,target:known.id,ids,metrics:contact}));
   } finally {
