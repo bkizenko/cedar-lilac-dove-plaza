@@ -2521,6 +2521,7 @@ export class Game {
   }
 
   interruptMission(u:Unit,reason?:'defense-return') {
+    delete u.pursuit;
     releaseRustledAnimal(this,u);
     cancelHenTrip(u,this.state.time);
     releaseArmorCollection(this,u);
