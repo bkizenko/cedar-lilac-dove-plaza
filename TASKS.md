@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 27 · A temporary pursuer resumes the saved job after escort duty.** The guard keeps the spear while either captive remains assigned, and returns it before delivering timber after Continue. Original C00 remains open. [Custody evidence](docs/playtests/pursuit-return-dec27.md)
+
 **Dec 27 · Pursuit yields to stand-down and patrol.** Eight real spear borrowers previously chased one retreating raider. Three now pursue, and a former pursuer can return the weapon and deliver timber after Continue. Original C00 remains open. [Pursuit evidence](docs/playtests/pursuit-return-dec27.md)
 
 **Dec 27 · Keep Arms at Home retains the whole kit while the soldier works.** A paid recruit delivers timber with the reserve sword and packed spear intact. Call Up, weapon switching and pickup reuse the same equipment. Original C00 remains open. [Spear evidence](docs/playtests/long-spear-custody-dec27.md)
