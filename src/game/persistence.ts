@@ -1144,7 +1144,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
       // (domestic births have born===tamedAt and always initialized fleece).
       // Never invent wool, repair an existing invalid ledger, or pass a
       // missing ledger through strict write validation.
-      if(!strict&&a.species==='sheep'&&a.fleece===undefined&&s.sheepVersion===1&&s.fauna?.version===1&&a.born<a.tamedAt)a.fleece=newFleece();
+      if(!strict&&a.species==='sheep'&&a.fleece===undefined&&s.sheepVersion===1&&s.fauna?.version===1&&a.born<=a.tamedAt)a.fleece=newFleece();
       {const issue=fleeceIssue(a,s.time)??(a.species==='sheep'&&s.sheepVersion!==1?'sheep without sheepVersion 1':null)??carcassStateIssue(a.carcass,a.species,a.hp,s.time);if(issue)fail(`livestock ${a.id} ${a.species}: ${issue}`);}
       if(!validAnimalBeh(a.beh,s.time,Math.max(1000,HALF+40))||a.beh!==undefined&&s.animalBehaviourVersion!==1)fail("!validAnimalBeh(a.beh,s.time,Math.max(1000,HALF+40))||a.beh!==undefined&&s.anima…");
       if(a.lactatingUntil!==undefined&&(!num(a.lactatingUntil)||a.lactatingUntil<0||a.lactatingUntil>s.time+Math.max(901,900*yearScaleOf(s)+1)))fail("a.lactatingUntil!==undefined&&(!num(a.lactatingUntil)||a.lactatingUntil<0||a.lac…");

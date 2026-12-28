@@ -1,6 +1,7 @@
 /** Peoples who never settle. A clan has tents, a fire and a fold for its beasts, and lives on them. With every season it strikes the tents and walks to other grass, along a round of camps it comes back to.
  * It trades meat, hides and wool with villages near its camp, defends itself, and when it is beaten it is gone overnight. The player can live the same way: a camp of huts and hearths can be moved (nomadicCamp.ts).
  * All clans are invented: some come from grass and horses, some from dry land, goats and black tents. */
+import {newFleece} from './sheep';
 import type {Game} from './sim';
 import type {BldType,Building,GameState,Livestock,Unit} from './types';
 import {freshTribe} from './civs/landing';
@@ -86,7 +87,7 @@ export function landClan(g:Game,kind:Clan['kind'],salt=0):Clan|null{
 }
 function beast(g:Game,c:Clan,species:'horse'|'sheep'|'goat'|'camel',grown=false){
  const home=c.round[c.at],pen=grown?{...home,id:-1,w:10,d:10}:roomFor(g,c,species);if(!pen)return;const id=g.id(),x=pen.x+(roll(g,id,'x')-.5)*pen.w*.6,z=pen.z+(roll(g,id,'z')-.5)*pen.d*.6,hp=species==='goat'||species==='sheep'?2:6;
- (g.state.livestock??=[]).push({id,species,x,y:g.height(x,z),z,facing:id%6,vx:0,vz:0,wanderT:id%4,fly:0,hp,maxHp:hp,scale:1,adultScale:1,team:c.team,pen:pen.id,sex:id%3?'female':'male',born:g.state.time-(grown?herdMaturity(species,g.state):0),tamedAt:g.state.time,hunger:5,milk:0,pregnancy:0} as Livestock);
+ (g.state.livestock??=[]).push({id,species,x,y:g.height(x,z),z,facing:id%6,vx:0,vz:0,wanderT:id%4,fly:0,hp,maxHp:hp,scale:1,adultScale:1,team:c.team,pen:pen.id,sex:id%3?'female':'male',born:g.state.time-(grown?herdMaturity(species,g.state):0),tamedAt:g.state.time,hunger:5,milk:0,pregnancy:0,...(species==='sheep'?{fleece:newFleece(grown?1:0)}:{})} as Livestock);
 }
 const seasonNo=(g:Game)=>{const k=calendar(g);return k.year*4+k.phase;};
 /** They live on milk, blood and meat of what they keep, and the beasts on the grass where they stand. */
