@@ -287,6 +287,7 @@ function obj(x: unknown): x is Record<string, any> {
 function num(x: unknown): x is number {
   return typeof x === "number" && Number.isFinite(x);
 }
+const UNIT_ORDERS=["idle","move","gather","return","attack","attackmove","hold","trade","explore","build"];
 function numbers(x: Record<string, any>, fields: string[]) {
   for (const f of fields) if (!num(x[f])) fail("non-finite number field "+f);
 }
@@ -891,20 +892,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
       "stature",
       "tint",
     ]);
-    if (
-      ![
-        "idle",
-        "move",
-        "gather",
-        "return",
-        "attack",
-        "attackmove",
-        "hold",
-        "trade",
-        "explore",
-        "build",
-      ].includes(u.order)
-    )
+    if (!UNIT_ORDERS.includes(u.order))
       fail("![ idle, move, gather, return, attack, attackmove, hold, trade, …");
     if(u.manualDressWeather!==undefined&&!["cold","mild","hot"].includes(u.manualDressWeather))fail("Invalid clothing preference");
     for (const f of ["node", "target"]) if (u[f] !== null && typeof u[f] !== "string") fail("u[f] !== null && typeof u[f] !== string");
@@ -1004,6 +992,14 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     }
     if(u.playerTactical!==undefined&&!validPlayerTactical(u.playerTactical,HALF,s.nextId))fail("invalid player tactical order");
     if(!validBattleState(u,HALF))fail("invalid battle nerve or retreat");
+    if(u.pursuit!==undefined){
+      const c=u.pursuit;
+      if(!obj(c)||!Number.isSafeInteger(c.foe)||c.foe<1||c.foe>=s.nextId||c.foe===u.id||
+         !num(c.since)||c.since<0||c.since>s.time||!num(c.best)||c.best<0)fail("invalid pursuit");
+      const w=c.was;
+      if(w!==undefined&&(!obj(w)||!UNIT_ORDERS.includes(w.order)||!num(w.tx)||!num(w.tz)||
+         w.stationOnArrival!==undefined&&typeof w.stationOnArrival!=='boolean'))fail("invalid pursuit return order");
+    }
     if(!validCalledUp(u))fail("invalid call to arms");
     if(!validShield(u.shield)||!validQuiver(u)||!validPack(u)||!validFirearm(u.firearm))fail("invalid shield or quiver");
     if(!validSoldierLife(u,HALF))fail("invalid kept arms or drill");
@@ -1240,6 +1236,8 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     u.selected = false;
     if (u.target && (!("kind" in u.target) || !["unit", "building"].includes(u.target.kind)))
       fail("u.target && (!(kind in u.target) || ![unit, building].includes(u.target.ki…");
+    if(u.pursuit&&(u.order!=='attack'||u.target?.kind!=='unit'||u.target.id!==u.pursuit.foe||u.target.team===u.team||u.target.hp<=0||u.target.prisoner))
+      delete u.pursuit;
   }
   // Bows and guns made before they were given their real reach.
   for (const u of s.units) if(u.range>=8&&(UNITS as Record<string,{range:number}>)[u.type]?.range>u.range)u.range=(UNITS as Record<string,{range:number}>)[u.type].range;

@@ -302,6 +302,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   nerve?:number;
   /** Broken and running for safety. */
   rout?:import("./battleState").Rout;
+  pursuit?:import("./battleState").Pursuit;
   /** Told to attack: fights on, foe after foe, until ordered otherwise or broken. */
   assault?:{x:number;z:number;/** strikes this people's buildings too */town?:number;/** gathers the plunder and comes home when the work is done */home?:true};
   /** Sent out of the army; the kit goes back to the stores. */

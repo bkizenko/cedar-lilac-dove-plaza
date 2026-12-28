@@ -7,6 +7,7 @@ import {applyEngineCommand} from '../src/game/engineDispatch.ts';
 import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 import {dutyOf} from '../src/game/guardDuty.ts';
 import {UNITS} from '../src/game/constants.ts';
+import {tooFarToChase,withdrawFighters} from '../src/game/battle.ts';
 import {acceptPrisonerSurrender,presentPrisonerGuard,releasePrisoner} from '../src/game/captivity.ts';
 const flight=(n,men)=>{const f=town(0,1,24),{g,hall}=f;g.started=true;g.banner=()=>{};g.state.raidWar=1;const party=[];for(let i=0;i<men;i++){const u=g.spawnUnit('spearman',hall.x+8+i%6,hall.z+10+Math.floor(i/6)*1.5,0);u.order='idle';party.push(u);}
  const foes=[];for(let i=0;i<n;i++){const e=g.spawnUnit('spearman',hall.x+22+i,hall.z+20,3);e.seaRaid={x:hall.x+160,z:hall.z+90,phase:'retreat'};e.order='hold';foes.push(e);}return{...f,party,foes};};
@@ -173,4 +174,81 @@ test('a named pursuer escorts both captives then resumes the original work after
  assert.equal(presentPrisonerGuard(g,last)?.id,replacement.id);
  validateGameSnapshotForWrite(encodeGame(g));
  console.log('pursuit custody',JSON.stringify({actor,wood:receipt().amount,store:receipt().storeId,returns,spears:g.tribe(0).spears,guard:replacement.id,remaining:last.id}));
+});
+
+function outerPursuit(){
+ const {g,hall,people:[u]}=town(0,2,1);
+ g.state.raidWar=1;g.tribe(3).alive=true;
+ Object.assign(g.tribe(0),{spears:1,blades:0,bows:0,wood:0});
+ g.state.trees=[{id:g.id(),kind:'tree',x:13,z:48,y:4,amount:38,maxAmt:38,regenT:0,rich:1,scale:1,felledAt:g.state.time}];
+ ground(g);g.dayPhase=()=>.5;
+ g.clearSelect();g.selectEntity(u);g.assignJob('wood');
+ assert.equal(g.callToArms(),1);g.clearSelect();
+ assert.equal(g.tribe(0).spears,0);
+ Object.assign(u,{x:hall.x+47,z:hall.z+8});g.invalidateRoute(u);
+ const foe=g.spawnUnit('spearman',hall.x+72,hall.z+8,3);
+ assert.equal(withdrawFighters(g,[foe],'order',{x:hall.x+155,z:hall.z+8}),1);
+ advance(g,18,()=>Math.hypot(foe.x-hall.x,foe.z-hall.z)>75&&chaseHook.of(g,u)===foe.id&&tooFarToChase(g,u,foe));
+ assert.equal(u.emergency,undefined);
+ assert.equal(u.order,'attack');
+ return {g,hall,u,foe};
+}
+
+test('a foot pursuit beyond the village radius survives Continue and returns the finite loan on stand-down',()=>{
+ const {g,hall,u,foe}=outerPursuit();
+ const snapshot=JSON.parse(JSON.stringify(encodeGame(g)));
+ validateGameSnapshotForWrite(snapshot);
+ const invalid=structuredClone(snapshot);
+ invalid.state.units.find(o=>o.id===u.id).pursuit.since=g.state.time+10;
+ assert.throws(()=>validateGameSnapshotForWrite(invalid),/invalid pursuit/);
+ const resumed=decodeGame(snapshot);ground(resumed);resumed.dayPhase=()=>.5;
+ const actor=resumed.state.units.find(o=>o.id===u.id);
+ const opponent=resumed.state.units.find(o=>o.id===foe.id);
+ assert.equal(actor.target?.id,foe.id);
+ assert.deepEqual(actor.pursuit,snapshot.state.units.find(o=>o.id===u.id).pursuit);
+ const point={x:actor.x,z:actor.z};
+ const checkpoint={radius:Math.hypot(foe.x-hall.x,foe.z-hall.z),gap:Math.hypot(u.x-foe.x,u.z-foe.z),time:g.state.time};
+ run(g,.35);run(resumed,.35);
+ assert.deepEqual(resumed.simulationErrors,[]);
+ console.log('outer pursuit Continue',JSON.stringify({...checkpoint,live:chaseHook.of(g,u),loaded:chaseHook.of(resumed,actor),liveOrder:u.order,loadedOrder:actor.order}));
+ assert.equal(chaseHook.of(g,u),foe.id);
+ assert.equal(chaseHook.of(resumed,actor),opponent.id);
+ assert.ok(Math.hypot(actor.x-point.x,actor.z-point.z)>0);
+ assert.equal(actor.called?.job,'wood');
+ resumed.standDown();
+ resumed.clearSelect();resumed.selectEntity(actor);resumed.assignJob('wood');resumed.clearSelect();
+ const returns=[];
+ resumed.observeDefenseKit=(action,p,store)=>{if(action==='return'&&p.id===actor.id)return()=>returns.push(store.id);};
+ const receipt=()=>resumed.state.simulationEvents?.recent.find(e=>e.actorId===actor.id&&e.kind==='cargo_delivered'&&e.resource==='wood');
+ advance(resumed,220,receipt);
+ assert.equal(receipt().storeId,hall.id);
+ assert.equal(resumed.tribe(0).spears,1);
+ assert.deepEqual(returns,[hall.id]);
+ assert.equal(actor.jobLock,true);
+ assert.equal(actor.type,'worker');
+ assert.equal(chaseHook.of(resumed,actor),undefined);
+ validateGameSnapshotForWrite(encodeGame(resumed));
+ console.log('outer pursuit return',JSON.stringify({wood:receipt().amount,returns}));
+});
+
+test('a legacy attack and a newer same-target Attack do not inherit pursuit ownership',()=>{
+ const {g,u,foe}=outerPursuit();
+ const legacy=JSON.parse(JSON.stringify(encodeGame(g)));
+ delete legacy.state.units.find(p=>p.id===u.id).pursuit;
+ validateGameSnapshotForWrite(legacy);
+ const legacyGame=decodeGame(legacy);ground(legacyGame);
+ const legacyActor=legacyGame.state.units.find(p=>p.id===u.id);
+ run(legacyGame,.35);
+ assert.equal(chaseHook.of(legacyGame,legacyActor),undefined);
+
+ const result=applyEngineCommand(g,{kind:'attack',unitIds:[u.id],targetId:foe.id,targetKind:'unit'});
+ assert.ok(result.accepted,result.reason);
+ assert.equal(u.target?.id,foe.id);
+ assert.equal(u.pursuit,undefined);
+ const commanded=JSON.parse(JSON.stringify(encodeGame(g)));validateGameSnapshotForWrite(commanded);
+ const reloaded=decodeGame(commanded);ground(reloaded);
+ const actor=reloaded.state.units.find(p=>p.id===u.id);
+ assert.equal(actor.target?.id,foe.id);
+ run(reloaded,.35);
+ assert.equal(chaseHook.of(reloaded,actor),undefined);
 });

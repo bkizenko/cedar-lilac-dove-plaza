@@ -3,6 +3,8 @@ import type {Unit} from './types';
  * This file imports nothing at run time so that any module may ask who has broken. */
 export type Rout={since:number;x:number;z:number;why:string;/** last time an enemy was close */feltAt:number};
 export type Withdrawal={x:number;z:number;since:number;by:'order'|'judged'};
+/** A natural pursuit retains its last progress and previous order through Continue. */
+export type Pursuit={foe:number;since:number;best:number;was?:Pick<Unit,'order'|'tx'|'tz'|'stationOnArrival'>};
 /** Broken and running: not a defender, not an attacker, no guard up. */
 export const isRouted=(u:Pick<Unit,'rout'>)=>u.rout!==undefined;
 /** Leaving a fight for any reason. */
