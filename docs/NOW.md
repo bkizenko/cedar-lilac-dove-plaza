@@ -10,7 +10,7 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 
 ## Twenty-sixth update (28 Dec)
 
-- **No more twitching in battle** (`sim.ts` separate, `battle.ts` ownSpot, `fieldStep.ts`): men who ran all made for one single spot, and the push that keeps bodies apart threw them half a metre to and fro. Reversals for each man in a minute: Ancient 34 -> 11, Gunpowder 31 -> 5, Modern 23 -> 6, Solar 52 -> 7 or less. Measured with /tmp/lead/jit.mjs. Crowds in villages use the same push.
+- **No more twitching in battle** (`sim.ts` separate, `battle.ts` ownSpot, `fieldStep.ts`): men who ran all made for one single spot, and the push that keeps bodies apart threw them half a metre to and fro. Reversals for each man in a minute: Ancient 34 -> 9, Gunpowder 31 -> 4, Modern 23 -> 4, Solar 52 -> 2 to 6. A first version with one hard cap made sieges fail (men could not slip past each other at a wall) and was replaced: only being thrown back and forth is held down. Measured with /tmp/lead/jit.mjs. Crowds in villages use the same push.
 - **Riders wait for their prisoner** instead of riding to and fro (`captivity.ts`). Gun crews turn smoothly.
 - **A save could be refused** when nomads kept sheep: their newborn lambs had no fleece record. Fixed where they are born, and such saves load again. Test: `nomad-lambs`.
 - AI peoples in one world over two years: nobody was pushed into hunger by raids or payments; they did not raid each other for pay at all. That is too peaceful: next.
