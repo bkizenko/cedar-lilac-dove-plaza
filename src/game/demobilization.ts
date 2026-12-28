@@ -172,7 +172,7 @@ function finishCampaignDuty(g:Game,u:Unit){
  // recalled civilian's assignment only, before any newer work order arrives.
  const work=u.militia&&!protectedStandingService(g,u)?workOf(u):undefined;
  queueStandDown(g,u);
- if(work){u.job=work.job;u.jobLock=work.jobLock;}
+ if(work){u.job=work.job;u.jobLock=work.jobLock;u.foodRole=work.foodRole;}
 }
 /** Runs after emergency defense: retain weapons until immediate danger passes. */
 export function demobilizationAI(g:Game,u:Unit,dt:number){

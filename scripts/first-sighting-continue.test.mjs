@@ -147,17 +147,24 @@ test('a rival scout brings home the report and a temporary levy returns to locke
     assert.ok(levy);
     const levyId=levy.id;
     Object.assign(levy,{job:'wood',jobLock:true,order:'hold'});
-    Object.assign(t,{spears:1,bows:0,blades:0});
+    Object.assign(t,{spears:2,bows:0,blades:0});
     Object.assign(t.items??={}, {rifle:0,bronzeBlade:0,ironBlade:0,steelBlade:0});
     const plan=assessRivalPairRaid(g,attacker,reserve,defender);
     assert.ok(plan.plan,describe(plan));
     const known=plan.plan.target,ids=plan.plan.fighters.map(u=>u.id);
+    const foodWorker=plan.plan.fighters.find(u=>u!==levy&&u.type==='worker'&&!u.militia);
+    assert.ok(foodWorker);
+    const foodId=foodWorker.id;
+    Object.assign(foodWorker,{job:'food',jobLock:true,foodRole:true,order:'hold'});
+
     assert.equal(known.team,defender);
     assert.ok(ids.includes(levyId),JSON.stringify({ids,levyId}));
     const dispatch=dispatchPairRaid(g,attacker,reserve,defender);
     assert.ok(dispatch.accepted,dispatch.reason);
     assert.equal(levy.raidLevy,1);
     assert.equal(levy.type,'spearman');
+    assert.equal(foodWorker.type,'spearman');
+    assert.equal(foodWorker.raidLevy,1);
     assert.equal(t.spears,0);
     const mid=dispatch.missionId;
     const party=()=>g.state.rivalMissions.find(m=>m.id===mid);
@@ -169,6 +176,7 @@ test('a rival scout brings home the report and a temporary levy returns to locke
     assert.equal(party().phase,'outbound');
     g=decodeGame(save(g));
     assert.deepEqual(party().actors.map(a=>a.id),ids);
+    assert.equal(find(g,foodId).called?.foodRole,true,'Continue restores the remembered food assignment on the way out');
     assert.deepEqual(party().targetSite,{x:known.x,z:known.z,w:known.w,d:known.d});
     assert.equal(g.isFoe(attacker,defender),false);
     stepUntil(g,180,()=>g.isFoe(attacker,defender),'the same party reaches a real target after Continue');
@@ -204,20 +212,25 @@ test('a rival scout brings home the report and a temporary levy returns to locke
     assert.ok(g.exploredAt(grove.x,grove.z));
     const returning=save(g);
     if(process.env.HW_LEVY_RETURN_FIXTURE)writeFileSync(process.env.HW_LEVY_RETURN_FIXTURE,JSON.stringify({
-      payload:serializeStoredSave(returning),actor:levyId,mission:mid,team:attacker,time:returnStart,
+      payload:serializeStoredSave(returning),actor:foodId,mission:mid,team:attacker,time:returnStart,
     }));
     g=decodeGame(returning);
     const armedStock=g.tribe(attacker).spears;
     assert.equal(armedStock,0);
-    const returned=find(g,levyId),weapons=[];
-    g.observeDefenseKit=(action,u,store)=>action==='return'&&u.id===levyId?()=>weapons.push(store.id):undefined;
+    const returned=find(g,levyId),foodReturn=find(g,foodId),weapons=[];
+    g.observeDefenseKit=(action,u,store)=>action==='return'&&[levyId,foodId].includes(u.id)?()=>weapons.push({id:u.id,store:store.id}):undefined;
     stepUntil(g,130,()=>returned.type==='worker'&&party().actors.find(a=>a.id===levyId)?.returned,
       'the same resident reaches its own cache and hands in the weapon');
     console.log('levy return',JSON.stringify({id:levyId,job:returned.job,lock:returned.jobLock,type:returned.type,
       returned:g.state.time,start:returnStart,weapons,spears:g.tribe(attacker).spears}));
-    assert.equal(g.tribe(attacker).spears,1);
-    assert.equal(weapons.length,1);
     assert.deepEqual([returned.job,returned.jobLock],['wood',true]);
+    stepUntil(g,100,()=>foodReturn.type==='worker'&&party().actors.find(a=>a.id===foodId)?.returned,
+      'the same food worker hands in the second spear');
+    console.log('food return',JSON.stringify({id:foodId,job:foodReturn.job,lock:foodReturn.jobLock,role:foodReturn.foodRole,
+      time:g.state.time,weapons,spears:g.tribe(attacker).spears}));
+    assert.equal(g.tribe(attacker).spears,2);
+    assert.deepEqual(weapons.map(w=>w.id).sort((a,b)=>a-b),[levyId,foodId].sort((a,b)=>a-b));
+    assert.deepEqual([foodReturn.job,foodReturn.jobLock,foodReturn.foodRole],['food',true,true]);
     const delivery=()=>g.state.simulationEvents?.recent.find(e=>e.actorId===levyId&&e.kind==='cargo_delivered'&&e.resource==='wood'&&e.timeSeconds>returnStart);
     stepUntil(g,150,()=>!!delivery(),'the same civilian makes an actual timber delivery');
     assert.equal(delivery().team,attacker);
@@ -225,6 +238,14 @@ test('a rival scout brings home the report and a temporary levy returns to locke
     assert.equal(g.state.buildings.find(b=>b.id===delivery().storeId)?.team,attacker);
     assert.deepEqual([returned.job,returned.jobLock],['wood',true]);
     console.log('wood delivery',JSON.stringify(delivery()));
+    const foodDelivery=()=>g.state.simulationEvents?.recent.find(e=>e.actorId===foodId&&e.kind==='cargo_delivered'&&e.resource==='food'&&e.timeSeconds>returnStart);
+    stepUntil(g,160,()=>!!foodDelivery(),'the same food worker delivers actual food');
+    assert.equal(foodDelivery().team,attacker);
+    assert.ok(foodDelivery().amount>0);
+    assert.equal(g.state.buildings.find(b=>b.id===foodDelivery().storeId)?.team,attacker);
+    assert.equal(foodReturn.foodRole,true);
+    console.log('food delivery',JSON.stringify(foodDelivery()));
+
     console.log('first sighting',JSON.stringify({seed:11,observer:id,home,hall:hall.id,initialDistance:distance(outside,hall),
       observed:seen.observedAt,received:delivered.receivedAt,contactAt:event.timeSeconds,raid:mid,target:known.id,ids,metrics:contact}));
   } finally {

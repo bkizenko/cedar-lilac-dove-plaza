@@ -272,7 +272,7 @@ export function societyMissionAI(g:Game,u:Unit,dt:number){
    // A renewed alarm may already have transferred the remembered job back to the resident.
    const work=workOf(u);
    delete u.called;
-   u.job=work.job;u.jobLock=work.jobLock;u.workCheckAt=0;
+   u.job=work.job;u.jobLock=work.jobLock;u.foodRole=work.foodRole;u.workCheckAt=0;
    if(u.type==='worker')u.militia=false;
    else queueStandDown(g,u,true);
   }

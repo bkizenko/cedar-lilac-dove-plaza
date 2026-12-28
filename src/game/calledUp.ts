@@ -9,13 +9,19 @@ import {isDependent} from './settlement';
 
 /** People called to arms by the player, and the work they left. Whichever button called them, those who get no order and see no enemy go back to that work,
  * the weapon kept at home. A raid can carry this same assignment until the physical return. */
-export type CalledUp={job:Unit['job'];jobLock:boolean;since:number;/** already shown where to gather */told?:true};
+type CivilianWork=Pick<Unit,'job'|'foodRole'>&{jobLock:boolean};
+export type CalledUp=CivilianWork&{since:number;/** already shown where to gather */told?:true};
 export const CALLED_RULES={waitSeconds:45,foeMeters:75,gatherBeyond:14,reviewSeconds:1} as const;
 const R=CALLED_RULES;
 /** The work to come back to: remembered from an earlier call or the horn, otherwise what they do now. */
-export const workOf=(u:Unit):Pick<CalledUp,'job'|'jobLock'>=>{const w=u.called??u.emergency??u;return{job:w.job??null,jobLock:!!w.jobLock};};
-export function callAway(g:Game,u:Unit,work:Pick<CalledUp,'job'|'jobLock'>){if(u.team!==0)return;u.called={...work,since:g.state.time};u.jobLock=false;}
-export function validCalledUp(u:Pick<Unit,'called'>):boolean{const c=u.called;return c===undefined||!!c&&typeof c==='object'&&(c.job===null||typeof c.job==='string'&&c.job.length<24)&&typeof c.jobLock==='boolean'&&Number.isFinite(c.since)&&(c.told===undefined||c.told===true);}
+export function workOf(u:Unit):CivilianWork{
+ const saved=u.called??u.emergency??u;
+ const work:CivilianWork={job:saved.job??null,jobLock:!!saved.jobLock};
+ if(work.job==='food'&&!u.huntOnly&&(u.called?.foodRole||u.foodRole))work.foodRole=true;
+ return work;
+}
+export function callAway(g:Game,u:Unit,work:CivilianWork){if(u.team!==0)return;u.called={...work,since:g.state.time};u.jobLock=false;}
+export function validCalledUp(u:Pick<Unit,'called'>):boolean{const c=u.called;return c===undefined||!!c&&typeof c==='object'&&(c.job===null||typeof c.job==='string'&&c.job.length<24)&&typeof c.jobLock==='boolean'&&Number.isFinite(c.since)&&(c.told===undefined||c.told===true)&&(c.foodRole===undefined||c.foodRole===true&&c.job==='food');}
 /** Reasons an armed villager carries when nobody has told them what to do next. Saves from before calls were remembered hold people stuck with one of these. */
 const unasked=/^(Armed civilian|Back under arms|Danger passed|Returning to village work|Militia defending|Alarm|Defense horn|Gathering|Rallied)/;
 const seen=new WeakMap<Unit,number>(),reviewed=new WeakMap<Game,number>();
@@ -37,7 +43,7 @@ export function tickCalledUp(g:Game,/** how many Auto keeps under arms */autoWan
   if(!u.called&&spare<=0)continue;
   home.push(u);spare--;
  }
- for(const u of home){const work=workOf(u);delete u.called;seen.delete(u);standDownKeepArms(g,[u],true);u.job=work.job;u.jobLock=!!work.job&&work.jobLock;u.workReason='Nobody to fight — back to work, arms kept ready';}
+ for(const u of home){const work=workOf(u);delete u.called;seen.delete(u);standDownKeepArms(g,[u],true);u.job=work.job;u.jobLock=!!work.job&&work.jobLock;u.foodRole=work.foodRole;u.workReason='Nobody to fight — back to work, arms kept ready';}
  if(home.length)g.banner(`${home.length} back to work, arms kept ready`,3);
 }
 /** An army waits together: a few steps from the barracks or the hall, in the open. */
