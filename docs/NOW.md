@@ -8,6 +8,13 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 
 
 
+## Twenty-fifth update (28 Dec)
+
+- **Raiders take whatever that people really has** (`lootPlace.ts`): before, a raid could carry off only food, copper, iron, stone or wood, food first. Now gold, coins, cloth and the rest too, from the building they break into. One table for raids and night theft. Test: `loot-place`.
+- **Pay or fight is shown before a raid** in the attack window, when the town is in sight or a fresh spy report is at hand.
+- The seven oldest builds on the Mac are deleted (Boris said yes, 28 Dec).
+- Next: watch battles on screen; do AI peoples starve each other with raids and pay.
+
 ## Twenty-fourth update (28 Dec)
 
 - **Paid not to raid** (`payOff.ts`, from `strikeTogether.ts`): when a raiding party has gathered before a town that sees it cannot win, the town gives up to 45% of its food, each raider carries a load home, and nobody dies. The bold hold out longer. Every people except against the player, who is asked by other means. Test: `pay-off`.

@@ -1,6 +1,7 @@
 import {beginTownMove,townMoveIssue} from './townMove';
 import {canRob} from './nightRaid';
 import {spyReport,spyWords} from './spies';
+import {PAY_OFF,raidOdds} from './payOff';
 import {takesTorch} from './forces/fire';
 import {gunNear,gunOf} from './guns';
 import {AIRCRAFT,airOrder,craftOf,pickedCraft,type Craft} from './air';
@@ -578,7 +579,7 @@ export class Engine {
   /** Of a packed company nobody is picked alone. */
   pickCompanies(){const us=this.game.selectedUnits().filter(playerCombatant);if(!us.some(u=>isPacked(this.game,u)))return;const ids=wholeCompanies(this.game,us).men.map(u=>u.id);if(ids.length>us.length)this.selectPlayerGroup(ids);}
   /** Warriors sent at a town: the player is asked once what they are to do there. */
-  townAttack:{hallId:number;town:string;unitIds:number[];/** the house clicked, and whom to send there by night */house:{id:number;name:string;rob:boolean;burn:boolean};all:number[];/** what our spy last heard there */heard?:string}|null=null;
+  townAttack:{hallId:number;town:string;unitIds:number[];/** the house clicked, and whom to send there by night */house:{id:number;name:string;rob:boolean;burn:boolean};all:number[];/** what our spy last heard there */heard?:string;/** whether they would sooner pay than fight, as far as we can tell */pays?:boolean}|null=null;
   /** The people whose peace terms are on the screen now. */
   peaceWith:number|null=null;
   openPeace(team:number){this.peaceWith=team;this.pushHud();}
@@ -587,7 +588,7 @@ export class Engine {
   private askTownGoal(target:{kind:string;team?:number}|null|undefined,ids:number[],all:number[]=ids):boolean{
     if(!target||target.kind!=='building'||!target.team||target.team===3||!all.length||this.game.fieldOnly)return false;
     const house=target as import('./types').Building,hall=hallOfTown(this.game,house),rob=canRob(house),burn=takesTorch(house);if(!hall&&!rob&&!burn||!ids.length&&!rob&&!burn)return false;
-    this.townAttack={house:{id:house.id,name:BUILDINGS[house.type]?.name.toLowerCase()??'house',rob,burn},all:all.slice(0,ORDER_LIMIT),hallId:hall?.id??-1,town:this.game.tribe(house.team)?.name??'the town',unitIds:ids.slice(0,ORDER_LIMIT),...(()=>{const r=spyReport(this.game,0,house.team);return r?{heard:spyWords(this.game,r)}:{};})()};this.pushHud();return true;
+    this.townAttack={house:{id:house.id,name:BUILDINGS[house.type]?.name.toLowerCase()??'house',rob,burn},all:all.slice(0,ORDER_LIMIT),hallId:hall?.id??-1,town:this.game.tribe(house.team)?.name??'the town',unitIds:ids.slice(0,ORDER_LIMIT),...(()=>{const r=spyReport(this.game,0,house.team);const men=this.game.state.units.filter(u=>ids.includes(u.id)),known=men.length>0&&!!hall&&(!!r||this.game.visibleAt(hall.x,hall.z));return{...(r?{heard:spyWords(this.game,r)}:{}),...(known?{pays:men.length>=PAY_OFF.party&&raidOdds(this.game,men,house.team)>=1}:{})};})()};this.pushHud();return true;
   }
   /** Break off and go home together; works on the fighters now selected. */
   fallBack(){
