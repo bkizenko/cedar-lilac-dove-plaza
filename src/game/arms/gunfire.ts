@@ -51,6 +51,8 @@ const roll=(g:Game,u:Unit,n:number)=>hash32(g.state.seed|0,u.id*37+n,Math.round(
 export const gunHit=(f:Firearm,skill:number,distance:number,aim=1)=>Math.min(1,(ARCHERY_RULES.close+ARCHERY_RULES.closeSkill*skill)*(.5+.5*Math.min(1,aim))/(1+(Math.max(0,distance)/((f.half+f.skill*skill)*aim))**2));
 type Gun={held:number;blocked:number;shotAt:number;readyAt:number;/** share of the load now begun that is shot away */part:number;/** the magazine is being changed: from when to when */from:number;till:number};
 const guns=new WeakMap<Unit,Map<string,Gun>>();
+/** A fresh issue has its own load and magazine, even when its model is unchanged. */
+export const resetGunCycle=(u:Unit)=>guns.delete(u);
 /** Every gun a person carries keeps its own count: the pistol is still full when the rifle is empty. */
 const gunState=(g:Game,u:Unit,f:Firearm)=>{let all=guns.get(u);if(!all)guns.set(u,all=new Map());let s=all.get(f.name);if(!s||s.shotAt>g.state.time){s={held:Math.min(f.held??1,Math.max(1,roundsOf(u,f,0))),blocked:0,shotAt:-1e9,readyAt:-1,part:0,from:-1,till:-1};all.set(f.name,s);}return s;};
 /** Pulls of the trigger this person still has for this gun, the magazine counted in. */
