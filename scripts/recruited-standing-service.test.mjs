@@ -7,7 +7,10 @@ import {enableCombatDoctrine} from '../src/game/combatDoctrine.ts';
 import {dutyOf,towerCrew} from '../src/game/guardDuty.ts';
 import {squadsOf} from '../src/game/squads.ts';
 import * as campaign from '../src/game/massRaid.ts';
-import {encodeGame,decodeGame,validateGameSave} from '../src/game/persistence.ts';
+import {encodeGame,decodeGame,validateGameSave,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
+import {ageFixture,run} from './helpers/age-buildings.mjs';
+import {MAKE_RULES,makeReach} from '../src/game/meleeKinds.ts';
+import {reachOf} from '../src/game/armsSkill.ts';
 
 // Native generated terrain and paid conversion; never manufacture a
 // militia=true flag on the trained soldier to get the duty command accepted.
@@ -31,6 +34,59 @@ function trained(age=3){
  return {g,u};
 }
 const advance=(g,n)=>{for(let i=0;i<n;i++){g.step(.1);assert.deepEqual(g.simulationErrors,[]);}};
+test('an early paid spear receives long reach without becoming a borrowed weapon',()=>{
+ let {g,people}=ageFixture(0,2,2);
+ const barracks=g.makeBld('barracks',12,52,0);
+ g.state.buildings.push(barracks);g.rebuildWalk();
+ g.tribe(0).spears=0;
+ for(const _ of people){
+  const order=applyEngineCommand(g,{kind:'train-unit',unitType:'spearman',buildingId:barracks.id});
+  assert.equal(order.accepted,true,order.reason);
+ }
+ run(g,80,()=>people.every(u=>u.militia)&&barracks.queue.length===0);
+ const odd=people.find(u=>u.id%2),even=people.find(u=>u.id%2===0);
+ assert.ok(odd&&even);
+ assert.ok(people.every(u=>u.type==='worker'&&u.range===UNITS.spearman.range));
+ advance(g,32);
+ const saved=encodeGame(g);validateGameSnapshotForWrite(saved);g=decodeGame(saved);
+ const long=g.state.units.find(u=>u.id===odd.id),short=g.state.units.find(u=>u.id===even.id);
+ assert.equal(makeReach(long),MAKE_RULES.reach);
+ assert.equal(makeReach(short),0);
+ g.standDown();
+ assert.equal(long.militia,true);
+ assert.equal(short.militia,true);
+ assert.equal(g.tribe(0).spears,0);
+ console.log('paid spear reach',JSON.stringify({long:long.id,short:short.id,longReach:reachOf(long),shortReach:reachOf(short),stock:g.tribe(0).spears}));
+});
+
+test('stock return removes a borrowed long spear profile immediately and through Continue',()=>{
+ let {g,people:[borrower],hall}=ageFixture(0,2,1);
+ const id=borrower.id;
+ assert.equal(id%2,1);
+ Object.assign(g.tribe(0),{spears:1,bows:0,blades:0});
+ g.clearSelect();g.selectEntity(borrower);g.callToArms();
+ run(g,60,()=>borrower.militia&&makeReach(borrower)===MAKE_RULES.reach);
+ assert.equal(g.tribe(0).spears,0);
+ const before=reachOf(borrower);
+ const returns=[];
+ g.observeDefenseKit=(action,u,store)=>{if(action==='return'&&u.id===id)returns.push(store.id);};
+ g.standDown();
+ run(g,60,()=>!borrower.militia);
+ assert.deepEqual(returns,[hall.id]);
+ assert.equal(g.tribe(0).spears,1);
+ assert.equal(makeReach(borrower),0,'a villager loses the reach on the physical return turn');
+ assert.equal(borrower.make,undefined);
+ assert.equal(reachOf(borrower),UNITS.worker.range);
+ // Older snapshots can contain the flag between stand-down and the next equipment review.
+ borrower.make='long';
+ assert.equal(makeReach(borrower),0);
+ const saved=encodeGame(g);validateGameSnapshotForWrite(saved);g=decodeGame(saved);
+ borrower=g.state.units.find(u=>u.id===id);
+ assert.equal(makeReach(borrower),0);
+ assert.equal(borrower.make,undefined);
+ assert.equal(g.tribe(0).spears,1);
+ console.log('borrowed spear reach',JSON.stringify({actor:id,before,after:reachOf(borrower),returns,stock:g.tribe(0).spears}));
+});
 test('actual paid barracks recruit can patrol and join a squad without a temporary militia flag; duties survive native steps and strict save/reload',()=>{
  let {g,u}=trained();const id=u.id;
  assert.ok(applyEngineCommand(g,{kind:'guard-duty',unitId:id,duty:'patrol'}).accepted);
