@@ -18,6 +18,7 @@ import {
 import {BattleFeel} from './battleFeel';
 import {shoulderEye,stride,trunksNear,type Trunk} from './walkMove';
 import {questsView} from './quests/index';
+import {kindlingOf} from './forces/kindling';
 import {doDeed,lookedAt,type Seen} from './walkTarget';
 import {canEnter,roomPlan,roomSeen,roomStep,type RoomPlan} from './roomPlan';
 import {isBurning} from './forces/fire';
@@ -34,7 +35,7 @@ export const WALK_PANEL_EVENT='hearthwild:walk-panel';
 const WALKS=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'];
 export type Place={x:number;z:number;name:string;kind:'home'|'town'|'foe'|'quest'};
 export type WalkView={name:string;type:Unit['type'];health:number;breath:number;run:boolean;guard:boolean;shield:boolean;far:boolean;ready:boolean;/** how far the bow is drawn or the heavy blow is wound up */drawn:number;swing:number;heavy:boolean;hit:string;order:CompanyOrder;company:number;leads:boolean;mark:boolean;/** whoever was struck last, or stands in reach: name, health, seconds since the blow */foe:{name:string;health:number;since:number;down:boolean}|null;
- seen:Seen|null;working:boolean;out:boolean;things:Held[];arrows:number|null;/** magazine, spare rounds and loading */gun:GunCount|null;scope:boolean;crouch:boolean;shoulder:boolean;hurt:number;/** -1 left, 1 right: where it came from */side:number;yaw:number;x:number;z:number;places:readonly Place[];wheel:{x:number;y:number;pick:number}|null;paused:boolean;torch:boolean;load:string;moved:number};
+ seen:Seen|null;working:boolean;/** how far the fire has taken, and how many hands are at it */kindle:{at:number;hands:number}|null;out:boolean;things:Held[];arrows:number|null;/** magazine, spare rounds and loading */gun:GunCount|null;scope:boolean;crouch:boolean;shoulder:boolean;hurt:number;/** -1 left, 1 right: where it came from */side:number;yaw:number;x:number;z:number;places:readonly Place[];wheel:{x:number;y:number;pick:number}|null;paused:boolean;torch:boolean;load:string;moved:number};
 type Host={/** the world as it stands, for looking and walking */world():Game;/** the same with no step left open, for orders */whole():Game;crossed:()=>void};
 /** What is seen in the hands during a piece of work. */
 const TOOL_FOR:Record<string,string>={chop:'axe',quarry:'pick',mine:'pick',work:'hoe',build:'hammer',butcher:'knife'};
@@ -185,13 +186,13 @@ export class WalkMode{
   // ears, smoke and all that is drawn only round the place looked at go with the person
   v.look.set(u.x,u.y,u.z);v.yaw=body.yaw;v.dist=2;
   const busy=h.work&&this.deed&&Math.hypot(u.vx,u.vz)<.6;
-  v.walker={unit:u,lift:h.lift,hands:this.shoulder||h.aim&&this.zoom<22?null:{aim:h.aim&&!h.work,zoom:this.zoom,out:h.work?!!busy:h.out,guard:h.guard,drawn:drawnOf(g,u),swing:busy?g.state.time%1.2:g.state.time-h.swungAt,heavy:!h.work&&h.heavy,hold:h.heldAt>=0,item:TORCH.has(u)&&!h.aim?'torch':h.work?TOOL_FOR[this.deed?.deed??'']??null:heldThings(g,u).find(t=>t.on)?.item??null,bow:drawsBow(u)&&!h.work,moved:Math.hypot(this.vx,this.vz),travelled:body.travelled,lift:h.lift,dip:this.dip,work:h.work&&!busy,...(()=>{const c=!h.work&&h.out&&holdsGun(g,u)?gunCount(g,u):null;return c&&c.loading!==null&&c.mag+c.spare>0?{loading:c.loading,magazine:c.size>1}:{};})()}};
+  v.walker={unit:u,lift:h.lift,hands:this.shoulder||h.aim&&this.zoom<22?null:{kindle:!!h.work&&this.deed?.deed==='fire',aim:h.aim&&!h.work,zoom:this.zoom,out:h.work?!!busy:h.out,guard:h.guard,drawn:drawnOf(g,u),swing:busy?g.state.time%1.2:g.state.time-h.swungAt,heavy:!h.work&&h.heavy,hold:h.heldAt>=0,item:TORCH.has(u)&&!h.aim?'torch':h.work?TOOL_FOR[this.deed?.deed??'']??null:heldThings(g,u).find(t=>t.on)?.item??null,bow:drawsBow(u)&&!h.work,moved:Math.hypot(this.vx,this.vz),travelled:body.travelled,lift:h.lift,dip:this.dip,work:h.work&&!busy,...(()=>{const c=!h.work&&h.out&&holdsGun(g,u)?gunCount(g,u):null;return c&&c.loading!==null&&c.mag+c.spare>0?{loading:c.loading,magazine:c.size>1}:{};})()}};
   return body;
  }
  view():WalkView|null{
   const b=this.band;if(!b||!this.e.firstPerson.active)return null;const g=this.host.world(),u=b.leader,h=handOf(u),t=g.state.time,far=handRange(u)>=8;
   return{name:u.name||'You',type:u.type,health:Math.max(0,u.hp/u.maxHp),breath:windOf(g,u),run:!!h?.run,guard:guarding(g,u),shield:hasShield(u),far,ready:u.cd<=0,drawn:drawnOf(g,u),swing:h?t-h.swungAt:9,heavy:!!h?.heavy,hit:h&&t-h.hitAt<.9&&(h.said==='No arrows'||h.said==='It did not go off')?h.said:'',order:b.order,company:companyOf(g,b).length,leads:this.leads(u),
-   foe:foeOf(g,u,h,this.e.firstPerson.body.yaw),mark:!!h&&h.out&&!h.work&&!!markOf(g,u,this.e.firstPerson.body.yaw),seen:this.seen,working:!!h?.work,out:!!h?.out,things:allThings(g,u),arrows:drawsBow(u)||u.bowAside&&!u.firearm?arrowsOf(u):null,gun:h?.out&&!h.work&&holdsGun(g,u)?gunCount(g,u):null,scope:!!h?.aim&&!h.work&&this.zoom<30&&!!firearmOf(g,u)?.scope,crouch:!!h?.crouch,shoulder:this.shoulder,hurt:Math.max(0,1-(performance.now()-this.hurtAt)/900),side:this.feel.side,yaw:this.e.firstPerson.body.yaw,x:u.x,z:u.z,places:this.places,wheel:this.wheel,paused:g.state.paused,torch:TORCH.has(u),load:u.carry>0&&u.carryType?`${Math.round(u.carry)} ${u.carryType}`:'',moved:h?.moved??0};
+   foe:foeOf(g,u,h,this.e.firstPerson.body.yaw),mark:!!h&&h.out&&!h.work&&!!markOf(g,u,this.e.firstPerson.body.yaw),seen:this.seen,working:!!h?.work,kindle:h?.work&&this.deed?.deed==='fire'?{at:kindlingOf(g,this.deed.id)?.at??0,hands:kindlingOf(g,this.deed.id)?.hands??1}:null,out:!!h?.out,things:allThings(g,u),arrows:drawsBow(u)||u.bowAside&&!u.firearm?arrowsOf(u):null,gun:h?.out&&!h.work&&holdsGun(g,u)?gunCount(g,u):null,scope:!!h?.aim&&!h.work&&this.zoom<30&&!!firearmOf(g,u)?.scope,crouch:!!h?.crouch,shoulder:this.shoulder,hurt:Math.max(0,1-(performance.now()-this.hurtAt)/900),side:this.feel.side,yaw:this.e.firstPerson.body.yaw,x:u.x,z:u.z,places:this.places,wheel:this.wheel,paused:g.state.paused,torch:TORCH.has(u),load:u.carry>0&&u.carryType?`${Math.round(u.carry)} ${u.carryType}`:'',moved:h?.moved??0};
  }
 }
 /** The one he fights: shown for a while after a blow, or while they stand before him. */

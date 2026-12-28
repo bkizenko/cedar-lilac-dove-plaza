@@ -2665,8 +2665,8 @@ export class Game {
     for(const u of units)delete u.storm;
     if(this.state.guns){const left=gunOrder(this,units,{at:target});if(left.length<units.length){this.onSfx('move');if(!left.length)return true;units.splice(0,units.length,...left);}}
     if(target.kind==='unit'){target.contactSurrender=undefined;if(target.repatriating)target.repatriating=undefined;}
-    // Pointed at one man of a fighting band, foot and horse go for the band; bows keep the mark. A whole company never crowds round one man.
-    const band=inBand(this,target)?units.filter(u=>u.range<8&&fighter(u)):[];
+    // Pointed at one man of a fighting band, foot and horse go for the band, and so does a company of shooters: five hundred guns are not all for one man. A few bows or guns keep the mark.
+    const many=units.filter(u=>u.range>=8&&fighter(u)).length>8,band=inBand(this,target)?units.filter(u=>(many||u.range<8)&&fighter(u)):[];
     if(band.length>=4){for(const u of band)releaseGuardDuty(this,u.id);orderAssault(this,band,{x:target.x,z:target.z});}
     const closing=new Set(band.length>=4?band:[]),rest=units.filter(u=>!closing.has(u));
     const slots=this.slotOffsets(rest,target.x,target.z),ranks={melee:0,ranged:0};
@@ -6500,7 +6500,7 @@ export class Game {
       if(t.kind==='unit'&&d<=reach&&skirmishStep(this,u,t,d,dt))return;
       // Don't circle through a rider or run past bow range to reach a far-side slot.
       const keepRange=t.kind==='unit'&&this.state.combatDoctrine?.counters&&
-        (u.type==='archer'||u.type==='ranger'||bracedFront(this,u,t));
+        (u.type==='archer'||u.type==='ranger'||u.range>=8&&unitCombatRole(u)==='gun'||bracedFront(this,u,t));
       // Between blows nobody shuffles after a foe who is only just out of reach.
       if(t.kind==='unit'&&d>reach&&u.cd>.2&&u.range<8&&keepsFeet(u,d-reach)){u.facing=Math.atan2(t.x-u.x,t.z-u.z);return;}
       if(d>reach||tactic&&!keepRange&&Math.hypot(u.tx-u.x,u.tz-u.z)>PLAYER_TACTICS.slotTolerance){

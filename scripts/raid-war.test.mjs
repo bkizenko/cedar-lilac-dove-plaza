@@ -4,6 +4,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
 import {FULL_HEARTHWILD_FLAGS,newWorldArgs,DEFAULT_START_OPTIONS} from '../src/game/startOptions.ts';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
+import {kindlingOf} from '../src/game/forces/kindling.ts';
 import {isBurning,igniteBuilding,burningBuildings} from '../src/game/forces/index.ts';
 import {raidWarOn,RAID_WAR_RULES,raidWarStrike,penFireExodus} from '../src/game/raidWar.ts';
 import {prepareFiniteRaid,destructiveFixtureIntent} from './finite-raid-fixture.mjs';
@@ -59,9 +60,10 @@ test('flag off: the earlier behaviour (blows hack the pen down, no fire)',()=>{
 });
 
 test('rival raid on a village with guards and a pen: they fight, the pen burns instead of vanishing, the herd bolts one by one, raiders and defenders both take losses',()=>{
- const {g,pen}=village(FULL_HEARTHWILD_FLAGS,{well:false});const party=rivalRaid(g,pen);const log=watch(g,pen,party,200);
+ const {g,pen}=village(FULL_HEARTHWILD_FLAGS,{well:false});const party=rivalRaid(g,pen);let held=0;const step=g.step.bind(g);g.step=d=>{step(d);held=Math.max(held,kindlingOf(g,pen.id)?.at??0);};const log=watch(g,pen,party,200);
  assert.ok(log.raiderDown.size>=1,`raiders fell: ${log.raiderDown.size}`);assert.ok(log.defenderHurt,'defenders took blows and fought back');
- assert.ok(log.firstFire!==null,'attackers lit the pen');assert.equal(log.penFireCause,'raid');
+ // 28 Dec: a house takes time to catch, so guards who come in time can stop it: they must at least have been well on the way
+ assert.ok(log.firstFire!==null||held>.25,`attackers held torches to the pen: ${held}`);if(log.firstFire===null){assert.ok(pen.hp>pen.maxHp*.5);return;}assert.equal(log.penFireCause,'raid');
  assert.ok(log.penHpAtFire>pen.maxHp*.8,`a torch does not delete the pen at once (hp ${log.penHpAtFire}/${pen.maxHp})`);
  if(log.penGoneAt!==null)assert.ok(log.penGoneAt-log.firstFire>=25,`a pen takes time to burn: ${log.penGoneAt-log.firstFire}s`);
  assert.ok(log.herdCounts.size>=3||log.penGoneAt===null&&Math.min(...log.herdCounts)>=3/* people carry water further since 26 Dec: a pen that is saved keeps its herd */,`the herd leaves gradually, not all at once: ${[...log.herdCounts]}`);
@@ -86,14 +88,14 @@ test('the bucket line puts out a raid fire with water at hand; with armed foes a
 test('every society: a player band lights a rival building, a sea raider lights the player pen and takes an animal as stolen food',()=>{
  const {g,pen,mk}=village(FULL_HEARTHWILD_FLAGS);
  const rival=mk('hut',pen.x+25,pen.z,2),u=g.spawnUnit('spearman',rival.x-1,rival.z,0);g.tribe(2).hostile=true;
- g.dealDamage(u,rival);assert.ok(isBurning(g,rival.id),'player torch lights a rival hut');assert.ok(rival.hp>rival.maxHp*.8,'only chipped');
+ g.dealDamage(u,rival);assert.ok(!isBurning(g,rival.id),'one touch is not enough (28 Dec: it takes time and hands)');for(let i=0;i<30&&!isBurning(g,rival.id);i++){g.state.time+=1;g.dealDamage(u,rival);}assert.ok(isBurning(g,rival.id),'player torch lights a rival hut');assert.ok(rival.hp>rival.maxHp*.8,'only chipped');
  // sea raiders
  const f=village(FULL_HEARTHWILD_FLAGS);const {camp,crew}=prepareFiniteRaid(f.g,f.pen);
  assert.ok(dispatchExistingCampRaid(f.g));const party3=f.g.state.units.filter(x=>x.team===3&&x.seaRaid);destructiveFixtureIntent(party3);const raider=party3[0];assert.ok(raider);
- raider.x=f.pen.x-2;raider.z=f.pen.z;let stolen=false,before=f.g.state.livestock.filter(a=>a.hp>0).length;
- for(let i=0;i<60&&!stolen;i++){f.g.state.time+=.3;f.g.dealDamage(raider,f.pen);stolen=raider.carry>0;}
+ raider.x=f.pen.x-2;raider.z=f.pen.z;let stolen=false,after=-1,before=f.g.state.livestock.filter(a=>a.hp>0).length;
+ for(let i=0;i<200&&!(stolen&&isBurning(f.g,f.pen.id));i++){f.g.state.time+=.3;f.g.dealDamage(raider,f.pen);if(!stolen&&raider.carry>0){stolen=true;after=f.g.state.livestock.filter(a=>a.hp>0).length;}}
  assert.ok(isBurning(f.g,f.pen.id),'sea raider torch lights the pen');assert.ok(stolen,'a thief drives off an animal as stolen food');
- assert.equal(raider.carryType,'food');assert.equal(f.g.state.livestock.filter(a=>a.hp>0).length,before-1);
+ assert.equal(raider.carryType,'food');assert.equal(after,before-1);
 });
 
 test('auto work villagers answer a raid: they arm, shelter or flee instead of working on',()=>{

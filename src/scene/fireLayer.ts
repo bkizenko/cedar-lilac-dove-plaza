@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type {Game} from '../game/sim';
 import {FIRE_RULES} from '../game/forces/fire';
 import {STRATEGY_RULES,soakOf} from '../game/forces/fireSoak';
+import {kindlings} from '../game/forces/kindling';
 import {activeGridFires,cellCentre} from '../game/forces/fireGrid';
 import {FORCES} from '../game/forces/rules';
 import {cardGeometry,decalGeometry,flameClock,flameMaterial,glowMaterial,scorchMaterial,smokeMaterial} from './flame';
@@ -50,12 +51,12 @@ export class FireLayer{
  }
  /** `surface` gives places on the drawn building, so flames grow out of its real roof. */
  sync(game:Game,t:number,camera?:THREE.Camera,quality:Quality='high',surface?:(id:number,n:number)=>Float32Array|null){
-  flameClock.value=t%4096;const f=game.state.fires,ground=activeGridFires(game);if(!f||!f.burning.length&&!f.breaks.length&&!f.chains?.length&&!ground.length&&!this.marks.size){this.flames.count=this.smoke.count=this.glow.count=this.scorch.count=this.rings.count=this.buckets.count=this.wet.count=this.springs.count=0;return;}
+  flameClock.value=t%4096;const f=game.state.fires,ground=activeGridFires(game),kindled=kindlings(game);if(!f||!kindled.length&&!f.burning.length&&!f.breaks.length&&!f.chains?.length&&!ground.length&&!this.marks.size){this.flames.count=this.smoke.count=this.glow.count=this.scorch.count=this.rings.count=this.buckets.count=this.wet.count=this.springs.count=0;return;}
   this.cameraReady=!!camera;
   if(camera){camera.updateMatrixWorld(true);this.frustum.setFromProjectionMatrix(this.projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));this.eye.setFromMatrixPosition(camera.matrixWorld);}
   // An idle fire system shouldn't walk every building/worker or upload an empty mesh.
   const fireIds=new Set(f.burning.map(b=>b.bid));
-  for(const ch of f.chains??[])fireIds.add(ch.bid);
+  for(const ch of f.chains??[])fireIds.add(ch.bid);for(const k of kindled)fireIds.add(k.bid);
   const buildings=new Map<number,Game['state']['buildings'][number]>();
   if(fireIds.size)for(const b of game.state.buildings)if(fireIds.has(b.id)){buildings.set(b.id,b);if(buildings.size===fireIds.size)break;}
   let nf=0,ns=0,ng=0,nm=0;const now=game.state.time;
@@ -63,6 +64,11 @@ export class FireLayer{
   const puff=(x:number,y:number,z:number,size:number,shade:number,thick:number,shape:number)=>{if(ns>=this.smoke.instanceMatrix.count)return;_p.set(x,y-size*.5,z);_q.identity();_s.set(size,size,1);_m.compose(_p,_q,_s);this.smoke.setMatrixAt(ns,_m);this.smoke.setColorAt(ns++,_c.setRGB(shade,thick,shape));};
   const flat=(m:THREE.InstancedMesh,i:number,x:number,y:number,z:number,r:number,a:number,b:number)=>{_p.set(x,y,z);_q.identity();_s.set(r,1,r);_m.compose(_p,_q,_s);m.setMatrixAt(i,_m);m.setColorAt(i,_c.setRGB(a,b,0));};
   const mark=(key:string,x:number,y:number,z:number,r:number)=>{const old=this.marks.get(key);if(old){old.at=now;old.r=r;return;}if(this.marks.size>=MARKS)this.marks.delete(this.marks.keys().next().value!);this.marks.set(key,{x,y,z,r,at:now});};
+  // not yet alight: a flame here and there that grows, and more and more smoke; it smoulders when nobody tends it
+  for(const k of kindled){const bld=buildings.get(k.bid);if(!bld||!this.visible(k.x,bld.y+3,k.z,14))continue;const seats=surface?.(k.bid,6),tended=now-k.last<1.5,n=Math.min(6,1+Math.floor(k.at*6)),seed=k.bid*1.7;
+   for(let i=0;i<n;i++){const a=seed+i*.7,x=seats&&i*3<seats.length?seats[i*3]:k.x+Math.cos(a)*bld.w*.42,y=seats&&i*3<seats.length?seats[i*3+1]:bld.y+1.7,z=seats&&i*3<seats.length?seats[i*3+2]:k.z+Math.sin(a)*bld.d*.42,tall=(.35+k.at*1.1)*(tended?1:.35);
+    flame(x,y-tall*.2,z,tall*.7,tall,.2,.85,t*1.9+i*2.1);for(let j=0;j<2;j++){const q=(t*.22+j/2+i*.31)%1;puff(x+q*q*1.6,y+.3+q*(2.5+k.at*3),z,(.5+q*1.8)*(.6+k.at),.1+q*.2,(1-q)*Math.min(1,q*7)*(.35+k.at*.5),i*.37+j);}}
+  }
   for(const b of f.burning.slice(0,CAP)){
    const bld=buildings.get(b.bid),foot=bld?bld.y:game.height(b.x,b.z),wall=!!bld&&['palisade','gate','stonewall'].includes(bld.type),high=wall?1.5:2.3,top=foot+high,seed=b.id*1.7;
    const hw=Math.max(.7,(bld?bld.w:3)/2),hd=Math.max(.7,(bld?bld.d:3)/2),grow=Math.min(1,.25+b.progress*1.4),reach=Math.hypot(hw,hd);

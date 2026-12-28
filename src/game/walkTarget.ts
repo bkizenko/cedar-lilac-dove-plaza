@@ -13,7 +13,8 @@ import {isRouted} from './battleState';
 import {DAWN,duskglass,glassOn,pickGlass} from './eras/solar/dawn';
 import {armName,armNear,armOnRack,armsBearer,rackTakeWords,takeArm,takeFromRack} from './arms/spoils';
 import {fallenFlag,raiseFlag} from './fallenFlag';
-import {TORCH,canRob,lootAt,loadWords,takeLoad,torchIt,lookRound} from './nightRaid';
+import {kindle,kindlingOf,KINDLE_WORDS,willNotBurn} from './forces/kindling';
+import {TORCH,canRob,lootAt,loadWords,takeLoad,lookRound} from './nightRaid';
 import {atDoor,canEnter} from './roomPlan';
 import {beginLootReturn} from './stolenCargo';
 import {isBurning,takesTorch} from './forces/fire';
@@ -68,7 +69,7 @@ function personSeen(g:Game,u:Unit,o:Unit,d:number):Cast{
 }
 function houseSeen(g:Game,u:Unit,b:Building,hands:boolean,d:number):Cast{
  const name=b.ownCamp?'Camp':BUILDINGS[b.type]?.name??b.type,only:Cast={deed:'name',word:name,can:false,id:b.id,node:b};
- if(d<=R.reach&&TORCH.has(u)&&takesTorch(b)&&g.finished(b)&&!isBurning(g,b.id))return{deed:'fire',word:'Set fire to the '+name.toLowerCase(),can:true,id:b.id,node:b};
+ if(d<=R.reach&&TORCH.has(u)&&takesTorch(b)&&g.finished(b)&&!isBurning(g,b.id))return{deed:'fire',word:(kindlingOf(g,b.id)?'Go on with the fire':'Set fire to the '+name.toLowerCase()),can:true,id:b.id,node:b,offer:torchWork(g,u,b)};
  // before the door one goes in; the work of the house is taken up at any other side
  if(atDoor(u,b)&&canEnter(g,b)&&(b.team===0?!isBurning(g,b.id):!g.isFoe(0,b.team))&&!(u.carry>0&&atSupplyDrop(g,u)))return{deed:'enter',word:'Go in',can:true,id:b.id,node:b};
  if(b.team!==0&&g.isFoe(0,b.team)&&d<=R.reach+1&&!TORCH.has(u)&&takesTorch(b)&&g.finished(b)&&!canRob(b)&&!isBurning(g,b.id))return{...only,word:`${name} · T for a torch, then E burns it`};
@@ -82,6 +83,13 @@ function houseSeen(g:Game,u:Unit,b:Building,hands:boolean,d:number):Cast{
  if(b.type==='farm'&&g.finished(b))return{deed:'work',word:b.crop?.ripened?'Reap':'Work the field',can:true,id:b.id,node:b};
  const w=houseWork(g,u,b);if(w)return{deed:w.deed,word:w.word,can:true,id:b.id,node:b,offer:w};
  return only;
+}
+/** The torch is held to the house until it burns. Whoever of one's own stands by with nothing better to do holds theirs to it too. */
+function torchWork(g:Game,u:Unit,b:Building):NonNullable<Seen['offer']>{
+ let last=0;return{deed:'fire',word:'Set fire to it',begin:()=>{const why=willNotBurn(g,b);if(why){g.banner(why,2);return false;}last=g.state.time;return true;},busy:()=>{
+  if(b.hp<=0||isBurning(g,b.id))return false;const now=g.state.time,dt=Math.max(0,Math.min(.5,now-last));last=now;if(u.order!=='hold'){u.order='hold';u.target=null;}u.stationOnArrival=true;if(dt<=0)return true;
+  const reach=Math.max(b.w,b.d)/2+7;for(const o of g.state.units)if(o!==u&&o.team===u.team&&o.hp>0&&!o.prisoner&&!o.boat&&!o.rout&&!o.withdraw&&(!o.target||o.target.kind==='building')&&!isDependent(g,o)&&(o.militia||o.type!=='worker')&&Math.hypot(o.x-b.x,o.z-b.z)<reach&&Math.hypot(o.vx,o.vz)<.6){o.facing=Math.atan2(b.x-o.x,b.z-o.z);o.workReason=KINDLE_WORDS;kindle(g,o.id,b,dt);if(isBurning(g,b.id))break;}
+  if(isBurning(g,b.id)||kindle(g,u.id,b,dt)){if(b.team!==0){u.prowl={deed:'burn',building:b.id,owner:b.team,phase:'home',t:0};lookRound(g,u,b.team,'burn',4);}return false;}return !willNotBurn(g,b);}};
 }
 /** Set the hands to it. True when the person has begun (or is done at once). `begin` gives the ordinary rules their turn. */
 export function doDeed(g:Game,u:Unit,seen:Seen,begin:()=>void):boolean{
@@ -97,9 +105,9 @@ export function doDeed(g:Game,u:Unit,seen:Seen,begin:()=>void):boolean{
  if(seen.deed==='flag'){const r=raiseFlag(g,u,seen.id);if(!r)return false;g.onSfx('fight:horn',{x:u.x,z:u.z});g.banner(r,4);return true;}
  if(seen.deed==='take'){const o=seen.unit!,was=u.conflictIntent;u.conflictIntent='capture';const r=acceptPrisonerSurrender(g,o,u.team,true);if(was)u.conflictIntent=was;else delete u.conflictIntent;g.banner(r.accepted?`${o.name||'The prisoner'} walks with you. Lead them home`:r.reason,3);return r.accepted;}
  if(!seen.node)return false;
- if(seen.deed==='steal'||seen.deed==='fire'){
-  const b=seen.node as Building;if(seen.deed==='fire'){const why=torchIt(g,b);if(why){g.banner(why,2);return false;}}else{const l=takeLoad(g,u,b);if(!l)return false;g.onSfx('drop',{x:u.x,z:u.z});}
-  if(b.team!==0){u.prowl={deed:seen.deed==='fire'?'burn':'steal',building:b.id,owner:b.team,phase:'home',t:0};lookRound(g,u,b.team,u.prowl.deed,4);}return true;
+ if(seen.deed==='steal'){
+  const b=seen.node as Building;const l=takeLoad(g,u,b);if(!l)return false;g.onSfx('drop',{x:u.x,z:u.z});
+  if(b.team!==0){u.prowl={deed:'steal',building:b.id,owner:b.team,phase:'home',t:0};lookRound(g,u,b.team,u.prowl.deed,4);}return true;
  }
  if(seen.deed==='store'&&!u.carry){begin();return beginLootReturn(g,u,0);}
  // Orders go to whoever is picked: that is this one person, for the length of the order.

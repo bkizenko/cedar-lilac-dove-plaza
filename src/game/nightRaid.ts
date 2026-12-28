@@ -12,6 +12,7 @@ import {acceptPrisonerSurrender} from './captivity';
 import {nudgeSocietyRelation,recordedGrievance,recordSocietyContact} from './societyRelations';
 import {villagePersonality} from './villagePersonality';
 import {isDependent,reserveSeconds} from './settlement';
+import {kindle,willNotBurn} from './forces/kindling';
 import {ensureFireState,igniteBuilding,isBurning,takesTorch} from './forces/fire';
 import {FORCES} from './forces/rules';
 import {markFatal} from './losses';
@@ -124,10 +125,10 @@ export function nightRaidAI(g:Game,u:Unit,dt:number):boolean{
  }
  if(away<34&&!p.seen){p.t+=0;const s=Math.floor(g.state.time),was=Math.floor(g.state.time-dt);if(s!==was&&lookRound(g,u,p.owner,p.deed)){home(g,u);return false;}}
  if(away>u.r+2.2&&!g.buildingWorkReached(u,b)){const s=g.interactionSpot(u,b);if(!s){home(g,u);return false;}u.tx=s.x;u.tz=s.z;u.workReason=p.deed==='burn'?'Running with a torch':'Creeping up in the dark';g.steer(u,dt);return true;}
- u.order='hold';u.facing=Math.atan2(b.x-u.x,b.z-u.z);u.workReason=p.deed==='burn'?'Setting the roof alight':p.deed==='spy'?'Listening at the door':'Going through their stores';p.t+=dt;if(p.t<(p.deed==='spy'?SPYING.listen:R.workSeconds))return true;
+ u.order='hold';u.facing=Math.atan2(b.x-u.x,b.z-u.z);u.workReason=p.deed==='burn'?'Setting the roof alight':p.deed==='spy'?'Listening at the door':'Going through their stores';if(p.deed==='burn'){const why=willNotBurn(g,b);if(!why&&!kindle(g,u.id,b,dt))return true;if(why&&u.team===0)g.banner(why,3);home(g,u);return false;}
+ p.t+=dt;if(p.t<(p.deed==='spy'?SPYING.listen:R.workSeconds))return true;
  if(p.deed==='spy'){p.news=overhear(g,p.owner);home(g,u);return false;}
- if(p.deed==='burn'){const why=torchIt(g,b);if(why&&u.team===0)g.banner(why,3);}
- else{const l=takeLoad(g,u,b);if(u.team===0)g.banner(l?`Got away with ${loadWords(l)}`:'Nothing worth taking',3);}
+ {const l=takeLoad(g,u,b);if(u.team===0)g.banner(l?`Got away with ${loadWords(l)}`:'Nothing worth taking',3);}
  home(g,u);return false;
 }
 function hueAndCry(g:Game,u:Unit,dt:number):boolean{

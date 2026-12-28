@@ -17,7 +17,8 @@ import {wildKind} from './animalSpecies';
 import type {Game} from './sim';
 import type {Building,Unit,Livestock} from './types';
 import {FORCES} from './forces/rules';
-import {igniteBuilding,isBurning,takesTorch,burningBuildings} from './forces/fire';
+import {kindleBlow} from './forces/kindling';
+import {isBurning,takesTorch,burningBuildings} from './forces/fire';
 import {noteAttack} from './animalBehaviour';
 import {setCarriedFood} from './tradeFood';
 import {markStolenLoad,stolenMarkRoom} from './stolenCargo';
@@ -43,7 +44,7 @@ export const raidWarAblaze=(g:Game,t:unknown)=>{const b=t as Building|null|undef
 export function raidWarStrike(g:Game,attacker:Unit,target:Building):number{
  if(!raidWarOn(g)||target.hp<=0)return 1;
  let torched=isBurning(g,target.id);
- if(!torched&&takesTorch(target)&&g.finished(target)&&(g.state.forces?.wet??0)<FORCES.fireGrid.torchWetFrom)torched=!!igniteBuilding(g,target,'raid');
+ if(!torched&&takesTorch(target)&&g.finished(target)&&(g.state.forces?.wet??0)<FORCES.fireGrid.torchWetFrom){kindleBlow(g,attacker,target);torched=true;}
  if(target.type==='henhouse')robHens(g,attacker,target);
  if(target.type==='pen')rustle(g,attacker,target);
  return torched&&!BARS.has(target.type)?RAID_WAR_RULES.chipShare:1;

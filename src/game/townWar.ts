@@ -1,7 +1,8 @@
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {standOrder} from './standingOrder';
-import {ensureFireState,takesTorch,igniteBuilding,isBurning} from './forces/fire';
+import {ensureFireState,takesTorch,isBurning} from './forces/fire';
+import {kindleBlow} from './forces/kindling';
 import {FORCES} from './forces/rules';
 import {isDependent,reserveSeconds} from './settlement';
 import {societyRelation} from './societyRelations';
@@ -89,7 +90,7 @@ export function townBlow(g:Game,u:Unit,b:Building):number|undefined{
  if(!u.townGoal)return undefined;if(u.townGoal!=='burn')return 1;
  ensureFireState(g.state);
  if(isBurning(g,b.id))return R.chip;
- return takesTorch(b)&&g.finished(b)&&(g.state.forces?.wet??0)<FORCES.fireGrid.torchWetFrom&&igniteBuilding(g,b,'raid')?R.chip:1;
+ return takesTorch(b)&&g.finished(b)&&(g.state.forces?.wet??0)<FORCES.fireGrid.torchWetFrom?(kindleBlow(g,u,b),R.chip):1;
 }
 /** Those who came to burn leave a burning house to the fire and light the next. */
 export const leaveToFire=(g:Game,u:Unit,b:unknown)=>u.townGoal==='burn'&&!!b&&(b as Building).kind==='building'&&isBurning(g,(b as Building).id);

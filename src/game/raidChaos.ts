@@ -1,7 +1,8 @@
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {raidWarOn,raidWarAblaze} from './raidWar';
-import {igniteBuilding,flammability} from './forces/fire';
+import {flammability} from './forces/fire';
+import {kindle,KINDLE_WORDS,willNotBurn} from './forces/kindling';
 import {FORCES} from './forces/rules';
 import {eachNear,moments} from './strike';
 import {isLeaving} from './battleState';
@@ -34,8 +35,8 @@ function torchAI(g:Game,u:Unit,dt:number):boolean{
  // Pressed far from the roof they must fight; close to it they get the throw in first.
  if(pressed&&gap>R.dashMeters)return false;
  if(gap>u.r+R.torchReach&&!g.buildingWorkReached(u,b)){const spot=g.interactionSpot(u,b);if(!spot){m.roof=undefined;return false;}return steerTo(g,u,spot.x,spot.z,dt,'Running with a torch');}
- u.target=null;u.order='hold';u.facing=Math.atan2(b.x-u.x,b.z-u.z);u.workReason='Setting the roof alight';m.at+=dt;
- if(m.at>=R.torchSeconds){if(igniteBuilding(g,b,'raid'))m.lit++;else m.lit=R.roofs;m.roof=undefined;m.at=0;}
+ u.target=null;u.order='hold';u.facing=Math.atan2(b.x-u.x,b.z-u.z);u.workReason=KINDLE_WORDS;m.at+=dt;
+ if(willNotBurn(g,b)){m.lit=R.roofs;m.roof=undefined;m.at=0;}else if(kindle(g,u.id,b,dt)){m.lit++;m.roof=undefined;m.at=0;}
  return true;
 }
 function riderAI(g:Game,u:Unit,dt:number):boolean{

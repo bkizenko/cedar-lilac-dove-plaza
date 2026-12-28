@@ -32,6 +32,7 @@ const gunLook=(u:UnitLike)=>GUN_LOOK[u.firearm??'']??(u.type==='rifleman'?GUN_LO
 const sword=(u:UnitLike)=>u.firearm==='matchlock';
 function standing(i:WorkInput):WorkChoice{const t=i.u.type,gun=gunLook(i.u);if(gun)return i.u.bowAside&&sword(i.u)?{motion:null,right:'blade',hold:'blade'}:{motion:null,right:gun.prop,hold:'gun'};if(i.u.bowAside)return {motion:null,right:'knife',hold:'blade'};if(t==='leader')return {motion:null,right:'standard',hold:'spear'};if(SPEARS.has(t))return {motion:null,right:'spear',hold:'spear'};if(t==='swordsman')return {motion:null,right:i.age>=10?'sunBlade':'blade',hold:'blade'};if(t==='warden')return {motion:null,right:'axe',hold:'blade'};if(BOWS.has(t))return {motion:null,left:'bow',hold:'bow'};return {motion:null};}
 export function workFor(clip:ClipId,i:WorkInput):WorkChoice{
+ if(i.u.workReason==='Setting the roof alight'&&i.u.order!=='move')return M('kindle',{right:'torchStick',left:null});
  const rec=i.act.recipe??'',f=i.act.fieldAction,stand=standing(i);
  switch(clip){
   case 'idle':return stand;
@@ -54,7 +55,7 @@ export function workFor(clip:ClipId,i:WorkInput):WorkChoice{
   case 'craft':return /knap|flint|stone|antler|bone/i.test(rec)?M('knap'):/forge|cast|shoe|carbur|strike|coin|copper|bronze|iron|steel|nail/i.test(rec)?M('smith'):/mix|dye|ink|pulp|grind|crush/i.test(rec)?M('pound'):/sew|hide|leather|cloth/i.test(rec)?M('sew'):M(i.r<.5?'build':'knap');
   case 'thrust':return M(i.shield?'thrustShield':'thrust',{fight:true,right:i.swing??'spear'});
   case 'shoot':{const gun=gunLook(i.u);
-   if(i.u.bowAside&&(i.u.bowAside as {gun?:string}).gun)return M('fireQuick',{fight:true,right:'pistol',left:null});
+   if(i.u.bowAside&&(i.u.bowAside as {gun?:string}).gun)return M('firePistol',{fight:true,right:'pistol',left:null});
    // the enemy is upon them: bayonet, butt, sword or knife
    if(i.u.bowAside)return !gun?M('slash',{fight:true,right:'knife'}):sword(i.u)?M('slash',{fight:true,right:'blade'}):gun.prop==='bayonetMusket'||i.u.firearm==='boltRifle'?M('thrust',{fight:true,right:gun.prop}):M('club',{fight:true,right:gun.prop});
    return gun?M(gun.motion,{fight:true,right:gun.prop}):M('shoot',{fight:true,left:null});}

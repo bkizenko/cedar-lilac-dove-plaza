@@ -40,7 +40,7 @@ export const SIDE_GUNS:Readonly<Record<SideGunKind,Firearm>>={
 };
 /** What hangs at a gunner's belt: a sword or a bayonet did for most; those whose own weapon is bad close up, and in late ages nearly everybody, have a side gun. Undefined: none. */
 export function sideGunOf(u:Pick<Unit,'type'|'firearm'|'id'>,age:number):SideGunKind|undefined{
- const f=u.firearm;if(!f||!BODIES.has(u.type)||age<5)return undefined;if(age>=7||FIREARMS[f].age>=7)return 'autoPistol';if(age>=6&&u.type==='rifleman')return u.id%3===0||f==='repeater'?'revolver':undefined;return u.id%4===0?'pistol':undefined;
+ const f=u.firearm;if(!f||!BODIES.has(u.type)||age<5)return undefined;if(age>=7||FIREARMS[f].age>=7)return 'autoPistol';if(age>=6&&u.type==='rifleman')return u.id%2===0||f==='repeater'?'revolver':undefined;return u.id%2===0?'pistol':undefined;
 }
 export const isFirearm=(k:unknown):k is FirearmKind=>typeof k==='string'&&Object.hasOwn(FIREARMS,k);
 /** Older saves have only whole loads. A partial load requires a named gun and a remaining load. */

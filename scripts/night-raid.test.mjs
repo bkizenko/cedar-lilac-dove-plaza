@@ -29,7 +29,7 @@ test('in person: steal at a store, set fire with a torch in the hand, take a bea
  const f=pair(0,1),{g,store,o}=f;night(g);const u=f.people[0];f.near(u);for(const x of g.state.units)if(x.team===1){x.x=o.hall.x-60;x.z=o.hall.z+40;}takeHand(g,u);
  const see=t=>{const eye={x:u.x,y:g.height(u.x,u.z)+1.6,z:u.z},yaw=Math.atan2(-(t.x-u.x),-(t.z-u.z));return lookedAt(g,u,eye,yaw,-.12);};g.updateVision(0);g.revealMap=true;g.updateVision(0);
  let s=see(store);assert.equal(s?.deed,'steal',JSON.stringify(s?.word));assert.ok(doDeed(g,u,s,()=>{}));assert.ok(u.carry>0||u.itemCargo);assert.equal(g.isFoe(0,1),false);
- TORCH.add(u);s=see(store);assert.equal(s.deed,'fire',s.word);assert.ok(doDeed(g,u,s,()=>{}));assert.ok(isBurning(g,store.id));TORCH.delete(u);
+ TORCH.add(u);s=see(store);assert.equal(s.deed,'fire',s.word);assert.ok(doDeed(g,u,s,()=>{}));assert.ok(!isBurning(g,store.id),'not at a touch (28 Dec)');for(let i=0;i<400&&s.offer.busy();i++)g.state.time+=.1;assert.ok(isBurning(g,store.id));TORCH.delete(u);
  g.makeHostile(1);Object.assign(u,{militia:true,type:'spearman',range:2.4});const e=g.state.units.find(x=>x.team===1&&x.type==='worker');for(const x of g.state.units)if(x.team===1&&x!==e){x.x=o.hall.x-60;x.z=o.hall.z+40;}
  e.x=u.x-1.5;e.z=u.z;e.y=u.y;delete e.shelterId;s=lookedAt(g,u,{x:u.x,y:u.y+1.6,z:u.z},Math.atan2(1.5,0),-.2);assert.equal(s?.deed,'take',JSON.stringify(s?.word));assert.ok(doDeed(g,u,s,()=>{}),g.state.banner);assert.ok(e.prisoner);
 });

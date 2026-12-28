@@ -31,7 +31,7 @@ function leave(g:Game,u:Unit,p?:P){delete u.wallStand;if(p){const w=g.walkable(p
 export function manWall(g:Game,units:readonly Unit[],at:Building,now=false):number{
  if(!TOPS.has(at.type)||at.hp<=0||!g.finished(at))return 0;const pieces=g.state.buildings.filter(b=>b.team===at.team&&b.hp>0&&TOPS.has(b.type)&&g.finished(b)).sort((a,b)=>dist(a,at)-dist(b,at));
  const taken=new Set(g.state.units.filter(u=>u.wallStand&&!units.includes(u)&&u.hp>0).map(u=>u.wallStand!.b+':'+u.wallStand!.side)),free:{b:Building;side:-1|1}[]=[];
- for(const b of pieces)for(const side of [-1,1] as const)if(!taken.has(b.id+':'+side)&&dist(b,at)<=60&&way(g,undefined,b,side))free.push({b,side});
+ for(const b of pieces)if(b.type!=='gate'||pieces.every(p=>p.type==='gate'))for(const side of [-1,1] as const)if(!taken.has(b.id+':'+side)&&dist(b,at)<=60&&way(g,undefined,b,side))free.push({b,side});
  const go=units.filter(u=>u.hp>0&&u.team===at.team&&!u.prisoner&&!u.boat&&!u.rout&&u.type!=='cavalry'&&u.gunId===undefined).sort((a,b)=>Number(b.range>=8)-Number(a.range>=8)||a.id-b.id);let n=0,up=0;
  const inPost=new Set(go.filter(u=>u.wallStand?.top));for(const u of inPost){const k=free.findIndex(f=>f.b.id===u.wallStand!.b&&f.side===u.wallStand!.side);if(k>=0)free.splice(k,1);}
  for(const u of go){if(u.wallStand?.top&&!u.wallStand.foe&&u.order==='hold'&&(wallOf(g,u.wallStand.b)?dist(wallOf(g,u.wallStand.b)!,at):99)<=60){up++;continue;}const f=free[n];if(!f||dist(f.b,at)>60)break;n++;if(u.wallStand?.top&&u.wallStand.b===f.b.id){u.wallStand.side=f.side;continue;}if(u.wallStand?.top)leave(g,u,foot(wallOf(g,u.wallStand.b)??f.b,inward(g,f.b),0));

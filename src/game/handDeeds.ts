@@ -14,7 +14,7 @@ import {campIssue,makeCamp} from './ownCamp';
 
 /** The rest of a villager's day, done by the player's own person: put out a fire, make what the place makes, mend a wall, see to the herd, bring in a wild one, draw water.
  *  Each is the ordinary order given to this one person: the same goods, time and skill. */
-export type HandWork='douse'|'make'|'mend'|'tend'|'tame'|'water'|'camp';
+export type HandWork='fire'|'douse'|'make'|'mend'|'tend'|'tame'|'water'|'camp';
 export type HandOffer={deed:HandWork;word:string;begin:()=>boolean;/** still at it */busy:()=>boolean};
 const MADE:readonly WeaponKind[]=['spear','arrows','bow','shield','blade'];
 const emptyHands=(u:Unit)=>!u.carry&&!Object.values(u.itemCargo??{}).some(n=>(n??0)>0);

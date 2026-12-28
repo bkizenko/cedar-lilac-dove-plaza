@@ -31,7 +31,7 @@ export function WalkOverlay({engine}:{engine:Engine}){
    // two names in one place: the nearer keeps its name, the other only its mark
    {const taken:number[]=[];for(const el of [...r.querySelectorAll<HTMLElement>('.hw-walk-compass b')].filter(e=>e.style.visibility!=='hidden').sort((a,b)=>+a.dataset.far!-+b.dataset.far!)){const x=parseFloat(el.style.left),full=taken.some(q=>Math.abs(q-x)<21);el.classList.toggle('is-tight',full);if(!full)taken.push(x);}}
    // React only hears of what changes the words, the marks or the shapes.
-   const sig=[w.name,w.foe&&[w.foe.name,Math.round(w.foe.health*50),w.foe.since<.35,w.foe.down].join(),w.guard,w.shield,w.far,w.mark,w.hit,w.order,w.company,w.seen?.word,w.seen?.can,w.working,w.out,w.things.map(t=>t.key+t.on).join(),w.arrows,w.torch,w.gun&&[w.gun.name,w.gun.mag,w.gun.spare,w.gun.loading!==null].join(),w.scope,w.crouch,w.shoulder,w.wheel?.pick,!!w.wheel,w.paused,w.load,w.places.map(p=>p.name+Math.round(Math.atan2(p.x-w.x,-(p.z-w.z))*20)+Math.round(Math.hypot(p.x-w.x,p.z-w.z)/5)).join(),engine.firstPersonCursorFree,engine.mouseWanted].join('|');
+   const sig=[w.name,w.foe&&[w.foe.name,Math.round(w.foe.health*50),w.foe.since<.35,w.foe.down].join(),w.guard,w.shield,w.far,w.mark,w.hit,w.order,w.company,w.seen?.word,w.seen?.can,w.working,w.kindle&&Math.round(w.kindle.at*50)+'/'+w.kindle.hands,w.out,w.things.map(t=>t.key+t.on).join(),w.arrows,w.torch,w.gun&&[w.gun.name,w.gun.mag,w.gun.spare,w.gun.loading!==null].join(),w.scope,w.crouch,w.shoulder,w.wheel?.pick,!!w.wheel,w.paused,w.load,w.places.map(p=>p.name+Math.round(Math.atan2(p.x-w.x,-(p.z-w.z))*20)+Math.round(Math.hypot(p.x-w.x,p.z-w.z)/5)).join(),engine.firstPersonCursorFree,engine.mouseWanted].join('|');
    if(sig!==last){last=sig;setV(w);}
   };
   id=requestAnimationFrame(frame);return()=>cancelAnimationFrame(id);
@@ -49,6 +49,7 @@ export function WalkOverlay({engine}:{engine:Engine}){
   {v.foe&&<div className={'hw-walk-foe'+(v.foe.down?' is-down':'')} role="status"><b>{v.foe.name}</b><span><i style={{width:v.foe.health*100+'%'}}/></span></div>}
   {v.foe&&v.foe.since<.35&&<i className={'hw-walk-struck'+(v.foe.down?' is-down':'')} aria-hidden="true"/>}
   {v.hit&&<b className="hw-fighter-hit" role="status">{v.hit}</b>}
+  {v.kindle&&<div role="progressbar" aria-label="Fire" aria-valuenow={Math.round(v.kindle.at*100)} style={{position:'absolute',left:'50%',top:'calc(50% + 74px)',transform:'translateX(-50%)',width:220,textAlign:'center',color:'#fff',fontSize:13,fontWeight:600,textShadow:'0 1px 3px #000'}}><div style={{height:8,borderRadius:4,background:'rgba(20,16,12,.6)',overflow:'hidden',marginBottom:4}}><div style={{height:'100%',width:`${v.kindle.at*100}%`,background:'#ff9a3c'}}/></div>{v.kindle.hands>1?`${v.kindle.hands} torches`:'More torches go faster'}</div>}
   {word&&(v.working||v.seen?.can?<p className="hw-walk-word" role="status"><kbd>E</kbd>{word}</p>:<p className="hw-walk-word is-name">{word}</p>)}
   {(engine.firstPersonCursorFree||engine.mouseWanted)&&<p className="hw-walk-free" role="status">Click to look around</p>}
   {v.paused&&!engine.firstPersonCursorFree&&!engine.mouseWanted&&<p className="hw-walk-free" role="status"><kbd>P</kbd>Paused</p>}
