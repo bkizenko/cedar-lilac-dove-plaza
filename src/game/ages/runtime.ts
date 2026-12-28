@@ -50,7 +50,7 @@ export function serviceLine(g:Game,b:Building):string|null{
  const extra=eraNotes(g,b);
  const id=(Object.keys(AGE_SERVICES) as AgeServiceId[]).find(k=>AGE_SERVICES[k].type===b.type);if(!id)return extra;
  const left=Math.ceil((b.service?.until??0)-g.state.time);
- const line=left>0?`Working: ${AGE_SERVICES[id].gives} · ${left}s left`:`Idle. When worked: ${AGE_SERVICES[id].gives}`;return extra?`${line} · ${extra}`:line;
+ const line=left>0?`Working: ${AGE_SERVICES[id].gives} · ${left}s left`:`When worked: ${AGE_SERVICES[id].gives}`;return extra?`${line} · ${extra}`:line;
 }
 registerProductionPracticeHook('ages:service',(g,ev)=>{
  if(!isAgeService(ev.recipe))return;const b=g.state.buildings.find(b=>b.id===ev.project.workplace&&b.team===ev.team);if(!b)return;

@@ -22,7 +22,7 @@ registerEraPart({id:'feared',
   for(const [k,r] of Object.entries(l)){const from=Number(k),t=g.tribe(from);if(!t?.alive){delete l[k];continue;}
    r.left-=years;r.off=Math.max(0,r.off-years);if(r.paid!==undefined)r.paid+=years;if(r.left<=0&&!r.off){delete l[k];continue;}
    if(r.off||r.left<=0)continue;r.due+=years*F.times;if(r.due<1)continue;
-   if(societyPower(g,team,false)<societyPower(g,from,false)*F.strength){r.due=.75;continue;} // not afraid today
+   if(societyPower(g,team,true)<societyPower(g,from,true)*F.strength){r.due=.75;continue;} // not afraid today; both are judged as they would stand if called to arms
    r.due=0;const spare=t.food*Math.max(0,1-F.keep/Math.max(F.keep,reserveSeconds(g,from))),n=Math.floor(Math.min(t.food*F.share,spare,TRADE_FOOD_RULES.maximumUnits));if(n<F.least)continue;
    const lots=planFoodWithdrawal(g,from,n);if(!lots||!commitFoodWithdrawal(g,from,lots))continue;receiveFoodLots(g,team,lots);const first=r.paid===undefined;r.paid=0;r.left=Math.max(r.left,1/F.times+.1);nudgeSocietyRelation(g,from,team,{grievance:.02});
    const text=`${t.name} send ${n} food to be left alone`;tell(g,team,text);if(team===0)g.banner(first?`${text}. Rob them again and they stop`:text,first?8:4);
