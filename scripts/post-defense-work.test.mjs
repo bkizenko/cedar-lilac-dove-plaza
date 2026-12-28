@@ -4,8 +4,7 @@ import {withdrawingRaider} from '../src/game/demobilization.ts';
 import {Game} from '../src/game/sim.ts';
 import {UNITS} from '../src/game/constants.ts';
 import {callVillageDefense,soundDefenseHorn} from '../src/game/defense.ts';
-import {tickAutoDefence} from '../src/game/autoDefence.ts';
-import {supplyApproach} from '../src/game/campAnchor.ts';
+import {reachedSupplyDrop,supplyApproach} from '../src/game/campAnchor.ts';
 import {village} from './one-auto-world.mjs';
 import {enableCombatDoctrine} from '../src/game/combatDoctrine.ts';
 import {assignGuardDuty,dutyOf} from '../src/game/guardDuty.ts';
@@ -29,7 +28,7 @@ function fixture(auto=false){
  return {g,u,hall,tree};
 }
 function step(g,seconds,done=()=>false){const end=g.state.time+seconds;while(g.state.time<end&&!done()){g.step(.1);assert.deepEqual(g.simulationErrors,[]);if(g.state.ended||g.state.paused)break;}return done();}
-function info(g,u){return JSON.stringify({t:g.state.time,type:u.type,militia:u.militia,hunt:u.huntOnly,job:u.job,lock:u.jobLock,order:u.order,emergency:u.emergency,demob:u.demobilizing,x:u.x,z:u.z,hp:u.hp,carry:u.carry,wood:g.tribe(0).wood,spears:g.tribe(0).spears,reason:u.workReason});}
+function info(g,u){return JSON.stringify({t:g.state.time,type:u.type,militia:u.militia,hunt:u.huntOnly,job:u.job,lock:u.jobLock,order:u.order,emergency:u.emergency,demob:u.demobilizing,x:u.x,z:u.z,hp:u.hp,carry:u.carry,wood:g.tribe(u.team).wood,spears:g.tribe(u.team).spears,reason:u.workReason});}
 // A lone defender faces an already hurt raider who can still fight.
 // Require a fresh hit and a real withdrawal or death before testing work.
 function raider(g,x=10,z=36){
@@ -544,8 +543,8 @@ scenario('a guard struck directly beyond the alarm radius responds, resumes cust
  assert.equal(u.militia,false);assert.equal(g.tribe(0).spears,1);
  console.log(JSON.stringify({resumedAt,woodAt:receipt().timeSeconds,wood:receipt().amount,spears:g.tribe(0).spears}));
 });
-scenario('a rival guard keeps custody through a distant automatic alarm and resumes the saved work after Continue',()=>{
- const {g:opening,crew:[resident],hall,tribe,node}=village(1,{people:1,wood:0,stone:0});
+function rivalLoan(){
+ const {g:opening,crew:[resident],hall,store,tribe,node}=village(1,{people:1,wood:0,stone:0});
  delete opening.state.fullAutonomy;
  opening.state.campSites=opening.state.campSites.filter(site=>site.team===0);
  opening.state.conflict='balanced';opening.state.paused=false;opening.dayPhase=()=>.5;
@@ -558,10 +557,36 @@ scenario('a rival guard keeps custody through a distant automatic alarm and resu
  assert.equal(callVillageDefense(opening,hall,[first],false,1).ready,1);
  assert.equal(resident.emergency?.autoArmed,true,info(opening,resident));assert.equal(tribe.spears,0);
  assert.ok(step(opening,35,()=>repelled(first)),info(opening,resident));
- // The custody request arrives before the defender walks back to a cache.
- assert.ok(resident.emergency?.autoArmed);
- resident.x=29;resident.z=42;opening.invalidateRoute(resident);
+ return {opening,resident,hall,store,tribe};
+}
+scenario('a rival defender without custody returns one spear and delivers fresh timber',()=>{
+ const {opening:g,resident:u,hall,store,tribe}=rivalLoan();
+ const playerSpears=g.tribe(0).spears,returns=[];
+ g.observeDefenseKit=(action,actor,drop)=>()=>{
+  if(action==='return'&&actor.id===u.id)returns.push({team:drop.team,id:drop.id,stock:tribe.spears});
+ };
+ const receipt=()=>g.state.simulationEvents?.recent.find(row=>row.kind==='cargo_delivered'&&row.actorId===u.id&&row.team===1&&row.resource==='wood');
+ assert.ok(step(g,190,()=>!!receipt()),info(g,u));
+ assert.equal(returns.length,1);
+ assert.equal(returns[0].team,1);
+ assert.equal(returns[0].stock,1);
+ assert.ok([hall.id,store.id].includes(returns[0].id));
+ assert.ok([hall.id,store.id].includes(receipt().storeId));
+ assert.equal(u.job,'wood');assert.equal(u.jobLock,true);assert.equal(u.militia,false);
+ assert.equal(g.tribe(0).spears,playerSpears);
+ console.log('rival ordinary return',JSON.stringify({weapon:returns[0],wood:receipt().amount,store:receipt().storeId}));
+});
+scenario('a rival guard keeps custody through a distant automatic alarm and resumes the saved work after Continue',()=>{
+ const {opening,resident,hall,store,tribe}=rivalLoan();
+ // A single step at either cache can start and finish stand-down. Separate
+ // the already-armed defender from both stores before the natural calm.
+ assert.equal(resident.emergency?.autoArmed,true);
+ resident.x=-42;resident.z=39;opening.invalidateRoute(resident);
+ assert.equal(reachedSupplyDrop(opening,resident,1),undefined);
+ assert.ok([hall,store].every(cache=>!!supplyApproach(opening,resident,cache)));
  assert.ok(step(opening,30,()=>resident.demobilizing),info(opening,resident));
+ assert.equal(reachedSupplyDrop(opening,resident,1),undefined);
+ assert.equal(tribe.spears,0);
  const near=opening.spawnUnit('spearman',resident.x+1,resident.z+2,1);
  const survivor=opening.spawnUnit('worker',near.x+1,near.z+1,2);
  const other=opening.spawnUnit('worker',near.x+2,near.z+1,2);
@@ -576,8 +601,8 @@ scenario('a rival guard keeps custody through a distant automatic alarm and resu
  const second=raider(opening,hall.x+46*dx,hall.z+46*dz);
  Object.assign(near,{x:second.x-4*dx,z:second.z-4*dz,standingGuard:true});
  opening.invalidateRoute(near);second.order='attack';second.target=near;
- assert.equal(tickAutoDefence(opening,1),true);
- assert.ok(near.emergency);assert.equal(near.target,second);
+ assert.ok(step(opening,18,()=>near.emergency?.defending&&near.target===second),
+  JSON.stringify({guard:JSON.parse(info(opening,near)),attacker:JSON.parse(info(opening,second)),distance:Math.hypot(resident.x-second.x,resident.z-second.z)}));
  assert.equal(resident.emergency,undefined,info(opening,resident));
  assert.equal(presentPrisonerGuard(opening,survivor)?.id,resident.id);
  assert.equal(tribe.spears,0);
@@ -591,17 +616,22 @@ scenario('a rival guard keeps custody through a distant automatic alarm and resu
  const find=id=>g.state.units.find(person=>person.id===id);
  const u=find(resident.id),prisoner=find(survivor.id),attacker=find(second.id);
  const returned=[];
- g.observeDefenseKit=(action,actor,store)=>()=>{if(action==='return'&&actor.id===u.id)returned.push({team:store.team,id:store.id});};
+ g.observeDefenseKit=(action,actor,store)=>()=>{if(action==='return'&&actor.id===u.id)returned.push({team:store.team,id:store.id,stock:g.tribe(actor.team).spears});};
  const playerSpears=g.tribe(0).spears;
+ assert.equal(presentPrisonerGuard(g,prisoner)?.id,u.id);
  assert.ok(step(g,30,()=>repelled(attacker)),info(g,find(near.id)));
  assert.equal(presentPrisonerGuard(g,prisoner)?.id,u.id);assert.equal(g.tribe(1).spears,0);
+ assert.deepEqual(returned,[]);
  assert.equal(releasePrisoner(g,prisoner.id),true);
  const receipt=()=>g.state.simulationEvents?.recent.find(row=>row.kind==='cargo_delivered'&&row.actorId===u.id&&row.team===1&&row.resource==='wood');
  assert.ok(step(g,175,()=>!!receipt()),JSON.stringify({guard:JSON.parse(info(g,u)),rivalWood:g.tribe(1).wood,rivalSpears:g.tribe(1).spears,returned}));
  assert.equal(returned.length,1);assert.equal(returned[0].team,1);
+ assert.ok([hall.id,store.id].includes(returned[0].id));assert.equal(returned[0].stock,1);
+ assert.ok([hall.id,store.id].includes(receipt().storeId));
  assert.equal(u.militia,false);assert.equal(u.job,'wood');assert.equal(u.jobLock,true);
  assert.equal(g.tribe(1).spears,1);assert.equal(g.tribe(0).spears,playerSpears);
- console.log(JSON.stringify({woodAt:receipt().timeSeconds,wood:receipt().amount,returned}));
+ validateGameSnapshotForWrite(encodeGame(g));
+ console.log('rival alarm return',JSON.stringify({woodAt:receipt().timeSeconds,wood:receipt().amount,store:receipt().storeId,returned}));
 });
 scenario('a second attack during weapon return keeps one spear in use and the original timber job in Auto',()=>{
  const {g,u}=returningWoodcutter(true);

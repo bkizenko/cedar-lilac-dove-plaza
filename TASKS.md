@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 28 · Rival defense verified against its own stock and work receipts.** A team-1 defender returns one spear and delivers timber, including after a distant second alarm and Continue while the defender guards a captive. The replay replaces an unreliable intermediate stop. Original C00 remains open. [Rival evidence](docs/playtests/pursuit-return-dec27.md)
+
 **Dec 28 · A distant relief guard takes over on arrival.** The original defender stays with both captives through Continue, then returns their spear and delivers timber once relief physically arrives. Original C00 remains open. [Custody evidence](docs/playtests/pursuit-return-dec27.md)
 
 **Dec 27 · A temporary pursuer resumes the saved job after escort duty.** The guard keeps the spear while either captive remains assigned, and returns it before delivering timber after Continue. Original C00 remains open. [Custody evidence](docs/playtests/pursuit-return-dec27.md)
