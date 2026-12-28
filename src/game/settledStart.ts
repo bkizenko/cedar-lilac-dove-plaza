@@ -60,6 +60,12 @@ export function harbourFor(g:Game,team:number,age:number):boolean{
   // the port grew with the town: a landing stage, then a breakwater, and from the age of the cog a slipway to build on
   const at={builtAt:g.state.time};ensureNaval(g).ports.push({dockId:b.id,team,works:{jetty:{...at},...(age>=4?{breakwater:{...at},slipway:{...at}}:{}),...(age>=6?{deepQuay:{...at},crane:{...at},dredge:{...at}}:{})}});return true;}finally{g.revealMap=seen;}
 }
+/** From the age of steam a town prints: a shop near its hall, and paper for the first years. */
+export function printerFor(g:Game,team:number,age:number):boolean{
+ const h=g.campOf(team);if(age<6||!h||g.state.buildings.some(b=>b.team===team&&b.type==='printShop'))return false;
+ const at=g.findDryFoundation('printShop',h.x,h.z,140);if(!at)return false;const b=g.makeBld('printShop',at.x,at.z,team);b.build=1;b.hp=b.maxHp;delete b.plannedCost;g.state.buildings.push(b);
+ const items=g.tribe(team).items??={};items.paper=Math.max(items.paper??0,16);return true;
+}
 /** Beasts that died out long before are gone, and those that attack people do not graze at the edge of an old town. */
 export function clearBeasts(g:Game,start:number){
  const towns=g.state.buildings.filter(b=>b.type==='townhall'&&b.hp>0&&(g.tribe(b.team)?.age??0)>=2);
@@ -73,6 +79,6 @@ export function settleWorld(g:Game,q:SettledRequest){
  for(const t of g.state.tribes){if(!isRivalTeam(t.id)||!t.alive)continue;const age=neighbourAge(g.state.seed,t.id,start,others,last);if(age<1)continue;knowing(g,t.id,age);labTown(g,age,t.id,true);growTown(g,t.id,age);herdFor(g,t.id);clothe(g,t.id,age);}
  g.state.walkDirty=true;g.rebuildWalk();g.workBoard.reset();
  if(start>1)clearBeasts(g,start);
- for(const t of g.state.tribes)if(t.alive&&t.id!==3&&t.age>=HARBOUR.age&&!(t.id===0&&q.raiders))harbourFor(g,t.id,t.age);
+ for(const t of g.state.tribes)if(t.alive&&t.id!==3&&t.age>=HARBOUR.age&&!(t.id===0&&q.raiders)){harbourFor(g,t.id,t.age);printerFor(g,t.id,t.age);}
  g.state.walkDirty=true;g.rebuildWalk();g.workBoard.reset();
 }
