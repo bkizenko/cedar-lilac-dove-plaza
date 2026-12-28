@@ -32,13 +32,19 @@ export function drawKnife(u:Unit,arm:{range:number;dmg:number;rof:number;gun?:Si
 const SHOOTERS:ReadonlySet<string>=new Set(['archer','ranger','arquebusier','rifleman']);
 export function takeUpBow(u:Unit){const b=u.bowAside;if(!b)return;delete u.bowAside;if(!SHOOTERS.has(u.type))return;u.range=b.range;u.dmg=b.dmg;u.rof=b.rof;}
 /** Rounds left for the pistol at the belt. Filled up whenever the belt is. */
-const spare=new WeakMap<Unit,number>();
-export const pistolRounds=(u:Unit,kind:SideGunKind)=>spare.get(u)??SIDE_GUNS[kind].own??0;
-export const spendPistol=(u:Unit,kind:SideGunKind)=>{const n=pistolRounds(u,kind);if(n<=0)return false;spare.set(u,n-1);return true;};
+const maxSidearmRounds=Math.max(...Object.values(SIDE_GUNS).map(gun=>gun.own??0));
+export function pistolRounds(u:Unit,kind:SideGunKind){
+ const capacity=SIDE_GUNS[kind].own??0;
+ return Math.min(u.sidearmRounds??capacity,capacity);
+}
+export function spendPistol(u:Unit,kind:SideGunKind){
+ const n=pistolRounds(u,kind);if(n<=0)return false;
+ u.sidearmRounds=n-1;return true;
+}
 /** One arrow off the back. False when there is none. */
 export function spendArrow(u:Unit):boolean{const n=arrowsOf(u);if(n<=0){drawKnife(u);return false;}u.arrows=n-1;if(!u.arrows)delete u.gunLoadSpent;return true;}
-export function loadBelt(u:Unit,n:number){spare.delete(u);u.arrows=n;delete u.gunLoadSpent;}
-export function giveArrows(u:Unit,n:number){const loads=Math.min(R.full,(u.arrows??0)+n);spare.delete(u);u.arrows=loads;if(loads>0)takeUpBow(u);}
+export function loadBelt(u:Unit,n:number){delete u.sidearmRounds;u.arrows=n;delete u.gunLoadSpent;}
+export function giveArrows(u:Unit,n:number){const loads=Math.min(R.full,(u.arrows??0)+n);delete u.sidearmRounds;u.arrows=loads;if(loads>0)takeUpBow(u);}
 /** From the stores into the quiver. */
 export function fillQuiver(g:Game,u:Unit):number{
  const s=items(g,u.team),want=R.full-arrowsOf(u);if(!s||want<=0)return 0;if(gunner(u)){const lots=Math.min(Math.floor(want/LOADS_PER_POWDER),Math.floor(s.gunpowder??0));if(lots<=0)return 0;s.gunpowder!-=lots;giveArrows(u,lots*LOADS_PER_POWDER);return lots*LOADS_PER_POWDER;}
@@ -63,7 +69,7 @@ export function gatherHere(g:Game,u:Unit):number{
  return arrowsOf(u)-was;
 }
 /** More at the belt, and the same weapon in the hand. */
-function giveArrowsKeep(u:Unit,n:number){spare.delete(u);u.arrows=Math.min(R.full,arrowsOf(u)+n);}
+function giveArrowsKeep(u:Unit,n:number){delete u.sidearmRounds;u.arrows=Math.min(R.full,arrowsOf(u)+n);}
 type Errand={x:number;z:number;to:'ground'|'store';at:number;backX:number;backZ:number;back?:boolean};
 const errands=new WeakMap<Unit,Errand>(),looked=new WeakMap<Unit,number>();
 export const fetchingArrows=(u:Unit)=>errands.has(u);
@@ -110,4 +116,6 @@ export function validQuivers(s:object,half:number):boolean{
  const l=(s as S).fallenArrows;if(l===undefined)return true;
  return Array.isArray(l)&&l.length<=R.mostPlaces&&l.every(p=>!!p&&[p.x,p.z,p.n,p.at].every(Number.isFinite)&&Math.abs(p.x)<=half&&Math.abs(p.z)<=half&&p.n>0&&p.n<=60&&(p.gun===undefined||p.gun===true));
 }
-export const validQuiver=(u:Pick<Unit,'arrows'|'bowAside'|'firearm'|'gunLoadSpent'>)=>validGunLoadSpent(u.gunLoadSpent,u.firearm,u.arrows)&&(u.arrows===undefined||Number.isInteger(u.arrows)&&u.arrows>=0&&u.arrows<=R.full)&&(u.bowAside===undefined||!!u.bowAside&&[u.bowAside.range,u.bowAside.dmg,u.bowAside.rof].every(n=>Number.isFinite(n)&&n>0&&n<1e4)&&(u.bowAside.gun===undefined||SIDE_GUN_KINDS.includes(u.bowAside.gun)));
+export const validQuiver=(u:Pick<Unit,'arrows'|'bowAside'|'firearm'|'gunLoadSpent'|'sidearmRounds'>)=>
+ (u.sidearmRounds===undefined||Number.isInteger(u.sidearmRounds)&&u.sidearmRounds>=0&&u.sidearmRounds<=maxSidearmRounds)
+ &&validGunLoadSpent(u.gunLoadSpent,u.firearm,u.arrows)&&(u.arrows===undefined||Number.isInteger(u.arrows)&&u.arrows>=0&&u.arrows<=R.full)&&(u.bowAside===undefined||!!u.bowAside&&[u.bowAside.range,u.bowAside.dmg,u.bowAside.rof].every(n=>Number.isFinite(n)&&n>0&&n<1e4)&&(u.bowAside.gun===undefined||SIDE_GUN_KINDS.includes(u.bowAside.gun)));

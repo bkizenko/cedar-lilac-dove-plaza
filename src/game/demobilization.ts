@@ -130,6 +130,7 @@ function finish(g:Game,u:Unit){
  }
  returnKit(g,u);
  returnPackedArms(g,u);
+ delete u.sidearmRounds;
  delete u.make;delete u.horse;
  const loaded=Object.values(u.itemCargo??{}).some(amount=>(amount??0)>0),d=UNITS.worker;
  Object.assign(u,{type:'worker',militia:false,range:d.range,dmg:d.dmg,rof:d.rof,order:loaded?'return':'idle',target:null,node:null,pillage:-1});
