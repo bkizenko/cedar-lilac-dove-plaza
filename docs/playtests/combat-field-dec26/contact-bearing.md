@@ -1,0 +1,46 @@
+# Dec 28 Spear frontage at actual contact
+
+Measured on `eaaccdcfc174c0c6008b704d1093da9145657dd8` with the existing native age-4 Battle Field and skill 1. Each replay starts with four spears and four riders. The same seed, terrain, equipment and Hold command apply across the cases. In one branch a real Retreat order removes one spear from the line before the rival starts. The test checks that all four first hold physical places and that three eligible spears hold none after the order. The flank start rotates only the riders at equal distance from the initial spear line.
+
+## Native first damaging strikes
+
+The rival host advances through the game simulation. Bearings are measured from the struck spear and its group when the blow lands. Recovery is the rider's attack cooldown divided by the normal cooldown for that rider.
+
+| Rider start | Eligible spears / held places | Live group bearing | Live spear bearing | First strike damage | Rider recovery |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Front | 4 / 4 | 8.57° | 0.65° | 3.79 HP | 2× |
+| Front after Retreat | 3 / 0 | −20.39° | −20.39° | 11.93 HP | 1× |
+| Flank | 4 / 4 | 89.23° | 0° | 5.43 HP | 1× |
+| Flank after Retreat | 3 / 0 | 90.78° | 0° | 14.45 HP | 1× |
+
+The individual spear turned toward the rider at the flank. The group still presented its flank, so the rider's recovery stayed at 1×. The first frontal strike after Retreat hit a different spear and its group had lower cohesion. Those differences limit the damage comparison.
+
+## Controlled trample passes
+
+The normal simulation supplies the held places. For this separate comparison the harness positions one rider at the same distance and sends the same 9 m/s vector into the native trample routine. This controls the bearing and pace without depending on a rider's approach AI. Each matched four-to-three pair uses the same struck spear. Attempted damage is the input to combat damage. Actual loss reflects the native damage path.
+
+| Live contact | Eligible / held | Spear bearing | Attempted trample | Spear HP lost | Rider HP lost to direct recoil |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Standing front | 4 / 4 | 0° | 46 | 17.62 | 4.51 |
+| Front after Retreat | 3 / 0 | 0° | 230 | 88.08 | 0 |
+| Standing flank | 4 / 4 | 90° | 230 | 73.41 | 0 |
+| Flank after Retreat | 3 / 0 | 90° | 230 | 73.41 | 0 |
+| Floored spear | 4 / 4 | 0° | 230 | 88.08 | 0 |
+| Standing oblique | 4 / 4 | 67° | 46 | 14.68 | 4.33 |
+
+The 67° contact met the unit-relative front check and caused recoil. The same geometry fell outside the group-relative check for slower regular rider recovery. In the controlled frontal withdrawal pass, the group check was still true while the three eligible spears had zero held places. The native first strike later in the replay had already lost that group protection. This is a short transition to inspect before changing thresholds or explaining the cause to players. The two tests assert the observed combat effects and print the original simulation observations.
+
+```sh
+node --experimental-strip-types --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/combat-contact-bearing.test.mjs
+```
+
+## Verification
+
+The focused suite passed 19 of 20 checks. Both new regressions passed. The existing march-pace check in `scripts/horse-and-charge.test.mjs:25` also failed when rerun alone with untouched gameplay and test code on `eaaccdc`. In the suite, open order marched at 6.09 m/s and the line at 6.20 m/s. The separate base rerun measured 6.10 and 6.35 m/s, respectively. Both breach the expected 15% lead for open order. The reported samples come from the existing test, which uses no fixed random seed. Formation pace goes back to Claude through issue #4.
+
+## Next checks
+
+1. C00 retains first priority when the original mature two-town Continue is accessible. A read-only specialist traced the independent unattended matchlock case. Use the existing native casualty and strict Continue either side of the 240-second quiet-field recovery. Compare the same store with a fallen rifle and a rival fighter nearby. Check for the iron receipt once the matchlock disappears and keep the borrowed rifle and spent powder in the physical account.
+2. C01 still needs a native strike during the short interval after the fourth spear leaves and before the group's cohesion changes. Compare with a contact that floors the fourth spear. Record the effects and the existing displayed cause separately. No counters were tuned, and the frozen gate total remains 37/98.
+
+The same native rules cover either society. This study adds no world options, artwork, controls, or save fields. The clearest observed player effect is a rider taking longer to attack again after a regular blow against the held group front.
