@@ -35,3 +35,18 @@ The corrected branch starts the return with room for more wood and an observer n
 Both older `society-live.test.mjs` cases fail identically on untouched `a2c1c13` and the patch. One stops before automatic raid dispatch at line 31. The peace-messenger case fails its earlier hostility expectation at line 35. Those fixtures are unchanged.
 
 The next independent C00 witness is a saved Food specialization or a new duty assigned mid-return. Confirm the same resident keeps the newer assignment while retaining any physical loan until an authorized handoff. Separately trace a real carried raid load through Continue to one delivery at an owned cache. The known group-versus-physical-frontage C01 comparison remains queued. No gate is closed.
+
+## A drafted food specialist keeps the assignment
+
+On `ace53676ad431cf59d322d2458816949a2e8c32a`, the same generated age-2 route dispatched worker 2332 with Wood locked and worker 2333 with specialized Food locked. Both drew the only two spears from society 2. The harness allows real raid contact before triggering withdrawal with the game executor. Strict Continue precedes contact and the walk home. Both spears were physically returned, but 2333 lost the specialist flag at the return to Food work.
+
+The existing call-up record now carries the optional Food specialization through save and reload. A renewed alarm can take over the same assignment. Old records with only a job and lock still load. The same work record is available for ordinary call-up and campaign stand-down. The raid selector and weapon accounting follow their existing rules.
+
+| Actor | Weapon handoff | Civilian delivery |
+| --- | --- | --- |
+| 2332, Wood | One spear at owned cache 2771, 616.00 s | 43 timber at cache 2771, 716.30 s |
+| 2333, specialized Food | One spear at owned cache 2760, 645.80 s | 8 food at cache 2760, 744.00 s |
+
+Both locks survived and the Food specialization remained active after delivery. Stock went from two before dispatch to zero in transit and two after the handoffs. The seed stages job choice and withdrawal timing. Travel, return and both deliveries use normal simulation updates.
+
+The read-only raid cargo review traced native mixed lots from a standing-store raid to a scalar return deposit. Next reproduce that case with a victim stock debit, strict Continue while loaded, and one owned-cache receipt with the same typed quantities. This belongs to save reliability and C05 physical campaign supply. After that, check original ownership of the parcel when a standing-store looter falls, and retain the independent four-to-three C01 first-contact comparison. The original two-town checkpoint and mature Mac review are unavailable. No acceptance gate closes.

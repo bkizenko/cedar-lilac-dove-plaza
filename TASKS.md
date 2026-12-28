@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 28 · A returning raid levy keeps its Food specialization.** Both residents returned a borrowed spear through Continue. The same Food specialist delivered 8 food and the Wood worker delivered 43 timber with both locks preserved. Original two-town C00 remains open. [Food specialization evidence](docs/playtests/first-sighting-continue-dec28.md#a-drafted-food-specialist-keeps-the-assignment)
+
 **Dec 28 · A temporary raid levy returns to the same locked job.** A drafted woodworker switched to unlocked Food after handing in a borrowed spear. After the correction, the original resident returned the spear once and delivered 49 timber with Wood locked through Continue. Original two-town C00 remains open. [Levy return evidence](docs/playtests/first-sighting-continue-dec28.md#a-drafted-woodworker-returns-to-the-same-work)
 
 **Dec 28 · A real rival scout, its report and the first raid survive Continue.** A scout carried the hall report home. The raid stayed blocked until physical delivery, and the original party made contact after another reload. This is a save and launch witness. Original two-town C00 remains open. [First-sighting evidence](docs/playtests/first-sighting-continue-dec28.md)
