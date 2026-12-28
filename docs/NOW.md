@@ -8,6 +8,16 @@ Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he
 
 
 
+## Twenty-first update (28 Dec)
+
+- **Attack orders on open ground stand** (`standingOrder.ts` standAdvance): men sent into a fight no longer run after one or two deaths, drop their weapons and go to gather food in the middle of it. They fight until nobody is left near, then hold the ground and wait. 30 against 20 in three worlds: before, both sides scattered with 19 of 20 enemies alive; now the enemy is beaten and the ground is held.
+- **Posts survive an alarm** (`defense.ts` mobilize): a soldier sent to stand somewhere was turned into a worker after every raid (48 of 48 trials). Now 47 of 48 are back at their post; the last was badly hurt and still sheltering.
+- **The same heart in the world as in the battle sim** (`battle.ts`), for every people. Raiders still run early: they come to steal.
+- **Buildings already burning are left** (`sim.ts` nextPillage): some attackers stood still in front of a burning house because it was named to them again and again.
+- **People in old late-age saves get clothes** (`handDown.ts`).
+- New tests: `post-kept`, a third case in `standing-order`.
+- Still open: an army of 30 loses against 20 soldiers and an armed town uphill; hitches of up to 0.4 s in late ages; spies and newspapers not begun; leader portrait for late ages.
+
 ## Twentieth update (28 Dec)
 - **Armies ran after losing two of fifteen men, while winning two to one.** A company in the world broke at a tenth fallen (company/breaking.ts); the battle page had been mended, the world not. Now both fight alike, and those sent to take a town, or before their own hall, hold longest. A general wants 2.2 times the strength he expects to meet (was 1.6) and no longer counts the home guard twice. campaign-host: all nine pass (1 and 6 failed before, and the game was wrong, not the tests).
 - Late starts: no mammoths, nothing that attacks people within 190 m of a town, no "learned to weave baskets".
