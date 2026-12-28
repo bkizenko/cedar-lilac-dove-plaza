@@ -133,7 +133,10 @@ export function mobilize(g:Game,u:Unit){
   if(u.emergency){u.emergency.defending=!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction;return;}
   const work=workOf(u);
   u.emergency = { until: g.state.time + 10, job: work.job, jobLock: work.jobLock, autoArmed: false, defending: !isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction,
-    resume: u.team === 0 && !u.called && (u.order === "explore" || (u.order === "move" && u.stationOnArrival) || u.order === "hold" || u.order === "trade")
+    // someone standing at a post keeps it, also when they were already striking back or had only just got there
+    resume: u.team===0&&!u.called&&u.stationOnArrival&&!u.playerTactical&&u.pillage<0&&!u.attackDestination&&(u.order==='idle'||u.order==='attack')
+      ? { order:'hold', tx:u.x, tz:u.z, station:true }
+      : u.team === 0 && !u.called && (u.order === "explore" || (u.order === "move" && u.stationOnArrival) || u.order === "hold" || u.order === "trade")
       ? { order: u.order, tx: u.order==='hold'&&u.stationOnArrival?u.x:u.tx, tz: u.order==='hold'&&u.stationOnArrival?u.z:u.tz, station: !!u.stationOnArrival } : undefined };
   if(u.reserve&&u.emergency.defending){takeUpArms(u);u.onCall=true;}
   delete u.called; // called to arms and still without an order: the horn is that order; after it they hand the weapon in and go home like the rest

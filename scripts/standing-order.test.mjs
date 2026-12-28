@@ -6,3 +6,9 @@ test('sent at a town, nobody goes home, hides, runs or takes up a farm',()=>{
  assert.ok(mine.some(u=>u.hp<=0||Math.hypot(u.x-hall.x,u.z-hall.z)<45),'they are in the town');if(mine.some(u=>u.hp>0))saved(g);
 });
 test('a new order replaces the old one',()=>{const {g,hall,mine}=war(6);g.issueAttack(hall);g.issueMove(hall.x,hall.z+90);assert.ok(mine.every(u=>!orderOf(u)&&u.order==='move'));g.issueAttack(hall);g.issueRetreat();assert.ok(mine.every(u=>!orderOf(u)));});
+test('sent into a fight on open ground they stay soldiers, win and hold the ground',()=>{
+ const {g,mine}=war(18,5),c={x:mine[0].x,z:mine[0].z+45};g.makeHostile(2);const foes=[];for(let i=0;i<8;i++){const u=g.spawnUnit('spearman',c.x,c.z,2),p=g.nearestWalk(u,c.x+i*2-8,c.z);u.x=p.x;u.z=p.z;u.y=g.height(p.x,p.z);u.militia=true;u.order='hold';foes.push(u);}
+ g.clearSelect();for(const u of mine)g.selectEntity(u,true);g.issueMove(c.x,c.z,true);assert.ok(mine.every(orderOf));
+ for(let i=0;i<700;i++){g.state.paused=false;delete g.state.encounter;g.step(.1);}
+ const up=mine.filter(u=>u.hp>0);assert.ok(up.length>=12,`${up.length} left`);assert.ok(up.filter(u=>u.type!=='worker').length>=up.length-1,'nobody went back to the farm');saved(g);
+});

@@ -185,7 +185,7 @@ function reviewNerve(g:Game,dt:number){
   fear/=tuningOf(g,u.team).nerve;
   if(ledInFront(g,u)){fear*=LEAD_FRONT.fear;heart+=LEAD_FRONT.heart*dt;u.discipline=Math.min(1,(u.discipline??0)+LEAD_FRONT.order*dt);}
   if(g.fieldOnly)fear*=.5*(1-.72*clamp(u.discipline??0,0,1)); // what drill and old wars are for
-  else fear*=1-.45*clamp(u.discipline??0,0,1);
+  else fear*=(u.team===3?1:u.host!==undefined?.8:.5)*(1-.45*clamp(u.discipline??0,0,1)); // as stout in the world as on the battle page; robbers come to steal, not to die, and a host has its own measure above
   const hard=dauntless(u),next=clamp(old+heart-fear,hard?R.dauntless:0,1);setNerve(u,next);if(next>=1)causes.delete(u);else causes.set(u,cause);
   // People differ: the shaky go first, and their running shakes the rest.
   if(!u.rout&&!hard&&!byHand(g,u)&&foes>0&&next<=(u.id*2654435761>>>0)%100/900&&!holdsTheField(g,u)){going.push({u,why:whyBroken(cause),next});}

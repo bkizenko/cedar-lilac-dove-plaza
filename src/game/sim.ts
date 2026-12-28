@@ -322,7 +322,7 @@ import {intoTheEnemy} from "./intoTheEnemy";
 import {makeBlow} from "./meleeKinds";
 import {unrest} from "./pax";
 import {strikeTogether} from "./strikeTogether";
-import {keepToOrder,release as releaseOrder,standOrder} from "./standingOrder";
+import {keepToOrder,release as releaseOrder,standOrder,standAdvance} from "./standingOrder";
 import {breakRustlingAtContact,releaseRustledAnimal,rustlerAI} from "./rustling";
 import {combatLevel,type WeaponKind,combatDefence,beginWeaponWork,weaponWorkAI,raidLootAI,campLootAI,lootableCamp,combatPractice,spoilRuinSupplies} from "./warfare";
 import {tickCommunities,foundingJourneyAI,lifeEvent} from "./communities";
@@ -2644,6 +2644,7 @@ export class Game {
       u.node = null;
       if(!attackMove)commandIssued(this,u,'move',undefined,priorOwner,{x:u.tx,z:u.tz});
     });
+    if(attackMove)standAdvance(this,units);
     this.onSfx("move");
   }
 
@@ -2787,7 +2788,7 @@ export class Game {
     let best: Building | null = null;
     let bd = 1e12;
     for (const b of this.state.buildings) {
-      if (!missionMayTargetBuilding(this,u,b) || leaveToFire(this,u,b) || b.plannedCost || earthwork(b) || (b.hp<=0 && !(u.townGoal!=='burn'&&u.townGoal!=='prisoners'&&b.lootTeam===u.team&&b.raidLoot&&Object.values(b.raidLoot).some(n=>(n||0)>0))) || b.team !== u.pillage || (u.team === 0 && !this.exploredAt(b.x, b.z))) continue;
+      if (!missionMayTargetBuilding(this,u,b) || leaveToFire(this,u,b) || b.hp>0&&raidWarAblaze(this,b) || b.plannedCost || earthwork(b) || (b.hp<=0 && !(u.townGoal!=='burn'&&u.townGoal!=='prisoners'&&b.lootTeam===u.team&&b.raidLoot&&Object.values(b.raidLoot).some(n=>(n||0)>0))) || b.team !== u.pillage || (u.team === 0 && !this.exploredAt(b.x, b.z))) continue;
       const d = u.townGoal==='burn'?(Math.hypot(b.x-u.x,b.z-u.z)+burnOrder(b))**2:(b.x - u.x) ** 2 + (b.z - u.z) ** 2;
       if (d < bd) {
         bd = d;
