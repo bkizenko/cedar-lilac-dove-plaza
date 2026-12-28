@@ -103,7 +103,7 @@ function armingTarget(g:Game,u:Unit){let cached=armTargets.get(u);if(cached&&g.s
  }
  cached={until:g.state.time+DEFENSE_RULES.reviewSeconds,drop,spot};armTargets.set(u,cached);return cached;}return null;}
 function takeLocalDefenseWeapon(g:Game,u:Unit){
- if(!u.emergency?.defending||isDependent(g,u)||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction||u.type!=='worker'||u.militia||!weaponAvailable(g,u.team))return false;
+ if(!u.emergency?.defending||isDependent(g,u)||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction||u.type!=='worker'||u.militia||u.reserve||!weaponAvailable(g,u.team))return false;
  const local=armingTarget(g,u);
  if(!local||!supplyReached(g,u,local.drop,local.spot))return false;
  const t=g.tribe(u.team),material=(t.items?.steelBlade||0)>0&&t.age>=4?'steelBlade':(t.items?.ironBlade||0)>0?'ironBlade':(t.items?.bronzeBlade||0)>0?'bronzeBlade':undefined;

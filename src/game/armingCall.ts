@@ -26,7 +26,7 @@ export const nearStores=(g:Game,u:Unit)=>militiaStoresReached(g,u)||supplyDrops(
 export const weaponStockTotal=(g:Game,team:number)=>{const t=g.tribe(team);return t?(t.blades||0)+(t.items?.bronzeBlade||0)+(t.items?.ironBlade||0)+(t.items?.steelBlade||0)+(t.bows||0)+(t.spears||0)+gunsReady(g,team):0;};
 /** Take the best available weapon from the tribe store and equip this person. False when the stock is empty. */
 export function armFromStock(g:Game,u:Unit,team=u.team){
- const t=g.tribe(team);if(!t)return false;let kind:UnitType|null=null;
+ const t=g.tribe(team);if(!t||u.reserve)return false;let kind:UnitType|null=null;
  if(gunsReady(g,u.team)){interruptCampRelocation(g,u);issueGun(g,u);u.order='hold';u.stationOnArrival=undefined;u.job=null;u.node=null;u.target=null;u.emergency=undefined;u.workReason='Has a rifle and stands ready';return true;}
  let material:Unit['bladeMaterial']=undefined;
  if((t.items?.steelBlade||0)>0&&t.age>=LATE_AGE_RULES.steelMinAge){material='steelBlade';}else if((t.items?.ironBlade||0)>0){material='ironBlade';}else if((t.items?.bronzeBlade||0)>0){material='bronzeBlade';}

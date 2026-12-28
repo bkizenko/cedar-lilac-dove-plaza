@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 28 · A second paid rifle loan starts with fresh ammunition.** The temporary defender fires, returns the rifle through Continue and delivers timber. The next loan debits two powder and starts with 24 loads. Readiness counts whole rifle-and-powder kits, and personal reserve ammunition keeps its own count. Original C00 remains open. [Rifle evidence](docs/playtests/pursuit-return-dec27.md)
+
 **Dec 28 · A withdrawing raider no longer pulls a rival guard off custody.** On generated terrain, the distant attack goes to the posted defender. Continue regenerates the terrain and preserves custody. After release the borrower returns one spear and delivers 28 timber with Wood still locked. Original C00 remains open. [Pursuit evidence](docs/playtests/pursuit-return-dec27.md)
 
 **Dec 28 · A stalled emergency chase gives the spear back.** The defender stops after the existing no-progress limit, walks to the hall and resumes locked Wood without a new order. Two strict Continues preserve the deadline. A renewed attack keeps the defender under arms. Original C00 remains open. [Pursuit evidence](docs/playtests/pursuit-return-dec27.md)
