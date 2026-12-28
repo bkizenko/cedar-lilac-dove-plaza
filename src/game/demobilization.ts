@@ -122,6 +122,7 @@ function finish(g:Game,u:Unit){
   if(batch&&(batch.phase==='returning'||batch.phase==='paused'&&batch.resumePhase==='returning'))batch.requiresSupplyDelivery=true;
  }
  returnKit(g,u);
+ delete u.make;
  const loaded=Object.values(u.itemCargo??{}).some(amount=>(amount??0)>0),d=UNITS.worker;
  Object.assign(u,{type:'worker',militia:false,range:d.range,dmg:d.dmg,rof:d.rof,order:loaded?'return':'idle',target:null,node:null,pillage:-1});
  u.demobilizing=undefined;u.recalled=undefined;u.stationOnArrival=undefined;u.caravanArmed=undefined;u.escortId=undefined;u.attackDestination=null;

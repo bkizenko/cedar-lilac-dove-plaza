@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 27 · Long-spear reach follows the held weapon.** Paid early-era recruits can use the long-spear profile. A borrower loses the profile as soon as the spear returns to the hall. Original C00 and the C01 combat matrix remain open. [Spear evidence](docs/playtests/long-spear-custody-dec27.md)
+
 **Dec 27 · A new job can be given on the first loaded raid turn.** The villager saves the newer assignment and still brings the raid cargo and borrowed weapon to the hall. Original C00 remains open. [Raid evidence](docs/playtests/rustling-orders-dec27.md)
 
 **Dec 27 · Finite raids return to civilian work after the standing-order merge.** The merged Attack rules had cleared the borrowed weapon's return flag. Town Raid and loot orders now keep their finite handoff. A loaded Continue from the affected build restores that handoff. Ordinary Attack remains persistent. Original C00 remains open. [Raid evidence](docs/playtests/rustling-orders-dec27.md)
