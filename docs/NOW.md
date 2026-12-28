@@ -504,3 +504,13 @@ also needs to be more strategy. playing the battle sim rn. people cant een cross
 - White patches on people's backs were a colour tag; now a narrow band.
 - Building hints, crafts page and ledger cut to a line each.
 - 27 Dec 17:50 (Boris): "Yes y can dekete files"
+
+## Thirtieth update, 28 December, evening
+
+**Boris's words, 15:20 to 16:34 (sense kept, abuse left out):** I said attack and most of my men do not move, or go one foot; the AI on "take the hill" all came down; cannot leave the wedge; people low on health do nothing; still cannot aim and shoot together; musketmen fire before they are in range; horses turn on the spot; the AI must be a real strategist, not only hold the hill by rule; with matchlocks one should say when to fire; half the time picked-up weapons do not work; reload animation was forgotten; the walls map has no walls and people on top shoot arrows though they hold guns; naval warfare and ships are bad, no effort; the new trade screen is not in the game; the sparkle icon looks AI-made, find another; the game is not running; figure out why effort is low; people never use side arms, they should close up; a revolver needs one hand; first-person arms are too bulky; lighting a building has no animation and is too easy: a progress bar, more people help; 500 matchlocks always lose to 500 spearmen, why?
+
+**Done and live (links and the Mac build 2026-12-28T22-06):** orders obeyed at once by all; wedge; wounded; hold fire / fire; aim and shoot on a trackpad; first-person reload; walls drawn again (two building batches shared one material and three mixed up their textures), walkable tops, guns fire from walls and decks; a click on one enemy sends the whole company of shooters at the band (500 v 500: before 270 left against 474, now 403 against 47); guns hold until about 29 m; side arms against anyone at arm's length and pistols while the long gun is empty; one-handed pistols; thinner arms; fire takes time and hands (`forces/kindling.ts`); Tent instead of the sparkle.
+
+**Known and open:** the server on the Mac was down (connection refused); `outputs/Start Hearthwild.command` starts it. An army that is given no order at all still loses an even fight (about 66 left against 90), because each man answers alone. Sea battle seen on screen: ships start 210 m apart, tiny, no orders bar until one is picked, the hint says "soldiers". Trade screen: `ui/h/TradeDialog.tsx` was never opened from anywhere. Riders and crews cannot pick up weapons. Tests still failing by chance or age: held-ranks 4, battle-keep-at-it 1, firearms 2, guns 8 (fire now takes time), walk-mode 1, 4, 5.
+
+**Next:** ships and sea battle played from start to end; trade screen; the army without orders fights as one; a commander that weighs its choices.
