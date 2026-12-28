@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
 import test from 'node:test';
 import {rememberedSettlementSite} from '../src/game/barter.ts';
-import {supplyApproach,supplyDrops} from '../src/game/campAnchor.ts';
+import {supplyApproach,supplyDrops,supplyReached} from '../src/game/campAnchor.ts';
 import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
-import {assessRivalPairRaid,dispatchPairRaid,rivalPairActivityStatus,withdrawSocietyRaid} from '../src/game/rivalActivity.ts';
+import {assessRivalPairRaid,dispatchPairRaid,rivalPairActivityStatus,societyMissionAI,withdrawSocietyRaid} from '../src/game/rivalActivity.ts';
 import {TOWN_SEEN_FROM} from '../src/game/rivalConquest.ts';
 import {mulberry32} from '../src/game/rng.ts';
 import {loadScoutProvisions} from '../src/game/scoutProvisions.ts';
@@ -13,7 +13,8 @@ import {Game} from '../src/game/sim.ts';
 import {coreStartOptions,defaultStartOptions,newWorldArgs} from '../src/game/startOptions.ts';
 import {serializeStoredSave} from '../src/game/storageCodec.ts';
 import {tradeIntelHomeReached} from '../src/game/tradeIntelHome.ts';
-import {STRUCTURE_KNOWLEDGE_RULES} from '../src/game/structureKnowledge.ts';
+import {storeLootAI} from '../src/game/storeLoot.ts';
+import {recordStructureSightings,STRUCTURE_KNOWLEDGE_RULES} from '../src/game/structureKnowledge.ts';
 
 const attacker=2,defender=1;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -249,6 +250,94 @@ test('a rival scout brings home the report and a temporary levy returns to locke
     console.log('first sighting',JSON.stringify({seed:11,observer:id,home,hall:hall.id,initialDistance:distance(outside,hall),
       observed:seen.observedAt,received:delivered.receivedAt,contactAt:event.timeSeconds,raid:mid,target:known.id,ids,metrics:contact}));
   } finally {
+    Math.random=original;
+  }
+});
+
+
+test('a rival raid returns mixed food from a standing store and can Continue after delivery',()=>{
+  const original=Math.random,rng=mulberry32(11);
+  let randomCalls=0;
+  Math.random=()=>{randomCalls++;return rng();};
+  try{
+    const {g:initial,hall}=prepare();
+    let g=initial;
+    const reserve=50,food=reserve*Math.max(.055,foodDemand(g,attacker));
+    Object.assign(g.tribe(attacker),{food,foodLots:{provisions:food},spears:3,bows:0,blades:0});
+    assert.equal(recordStructureSightings(g,attacker,hall.x,hall.z,1),1);
+    const dispatch=dispatchPairRaid(g,attacker,reserve,defender);
+    assert.ok(dispatch.accepted,dispatch.reason);
+    const missionId=dispatch.missionId;
+    const mission=()=>g.state.rivalMissions.find(m=>m.id===missionId);
+    assert.equal(mission().targetId,hall.id);
+    const actor=mission().actors[0].id;
+    const u=()=>find(g,actor);
+    const entrance=supplyApproach(g,u(),hall);
+    assert.ok(entrance&&g.workBoard.connected(g,u().x,u().z,entrance.x,entrance.z));
+    // Stage one original raider at the known hall. The game records contact;
+    // the normal standing-store executor withdraws finite pantry lots.
+    const order=u().order;
+    place(g,u(),entrance);
+    u().order=order;
+    u().stationOnArrival=undefined;
+    stepUntil(g,8,()=>g.isFoe(attacker,defender),'the party makes real contact at the hall');
+    assert.equal(mission().phase,'contact');
+    assert.equal(hall.hp>0,true);
+    assert.equal(u().carry,0);
+    const pantry=g.tribe(defender);
+    Object.assign(pantry,{food:108,foodLots:{fish:7.25,grain:100.75},wood:0,stone:0,copper:0,iron:0,items:{}});
+    for(let i=0;i<150&&!u().carry;i++)assert.equal(storeLootAI(g,u(),.1),true);
+    assert.ok(u().carry,JSON.stringify({order:u().order,reason:u().workReason,x:u().x,z:u().z,hall}));
+    assert.equal(hall.hp>0,true);
+    const lots={fish:7.25,grain:12.75};
+    assert.deepEqual(u().carryFoodLots,lots);
+    assert.deepEqual([pantry.food,pantry.foodLots.fish,pantry.foodLots.grain],[88,0,88]);
+    assert.ok(withdrawSocietyRaid(g,u(),'Returning with the loaded food'));
+    const start=g.state.time,from={x:u().x,z:u().z};
+    g=decodeGame(save(g));
+    assert.deepEqual(u().carryFoodLots,lots);
+    stepUntil(g,32,()=>distance(u(),from)>9,'the same loaded actor walks towards home');
+    const inTransit=save(g);
+    g=decodeGame(inTransit);
+    assert.deepEqual(u().carryFoodLots,lots);
+    assert.equal(u().societyMissionId,missionId);
+    if(process.env.HW_RAID_FOOD_FIXTURE)writeFileSync(process.env.HW_RAID_FOOD_FIXTURE,JSON.stringify({
+      payload:serializeStoredSave(inTransit),actor,mission:missionId,team:attacker,time:g.state.time,lots,randomCalls,
+    }));
+    const receipts=()=>g.state.simulationEvents?.recent.filter(e=>e.actorId===actor&&e.kind==='cargo_delivered'&&e.resource==='food')??[];
+    let before;
+    g.observeUnloading=(carrier,store)=>{
+      if(carrier.id===actor)before={store:store.id,team:store.team,stock:{...g.tribe(attacker).foodLots}};
+    };
+    const reachedCache=()=>{
+      const target=supplyDrops(g,attacker).sort((a,b)=>distance(u(),a)-distance(u(),b))
+        .find(drop=>supplyApproach(g,u(),drop));
+      return target&&supplyReached(g,u(),target,supplyApproach(g,u(),target));
+    };
+    stepUntil(g,180,reachedCache,'the same loaded actor walks to an owned cache');
+    assert.equal(receipts().length,0);
+    // Run the normal handoff before the next pantry upkeep can consume or spoil a lot.
+    assert.equal(societyMissionAI(g,u(),.1),true);
+    const [receipt]=receipts();
+    assert.deepEqual([receipts().length,receipt.team,receipt.amount,receipt.storeId],[1,attacker,20,before.store]);
+    assert.equal(before.team,attacker);
+    assert.ok(receipt.timeSeconds>start);
+    const stock=g.tribe(attacker).foodLots;
+    const delta=Object.fromEntries(['fish','grain','provisions'].map(kind=>[kind,(stock[kind]??0)-(before.stock[kind]??0)]));
+    console.log('raid food deposit',JSON.stringify({actor,missionId,lots,delta,receipt,
+      scalar:u().carry,manifest:u().carryFoodLots,journey:g.state.time-start}));
+    // Check the save before checking quantities so a stranded typed manifest
+    // fails at the same strict validation boundary as a real autosave.
+    g=decodeGame(save(g));
+    assert.equal(u().carryFoodLots,undefined);
+    assert.equal(u().carry,0);
+    assert.equal(u().societyMissionId,undefined);
+    for(const [kind,amount] of Object.entries({...lots,provisions:0}))
+      assert.ok(Math.abs(delta[kind]-amount)<1e-8,JSON.stringify(delta));
+    const journal=g.state.rivalActivity.recent.filter(e=>e.missionId===missionId&&e.stage==='goods_delivered'&&e.actorIds?.includes(actor));
+    assert.deepEqual(journal.map(e=>[e.reason,e.amount]),[['food',20]]);
+    assert.deepEqual(receipts(),[receipt]);
+  }finally{
     Math.random=original;
   }
 });
