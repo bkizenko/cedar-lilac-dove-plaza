@@ -8,6 +8,7 @@ import {serializeStoredSave} from '../src/game/storageCodec.ts';
 import {fieldTransit} from '../src/game/fieldTransit.ts';
 import {prepareOwnedHandover} from '../src/game/communityHandover.ts';
 import {calendar} from '../src/game/settlement.ts';
+import {STOLEN_CARGO_RULES,droppedParcels} from '../src/game/stolenCargo.ts';
 import {supplyDrops,supplyApproach,supplyReached} from '../src/game/campAnchor.ts';
 import {seededRandom} from './year100-witness.mjs';
 
@@ -30,7 +31,7 @@ function stepUntil(g,u,seconds,done){
   demobilizing:u.demobilizing,position:[u.x,u.z],cargo:u.carry,spears:g.tribe(0).spears,reason:u.workReason,receipts:receipts(g,u.id)}));
 }
 
-function farm(t){
+function farm(t,{deliverFirst=true}={}){
  const random=Math.random;
  Math.random=seededRandom(7097).next;
  t.after(()=>{Math.random=random;});
@@ -59,6 +60,7 @@ function farm(t){
  assert.equal(u.carryFood,'pulses');
  assert.equal(field.crop.remaining,38);
  assert.deepEqual(receipts(g,u.id),[]);
+ if(!deliverFirst)return {g,u,field};
  assert.equal(applyEngineCommand(g,fieldOrder(field,'deliver')).accepted,true);
  stepUntil(g,u,50,()=>receipts(g,u.id).length===1);
  assert.equal(receipts(g,u.id)[0].amount,2);
@@ -67,7 +69,7 @@ function farm(t){
  return {g,u,field};
 }
 
-function raid(g,u){
+function raid(g,u,deliveredBefore=[2]){
  g.updateVision();
  const fieldId=u.node.id;
  g.soundDefenseHorn();
@@ -91,7 +93,7 @@ function raid(g,u){
  assert.ok(u.militia&&u.demobilizing);
  console.log('field alarm clearance',JSON.stringify({actor:u.id,load:u.carry,receipts:receipts(g,u.id),at:g.state.time,job:u.job,node:u.node?.id}));
  assert.equal(u.carry,0);
- assert.deepEqual(receipts(g,u.id).map(r=>r.amount),[2]);
+ assert.deepEqual(receipts(g,u.id).map(r=>r.amount),deliveredBefore);
  assert.equal(g.tribe(0).spears,0);
  return enemy;
 }
@@ -168,4 +170,113 @@ test('a manually staffed farmer delivers a second pulse harvest without a new or
   assert.equal(worker.node,null);
   assert.deepEqual(receipts(world,actor),[]);
  }
+});
+
+test('recovering a harvest set down in combat still leaves the farmer working the staffed field',t=>{
+ let {g,u,field}=farm(t,{deliverFirst:false});
+ const actor=u.id,fieldId=field.id;
+ const ledger=()=>g.state.droppedCargo?.ledger;
+ const pulses=()=>droppedParcels(g).filter(p=>p.originalOwnerTeam===0&&p.kind==='food'&&p.food==='pulses');
+ const reload=(raw=snapshot(g))=>{
+  g=decodeGame(raw);
+  g.state.paused=false;
+  u=g.state.units.find(person=>person.id===actor);
+  field=g.state.buildings.find(site=>site.id===fieldId);
+ };
+ raid(g,u,[]);
+ const [basket]=pulses();
+ assert.equal(pulses().length,1,'the real combat step left a single pulse parcel');
+ assert.equal(basket.amount,2);
+ assert.equal(basket.claimedBy,undefined);
+ assert.equal(ledger().dropped,2);
+ assert.equal(ledger().pickedUp,0);
+ assert.equal(g.tribe(0).foodLots.pulses??0,0);
+ assert.equal(field.crop.remaining,38);
+ reload();
+ assert.equal(pulses()[0].id,basket.id);
+ assert.ok(u.demobilizing&&u.militia);
+ assert.equal(g.tribe(0).spears,0);
+ stepUntil(g,u,65,()=>ledger().pickedUp>=basket.amount);
+ assert.equal(pulses().length,0);
+ assert.equal(ledger().pickedUp,2);
+ assert.equal(ledger().depositedByOwner,0);
+ assert.equal(g.tribe(0).spears,1);
+ assert.equal(u.militia,false);
+ assert.equal(u.carry,2);
+ assert.equal(u.carryFood,'pulses');
+ assert.equal(g.state.droppedCargo.trips.find(trip=>trip.unitId===actor)?.phase,'return');
+ assert.ok(Math.hypot(u.x-basket.x,u.z-basket.z)<=STOLEN_CARGO_RULES.pickupMeters+0.01);
+ assert.equal(field.crop.remaining,38,'the stored basket is distinct from a fresh harvest');
+ const carrying=snapshot(g);
+
+ // A new explicit Move must win even while the original basket is in hand.
+ reload(carrying);
+ const destination=g.findDryFoundation('hut',u.x+9,u.z,12,(x,z)=>
+  Math.hypot(x-u.x,z-u.z)>4&&Math.hypot(x-field.x,z-field.z)>4&&g.workBoard.connected(g,u.x,u.z,x,z));
+ assert.ok(destination,'a reachable position outside the field');
+ const move=applyEngineCommand(g,{kind:'move',unitIds:[actor],x:destination.x,z:destination.z});
+ assert.equal(move.accepted,true,move.reason);
+ assert.equal(u.order,'move');
+ assert.equal(u.cargoRecoveryId,undefined);
+ assert.ok(!g.state.droppedCargo.trips.some(trip=>trip.unitId===actor));
+ assert.equal(u.carry,2);
+ reload();
+ stepUntil(g,u,35,()=>Math.hypot(u.x-destination.x,u.z-destination.z)<1.75);
+ const postedAt=g.state.time;
+ stepUntil(g,u,10,()=>g.state.time>=postedAt+8);
+ assert.equal(u.node,null);
+ assert.equal(u.carry,2);
+ assert.equal(u.carryFood,'pulses');
+ assert.equal(g.tribe(0).spears,1);
+ assert.equal(ledger().depositedByOwner,0);
+ assert.equal(field.crop.remaining,38);
+ assert.deepEqual(receipts(g,actor),[]);
+
+ // Release the next row assignment while the recovered basket is already in hand.
+ reload(carrying);
+ assert.equal(fieldTransit(g,[field]).get(fieldId).releasable,1);
+ const release=applyEngineCommand(g,fieldOrder(field,'release'));
+ assert.equal(release.accepted,true,release.reason);
+ assert.equal(fieldTransit(g,[field]).get(fieldId).releasable,0);
+ assert.equal(u.carry,2);
+ assert.equal(u.carryFood,'pulses');
+ assert.equal(ledger().depositedByOwner,0);
+ reload();
+ stepUntil(g,u,50,()=>ledger().depositedByOwner>=2);
+ assert.deepEqual(receipts(g,actor).map(event=>event.amount),[2]);
+ const releasedAt=g.state.time;
+ stepUntil(g,u,27,()=>g.state.time>=releasedAt+25);
+ assert.equal(field.crop.remaining,38);
+ assert.equal(ledger().depositedByOwner,2);
+ assert.equal(g.tribe(0).spears,1);
+ assert.deepEqual(receipts(g,actor).map(event=>event.amount),[2]);
+
+ // Run the original loaded checkpoint without a replacement order.
+ reload(carrying);
+
+ const deposits=[];
+ g.observeUnloading=(worker,drop)=>{
+  if(worker.id!==actor||worker.carryFood!=='pulses')return;
+  const spot=supplyApproach(g,worker,drop);
+  assert.ok(spot&&supplyReached(g,worker,drop,spot));
+  deposits.push(worker.carry);
+ };
+ stepUntil(g,u,50,()=>ledger().depositedByOwner>=2);
+ assert.deepEqual(deposits,[2]);
+ assert.equal(ledger().depositedByOwner,2);
+ assert.equal(ledger().depositedByFinder,0);
+ assert.equal(field.crop.remaining,38);
+ stepUntil(g,u,110,()=>deposits.length>=2);
+ assert.deepEqual(deposits,[2,38]);
+ assert.equal(field.crop.remaining,0);
+ assert.equal(g.state.autoWorkEnabled,false);
+ assert.equal(g.tribe(0).spears,1);
+ const food=g.tribe(0).foodLots.pulses;
+ reload();
+ assert.equal(g.tribe(0).foodLots.pulses,food);
+ assert.equal(g.tribe(0).spears,1);
+ assert.equal(pulses().length,0);
+ assert.equal(ledger().dropped,2);
+ assert.equal(ledger().pickedUp,2);
+ assert.equal(ledger().depositedByOwner,2);
 });
