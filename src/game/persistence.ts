@@ -985,6 +985,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     }
     if (u.homeCamp !== undefined && (!Number.isSafeInteger(u.homeCamp) || u.homeCamp < 1 || u.team !== 3)) fail("u.homeCamp !== undefined && (!Number.isSafeInteger(u.homeCamp) || u.homeCamp < 1…");
     if (u.stationOnArrival !== undefined && typeof u.stationOnArrival !== "boolean") fail("u.stationOnArrival !== undefined && typeof u.stationOnArrival !== boolean");
+    if(u.emergency?.fieldId!==undefined&&(!Number.isSafeInteger(u.emergency.fieldId)||u.emergency.fieldId<1||u.emergency.fieldId>=s.nextId))fail("invalid interrupted defense field");
     if (u.emergency?.resume !== undefined) {
       const r = u.emergency.resume;
       if (!obj(r) || !["move", "hold", "explore", "trade"].includes(r.order) ||
