@@ -8,12 +8,14 @@ import {beginProduction,pauseProductionProject,productionIssue,resumeProduction}
 import {seededRandom} from './year100-witness.mjs';
 import {initializeSurvival,waterDropFor} from '../src/game/survivalNeeds.ts';
 import {supplyApproach,supplyDrops} from '../src/game/campAnchor.ts';
+import {DEFENSE_RULES} from '../src/game/defense.ts';
+import {HORN_RULES} from '../src/game/horn.ts';
 import {prepareOwnedHandover} from '../src/game/communityHandover.ts';
 // A temporary rout can end with another attack. Require a real withdrawal order.
 const withdrawing=e=>e.hp<=0||e.seaRaid?.phase==='retreat'&&e.order!=='attack'&&e.order!=='attackmove';
 const startingRaiderHealth=12;
 
-function startRaid(g,u){
+function startRaid(g,u,beforeHorn){
  const attack=g.findDryFoundation('hut',u.x+13,u.z,22,(x,z)=>g.walkable(x,z)&&Math.hypot(x-u.x,z-u.z)>9&&g.workBoard.connected(g,u.x,u.z,x,z));
  assert.ok(attack);
  const retreat=g.findDryFoundation('hut',attack.x+46,attack.z,25,(x,z)=>g.walkable(x,z)&&Math.hypot(x-u.x,z-u.z)>30&&g.workBoard.connected(g,attack.x,attack.z,x,z));
@@ -22,6 +24,7 @@ function startRaid(g,u){
  Object.assign(enemy,{hp:startingRaiderHealth,maxHp:startingRaiderHealth,order:'attack',target:u,
   seaRaid:{x:retreat.x,z:retreat.z,goalX:u.x,goalZ:u.z,phase:'raid',thinkAt:g.state.time+15,departAt:g.state.time+180}});
  g.updateVision();
+ beforeHorn?.(enemy);
  g.soundDefenseHorn();
  return enemy;
 }
@@ -128,11 +131,40 @@ test('a second alarm interrupts the same hot meal until the defender returns the
  const actorId=u.id,batchId=p.id,progress=p.progress;
  assert.ok(u.demobilizing&&u.militia);
  assert.equal(g.tribe(0).spears,0);
- const enemy=startRaid(g,u);
+ const home=g.campOf(0),distance=Math.hypot(home.x-u.x,home.z-u.z);
+ assert.ok(distance>DEFENSE_RULES.localMobilizationMetres&&distance<HORN_RULES.farthestLocal);
+ const enemy=startRaid(g,u,attacker=>{
+  assert.ok(g.visibleAt(attacker.x,attacker.z));
+  assert.ok(g.workBoard.connected(g,u.x,u.z,attacker.x,attacker.z));
+  assert.ok(Math.hypot(attacker.x-u.x,attacker.z-u.z)<35);
+  const beforeHorn=encodeGame(g);
+  validateGameSnapshotForWrite(beforeHorn);
+  for(const control of ['fog','untargeted']){
+   const world=decodeGame(beforeHorn);
+   const cook=world.state.units.find(person=>person.id===actorId);
+   const intruder=world.state.units.find(person=>person.id===attacker.id);
+   assert.ok(cook.demobilizing);
+   if(control==='fog'){
+    world.vision.fill(0);
+    assert.equal(world.visibleAt(intruder.x,intruder.z),false);
+   }else{
+    intruder.order='hold';
+    intruder.target=null;
+    assert.ok(world.visibleAt(intruder.x,intruder.z));
+   }
+   world.soundDefenseHorn();
+   assert.equal(cook.emergency,undefined,control);
+   assert.equal(world.tribe(0).spears,0);
+  }
+ });
+ assert.equal(u.target,enemy);
  assert.ok(u.emergency);
  const enemyId=enemy.id;
  const checkpoint=encodeGame(g);
  validateGameSnapshotForWrite(checkpoint);
+ if(process.env.HW_RENEWED_COOK_FIXTURE)writeFileSync(process.env.HW_RENEWED_COOK_FIXTURE,JSON.stringify({
+  payload:serializeStoredSave(checkpoint),actorId,batchId,enemyId,time:g.state.time,
+ }));
  g=decodeGame(checkpoint);
  g.state.paused=false;
  u=g.state.units.find(person=>person.id===actorId);
