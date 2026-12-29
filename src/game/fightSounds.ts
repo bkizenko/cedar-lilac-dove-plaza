@@ -25,9 +25,9 @@ export function fightParts(e:FightEvent,d:FightDetail={}):FightPart[]{
   case 'fight:block':return w==='sword'&&t!=='wood'&&t!=='shield'?[part('metal',.8*big)]:[part(t==='wood'?'wood':'shield',big)];
   case 'fight:bow':return [part('bow'),part('arrowFly',.9,.04)];
   case 'fight:arrow':return [part(t==='wood'||t==='shield'||t==='bone'?'arrowWood':t==='flesh'||t==='hide'?'arrowFlesh':'arrowGround')];
-  case 'fight:cry':return []; // the shouts we had were an actor playing monsters, and sounded like it. No voices until there are true ones.
-  case 'fight:roar':return [part('run',1.25*big),part('shield',.9*big,.1,.92),part('metal',.5*big,.34),part('shield',.8*big,.52,.88),part('run',big,.9)]; // feet and arms: a charge without a voice
-  case 'fight:hurt':return [];
+  case 'fight:cry':return [part('cry',.9)]; // four men recorded in a room (tools/sfx/voices.py); never slowed or sped up by much, or they turn into monsters
+  case 'fight:roar':return [part('roar',big),part('run',big,.2),part('shield',.6*big,.45,.92)];
+  case 'fight:hurt':return [part('hurt',.7)];
   case 'fight:fall':return [part('fall',1,.16)];
   case 'fight:run':return [part('run',d.heavy?1.25:1,0,d.heavy?.95:1)];
   case 'fight:horse':return [part('hooves',d.heavy?1.2:1)];
@@ -35,12 +35,12 @@ export function fightParts(e:FightEvent,d:FightDetail={}):FightPart[]{
   case 'fight:whiz':return [part('arrowFly',d.heavy?1.1:1.5,0,d.heavy?1.7:1.12)];
  }
 }
-export const FIGHT_MIX={/** recordings that may sound together */voices:22,windowSeconds:.5,/** blows in the window before each one gets softer, and before the crowd takes over */softAfter:5,crowdAfter:7,scrapEvery:.9,
+export const FIGHT_MIX={/** recordings that may sound together */voices:22,windowSeconds:.5,/** blows in the window before each one gets softer, and before the crowd takes over */softAfter:5,crowdAfter:6,scrapEvery:.9,
  /** loudness (dB A, before the effects slider) that everything together stays under. The music sits at about -13.5 on the same scale. */ceiling:-11.5,trim:1.9,nearMetres:14,farMetres:150} as const;
 const M=FIGHT_MIX;
 /** Voices, blows and arrows each keep their own count; a horn and a charge are never crowded out. */
 const GROUP:Record<FightClip,'blow'|'shot'|'voice'|'feet'|'call'>={swingLight:'blow',swingHeavy:'blow',wood:'blow',hide:'blow',flesh:'blow',cut:'blow',bone:'blow',metal:'blow',stone:'blow',shield:'blow',bow:'shot',arrowFly:'shot',arrowWood:'shot',arrowGround:'shot',arrowFlesh:'shot',cry:'voice',hurt:'voice',fall:'voice',run:'feet',hooves:'feet',roar:'call',horn:'call',scrap:'feet'};
-const GAP:Record<FightClip,number>={swingLight:.07,swingHeavy:.07,wood:.035,hide:.035,flesh:.035,cut:.035,bone:.035,metal:.06,stone:.05,shield:.04,bow:.05,arrowFly:.09,arrowWood:.05,arrowGround:.06,arrowFlesh:.05,cry:.13,hurt:.22,fall:.12,run:.45,hooves:.45,roar:1.2,horn:2.5,scrap:1.4};
+const GAP:Record<FightClip,number>={swingLight:.07,swingHeavy:.07,wood:.035,hide:.035,flesh:.035,cut:.035,bone:.035,metal:.06,stone:.05,shield:.04,bow:.05,arrowFly:.09,arrowWood:.05,arrowGround:.06,arrowFlesh:.05,cry:.7,hurt:1.1,fall:.12,run:.45,hooves:.45,roar:1.2,horn:2.5,scrap:1.4};
 export const FIGHT_CAP:Record<'blow'|'shot'|'voice'|'feet'|'call',number>={blow:8,shot:6,voice:6,feet:4,call:2};
 export type FightVoice={clip:FightClip;take:number;start:number;length:number;gain:number;pan:number;rate:number;delay:number;/** Hz: far fights lose their edge */cut:number};
 type Live={until:number;power:number;group:string};
@@ -77,7 +77,7 @@ export class FightMixer{
   const all=FIGHT_CLIPS[p.clip],used=this.lastTake.get(p.clip)??[];let take=Math.floor(this.rand()*all.length)%all.length;
   while(used.includes(take))take=(take+1)%all.length;
   used.push(take);if(used.length>Math.min(3,all.length-1))used.shift();this.lastTake.set(p.clip,used);
-  const [start,length]=all[take],rate=p.rate*(.94+.12*this.rand());
+  const [start,length]=all[take],voice=GROUP[p.clip]==='voice'&&p.clip!=='fall'||p.clip==='roar',rate=voice?.98+.04*this.rand():p.rate*(.94+.12*this.rand());
   this.lastAt.set(p.clip,at);this.live.push({until:at+length/rate,power:Math.min(want,Math.max(0,room)),group});
   return {clip:p.clip,take,start,length,gain,pan:space.pan,rate,delay:p.at+Math.min(.25,space.dist/340),cut:Math.round(1500+8500/(1+(space.dist/45)**2))};
  }

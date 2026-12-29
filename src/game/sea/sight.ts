@@ -24,5 +24,5 @@ const fired=new WeakMap<object,number>();
 export const seenFiring=(b:object,at:number)=>{fired.set(b,at);};
 export const isSubmarine=(b:{planId?:string})=>planTemplate(b.planId??'')?.medium==='underwater';
 export function underWater(g:Game,b:{planId?:string},metres:number,seeker?:{planId?:string}):boolean{
- if(!isSubmarine(b))return false;const t=fired.get(b),now=g.state.time;if(t!==undefined&&now>=t&&now-t<UNDER.firedSeconds)return false;return metres>(seeker?.planId==='destroyer'?UNDER.heard:UNDER.near);
+ if(!isSubmarine(b))return false;const t=fired.get(b),now=g.state.time;if(t!==undefined&&now>=t&&now-t<UNDER.firedSeconds)return false;return metres>((seeker?.planId==='destroyer'||seeker?.planId==='beamFrigate')?UNDER.heard:UNDER.near);
 }

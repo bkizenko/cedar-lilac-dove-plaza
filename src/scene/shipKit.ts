@@ -21,6 +21,8 @@ export class Kit{
  rib(z:number,y0:number,y1:number,r:number,c:string){const m=(y0+y1)/2;this.both([this.h.on(z,y0),y0,z],[this.h.on(z,m),m,z],r,c,4);return this.both([this.h.on(z,m),m,z],[this.h.on(z,y1),y1,z],r,c,4);}
  /** a rubbing strake along her side */
  wale(z0:number,z1:number,y:number,r:number,c:string,n=9){let a:V|undefined;for(let i=0;i<=n;i++){const z=z0+(z1-z0)*i/n,b:V=[this.h.on(z,y),y,z];if(a)this.both(a,b,r,c,4);a=b;}return this;}
+ /** planks between two lines along the ship, both sides, seen from above and below */
+ skin(lines:readonly (readonly [V,V])[],c:string){const pos:number[]=[];for(let i=1;i<lines.length;i++){const [a,b]=lines[i-1],[d,e]=lines[i];for(const s of[1,-1]){const f=(v:V)=>[v[0]*s,v[1],v[2]];for(const t of [[a,b,e],[a,e,d],[a,e,b],[a,d,e]])for(const v of t)pos.push(...f(v));}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();return this.add(g,c);}
  /** stands on y */
  cyl(r0:number,r1:number,h:number,x:number,y:number,z:number,c:string,n=8){const g=new THREE.CylinderGeometry(r1,r0,h,n);return this.put(g,x,y+h/2,z,c);}
  /** an open ring or tub standing on y */

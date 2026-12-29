@@ -13,7 +13,7 @@ test('the recordings are in the build, small, and every clip lies inside the fil
  assert.match(fs.readFileSync(root+'THIRD_PARTY_ASSETS.md','utf8'),/fight\.ogg/);
 });
 test('every event has a sound, whatever the rules leave out; old names still work',()=>{
- for(const e of FIGHT_EVENTS){if(e!=='fight:cry'&&e!=='fight:hurt')assert.ok(fightParts(e).length>0,e);assert.ok(!fightParts(e).some(p=>['cry','roar','hurt','scrap'].includes(p.clip)),'no monster voices: '+e);for(const weapon of['club','axe','spear','sword','knife','tool','sling','arrow','fist','gun','zzz'])for(const target of['flesh','hide','wood','bone','metal','stone','shield','zzz'])for(const p of fightParts(e,{weapon,target}))assert.ok(FIGHT_CLIPS[p.clip]);}
+ for(const e of FIGHT_EVENTS){assert.ok(fightParts(e).length>0,e);assert.ok(fightParts(e).every(p=>!['cry','roar','hurt'].includes(p.clip)||p.rate===1),'a voice is never slowed: '+e);for(const weapon of['club','axe','spear','sword','knife','tool','sling','arrow','fist','gun','zzz'])for(const target of['flesh','hide','wood','bone','metal','stone','shield','zzz'])for(const p of fightParts(e,{weapon,target}))assert.ok(FIGHT_CLIPS[p.clip]);}
  assert.equal(fightEvent('hit'),'fight:hit');assert.equal(fightEvent('death'),'fight:fall');assert.equal(fightEvent('click'),null);assert.equal(fightEvent('toString'),null);
 });
 test('weapon and target change what is heard',()=>{
@@ -32,7 +32,7 @@ test('a big battle stays under the ceiling, merges, and still lets the horn and 
    const on=live.filter(v=>v.a<=t&&v.b>t);most=Math.max(most,on.length);if(on.length)worst=Math.max(worst,10*Math.log10(on.reduce((s,v)=>s+v.p,0)));}
   assert.ok(worst<=FIGHT_MIX.ceiling+1.5,`${rate}/s reached ${worst}`);assert.ok(most<=FIGHT_MIX.voices+4);assert.ok(started/30<14,`${started/30} a second`);
   if(rate>=40)assert.ok(scrap>=10,'the crowd is heard as a scuffle');
-  assert.ok(m.plan('fight:roar',{},near,30.1).some(v=>v.clip==='run'));}
+  assert.ok(m.plan('fight:roar',{},near,30.1).some(v=>v.clip==='roar'));}
 });
 test('few blows are never merged, and far ones are duller and quieter',()=>{
  const m=new FightMixer(rng(2));for(let i=0;i<10;i++)assert.ok(m.plan('fight:hit',{},near,i).every(v=>v.clip!=='scrap'));

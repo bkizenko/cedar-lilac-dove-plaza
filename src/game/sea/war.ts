@@ -5,11 +5,12 @@ import {gunOf} from '../arms/firearms';
 import {shoot as shootGun} from '../arms/gunfire';
 import {arrowsOf} from '../arms/quiver';
 import {bulkOf,ramAgainst,shotAgainst} from '../ships/decks';
+import {swing} from './helm';
 import {FLOOD,strikesOf,springLeak,takeWater} from './flood';
 import type {Game} from '../sim';
 import type {GameState,Unit} from '../types';
 import type {Riverboat} from '../boats';
-import {commandRiverboat,landRiverboat,riverboatDestination,riverboatWaterPoint} from '../boats';
+import {commandRiverboat,driveOf,landRiverboat,riverboatDestination,riverboatWaterPoint} from '../boats';
 import {boatClass} from '../boatClasses';
 import {beginBoarding,boardingIssue,designOfBoat} from '../navalFleet';
 import {ensureNaval,noteEvent,navalState,vesselOf} from '../navalPorts';
@@ -69,11 +70,16 @@ export function tickSeaWar(g:Game){
   let near:Riverboat|undefined,nd:number=FARTHEST;for(const o of boats)if(o.hp>0&&o.team!==b.team&&crew.has(o.id)&&foes(g,b.team,o.team)){const d=dist(o,b)+((o.leak??0)>=FLOOD.past?25:0);if(underWater(g,o,d,b))continue;if(d<nd&&(b.team!==0||sailInSight(g,o))){nd=d;near=o;}}
   if(near&&nd<R.gunReach)m.close.set(b.id,now+3);if(!takenInHand.has(b))order(g,b,men,near,nd,crew,m);shoot(g,b,men,near,nd,crew,m,dt);}
 }
-/** Two hulls do not lie in the same water, unless one is being boarded or rammed. */
+/** Room for the oars of a rowed ship on each side. */
+const reach=(b:Riverboat)=>driveOf(b.planId)?.oars?2.3:.6;
+/** How near two hulls come, and which way they lie from each other: measured between the middle lines, not the middles. */
+export function gapOf(a:Riverboat,b:Riverboat){const la=boatClass(a).length*.38,lb=boatClass(b).length*.38,sa=Math.sin(a.facing),ca=Math.cos(a.facing),sb=Math.sin(b.facing),cb=Math.cos(b.facing);let best=1e9,x=0,z=0;for(const p of [-1,-.5,0,.5,1])for(const [q,r] of [[a,b],[b,a]] as const){const l=q===a?la:lb,m=q===a?lb:la,s=q===a?sa:sb,c=q===a?ca:cb,s2=q===a?sb:sa,c2=q===a?cb:ca,px=q.x+s*l*p,pz=q.z+c*l*p,t=Math.max(-m,Math.min(m,(px-r.x)*s2+(pz-r.z)*c2)),dx=r.x+s2*t-px,dz=r.z+c2*t-pz,d=Math.hypot(dx,dz);if(d<best){best=d;x=q===a?dx:-dx;z=q===a?dz:-dz;}}return{d:best,x,z};}
+/** Two hulls do not lie in the same water, and rowed ships leave room for their oars, unless one is boarded or run into on purpose. */
 function keepApart(g:Game,l:readonly Riverboat[],dt:number){
- const busy=navalState(g)?.boardings;for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){const a=l[i],b=l[j];if(a.team!==b.team&&(a.war?.target===b.id||b.war?.target===a.id)&&!armsOf(a)&&!armsOf(b)||busy?.some(x=>(x.attackerBoat===a.id||x.targetBoat===a.id)&&(x.attackerBoat===b.id||x.targetBoat===b.id)))continue;
-  const room=Math.max(5,(boatClass(a).length+boatClass(b).length)*.36);let dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d>=room)continue;if(d<.1){dx=Math.cos(a.id);dz=Math.sin(a.id);d=1;}const k=Math.min(2.2*dt,(room-d)/2);
-  for(const [o,s] of [[a,-1],[b,1]] as const){const x=o.x+dx/d*k*s,z=o.z+dz/d*k*s;if(g.height(x,z)>g.waterAt(x,z)-1)continue;const cap=g.state.units.find(u=>u.id===o.captain);o.x=x;o.z=z;if(cap){cap.x=x;cap.z=z;}}}
+ const busy=navalState(g)?.boardings,at=(p?:Pass['phase'])=>p==='run'||p==='back'||p==='on';for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){const a=l[i],b=l[j];if(Math.hypot(a.x-b.x,a.z-b.z)>(boatClass(a).length+boatClass(b).length)*.5+6)continue;
+  if(a.team!==b.team&&(at(ramPhase(g,a))&&passes.get(g)!.get(a.id)!.target===b.id||at(ramPhase(g,b))&&passes.get(g)!.get(b.id)!.target===a.id)||busy?.some(x=>(x.attackerBoat===a.id||x.targetBoat===a.id)&&(x.attackerBoat===b.id||x.targetBoat===b.id)))continue;
+  const closing=a.team!==b.team&&!armsOf(a)&&!armsOf(b)&&(a.war?.target===b.id||b.war?.target===a.id),room=(boatClass(a).beam+boatClass(b).beam)/2+(closing?.3:reach(a)+reach(b));let {d,x:dx,z:dz}=gapOf(a,b);if(d>=room)continue;if(d<.1){dx=Math.cos(a.facing);dz=-Math.sin(a.facing);d=1;}const k=Math.min(2.4*dt,(room-d)/2),wa=boatClass(a).length*boatClass(a).beam,wb=boatClass(b).length*boatClass(b).beam;
+  for(const [o,s] of [[a,-2*wb/(wa+wb)],[b,2*wa/(wa+wb)]] as const){const x=o.x+dx/d*k*s,z=o.z+dz/d*k*s;if(g.height(x,z)>g.waterAt(x,z)-1)continue;const cap=g.state.units.find(u=>u.id===o.captain);o.x=x;o.z=z;if(cap){cap.x=x;cap.z=z;}}}
 }
 function order(g:Game,b:Riverboat,men:Unit[],near:Riverboat|undefined,nd:number,crew:Map<number,Unit[]>,m:Mem){
  const w=b.war,cap=men.find(u=>u.id===b.captain),busy=navalState(g)?.boardings.some(x=>x.attackerBoat===b.id||x.targetBoat===b.id);
@@ -116,7 +122,7 @@ export function goHome(g:Game,b:Riverboat){
 }
 /** One pass of a ship with a beak. She pulls out to lie off the enemy's side, rows in hard for the ribs or the quarter, backs water to draw the beak out, and comes round again; if she misses she runs on through the line, turns and strikes from behind. Two ships take a side each. */
 type Pass={target:number;phase:'out'|'run'|'back'|'on';side:number;since:number;rams:number;near:number};
-export const RAM={/** how far off she draws to get way on */off:24,/** seconds before she goes in from wherever she is */patience:16,/** seconds of a run before it is given up */run:13,backSeconds:4,backPace:1.7,onSeconds:8,/** share of her pace while she rows in */pace:1} as const;
+export const RAM={/** how far off she draws to get way on */off:24,/** seconds before she goes in from wherever she is */patience:26,/** seconds of a run before it is given up */run:17,backSeconds:5,backPace:1.7,onSeconds:10,/** share of her pace while she rows in */pace:1} as const;
 const passes=new WeakMap<Game,Map<number,Pass>>();
 const passOf=(g:Game)=>{let m=passes.get(g);if(!m)passes.set(g,m=new Map());return m;};
 export const ramPhase=(g:Game,b:{id:number})=>passes.get(g)?.get(b.id)?.phase;
@@ -149,7 +155,7 @@ function engage(g:Game,b:Riverboat,men:Unit[],t:Riverboat,them:Unit[]){
  const engines=!guns&&hasEngines(b)&&board<repel*1.5;
  if((guns||engines)&&t.hp>boatClass(t).maxHp*.3||shooters>=3&&board<repel*1.2){const want=guns?armsOf(b)!.off:engines?R.engineStandOff:R.standOff;if(range>want+6)to(g,b,cap,t.x-dx*want,t.z-dz*want);else if(range<(isCarrier(b)?want*.8:guns?want*.4:want-8))to(g,b,cap,b.x-dx*14,b.z-dz*14);else{ // in reach: she does not lie still to be shot at, but runs on with her side to the enemy, and after each run comes about; the longer it lasts, the nearer
     const m=mem(g).swing,s=m.get(b.id);let way=s&&s.target===t.id?s:undefined;if(!way||way.until<=g.state.time){way={target:t.id,until:g.state.time+R.runSeconds+b.id%5,turn:way?-(way.turn??1):(b.id&1?1:-1)};m.set(b.id,way);}
-    const k=way.turn??1,pull=(range-want*.8)*.5;to(g,b,cap,b.x-dz*k*22+dx*pull,b.z+dx*k*22+dz*pull);if(cap.order!=='move'&&!armsOf(b)?.turret){b.facing=Math.atan2(dx,dz)+Math.PI/2*k;cap.facing=b.facing;}}return;}
+    const k=way.turn??1,pull=(range-want*.8)*.5;to(g,b,cap,b.x-dz*k*22+dx*pull,b.z+dx*k*22+dz*pull);if(cap.order!=='move'&&!armsOf(b)?.turret){b.facing=swing(b,b.facing,Math.atan2(dx,dz)+Math.PI/2*k,R.stepSeconds);cap.facing=b.facing;}}return;}
  const why=boardingIssue(g,b.id,t.id,b.team);if(!why){ensureNaval(g);beginBoarding(g,b.id,t.id,b.team);return;}
  to(g,b,cap,t.x,t.z);
 }
@@ -184,7 +190,7 @@ const armed=new Map<string,ShipArms|null>();
 export function armsOf(b:Riverboat):ShipArms|null{const id=b.planId??'';let a=armed.get(id);if(a===undefined){const s=planTemplate(id)?.sections.find(x=>Object.hasOwn(SHIP_ARMS,x));armed.set(id,a=s?SHIP_ARMS[s]:null);}return a;}
 const has=(b:Riverboat,part:string)=>!!planTemplate(b.planId??'')?.sections.includes(part),hasGuns=(b:Riverboat)=>!!armsOf(b),hasEngines=(b:Riverboat)=>has(b,'fighting.engines');
 /** Guns stand along the sides: she must lie with her side to the mark. Lying still she is turned; under way she fires only at what is abeam. */
-function broadsideOn(g:Game,b:Riverboat,p:P,men:Unit[]):boolean{const a=Math.atan2(p.x-b.x,p.z-b.z);if(Math.abs(Math.sin(a-b.facing))>.55)return true;const cap=men.find(u=>u.id===b.captain);if(!cap||cap.order==='move'||takenInHand.has(b))return false;b.facing=a+Math.PI/2;cap.facing=b.facing;return true;}
+function broadsideOn(g:Game,b:Riverboat,p:P,men:Unit[]):boolean{const a=Math.atan2(p.x-b.x,p.z-b.z);if(Math.abs(Math.sin(a-b.facing))>.55)return true;const cap=men.find(u=>u.id===b.captain);if(!cap||cap.order==='move'||takenInHand.has(b))return false;b.facing=swing(b,b.facing,Math.sin(a-b.facing)>=0?a-Math.PI/2:a+Math.PI/2,R.stepSeconds);cap.facing=b.facing;return Math.abs(Math.sin(a-b.facing))>.55;}
 function shoot(g:Game,b:Riverboat,men:Unit[],near:Riverboat|undefined,nd:number,crew:Map<number,Unit[]>,m:Mem,dt:number){
  const now=g.state.time;
  if(near&&nd<=R.bowReach+4&&!navalState(g)?.boardings.some(x=>x.attackerBoat===b.id&&x.targetBoat===near.id)){

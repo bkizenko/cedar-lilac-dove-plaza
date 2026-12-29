@@ -26,6 +26,6 @@ export function tickCarriers(g:Game,manned:readonly Riverboat[],dt:number,sees:(
  for(const c of craftOf(g)){if(c.ship===undefined||g.state.boats?.some(b=>b.id===c.ship&&b.hp>0))continue;delete c.ship;const f=g.state.buildings.find(b=>b.team===c.team&&b.type==='airfield'&&b.hp>0&&g.finished(b));if(f){c.home={x:f.x,z:f.z};c.station={x:f.x,z:f.z};}else c.adrift=now+45;}
  for(const c of craftOf(g))if(c.adrift!==undefined&&now>=c.adrift)hurtCraft(g,c,1e6);
  // guns of the ships look up as well
- for(const b of manned){if((g.tribe(b.team)?.age??0)<7&&!g.fieldOnly||!/destroyer|battleship|carrier/.test(b.planId??''))continue;const c=craftOf(g).filter(c=>flying(c)&&g.isFoe(b.team,c.team)&&dist(c,b)<R.flak).sort((p,q)=>dist(p,b)-dist(q,b))[0];if(c)hurtCraft(g,c,R.bite*dt*(b.planId==='destroyer'?1.6:1));}
+ for(const b of manned){if((g.tribe(b.team)?.age??0)<7&&!g.fieldOnly||!/destroyer|battleship|carrier|Frigate|Cruiser/.test(b.planId??''))continue;const c=craftOf(g).filter(c=>flying(c)&&g.isFoe(b.team,c.team)&&dist(c,b)<R.flak).sort((p,q)=>dist(p,b)-dist(q,b))[0];if(c)hurtCraft(g,c,R.bite*dt*(b.planId==='beamFrigate'?3:b.planId==='destroyer'?1.6:1));}
 }
 function land(g:Game,b:Riverboat,c:Craft){if(!g.state.air)return;g.state.air.list=g.state.air.list.filter(o=>o!==c);deckOf(b).left++;if(!g.fieldOnly){const t=g.tribe(b.team),it=(t.items??={}) as Record<string,number>;it.aeroplane=(it.aeroplane??0)+1;}}

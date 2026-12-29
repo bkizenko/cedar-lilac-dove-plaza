@@ -23,7 +23,7 @@ const ART={
 export type TroopArt=keyof typeof ART;
 export const TroopIcon=({art,size=30}:{art:TroopArt;size?:number})=><svg viewBox="0 0 32 32" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ART[art]}</svg>;
 export function artOf(type:string):TroopArt{
- if(type==='longSpear')return'pike';if(type==='submarine')return'submarine';if(/ironclad|destroyer|battleship|carrier/.test(type))return'steamship';if(/canoe|longship|galley|^cog$|ship$/i.test(type))return'ship';
+ if(type==='longSpear')return'pike';if(type==='submarine'||type==='deepHunter')return'submarine';if(/ironclad|destroyer|battleship|carrier|Frigate|Cruiser/.test(type))return'steamship';if(/canoe|longship|galley|^cog$|ship$/i.test(type))return'ship';
  if(type==='ram')return'ram';if(type==='balloon')return'balloon';if(type==='biplane')return'biplane';if(type==='fighter')return'plane';if(/omber$/.test(type))return'bombs';if(type==='airGun')return'airgun';
  if(/cavalry|lancer|horse|rider/i.test(type))return'horse';if(/pike|hoplite/i.test(type))return'pike';if(/archer|ranger/.test(type))return'bow';if(/machine/i.test(type))return'machine';
  if(/arqueb|rifle|musket|matchlock|flintlock|handCannon|repeater/i.test(type))return'gun';if(/gunner|cannon|mortar|bombard|howitzer|quickGun/i.test(type))return'cannon';if(/thrower|trebuchet|^ram$/i.test(type))return'siege';if(/sword|blade/i.test(type))return'sword';return'spear';

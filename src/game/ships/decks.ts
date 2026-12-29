@@ -17,7 +17,10 @@ export const DECKS:Readonly<Record<string,DeckShape>>={
  ironclad:{length:21,deck:.87,bow:.15,stern:.05,up:[[-2.7,2.7,1.22]],stand:[[-2.5,2.5,2.2,2.7,0],[-9.2,-7.7,.3,1],[7.5,8.2,.7,1.2],[-2.4,-2.2,.2,.7]],helm:[2.15,1.5,2.18]},
  destroyer:{length:23,deck:1.07,bow:.75,stern:0,up:[[2.2,6.2,.83],[-4.1,2.2,.77]],stand:[[-3.3,-.1,1.35,1.75,0],[2.9,4.4,.75,1.2,1.66],[-9.3,-9.1,1,1.5,0],[8.9,9.2,.15,.4]],helm:[4.6,.7,1.66]},
  battleship:{length:34,deck:1.82,bow:.8,stern:.1,up:[[-6.9,3.7,1.21]],stand:[[-4.1,-1.5,3.1,3.7,0],[.4,3.4,3.1,3.7,0],[4.6,8,2.8,3.3],[-16,-14,1.3,2.1],[-9.7,-9,2.6,3.2]],helm:[3.3,.5,3.44]},
- carrier:{length:38,deck:2.42,bow:.3,stern:.05,up:[[-19,18.8,.925]],stand:[[-9.5,7.4,.6,2.6]],helm:[4.82,4.05,2.88]},
+ carrier:{length:38,deck:2.42,bow:.3,stern:.05,up:[[-19,18.8,.925]],stand:[[-10.4,-1.9,4.45,4.62],[8.6,13,4.1,4.2]],helm:[4.82,4.05,2.88]},
+ trimaran:{length:27,deck:1.5,bow:.55,stern:0,up:[[-6.5,4.2,1.7]],stand:[[-12.2,-8.6,1.4,2.8,0],[5.4,7,.4,1],[-6,-1,1.65,1.9,0]],helm:[2.6,.6,3.05]},
+ stealth:{length:36,deck:1.9,bow:.3,stern:.1,up:[[-7.5,3.5,2.3]],stand:[[-16.4,-13.4,.6,1.7],[-6.5,1,3,3.2,0],[13,14,.2,.7],[4.6,5.6,1.4,2.4]],helm:[2.2,.7,4.25]},
+ deepSub:{length:28,deck:.62,bow:0,stern:-.25,up:[[2.2,5.6,1.9]],stand:[[-6,1.4,.1,.35],[7,9,.1,.3]],helm:[4.4,0,1.9]},
  submarine:{length:19,deck:.39,bow:.1,stern:-.1,up:[[-.5,3,1.3]],stand:[[-5,-1.2,.2,.3],[3.4,3.8,.2,.3],[6,7,.1,.25]],helm:[1.8,0,1.3]},
 };
 const shape=(b:B)=>{const p=planTemplate(b.planId??'');return p?.art?{s:DECKS[p.art],k:p.scale??1}:undefined;};
@@ -34,7 +37,7 @@ export function crewPlaces(b:B):readonly Place[]|null{const id=b.planId??'',q=sh
   return l.map((p,i)=>({p,o:(i*7)%l.length})).sort((a,c)=>a.o-c.o).map(a=>a.p);});
  for(let i=0;strips.some(x=>x.length>i);i++)for(const x of strips)if(x[i])out.push(x[i]);places.set(id,l=out);return l;}
 /** How stoutly a ship is built: 0 dugout, 1 open oared ship, 2 tall timber, 3 ocean-going oak with guns, 4 iron plates, 5 armoured, 6 a great steel warship. What is far below another cannot hurt her hull at all. */
-const BULK:Readonly<Record<string,number>>={warCanoe:0,scoutCanoe:0,longship:1,knarr:1,galley:1,riverPatrol:1,greatGalley:2,sunCog:2,oceanShip:3,shipOfLine:3,steamship:3,freighter:4,submarine:4,destroyer:5,ironclad:5,battleship:6,carrier:6};
+const BULK:Readonly<Record<string,number>>={warCanoe:0,scoutCanoe:0,longship:1,knarr:1,galley:1,riverPatrol:1,greatGalley:2,sunCog:2,oceanShip:3,shipOfLine:3,steamship:3,freighter:4,submarine:4,destroyer:5,ironclad:5,battleship:6,carrier:6,trimaran:5,stealth:6,deepSub:5};
 export const bulkOf=(b:{planId?:string}):number=>BULK[planTemplate(b.planId??'')?.art??'']??0;
 /** What is left of a ram's blow, or of a ball, against a hull so much stouter. */
 export const ramAgainst=(a:{planId?:string},t:{planId?:string}):number=>{const d=bulkOf(t)-bulkOf(a);return d<=0?Math.min(1.7,1-d*.25):d===1?.6:d===2?.18:0;};

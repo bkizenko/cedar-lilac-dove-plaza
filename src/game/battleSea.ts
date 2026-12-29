@@ -12,7 +12,7 @@ export const SHIP_KINDS=SEA_SHIPS;
 export type ShipKind=typeof SHIP_KINDS[number];
 export const isShipKind=(k:unknown):k is ShipKind=>typeof k==='string'&&(SHIP_KINDS as readonly string[]).includes(k);
 export const mostShips=12;
-const AGE:Record<ShipKind,number>={longCanoe:0,longship:2,warGalley:3,cog:4,oceanShip:5,gunShip:5,ironclad:6,destroyer:7,battleship:7,submarine:7,carrier:7};
+const AGE:Record<ShipKind,number>={longCanoe:0,longship:2,warGalley:3,cog:4,oceanShip:5,gunShip:5,ironclad:6,destroyer:7,battleship:7,submarine:7,carrier:7,beamFrigate:10,railCruiser:10,deepHunter:10};
 export const ageOfShip=(k:ShipKind)=>AGE[k];
 export const shipName=(k:ShipKind)=>planTemplate(k)!.name;
 export const shipSays=(k:ShipKind)=>planTemplate(k)!.note;
@@ -21,7 +21,7 @@ export const crewOf=(k:ShipKind)=>boatClass({planId:k}).seats;
 export function shipKindOf(g:Game,u:Unit):ShipKind|undefined{const p=u.boat&&g.state.boats?.find(b=>b.id===u.boat!.id)?.planId;return isShipKind(p)?p:undefined;}
 /** Fleets in line, side by side, bows toward each other. */
 export function bringFleets(g:Game,kinds:readonly [readonly ShipKind[],readonly ShipKind[]],at:readonly [{x:number;z:number},{x:number;z:number}],teams:readonly [number,number],skill:readonly [number,number]):[Unit[],Unit[]]{
- g.state.boats=[];for(const t of teams){const it=(g.tribe(t).items??={}) as Record<string,number>;it.gunpowder=it.shell=1e5;}
+ g.state.boats=[];for(const t of teams){const it=(g.tribe(t).items??={}) as Record<string,number>;it.gunpowder=it.shell=it.battery=1e5;}
  const face=(i:0|1)=>Math.atan2(at[1-i].x-at[i].x,at[1-i].z-at[i].z),fleet=(i:0|1)=>({team:teams[i],ships:kinds[i].slice(0,mostShips),at:at[i],facing:face(i)});
  const r=setupSeaBattle(g,[fleet(0),fleet(1)]);
  // two lines when there are many; as close as their oars and yards allow, so that one sees the fleet as a fleet

@@ -14,14 +14,14 @@ export const enginePace=(b:Riverboat)=>(b as Fed).dry?BUNKERS.crawl:1;
 /** What is missing to send her out, in words, or null. */
 export function bunkerIssue(g:Game,b:Riverboat):string|null{
  const p=planTemplate(b.planId??'');if(!p?.war||!p.fuel||b.team===3)return null;const kind=fuelKind(b),have=(g.tribe(b.team).items as Record<string,number>|undefined)?.[kind]??0;
- return have>=p.fuel||((b as Fed).steam??0)>BUNKERS.metres*.5?null:`Needs ${p.fuel} ${kind==='coal'?'coal':'motor fuel'}`;
+ return have>=p.fuel||((b as Fed).steam??0)>BUNKERS.metres*.5?null:`Needs ${p.fuel} ${kind==='coal'?'coal':kind==='fuelRod'?'fuel rods':'motor fuel'}`;
 }
 registerTickHook('sea:bunkers',g=>{
  const boats=g.state.boats;if(!boats?.length)return;let m=last.get(g);const now=g.state.time;if(!m||now<m.at)last.set(g,m={at:now-BUNKERS.every,was:new Map()});if(now-m.at<BUNKERS.every)return;m.at=now;
  for(const b of boats as Fed[]){const p=planTemplate(b.planId??'');if(!p?.fuel||b.hp<=0)continue;
   const w=m.was.get(b.id),d=w?Math.min(60,Math.hypot(b.x-w.x,b.z-w.z)):0;m.was.set(b.id,{x:b.x,z:b.z});if(b.captain===undefined)continue;
   // a plume over every steamer, thick from coal, thin from oil; a submarine shows none
-  if(d>.05&&p.medium==='water'&&!b.dry&&(b.team===0||g.visibleAt(b.x,b.z)))smokeAt(g,b.x,b.y+boatClass(b).length*.28,b.z,b.facing+Math.PI,p.burns?1.1:2,p.burns?4:8);
+  if(d>.05&&p.medium==='water'&&p.burns!=='fuelRod'&&!b.dry&&(b.team===0||g.visibleAt(b.x,b.z)))smokeAt(g,b.x,b.y+boatClass(b).length*.28,b.z,b.facing+Math.PI,p.burns?1.1:2,p.burns?4:8);
   if(!p.war||b.team===3)continue;
   if(d>.05)b.steam=Math.max(0,(b.steam??0)-d);if((b.steam??0)>0){delete b.dry;continue;}
   const it=g.tribe(b.team).items as Record<string,number>|undefined,kind=fuelKind(b);

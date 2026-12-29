@@ -6,6 +6,7 @@ import type {RoomPlan,Thing} from './roomPlan';
 import {boatCrew,canRowRiverboat,commandRiverboat,type Riverboat} from './boats';
 import {boatClass} from './boatClasses';
 import {deckRise,helmOf} from './ships/decks';
+import {inHand} from './sea/helm';
 import {armsOf,crews,foes,giveFire,takenInHand} from './sea/war';
 import {beginBoarding,boardingIssue} from './navalFleet';
 import {ensureNaval} from './navalPorts';
@@ -26,9 +27,9 @@ export function deckStep(g:Game,u:Unit,b:Riverboat,d:Deck,yaw:number,forward:num
  const turned=b.facing-d.facing;d.facing=b.facing;const h=half(b);
  if(d.helm){
   if(b.captain!==u.id){d.helm=false;return turned;}
-  const at=helmOf(b);d.side=at.side;d.along=at.along;if(forward>0)d.way=true;else if(forward<0&&d.way){d.way=false;u.order='hold';g.invalidateRoute(u);}
-  if(strafe)d.head-=strafe*.75*t;if(!d.way&&!strafe)d.head=b.facing;
-  const now=performance.now()/1000;if((d.way||strafe)&&now-d.told>.35&&g.state.time>0){d.told=now;const far=d.way?30:9;for(const k of [1,.6,.35]){if(commandQuiet(g,b,b.x+Math.sin(d.head)*far*k,b.z+Math.cos(d.head)*far*k))break;}}
+  const at=helmOf(b);d.side=at.side;d.along=at.along;let hand=inHand.get(b);if(!hand)inHand.set(b,hand={way:0,rudder:0});if(u.order==='move'){u.order='hold';g.invalidateRoute(u);}
+  // W and S move the telegraph, and it stays where it is put; A and D hold the rudder over
+  if(forward)hand.way=Math.max(-.25,Math.min(1,hand.way+forward*t*.7));if(!forward&&Math.abs(hand.way)<.08)hand.way=0;hand.rudder=Math.max(-1,Math.min(1,strafe));d.way=hand.way!==0;d.head=b.facing;
   return turned;
  }
  const len=Math.hypot(forward,strafe);if(len>0){const pace=(run?3.4:2)*t/len,wx=(-Math.sin(yaw)*forward+Math.cos(yaw)*strafe)*pace,wz=(-Math.cos(yaw)*forward-Math.sin(yaw)*strafe)*pace,s=Math.sin(b.facing),c=Math.cos(b.facing);
@@ -48,7 +49,7 @@ export function deckSeen(g:Game,u:Unit,b:Riverboat,d:Deck):DeckSeen{
 }
 export function takeHelm(g:Game,u:Unit,b:Riverboat,d:Deck){const old=g.state.units.find(o=>o.id===b.captain);if(old&&old!==u){old.order='hold';g.invalidateRoute(old);}g.interruptMission(u);b.captain=u.id;delete b.war;delete b.exploration;u.x=b.x;u.z=b.z;u.y=b.y;u.facing=b.facing;u.order='hold';d.helm=true;d.head=b.facing;d.way=false;takenInHand.add(b);}
 /** The helm goes to somebody else aboard, and the ship to her own wits again. */
-export function letGo(g:Game,u:Unit,b:Riverboat|undefined,d:Deck){d.helm=false;if(!b)return;takenInHand.delete(b);if(b.captain!==u.id)return;const next=boatCrew(g,b.id).find(o=>o!==u&&o.boat?.phase==='aboard'&&o.team===b.team&&canRowRiverboat(g,o));u.order='hold';g.invalidateRoute(u);if(next){b.captain=next.id;next.x=b.x;next.z=b.z;next.y=b.y;next.facing=b.facing;next.order='hold';g.invalidateRoute(next);}}
+export function letGo(g:Game,u:Unit,b:Riverboat|undefined,d:Deck){d.helm=false;if(!b)return;inHand.delete(b);takenInHand.delete(b);if(b.captain!==u.id)return;const next=boatCrew(g,b.id).find(o=>o!==u&&o.boat?.phase==='aboard'&&o.team===b.team&&canRowRiverboat(g,o));u.order='hold';g.invalidateRoute(u);if(next){b.captain=next.id;next.x=b.x;next.z=b.z;next.y=b.y;next.facing=b.facing;next.order='hold';g.invalidateRoute(next);}}
 export function grapple(g:Game,b:Riverboat):boolean{const o=prey(g,b);if(!o)return false;ensureNaval(g);return beginBoarding(g,b.id,o.id,b.team).accepted;}
 export const fire=(g:Game,b:Riverboat)=>armsOf(b)?giveFire(g,b):false;
 export const canFire=(b:Riverboat)=>!!armsOf(b);

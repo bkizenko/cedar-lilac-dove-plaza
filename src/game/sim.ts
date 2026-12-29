@@ -1,3 +1,4 @@
+import {handlingOf,loseWay,shipStep} from './sea/helm';
 import {edge} from './eras/society/living';
 import {sunBladeOf,tankShot,throughSteel} from './arms/heavy';
 import {storedSeconds} from './settlement';
@@ -5401,9 +5402,10 @@ export class Game {
       route = { tx, tz, revision: this.navRevision, points, failed, precise, retry: this.state.time + 3, stalled: false, nearest: nearestEnd, detour:detour?attempt:undefined };
       this.paths.set(u.id, route);
     }
+    const hull=u.boat?.phase==='aboard'?this.state.boats?.find(b=>b.id===u.boat!.id&&b.captain===u.id&&b.planId!==undefined):undefined;
     while (
       route.points.length > 1 &&
-      Math.hypot(route.points[0].x - u.x, route.points[0].z - u.z) < (route.precise ? .12 : .6)
+      Math.hypot(route.points[0].x - u.x, route.points[0].z - u.z) < (hull?Math.min(12,handlingOf(hull).length*.6):route.precise ? .12 : .6)
     )
       route.points.shift();
     const point = route.points[0];
@@ -5418,13 +5420,14 @@ export class Game {
       // Finishing a bypass is never arrival. Plan the rest from the far side.
       this.paths.delete(u.id);clearRouteProgress(u);u.stuckT=0;return false;
     }
-    if (route.points.length===1 && (d < (route.precise ? .12 : .5) || route.nearest && d < ROUTE_PROGRESS_RULES.nearestArrivalMetres)) {this.paths.delete(u.id);clearRouteProgress(u);u.stuckT=0;return true;}
+    if (route.points.length===1 && (d < (hull?Math.max(1,handlingOf(hull).length*.3):route.precise ? .12 : .5) || route.nearest && d < ROUTE_PROGRESS_RULES.nearestArrivalMetres)) {this.paths.delete(u.id);clearRouteProgress(u);u.stuckT=0;return true;}
     const climb=u.haulage==="canoe"||u.boat?1:stepPace(this,u.x,u.z,point.x,point.z,u),step = Math.min(this.travelSpeed(u)*dt*climb*pace, d);
     // A horse goes on the way it was going and comes round in a curve.
-    const rides=unitCombatRole(u)==='mounted'&&!u.boat&&!route.detour,ride=rides?horseStep(this,u,dx,dz,step,dt):null,round=!!ride&&this.canStep(u,u.x+ride.x*ride.step,u.z+ride.z*ride.step);
+    const rides=unitCombatRole(u)==='mounted'&&!u.boat&&!route.detour,ride=hull?shipStep(hull,u,dx,dz,this.travelSpeed(u)*pace,route.points.length===1,dt):rides?horseStep(this,u,dx,dz,step,dt):null,round=!!ride&&this.canStep(u,u.x+ride.x*ride.step,u.z+ride.z*ride.step);
     if(climb<1&&u.haulage!=="canoe"&&!u.boat)climbTire(this,u,u.x,u.z,point.x,point.z,dt);
-    let nx = round?u.x+ride!.x*ride!.step:u.x + (dx / d) * step,
-      nz = round?u.z+ride!.z*ride!.step:u.z + (dz / d) * step;
+    const slip=hull&&!round?Math.min(d,step*.35):step;if(hull&&!round)loseWay(hull);/* too tight for her: poled and warped round */
+    let nx = round?u.x+ride!.x*ride!.step:u.x + (dx / d) * slip,
+      nz = round?u.z+ride!.z*ride!.step:u.z + (dz / d) * slip;
     if (!this.canStep(u, nx, nz)) {
       let found = false;
       for (const off of [0.55, -0.55, 1.1, -1.1, 1.6, -1.6]) {
@@ -5458,7 +5461,7 @@ export class Game {
     u.x = nx;
     u.z = nz;
     u.y = canoeHeight(this,u,nx,nz);
-    u.facing = round?Math.atan2(ride!.x,ride!.z):Math.atan2(dx, dz);
+    u.facing = hull?(ride as {face?:number}).face??u.facing:round?Math.atan2(ride!.x,ride!.z):Math.atan2(dx, dz);
     u.stride += (round?ride!.step:step) * 3.6;
     // Moving is not the same as progressing. Oscillation or wall sliding that
     // never closes on the waypoint becomes a stall: replan with escalation and

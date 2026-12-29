@@ -1,3 +1,4 @@
+import {carryWay} from './sea/helm';
 import {crewPlaces,deckRise} from './ships/decks';
 import {handAI,handOf} from './fighterHands';
 import {enginePace} from './sea/bunkers';
@@ -236,6 +237,7 @@ export function syncRiverboats(g:Game,dt=0){
   const aboard=boatCrew(g,b.id).filter(u=>u.boat?.phase==='aboard');
   let captain=aboard.find(u=>u.id===b.captain&&u.team===b.team&&canRowRiverboat(g,u));
   if(!captain){captain=aboard.find(u=>u.team===b.team&&canRowRiverboat(g,u));if(captain){b.captain=captain.id;captain.order='hold';}}
+  if(captain&&b.planId)carryWay(g,b,captain,g.travelSpeed(captain),dt);
   if(captain){b.x=captain.x;b.z=captain.z;b.facing=captain.facing;}
   else {delete b.captain;if(!boatCrew(g,b.id).some(u=>u.boat?.phase==='boarding'))delete b.exploration;}
   applyBoatDrift(g,b,dt,captain);

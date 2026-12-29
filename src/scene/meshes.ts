@@ -465,31 +465,34 @@ export function haulageGeo(kind: HaulageKind): THREE.BufferGeometry {
     box(.55,.5,1,0,.55,0),box(.28,.45,.3,0,.88,.48),box(.3,.25,.38,0,1.23,.53),
     ...[-1,1].flatMap(side=>[box(.12,.6,.12,side*.2,0,.32),box(.12,.6,.12,side*.2,0,-.32),box(.28,.4,.65,side*.4,.55,-.1),box(.055,.25,.07,side*.12,1.45,.48)])
   ]);
-  const deck = kind === 'cart' ? .6 : .24;
-  for (let i = 0; i < 4; i++) parts.push(box(.25, .1, 1.6, -.42 + i * .28, deck, 0));
-  parts.push(box(1.16, .09, .1, 0, deck + .09, -.75));
-  parts.push(box(1.16, .09, .1, 0, deck + .09, .75));
-  // Shafts connect the vehicle to the owner's hands without more scene objects.
-  for (const side of [-1, 1]) {
-    const shaft = box(.065, .065, 2.1, side * .32, deck + .06, 1.15);
-    shaft.rotateX(-.08); parts.push(shaft);
-  }
+  const deck = kind === 'cart' ? .6 : .24, rod=(r:number,l:number,x:number,y:number,z:number,rx=0,rz=0)=>{const g=new THREE.CylinderGeometry(r,r,l,6);if(rz)g.rotateZ(rz);if(rx)g.rotateX(rx);g.translate(x,y,z);parts.push(g);},tilt=(w:number,h:number,d:number,x:number,y:number,z:number,rx:number)=>{const g=new THREE.BoxGeometry(w,h,d);g.rotateX(rx);g.translate(x,y,z);parts.push(g);};
+  // bed: planks with gaps on three cross bearers
+  for (let i = 0; i < 5; i++) parts.push(box(.205, .05, 1.62 + (i % 2) * .05, -.44 + i * .22, deck + .05, 0));
+  for (const z of [-.68, 0, .68]) parts.push(box(1.14, .08, .09, 0, deck - .03, z));
+  // two poles run under the bed and out to the hands
+  for (const s of [-1, 1]) { rod(.035, 3.1, s * .36, deck - .02, .72, Math.PI / 2 - .05); rod(.045, .18, s * .36, deck + .07, 2.2, Math.PI / 2 - .05); }
+  rod(.028, .78, 0, deck + .01, 1.55, 0, Math.PI / 2);
   if (kind === 'sled') {
-    for (const side of [-1, 1]) {
-      parts.push(box(.11, .14, 1.9, side * .46, .04, 0));
-      const tip = box(.11, .12, .48, side * .46, .02, 1.02);
-      tip.rotateX(-.18); parts.push(tip);
-      parts.push(box(.11, .13, .18, side * .46, .12, -.5));
-      parts.push(box(.11, .13, .18, side * .46, .12, .5));
+    for (const s of [-1, 1]) {
+      parts.push(box(.09, .1, 1.9, s * .46, .02, -.05));
+      tilt(.09, .09, .36, s * .46, .1, 1.05, -.45); tilt(.09, .08, .3, s * .46, .26, 1.27, -1);
+      for (const z of [-.68, 0, .68]) rod(.035, .24, s * .46, .15, z);
+      for (let i = 0; i < 4; i++) rod(.022, .34, s * .54, deck + .22, -.66 + i * .44);
+      rod(.02, 1.45, s * .54, deck + .36, 0, Math.PI / 2);
     }
   } else {
-    const axle = new THREE.CylinderGeometry(.055, .055, 1.5, 5);
-    axle.rotateZ(Math.PI / 2); axle.translate(0, .42, -.2); parts.push(axle);
-    for (const side of [-1, 1]) {
-      const wheel = new THREE.CylinderGeometry(.41, .41, .12, 10);
-      wheel.rotateZ(Math.PI / 2); wheel.translate(side * .69, .42, -.2); parts.push(wheel);
-      parts.push(box(.055, .25, 1.62, side * .53, deck + .1, 0));
+    // stakes and rails at the sides, a board at the back, spoked wheels on an iron pin, a prop to stand on
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 5; i++) rod(.024, .42, s * .55, deck + .25, -.72 + i * .36);
+      parts.push(box(.035, .08, 1.62, s * .565, deck + .14, 0)); parts.push(box(.035, .08, 1.62, s * .565, deck + .3, 0)); rod(.028, 1.66, s * .55, deck + .47, 0, Math.PI / 2);
+      const rim = new THREE.TorusGeometry(.38, .045, 5, 18); rim.rotateY(Math.PI / 2); rim.translate(s * .72, .42, -.12); parts.push(rim);
+      for (let i = 0; i < 5; i++) tilt(.035, .74, .05, s * .72, .42, -.12, i / 5 * Math.PI);
+      const hub = new THREE.CylinderGeometry(.08, .095, .2, 8); hub.rotateZ(Math.PI / 2); hub.translate(s * .73, .42, -.12); parts.push(hub);
+      tilt(.05, .3, .07, s * .5, .48, -.12, 0); rod(.025, .5, s * .36, .3, 1.15, .12);
     }
+    rod(.045, 1.56, 0, .42, -.12, 0, Math.PI / 2);
+    for (let i = 0; i < 5; i++) parts.push(box(.2, .34, .035, -.44 + i * .22, deck + .24, -.8));
+    parts.push(box(1.12, .05, .06, 0, deck + .42, -.82));
   }
   return merge(parts);
 }
