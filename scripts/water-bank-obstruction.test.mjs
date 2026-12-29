@@ -46,12 +46,21 @@ test('manual work mode still permits independent physical drinking-water collect
 });
 
 
-function wellTrip(){
+function onlyWellSources(g){
+ // Keep the generated terrain and walkable frontage, but remove natural draw candidates.
+ // Continue regenerates those descriptors, so each reload in this fixture reapplies the limit.
+ g.world.rivers=[];
+ g.world.features=(g.world.features??[]).filter(feature=>feature.kind!=='lake');
+ g.world.waterBodies=(g.world.waterBodies??[]).filter(body=>body.kind!=='lake');
+}
+
+function wellTrip({onlyWell=false}={}){
  const {g,u}=fixture();
+ if(onlyWell)onlyWellSources(g);
  const at={x:4.65,z:-36.65};
  assert.ok(g.walkable(at.x,at.z));
  Object.assign(u,{...at,y:g.travelHeight(at.x,at.z),order:'hold'});
- const wells=[5,13].map(radius=>{
+ const wells=(onlyWell?[5]:[5,13]).map(radius=>{
   const point=Array.from({length:16},(_,i)=>{
    const a=i*Math.PI/8;
    return {x:at.x+radius*Math.cos(a),z:at.z+radius*Math.sin(a)};
@@ -80,6 +89,10 @@ function captureAndSave(g,well){
  assert.equal(transfer.accepted,true,transfer.reason);
  assert.deepEqual(transfer.record.siteIds,[well.id]);
  g.commitCommunityState(transfer.state);
+ return strictSnapshot(g);
+}
+
+function strictSnapshot(g){
  const raw=JSON.parse(JSON.stringify(encodeGame(g)));
  validateGameSnapshotForWrite(raw);
  return raw;
@@ -128,4 +141,71 @@ for(const filled of [false,true])test(`captured source well ${filled?'does not d
  assert.equal(home.waterWork,undefined);
  assert.equal(waterCollectionAI(checked,home,.1),false);
  assert.equal(checked.tribe(0).survival.waterDeliveredLiters,deliveredBefore+24);
+});
+
+test('a paused empty vessel resumes at its recaptured only well through strict Continue',()=>{
+ const {g,u,well}=wellTrip({onlyWell:true});
+ for(let i=0;i<1500&&(u.waterWork?.progressSeconds??0)<4;i++)step(g,u);
+ const savedWork={...u.waterWork};
+ assert.ok(savedWork.progressSeconds>=4,u.workReason);
+ assert.equal(savedWork.liters,0);
+
+ const captured=decodeGame(captureAndSave(g,well));
+ onlyWellSources(captured);
+ const waterCarrier=captured.state.units.find(v=>v.id===u.id);
+ const deliveredBefore=captured.tribe(0).survival.waterDeliveredLiters;
+ const foreignBefore=captured.tribe(1).survival.waterDeliveredLiters;
+ const litersBefore=captured.tribe(0).survival.waterLiters;
+ assert.equal(captured.state.buildings.find(b=>b.id===well.id).team,1);
+ step(captured,waterCarrier);
+ assert.deepEqual(waterCarrier.waterWork,{...savedWork,paused:true});
+ assert.equal(waterCarrier.order,'idle');
+ assert.equal(captured.tribe(0).survival.waterLiters,litersBefore);
+ assert.equal(captured.tribe(0).survival.waterDeliveredLiters,deliveredBefore);
+
+ const restored=decodeGame(strictSnapshot(captured));
+ onlyWellSources(restored);
+ const pausedCarrier=restored.state.units.find(v=>v.id===u.id);
+ restored.tribe(0).survival.waterLiters=5;
+ const review=()=>{restored.state.time+=5.1;tickSurvival(restored,.1);};
+ review();
+ assert.deepEqual(pausedCarrier.waterWork,{...savedWork,paused:true});
+ assert.equal(pausedCarrier.order,'idle');
+ assert.equal(restored.tribe(0).survival.waterDeliveredLiters,deliveredBefore);
+
+ const handover=prepareOwnedHandover(restored,1,0,{siteIds:[well.id],residentIds:[],boatIds:[],occupationId:0});
+ assert.equal(handover.accepted,true,handover.reason);
+ assert.deepEqual(handover.record.siteIds,[well.id]);
+ restored.commitCommunityState(handover.state);
+ const carrier=restored.state.units.find(v=>v.id===u.id);
+ const stock=restored.tribe(0).survival;
+ assert.equal(restored.state.buildings.find(b=>b.id===well.id).team,0);
+ assert.deepEqual(carrier.waterWork,{...savedWork,paused:true});
+ assert.equal(stock.waterDeliveredLiters,deliveredBefore);
+ if(process.env.HW_PAUSED_WELL_FIXTURE)writeFileSync(process.env.HW_PAUSED_WELL_FIXTURE,JSON.stringify({
+  payload:serializeStoredSave(strictSnapshot(restored)),actor:carrier.id,well:well.id,time:restored.state.time,
+  deliveredBefore,progress:savedWork.progressSeconds,
+ }));
+
+ review();
+ assert.equal(carrier.waterWork.paused,false);
+ assert.equal(carrier.order,'hold');
+ assert.equal(carrier.waterWork.liters,0);
+ assert.equal(carrier.waterWork.progressSeconds,savedWork.progressSeconds);
+ assert.deepEqual([carrier.waterWork.sourceX,carrier.waterWork.sourceZ],[well.x,well.z]);
+ assert.deepEqual([carrier.waterWork.bankX,carrier.waterWork.bankZ],[savedWork.bankX,savedWork.bankZ]);
+ assert.equal(stock.waterDeliveredLiters,deliveredBefore);
+ const beforeDelivery=stock.waterLiters;
+ finish(restored,carrier);
+ assert.equal(stock.waterLiters,beforeDelivery+SURVIVAL_RULES.waterTripLiters);
+ assert.equal(stock.waterDeliveredLiters,deliveredBefore+SURVIVAL_RULES.waterTripLiters);
+ assert.equal(restored.tribe(1).survival.waterDeliveredLiters,foreignBefore);
+
+ const continued=decodeGame(strictSnapshot(restored));
+ const home=continued.state.units.find(v=>v.id===u.id);
+ assert.equal(home.waterWork,undefined);
+ assert.equal(waterCollectionAI(continued,home,.1),false);
+ assert.equal(continued.tribe(0).survival.waterDeliveredLiters,deliveredBefore+SURVIVAL_RULES.waterTripLiters);
+ console.log('only well after Continue',JSON.stringify({actor:carrier.id,well:well.id,progress:savedWork.progressSeconds,
+  time:restored.state.time,delivered:stock.waterDeliveredLiters-deliveredBefore}));
 });
