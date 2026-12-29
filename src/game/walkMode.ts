@@ -26,7 +26,7 @@ import {board,drive,drives,lineOf,placeAboard,rideOf,sitDown,spotOn,standUp,step
 import {trainPace} from '../scene/trainPace';
 import {workShown,type WorkShown} from './workShown';
 import {callHands,canCall,doDeed,lookedAt,type Seen} from './walkTarget';
-import {canEnter,roomPlan,roomSeen,roomStep,type RoomPlan} from './roomPlan';
+import {canEnter,roomEntry,roomPlan,roomSeen,roomStep,type RoomPlan} from './roomPlan';
 import {isBurning} from './forces/fire';
 import {armOnRack,rackTakeWords,takeFromRack} from './arms/spoils';
 import type {Building} from './types';
@@ -136,7 +136,7 @@ export class WalkMode{
   else if(w.what==='below'){letGo(g,u,s,d);{const plan=holdPlan(g,s);/* he does not meet himself */plan.people=plan.people.filter(q=>q.id!==u.id);this.goIn(g,u,asHouse(s),plan);}}
  }
  private goIn(g:Game,u:Unit,b:Building,below?:RoomPlan){
-  const plan=below??roomPlan(g,b);if(!plan)return;const stay={b,plan,room:null as Room|null,x:0,z:plan.d/2-(plan.round?1.1:.9),step:0,saw:null,hp:u.hp,use:null as BelowDeed|null,doing:null as {deed:BelowDeed;at:number}|null,foes:[] as Foe[],blow:-9,low:0};this.inside=stay;this.vx=this.vz=0;this.seen=null;this.e.firstPerson.body.yaw=0;this.e.firstPerson.body.pitch=0;relax(u);this.guardKey=this.aimKept=false;this.e.audio.play('place',{x:u.x,z:u.z});
+  const plan=below??roomPlan(g,b);if(!plan)return;const stay={b,plan,room:null as Room|null,...roomEntry(plan),step:0,saw:null,hp:u.hp,use:null as BelowDeed|null,doing:null as {deed:BelowDeed;at:number}|null,foes:[] as Foe[],blow:-9,low:0};this.inside=stay;this.vx=this.vz=0;this.seen=null;this.e.firstPerson.body.yaw=0;this.e.firstPerson.body.pitch=0;relax(u);this.guardKey=this.aimKept=false;this.e.audio.play('place',{x:u.x,z:u.z});
   void import('../scene/room').then(m=>{if(this.inside!==stay)return;stay.room=new m.Room(plan,g,b.team);this.e.view.room=stay.room;}).catch(()=>{if(this.inside===stay)this.goOut();});
  }
  private goOut(){const s=this.inside;if(!s)return;this.inside=null;this.e.view.room=null;s.room?.dispose();this.seen=null;this.seenAt=0;this.e.firstPerson.body.yaw=Math.PI;this.e.firstPerson.body.pitch=0;const u=this.band?.leader;if(u)this.hp=u.hp;const ship=u&&s.b.id<0?shipOf(this.host.world(),u):undefined;if(ship)this.e.firstPerson.body.yaw=ship.facing+Math.PI;}
