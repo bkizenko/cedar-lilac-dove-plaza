@@ -177,7 +177,7 @@ export function applyTune(g:Game,tune:Tune){
  }
 }
 function raise(g:Game,kind:Exclude<FieldKind,GunKind|AirKind|ShipKind>|'gunner',team:number,x:number,z:number,skill:number,age:number,wear?:number){
- const type:UnitType=kind==='gunner'?kind:bodyOf(kind),u=g.spawnUnit(type,x,z,team),ride=isHorseKind(kind)?HORSES[kind]:undefined,d=ride??UNITS[type];if(ride)u.horse=ride.horse;if(isMeleeKind(kind))u.make=MELEE[kind].make;
+ const type:UnitType=kind==='gunner'?kind:bodyOf(kind),u=g.spawnUnit(type,x,z,team),ride=isHorseKind(kind)?HORSES[kind]:undefined,d=ride??UNITS[type];if(ride){u.horse=ride.horse;if(ride.horse==='elephant')u.r=1.7;}if(isMeleeKind(kind))u.make=MELEE[kind].make;
  // The peoples of a village game start with small gifts of their own. Here the same arms are worth the same on both sides.
  u.hp=u.maxHp=Math.round(d.hp*AGE_STAT[age]);u.dmg=d.dmg*AGE_STAT[age];u.range=d.range;u.speed=d.speed;u.rof=d.rof;
  if(type==='arquebusier'||type==='rifleman')takeGun(u,isFirearm(kind)?kind:gunOfAge(type,age),age);
@@ -360,7 +360,7 @@ export function reinforce(g:Game,set:FieldSettings,side:0|1,type:FieldKind,count
 export function kindOfUnit(g:Game,u:Unit):FieldKind|undefined{
  if(g.fieldSea)return shipKindOf(g,u);
  if(u.gunId!==undefined)return g.state.guns?.list.find(q=>q.id===u.gunId)?.kind;
- if(u.type==='cavalry')return u.horse==='light'?'lightHorse':u.horse==='lancer'?'lancer':u.horse==='chariot'?'chariot':'cavalry';
+ if(u.type==='cavalry')return u.horse==='light'?'lightHorse':u.horse==='lancer'?'lancer':u.horse==='chariot'?'chariot':u.horse==='bow'?'horseArcher':u.horse==='elephant'?'elephant':'cavalry';
  if(u.make&&(u.type==='spearman'||u.type==='swordsman'))return u.make==='long'?'longSpear':'curvedSword';
  return u.firearm??((FIELD_KINDS as readonly string[]).includes(u.type)?u.type as FieldKind:undefined);
 }

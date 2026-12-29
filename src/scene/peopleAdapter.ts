@@ -42,6 +42,7 @@ import {lookForSkin,roleOf,LOOKS,type PeopleLook} from './peopleLook';
 import {HumanLayer} from './human/humanLayer';
 import {CharacterRigLayer,type PeopleIdentity,type PeopleSet,type PeopleWorld} from './characterRigLayer';
 import type {ProjectLike,UnitLike} from './characterAnim';
+import {towerOf} from './haul/models';
 import {bodyClassFor,type RigGear} from './characterRig';
 
 export function readPeopleSet():PeopleSet{
@@ -59,6 +60,8 @@ export const lookOfPeople=(skin:ReturnType<typeof skinOfTeam>,civ:CivId)=>skin?l
 export const civForTeam=(seed:number,team:number):CivId=>CIV_IDS[(hashSeed(seed,'people-civ')+team*5)%CIV_IDS.length];
 /** A test field dresses each side in one plain strong colour. Villages never set this: they keep their own dress. */
 export const battleColours=new WeakMap<Game,Record<number,string>>();
+/** the floor of the tower on an elephant's back */
+const TOWER=towerOf('elephant');
 export class PeopleAdapter{
  v1=readRigV1();set:PeopleSet;layer:CharacterRigLayer|HumanLayer|null=null;private failed=false;private scene:THREE.Scene;private game:Game|null=null;private projects=new Map<number,ProjectLike>();private alive=new Set<number>();
  private cultures=new Map<string,ReturnType<typeof cultureForCiv>>();private field:object|null=null;private world:PeopleWorld|null=null;private errors=0;/** seats of riders, from the animals drawn before (animalAdapter) */seats:ReadonlyMap<number,{y:number;z:number;phase:number}>|null=null;
@@ -73,7 +76,7 @@ export class PeopleAdapter{
  }
  private build(game:Game):PeopleWorld{
   const g=game,identities=new Map<number,PeopleIdentity>();
-  return {time:g.state.time,airless:!!g.state.away,timeScale:g.state.paused?1:Math.max(1,g.state.speed||1),mountOf:u=>this.seats?.get(u.id)??null,aboardOf:u=>{if((u as unknown as Unit).horse==='chariot'){const f=(u as unknown as Unit).facing;return{x:-Math.sin(f)*.12,y:.62,z:-Math.cos(f)*.12,row:false,go:Math.hypot(u.vx,u.vz)>.3};}const n=(u as unknown as Unit).boat;if(n?.phase!=='aboard')return null;const b=g.state.boats?.find(o=>o.id===n.id);if(!b?.planId)return null;const cap=g.state.units.find(o=>o.id===b.captain),go=!!cap&&Math.hypot(cap.vx,cap.vz)>.2,sway=liveBoatPose(g,b),/* the deck rises and leans, and whoever stands on it with it */rock=(dx:number,dz:number)=>{const s=Math.sin(b.facing),c=Math.cos(b.facing);return sway.y-(dx*s+dz*c)*Math.sin(sway.pitch)+(dx*c-dz*s)*Math.sin(sway.heel+leanOf(b));};if(b.captain===u.id){const h=helmOf(b),s=Math.sin(b.facing),c=Math.cos(b.facing);return{x:c*h.side+s*h.along,y:b.y+h.rise-u.y+rock(c*h.side+s*h.along,-s*h.side+c*h.along),z:-s*h.side+c*h.along,row:false,go};}return{x:0,y:rock(u.x-b.x,u.z-b.z),z:0,row:atOar(b,u.y-b.y,u.facing-b.facing),go};},ageOf:team=>g.tribe(team)?.age??g.state.age??0,season:SEASONS[calendar(g).phase]??'summer',era:g.state.age||1,
+  return {time:g.state.time,airless:!!g.state.away,timeScale:g.state.paused?1:Math.max(1,g.state.speed||1),mountOf:u=>this.seats?.get(u.id)??null,aboardOf:u=>{if((u as unknown as Unit).horse==='elephant'&&u.type==='cavalry'){const f=u.facing;return{x:Math.sin(f)*TOWER.z,y:TOWER.y+Math.abs(Math.sin((u as unknown as Unit).stride*.5))*.05,z:Math.cos(f)*TOWER.z,row:false,go:false};}if((u as unknown as Unit).horse==='chariot'){const f=(u as unknown as Unit).facing;return{x:-Math.sin(f)*.12,y:.62,z:-Math.cos(f)*.12,row:false,go:Math.hypot(u.vx,u.vz)>.3};}const n=(u as unknown as Unit).boat;if(n?.phase!=='aboard')return null;const b=g.state.boats?.find(o=>o.id===n.id);if(!b?.planId)return null;const cap=g.state.units.find(o=>o.id===b.captain),go=!!cap&&Math.hypot(cap.vx,cap.vz)>.2,sway=liveBoatPose(g,b),/* the deck rises and leans, and whoever stands on it with it */rock=(dx:number,dz:number)=>{const s=Math.sin(b.facing),c=Math.cos(b.facing);return sway.y-(dx*s+dz*c)*Math.sin(sway.pitch)+(dx*c-dz*s)*Math.sin(sway.heel+leanOf(b));};if(b.captain===u.id){const h=helmOf(b),s=Math.sin(b.facing),c=Math.cos(b.facing);return{x:c*h.side+s*h.along,y:b.y+h.rise-u.y+rock(c*h.side+s*h.along,-s*h.side+c*h.along),z:-s*h.side+c*h.along,row:false,go};}return{x:0,y:rock(u.x-b.x,u.z-b.z),z:0,row:atOar(b,u.y-b.y,u.facing-b.facing),go};},ageOf:team=>g.tribe(team)?.age??g.state.age??0,season:SEASONS[calendar(g).phase]??'summer',era:g.state.age||1,
    identity:team=>{let id=identities.get(team);if(id)return id;const earned=societyPaletteCached(g,team),uniform=battleColours.get(g)?.[team];id={culture:this.culture(g,team),teamColor:uniform??earnedHex((TEAM_STYLE[team]||TEAM_STYLE[0]).unit,'cloth',earned),affiliation:uniform??armorAffiliationColor(g,team),...(uniform?{uniform}:{}),...(this.v1?{}:{look:earnLook(lookOfPeople(earnSkin(skinOfTeam(g.state,team),earned),civForTeam(g.state.seed,team)),earned)})};identities.set(team,id);return id;},
    roleOf:u=>{const unit=u as unknown as Unit;const recipe=this.projects.get(u.id)?.recipe;
     return roleOf({type:unit.type,bodyClass:bodyClassFor(u as unknown as UnitLike,g.state.time),farming:!!unit.farmTool,hunting:unit.searchJob==='hunt',recipe,scouting:!!unit.scoutProvisions,trading:unit.caravanRoute!==undefined||!!unit.tradeCargoPending});},

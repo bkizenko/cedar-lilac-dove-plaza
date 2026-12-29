@@ -7,9 +7,9 @@
 import type {RGB} from './animalGeo';
 import {hex} from './animalGeo';
 
-export type SpeciesId='redDeer'|'fallowDeer'|'roeDeer'|'boar'|'wolf'|'fox'|'bear'|'aurochs'|'cattle'|'mouflon'|'sheep'|'ibex'|'goat'|'wildHorse'|'horse'|'donkey'|'camel'|'hare'|'mammoth'|'woollyRhino'|'giantDeer'|'lion'|'hyena'
+export type SpeciesId='redDeer'|'fallowDeer'|'roeDeer'|'boar'|'wolf'|'fox'|'bear'|'aurochs'|'cattle'|'mouflon'|'sheep'|'ibex'|'goat'|'wildHorse'|'horse'|'donkey'|'camel'|'hare'|'mammoth'|'elephant'|'woollyRhino'|'giantDeer'|'lion'|'hyena'
  |'duck'|'goose'|'raptor'|'trout'|'carp'|'pike'|'eel';
-export const FAUNA_QUAD_IDS=['mammoth','woollyRhino','giantDeer','lion','hyena'] as const;
+export const FAUNA_QUAD_IDS=['mammoth','elephant','woollyRhino','giantDeer','lion','hyena'] as const;
 export const QUAD_IDS=['redDeer','fallowDeer','roeDeer','boar','wolf','fox','bear','aurochs','cattle','mouflon','sheep','ibex','goat','wildHorse','horse','donkey','camel','hare',...FAUNA_QUAD_IDS] as const;
 export const BIRD_IDS=['duck','goose','raptor'] as const;
 export const FISH_IDS=['trout','carp','pike','eel'] as const;
@@ -238,6 +238,15 @@ const FAUNA_QUADS:Record<typeof FAUNA_QUAD_IDS[number],QuadSpec>={
   tail:{kind:'short',len:.35,r:.04,abs:-20},
   coat:{back:'#46342a',belly:'#5a4636',flank:'#503c2e',legs:'#3a2b22',muzzle:'#5a4636',face:'#40302a',mane:'#2e2019',horn:'#e6dcc0',winterGrey:.1,thick:2.6,hoof:'#2a2320',young:'#5a4030'},
   gait:{walkMax:1.2,trotMax:2.6,stride:[2.2,3.4,5],amp:[14,18,26]},young:{size:.4,head:1.3,leg:1.1},sexSize:1.25}),
+ /** The beast of war: a bald grey hide, great ears, shorter tusks. */
+ elephant:variant(QUADS_BASE.aurochs,'elephant',{label:'Elephant (Elephas maximus, Loxodonta)',ref:'Bull about 2.6-3.0 m at the shoulder, 4500 kg; bald grey hide, trunk, tusks to 1.5 m, wide ears',
+  real:{shoulder:2.8,trunk:3.2,kg:4500},T:widen(QUADS_BASE.aurochs.T,1.3),
+  neck:{len:.42,pivot:[.4,.3],abs:42,r0:[.32,.28],r1:[.25,.23]},
+  head:{abs:-34,len:.92,sec:[[0,.05,.25,.22],[.14,.0,.24,.2],[.3,-.12,.17,.13],[.5,-.3,.12,.1],[.72,-.52,.1,.085],[.92,-.68,.085,.07]],eye:[.18,.12],earAt:[.02,.12],ear:{len:.52,w:.46,pitch:-30,splay:62}},
+  fore:{pivot:[.34,-.12],z:.17,len:[.36,.4,.34,.16],abs:[-12,0,0,8],r:[.17,.13]},hind:{pivot:[-.38,-.06],z:.18,len:[.4,.4,.36,.16],abs:[24,-30,6,10],r:[.18,.13]},
+  tail:{kind:'short',len:.7,r:.03,abs:-70},
+  coat:{back:'#7d7a76',belly:'#8f8a84',flank:'#85817c',legs:'#74706c',muzzle:'#8b8680',face:'#7f7b76',mane:'#6d6965',horn:'#ece4cc',winterGrey:0,thick:.4,hoof:'#b9b1a2',young:'#7a716a'},
+  gait:{walkMax:1.6,trotMax:3.4,stride:[2.2,3.4,5],amp:[14,18,26]},young:{size:.4,head:1.3,leg:1.1},sexSize:1.1}),
  woollyRhino:variant(QUADS_BASE.aurochs,'woollyRhino',{label:'Woolly rhinoceros (Coelodonta antiquitatis)',ref:'1.5-2.0 m at the shoulder, 2500 kg; long head carried low, two flat horns (front to 1 m), dense reddish-brown coat, small ears',
   real:{shoulder:1.7,trunk:3.0,kg:2500},T:widen(QUADS_BASE.aurochs.T,1.3),neck:{len:.3,pivot:[.4,.34],abs:-8,r0:[.26,.22],r1:[.2,.18]},
   head:{abs:-28,len:.75,sec:[[0,.0,.2,.17],[.2,-.03,.19,.16],[.42,-.1,.14,.12],[.62,-.15,.11,.1],[.75,-.17,.1,.09]],eye:[.2,.1],earAt:[.04,.14],ear:{len:.12,w:.08,pitch:10,splay:20}},
@@ -257,4 +266,4 @@ const FAUNA_QUADS:Record<typeof FAUNA_QUAD_IDS[number],QuadSpec>={
 export const QUADS:Record<QuadId,QuadSpec>={...QUADS_BASE,...FAUNA_QUADS};
 export const rgb=(h:string):RGB=>C(h);
 /** Reference sizes of the game's own critter scale: Critter.scale is divided by these so a "typical" animal renders at real size. */
-export const TYPICAL_SCALE:Record<string,number>={deer:1.15,boar:1.05,goat:.95,sheep:1,horse:1.175,cattle:1.275,bird:.7,mammoth:2.8,woollyRhino:1.6,aurochs:1.5,giantDeer:1.6,bear:1.15,lion:1.5,hyena:1.1,dodo:.42};
+export const TYPICAL_SCALE:Record<string,number>={deer:1.15,boar:1.05,goat:.95,sheep:1,horse:1.175,cattle:1.275,bird:.7,mammoth:2.8,elephant:1,woollyRhino:1.6,aurochs:1.5,giantDeer:1.6,bear:1.15,lion:1.5,hyena:1.1,dodo:.42};

@@ -6,6 +6,7 @@ import {combatLevel} from '../warfare';
 import {onTop} from '../wallTop';
 import {eachNear} from '../strike';
 import {isLeaving} from '../battleState';
+import {unitCombatRole} from '../combatDoctrine';
 import {findPath} from '../navigation';
 import {walkSlopeGrid} from '../walkSlope';
 import {GUNS,GUN_RULES as R,type GunKind,type ShotKind} from './rules';
@@ -85,7 +86,16 @@ function aimAt(g:Game,q:Gun,m:NonNullable<Gun['mark']>):Aim|null{
  const ground=g.height(x,z);return{x,z,y:b?b.y+1.6:ground+(shell?.2:def.lay==='flat'?.95:0),foe:u?.team??b?.team??g.state.tribes.find(t=>t.alive&&g.isFoe(q.team,t.id))?.id??q.team,d:dist(q,{x,z}),unit:u,building:b};
 }
 /** What a gunner picks by himself: whoever is about to be on him, else the thickest crowd he can reach, else a gun, else the wall that keeps his people out. */
+/** A wall of fire that walks before our own foot (from the great war on): while they go forward over open ground, the pieces that throw high lay on a line a little ahead of them, each on his own stretch,
+ * and lift it as they come on. When they are at the enemy's line the ordinary rule takes over again. */
+const CREEP={from:7,ahead:17,least:8,stretch:7,speed:.8}as const;
+function creep(g:Game,q:Gun):Gun['mark']|undefined{
+ const def=GUNS[q.kind];if((g.tribe(q.team)?.age??0)<CREEP.from||!def.burst||def.lay==='flat')return undefined;let n=0,x=0,z=0,vx=0,vz=0;for(const u of g.state.units)if(u.team===q.team&&u.hp>0&&fighter(u)&&!isLeaving(u)&&u.gunId===undefined&&!u.wallStand&&unitCombatRole(u)!=='mounted'&&Math.hypot(u.vx,u.vz)>CREEP.speed&&(u.order==='attackmove'||u.order==='attack')){n++;x+=u.x;z+=u.z;vx+=u.vx;vz+=u.vz;}
+ if(n<CREEP.least)return undefined;x/=n;z/=n;const v=Math.hypot(vx,vz);if(v/n<CREEP.speed*.6)return undefined;const fx=vx/v,fz=vz/v;let lead=-1e9,first=1e9;for(const u of g.state.units){if(u.hp<=0||u.prisoner)continue;const s=(u.x-x)*fx+(u.z-z)*fz,w=Math.abs((u.x-x)*fz-(u.z-z)*fx);if(w>40)continue;if(u.team===q.team&&fighter(u)&&unitCombatRole(u)!=='mounted'){if(s<30)lead=Math.max(lead,s);}else if(enemy(g,q.team,u)&&s>0)first=Math.min(first,s);}
+ const at=lead+CREEP.ahead+def.burst*.5;if(!(first<1e9)||at>first+9)return undefined;const mine=gunsOf(g)!.list.filter(o=>o.team===q.team&&GUNS[o.kind].burst&&GUNS[o.kind].lay!=='flat'&&o.phase!=='wreck'),i=mine.indexOf(q)-(mine.length-1)/2,side=i*CREEP.stretch+(((q.fired??0)*37)%9-4)*.9,m={x:x+fx*at+fz*side,z:z+fz*at-fx*side};const d=dist(q,m);return d>def.range||d<def.near?undefined:m;
+}
 function choose(g:Game,q:Gun):Gun['mark']|undefined{
+ const wall=creep(g,q);if(wall)return wall;
  const def=GUNS[q.kind],near:Unit[]=[];for(const u of g.state.units)if(enemy(g,q.team,u)&&(q.team!==0||g.visibleAt(u.x,u.z))){const d=dist(u,q);if(d<=def.range&&(d>=def.near||def.canister&&d<=def.canister))near.push(u);}
  const deadly=def.canister?near.filter(u=>dist(u,q)<=def.canister!).length>2:false;let best:{u:Unit;v:number}|undefined;const step=Math.max(1,Math.floor(near.length/24));
  for(let i=0;i<near.length;i+=step){const u=near[i],d=dist(u,q);if(def.lay==='flat'&&masked(g,q,{x:u.x,z:u.z,y:g.height(u.x,u.z)+.95}))continue;let n=0,own=0;eachNear(g,u.x,u.z,Math.max(3.5,def.burst),o=>{if(enemy(g,q.team,o))n++;else if(o.team===q.team&&o.hp>0)own++;});

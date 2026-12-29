@@ -317,6 +317,7 @@ import {tickIrrigation,effectiveDroughtWater} from "./irrigation";
 import {millSummary} from "./millPower";
 import {planAqueductWorks,executeAqueductWorks,planCanalWorks,executeCanalWorks} from "./waterLineWorks";
 import {waterWorksPlacementIssue,waterWorksLabour,isWaterWorksType} from "./waterWorksBuildings";
+import {thickHide} from './mountedArms';
 import {dropBridge} from './bridgeFall';
 import {onBridge,bridgeHeight,bridgeApproach,BRIDGE_WIDTH,type BridgeSpan} from './transport';
 import {attachBridgeTechnique,planTeamBridge,bridgeSpanIssue,bridgeRefusal,bridgeHpMultiplier,payBridgeItems,bridgeWorkSeconds} from './bridgeSpans';
@@ -6195,6 +6196,7 @@ export class Game {
     if(this.state.wonders?.length)dmg*=wonderDefenceFactor(this.state,target.team,target.x,target.z);
     // The bow carried its practice and drill into the shot when it was loosed.
     if(target.kind==='unit'){
+      if(target.horse==='elephant')dmg*=thickHide(target,source);
       if(bow)dmg*=bow.trainingForce??1;
       else if(source&&source.type!=='worker')dmg*=trainedForce(source);
     }

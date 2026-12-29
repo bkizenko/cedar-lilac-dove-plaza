@@ -58,7 +58,7 @@ const rides=new WeakMap<Unit,Ride>();
 export const ridingOut=(g:Game,u:Unit)=>{const o=rides.get(u)?.out;return !!o&&o.until>g.state.time;};
 /** Horsemen do not stand and hack: when the run is spent and the foe still stands, they wheel off and come again. True while they ride out. */
 export function rideAgain(g:Game,u:Unit,dt:number):boolean{
- if(unitCombatRole(u)!=='mounted'||u.order!=='attack'||u.target?.kind!=='unit'||!fighter(u)||ESCORT.has(g,u)){rides.delete(u);return false;}
+ if(u.horse==='elephant'||u.horse==='bow'||unitCombatRole(u)!=='mounted'||u.order!=='attack'||u.target?.kind!=='unit'||!fighter(u)||ESCORT.has(g,u)){rides.delete(u);return false;}
  const now=g.state.time,t=u.target,d=Math.hypot(t.x-u.x,t.z-u.z);let m=rides.get(u);
  if(m?.out){
   const o=m.out;if(now<o.until&&o.until-now<=R.rideSeconds&&Math.hypot(o.x-u.x,o.z-u.z)>2.5){

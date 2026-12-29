@@ -1,8 +1,8 @@
 import {ageOfKind,type Army,type FieldKind} from './battleField';
 /** The troops each time offers on the battle page, and how many stand ready. Ships and planes are kinds like the rest. */
 export const TIMES:{name:string;kinds:FieldKind[];ready:number[];/** the people are of this age, whatever they carry */age?:number;/** what sails, and how many stand ready */ships:FieldKind[];fleet:number[]}[]=[
- {name:'Ancient',ships:['longCanoe', 'longship', 'warGalley'],fleet:[2, 2, 2],kinds:['spearman','longSpear','swordsman','curvedSword','archer','chariot','lightHorse','boltThrower','stoneThrower','ram'],ready:[25,15,15,5,20,6,8,2,1,1]},
- {name:'Medieval',ships:['longship', 'cog', 'warGalley'],fleet:[3, 2, 0],kinds:['pikeman','swordsman','curvedSword','archer','lancer','trebuchet','ram'],ready:[30,15,5,25,20,1,1]},
+ {name:'Ancient',ships:['longCanoe', 'longship', 'warGalley'],fleet:[2, 2, 2],kinds:['spearman','longSpear','swordsman','curvedSword','archer','chariot','lightHorse','horseArcher','elephant','boltThrower','stoneThrower','ram'],ready:[25,15,15,5,20,4,6,6,3,2,1,1]},
+ {name:'Medieval',ships:['longship', 'cog', 'warGalley'],fleet:[3, 2, 0],kinds:['pikeman','swordsman','curvedSword','archer','lancer','horseArcher','trebuchet','ram'],ready:[30,15,5,25,16,8,1,1]},
  {name:'Gunpowder',ships:['gunShip', 'oceanShip'],fleet:[4, 1],kinds:['pikeman','swordsman','matchlock','cavalry','cannon'],ready:[25,10,40,15,3]},
  {name:'Industrial',ships:['ironclad', 'gunShip'],fleet:[3, 1],kinds:['rifledMusket','repeater','cavalry','howitzer','balloon'],ready:[50,10,12,3,1]},
  {name:'Modern',ships:['battleship', 'destroyer', 'submarine', 'carrier'],fleet:[1, 3, 1, 1],kinds:['boltRifle','machineGun','submachineGun','shotgun','sniperRifle','cavalry','quickGun','heavyHowitzer','airGun','biplane','biplaneBomber','tank'],ready:[50,4,10,0,3,0,2,0,2,3,1,2]},

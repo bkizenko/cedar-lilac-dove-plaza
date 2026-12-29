@@ -21,7 +21,7 @@ export function speciesFor(species:string,id:number,domestic:boolean):SpeciesId|
   case 'donkey':case 'camel':return species;
   case 'cattle':case 'ox':return domestic?'cattle':'aurochs';
   case 'bird':return h<58?'duck':h<86?'goose':'raptor';
-  case 'mammoth':case 'woollyRhino':case 'giantDeer':case 'lion':case 'hyena':case 'aurochs':case 'bear':return species as SpeciesId;
+  case 'elephant':case 'mammoth':case 'woollyRhino':case 'giantDeer':case 'lion':case 'hyena':case 'aurochs':case 'bear':return species as SpeciesId;
   case 'dodo':return 'goose';
   case 'wolf':case 'fox':case 'hare':case 'duck':case 'goose':case 'raptor':return species as SpeciesId;
   default:return null;

@@ -64,7 +64,7 @@ function bridle(m:Model,sp:QuadId,reins:boolean){
 }
 /** Both ends of the reins in the standing frame: the bit on the head, the rider's fist over the withers. */
 export function reinsOf(sp:QuadId){const A=anatomy(QUADS[sp]),H=A.at[4],a=A.headAbs,S=A.spec.head,n=S.sec[Math.min(3,S.sec.length-2)],w=topOf(sp,.2);return [1,-1].map(s=>({bit:[s*(n[3]+.012),H[1]+Math.sin(a)*n[0]+Math.cos(a)*n[1],H[2]+Math.cos(a)*n[0]-Math.sin(a)*n[1]] as V,hand:[s*.03,w.top+.2,w.z] as V}));}
-export type Gear={pack?:{kind:Cargo;fill:number}|null;ride?:'bare'|'cloth'|'saddle'|'barded';plough?:boolean;yoke?:boolean;/** cloth of the people */cloth?:string;trim?:string;age?:number};
+export type Gear={pack?:{kind:Cargo;fill:number}|null;ride?:'bare'|'cloth'|'saddle'|'barded'|'tower';plough?:boolean;yoke?:boolean;/** cloth of the people */cloth?:string;trim?:string;age?:number};
 /** A war horse of a knight: a long cloth in the people's colours over neck and flanks, plates on head, neck and breast. */
 function barding(m:Model,sp:QuadId,cloth:string,trim:string){
  const S='#a9b0b4',b=topOf(sp,.05),r=topOf(sp,-.38),c=topOf(sp,.34),A=anatomy(QUADS[sp]),x=b.half+.03,h=b.top-b.low;
@@ -72,10 +72,28 @@ function barding(m:Model,sp:QuadId,cloth:string,trim:string){
  put(m,0,Q(cloth,'box',[r.half*2.1,.035,.66],[0,r.top-.01,r.z]),Q(cloth,'box',[r.half*1.9,h*.95,.035],[0,r.top-h,r.z-.33],[.1,0,0]),Q(S,'box',[c.half*1.8,h*.52,.06],[0,c.top-h*.72,c.z+.3],[-.16,0,0],undefined,[.86,1]),Q(trim,'box',[c.half*.5,.12,.03],[0,c.top-h*.4,c.z+.35]));void x;
  const N=A.at[4],a=A.headAbs,n=A.spec.head.sec[1];put(m,4,Q(S,'box',[n[3]*2.05,.05,Math.max(.3,n[0]*2.6)],[0,n[1]+n[2]*.9,n[0]*1.05],[0,0,0],undefined,[.6,1]),Q(trim,'cone',[.05,.2,.05],[0,n[1]+n[2]+.06,n[0]*.4],undefined,5));void N;void a;
 }
+/** What a war elephant carries: a long cloth with a border, broad girths, and a timber tower with shields hung on it, spears and a sheaf of arrows ready; bronze on the brow. */
+function warTower(m:Model,sp:QuadId,cloth:string,trim:string){
+ const b=topOf(sp,-.08),W=b.half,y=b.top,z=b.z,q=(c:string,s:[number,number,number],p:[number,number,number],r?:[number,number,number])=>put(m,0,Q(c,'box',s,p,r));
+ for(const s of[-1,1]){q(cloth,[.05,1.3,1.9],[s*(W+.06),y-1.25,z]);q(trim,[.06,.1,1.92],[s*(W+.065),y-1.27,z]);for(let i=0;i<5;i++)q(trim,[.07,.16,.08],[s*(W+.065),y-1.42,z-.8+i*.4]);q(trim,[.07,.36,.36],[s*(W+.07),y-.75,z],[.78,0,0]);}q(cloth,[W*2.1,.06,1.9],[0,y+.02,z]);for(const o of[-.55,.55])band(m,sp,-.08+o/3.2,DARK,.12,.09);
+ const h=.95,w=1.35,l=1.5;q('#7a5534',[w,.12,l],[0,y+.14,z]);for(const a of[-1,1])for(const c of[-1,1])q('#5d4028',[.12,h+.35,.12],[a*w/2,y+.2+h/2,z+c*l/2]);
+ for(const a of[-1,1]){for(let i=0;i<4;i++){q(i%2?'#8a6238':'#7a5534',[.06,h*.24-.02,l],[a*w/2,y+.26+i*h*.24,z]);q(i%2?'#7a5534':'#8a6238',[w,h*.24-.02,.06],[0,y+.26+i*h*.24,z+a*l/2]);}for(const o of[-.38,.38]){put(m,0,Q(trim,'cylinder',[.56,.06,.56],[a*(w/2+.06),y+.62,z+o],[0,0,Math.PI/2],10),Q(cloth,'cylinder',[.4,.07,.4],[a*(w/2+.065),y+.62,z+o],[0,0,Math.PI/2],10),Q('#b98f3c','cylinder',[.14,.12,.14],[a*(w/2+.07),y+.62,z+o],[0,0,Math.PI/2],8));}
+  q('#5d4028',[.1,.1,l+.1],[a*w/2,y+.2+h,z]);q('#5d4028',[w+.1,.1,.1],[0,y+.2+h,z+a*l/2]);}
+ for(let i=0;i<3;i++){q('#a8845a',[.035,1.9,.035],[w*.36-i*.09,y+1.1,z-l*.4],[.12,0,.05*i]);q('#b9bfc2',[.07,.2,.03],[w*.36-i*.09-.05*i*.95,y+2.12,z-l*.4+.11]);}q('#8a5a38',[.2,.5,.2],[-w*.36,y+.6,z-l*.36]);q('#e9e2d0',[.18,.1,.18],[-w*.36,y+.9,z-l*.36]);
+ // the head: wide ears, tusks shod with bronze, a plate on the brow (in the frame of the head: d along it to the mouth, u up from it, x to the side)
+ const A=anatomy(QUADS[sp]),H=A.at[4],e=A.headAbs,P=(d:number,u:number,x:number):V=>[x,H[1]+Math.sin(e)*d+Math.cos(e)*u,H[2]+Math.cos(e)*d-Math.sin(e)*u],hq=(c:string,sz:[number,number,number],at:V,r:[number,number,number])=>put(m,1,Q(c,'box',sz,at,r));
+ for(const s of[-1,1]){const x=s*.42;hq('#73706c',[.7,.62,.06],P(.1,-.02,x+s*.32),[0,s*.62,s*-.12]);hq('#7f7b76',[.6,.5,.06],P(.42,-.24,x+s*.27),[0,s*.62,s*.18]);hq('#8f7f78',[.44,.5,.02],P(.2,-.1,x+s*.3),[0,s*.62,0]);
+  let from=P(.72,-.02,s*.2);const pts=[P(.98,.12,s*.3),P(1.12,.42,s*.36),P(1.08,.78,s*.33)];pts.forEach((to,i)=>{put(m,1,pole(i>1?'#b98f3c':'#ece4cc',from,to,.12-.028*i,6));from=to;});}
+ hq(trim,[.34,.05,.5],P(.3,.27,0),[-e,0,0]);hq('#b98f3c',[.2,.08,.2],P(.3,.3,0),[-e,.78,0]);
+ q('#5d4028',[.05,2,.05],[-w*.45,y+1.4,z+l*.4]);q(cloth,[.03,.5,.75],[-w*.45,y+2.1,z+l*.4-.4]);q(trim,[.035,.1,.75],[-w*.45,y+1.88,z+l*.4-.4]);
+}
+/** Where one stands in the tower. */
+export function towerOf(sp:QuadId){const b=topOf(sp,-.08);return{y:b.top+.2,z:b.z};}
 export function worn(sp:QuadId,g:Gear):Model{
  const m:Model=[],cloth=g.cloth??'#8a4a34',trim=g.trim??'#d9c489';
  if(g.ride){bridle(m,sp,true);
   if(g.ride!=='bare'){const b=topOf(sp,.05),x=b.half+.016,h=(b.top-b.low)*.5;put(m,0,Q(cloth,'box',[x*1.34,.03,.56],[0,b.top-.012,b.z]));for(const s of [-1,1])put(m,0,Q(cloth,'box',[.026,h*.45,.56],[s*x*.98,b.top-h*.36,b.z],[0,0,s*.72]),Q(cloth,'box',[.026,h*.75,.56],[s*x*1.02,b.top-h*1.05,b.z]),Q(trim,'box',[.03,.035,.565],[s*x*1.03,b.top-h*1.05,b.z]));band(m,sp,.12,HIDE,.06,.034);
+   if(g.ride==='tower')warTower(m,sp,cloth,trim);
    if(g.ride==='barded')barding(m,sp,cloth,trim);
    if(g.ride==='saddle'||g.ride==='barded')put(m,0,Q(HIDE,'box',[.3,.06,.44],[0,b.top+.015,b.z],undefined,undefined,[.8,.95]),Q(DARK,'box',[.24,.13,.06],[0,b.top+.03,b.z+.21],[.2,0,0],undefined,[.6,1]),Q(DARK,'box',[.32,.15,.06],[0,b.top+.03,b.z-.22],[-.25,0,0],undefined,[.7,1]));}}
  if(g.pack!==undefined){const b=topOf(sp,-.02),k=anatomy(QUADS[sp]).spec.real.shoulder/1.2,W=b.half;put(m,0,Q(cloth,'box',[W*1.9,.035,.62*k],[0,b.top-.02,b.z]));band(m,sp,.1,HIDE,.05,.02);

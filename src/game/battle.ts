@@ -1,3 +1,5 @@
+import {mountedArmsAI} from './mountedArms';
+import {lullAI} from './lull';
 import {LEAD_FRONT,ledInFront} from './leadFront';
 import {release,underOrder} from './standingOrder';
 import {missionMayTargetCivilian} from './conflictIntent';
@@ -547,6 +549,8 @@ export function battleAI(g:Game,u:Unit,dt:number):boolean{
  if(g.state.air&&belowAI(g,u,dt))return true;
  if(pressedAI(g,u,dt))return true;
  if(quiverAI(g,u,dt))return true;
+ if(u.horse&&mountedArmsAI(g,u,dt))return true;
+ if(lullAI(g,u,dt))return true;
  if(rideAgain(g,u,dt))return true;
  if(u.assault)assaultAI(g,u);
  if(commandedAI(g,u,dt))return true;

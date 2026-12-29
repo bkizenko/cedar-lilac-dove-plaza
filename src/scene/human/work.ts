@@ -9,6 +9,7 @@ export type WorkChoice={/** null: walking or standing */motion:string|null;right
 const _ride=newPose();
 /** What a horseman has in hand: the lance of the heavy, the light spear of the fast; long guns and bows as on foot. */
 export function mounted(c:WorkChoice,u:UnitLike,fast:boolean):WorkChoice{
+ if(u.type==='cavalry'&&(u.horse as string)==='bow'&&!u.firearm)return /shoot/i.test(u.workReason??'')?M('shoot',{fight:true,left:null}):c.fight?{...c,motion:'rideSlash',right:'blade',props:undefined}:{...c,right:null,left:'bow',hold:null};
  if(c.right!=='spear'&&c.right!==null||u.firearm||c.motion==='shoot')return c.motion==='slash'||c.motion==='slashShield'?{...c,motion:'rideSlash',props:undefined}:c;if(u.type!=='cavalry')return c;
  const lance=u.horse==='lancer',right=lance?'lance':u.horse==='light'?'javelin':'spear';
  if(lance&&(fast||c.fight))return {...c,motion:'rideCouch',right,props:undefined,slide:.3};

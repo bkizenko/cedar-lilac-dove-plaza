@@ -79,7 +79,7 @@ function build(A:Anatomy,s:Surface,sex:Sex,horned:boolean){
  // a cow's udder
  if(sp.id==='cattle'&&sex==='f'&&q<3||sp.id==='goat'&&sex==='f'&&q<2){const k=sp.real.shoulder/1.2;s.ball([0,y0+T[1][2]-.02*k,-.3*L],[.1*k,.085*k,.13*k],[B.hips,1],{n:s.n([10,7,5,4]),slot:S(PINK)});if(q<2)for(const x of [1,-1])for(const z of [.05,-.05])s.ball([x*.045*k,y0+T[1][2]-.1*k,-.3*L+z*k],[.012*k,.028*k,.012*k],[B.hips,1],{n:5,m:3,slot:S(PINK)});}
  // the mammoth's trunk, hanging from between the tusks
- if(sp.id==='mammoth'){const o=J[B.trunk],b=J[B.trunk2];s.tube([hp(hl*.3,0),o,[0,lerp(o[1],b[1],.6),lerp(o[2],b[2],.6)+.05],b,[0,b[1]-.34*sp.real.shoulder*.5,b[2]+.02],[0,b[1]-.5*sp.real.shoulder*.5,b[2]+.16]],[.2,.17,.14,.12,.1,.075],(i:number):W=>i<1?HW:i<2?[B.head,.5,B.trunk,.5]:i<3?[B.trunk,1]:i<4?[B.trunk,.5,B.trunk2,.5]:[B.trunk2,1],{n:s.n([12,8,6,4]),slot:S(hide)});}
+ if(sp.id==='mammoth'||sp.id==='elephant'){const o=J[B.trunk],b=J[B.trunk2];s.tube([hp(hl*.3,0),o,[0,lerp(o[1],b[1],.6),lerp(o[2],b[2],.6)+.05],b,[0,b[1]-.34*sp.real.shoulder*.5,b[2]+.02],[0,b[1]-.5*sp.real.shoulder*.5,b[2]+.16]],[.2,.17,.14,.12,.1,.075],(i:number):W=>i<1?HW:i<2?[B.head,.5,B.trunk,.5]:i<3?[B.trunk,1]:i<4?[B.trunk,.5,B.trunk2,.5]:[B.trunk2,1],{n:s.n([12,8,6,4]),slot:S(hide)});}
  void horned;
 }
 const cache=new Map<string,BeastMesh>();
