@@ -589,3 +589,18 @@ Tests changed on purpose: wall-top (the way down takes longer), storm-in-game (o
 - Far ships are drawn with a tenth of the parts, rowers under a deck only from near by (his 21:59, for the frame rate).
 
 Still to do from him: below decks for every class, flagship, emblems on sails, bridges falling, people not through each other, 60 pictures a second with many ships, every sim vehicle makeable, the analysis of what is missing.
+
+## 36th update, 28 December 2026, late night
+What Boris wrote (21:59): "i think if they are rowing to save framerate and underwater maybe / also one of last things for game is that a lot of the buttons like "cook fish" or something don't actually have the progress bar. ideally an animation would be good but may be too much framerate idk"
+
+Done:
+- `ships/below.ts`, `scene/shipRoom.ts`: a lower deck of its own for 17 classes (rowing deck, cargo hold, gun deck, engine room, magazine, hangar, torpedo room, reactor). Open boats have none.
+- `sea/flagship.ts`: two warships or more have a flagship: the commander's, else the strongest. Great flags. Ships near her load faster; when she is lost they falter for 40 s.
+- `scene/shipColours.ts`: each people's sign and colours on sails and flags. The red stripes are gone. On the battle page: blue and red.
+- `bridgeFall.ts`, `scene/bridgeFallLayer.ts`: a bridge breaks where it was hit and comes down in pieces. People on it fall in and swim. Stone bridges are of stone. The bridge ground has trestle, arch or truss by age.
+- Soldiers who both stand still no longer stay inside each other.
+- `scene/steelFine.ts`: destroyer, battleship, carrier, ironclad, submarine and paddle steamer in fine detail, four to five times the parts; far ships stay light.
+
+Looked into: field-area 2 fails by chance on the old version too (huts are placed at random).
+
+Still to do from him: wooden ships in the same detail, 60 pictures a second measured in big fights, every sim vehicle makeable, combat by age (lulls, volleys then charge, creeping barrage, war elephants, horse archers), progress bars watched in the page, the analysis of what is missing.

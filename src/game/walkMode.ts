@@ -125,7 +125,7 @@ export class WalkMode{
   else if(w.what==='letgo')letGo(g,u,s,d);
   else if(w.what==='grapnel'){if(grapple(g,s))this.e.audio.play('fight:roar',{x:s.x,z:s.z});}
   else if(w.what==='ashore'){if(goAshore(g,u,s,d)){this.deck=null;this.deckWord=null;this.vx=this.vz=0;}}
-  else if(w.what==='below'){letGo(g,u,s,d);this.goIn(g,u,asHouse(s),holdPlan(g,s));}
+  else if(w.what==='below'){letGo(g,u,s,d);{const plan=holdPlan(g,s);/* he does not meet himself */plan.people=plan.people.filter(q=>q.id!==u.id);this.goIn(g,u,asHouse(s),plan);}}
  }
  private goIn(g:Game,u:Unit,b:Building,below?:RoomPlan){
   const plan=below??roomPlan(g,b);if(!plan)return;const stay={b,plan,room:null as Room|null,x:0,z:plan.d/2-(plan.round?1.1:.9),step:0,saw:null,hp:u.hp};this.inside=stay;this.vx=this.vz=0;this.seen=null;this.e.firstPerson.body.yaw=0;this.e.firstPerson.body.pitch=0;relax(u);this.guardKey=this.aimKept=false;this.e.audio.play('place',{x:u.x,z:u.z});
