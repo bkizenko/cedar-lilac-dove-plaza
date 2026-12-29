@@ -79,7 +79,7 @@ test("rival exploration has independent geographic memory", () => {
   assert.ok(g.state.rivalKnowledge[0].cells.length);
   assert.deepEqual(Array.from(g.vision), vision);
   // six grown people at least: a smaller band sends nobody away
-  while (g.state.units.filter((p) => p.team === 1 && p.type === 'worker').length < 6) worker(g, 1);
+  while (g.state.units.filter((p) => p.team === 1 && p.type === 'worker').length < 6) delete g.spawnUnit('worker', u.x + 2, u.z + 2, 1).maturesAt;
   const count = g.state.units.length;
   g.state.scoutTimer = 0;
   tickScouts(g, 1);
