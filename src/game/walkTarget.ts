@@ -24,7 +24,7 @@ import {bankWork,campWork,beastWork,houseWork,type HandOffer,type HandWork} from
 export const LOOK_RULES={/** arm's length and a step */reach:3.4,/** names are read from farther */names:22,/** a word needs no arm */talk:5.5,piece:.22,/** things on the ground need no exact eye */floor:1.5} as const;
 const R=LOOK_RULES;
 type P3={x:number;y:number;z:number};
-export type Deed='talk'|'chop'|'quarry'|'mine'|'gather'|'fish'|'work'|'build'|'store'|'butcher'|'arrows'|'arm'|'rack'|'flag'|'glass'|'steal'|'fire'|'take'|'name'|'enter'|HandWork;
+export type Deed='aboard'|'talk'|'chop'|'quarry'|'mine'|'gather'|'fish'|'work'|'build'|'store'|'butcher'|'arrows'|'arm'|'rack'|'flag'|'glass'|'steal'|'fire'|'take'|'name'|'enter'|HandWork;
 export type Seen={deed:Deed;/** what the words in the middle say */word:string;/** false: only a name, too far or nothing to do */can:boolean;id:number;unit?:Unit;node?:ResourceNode|Building|Critter;/** a longer piece of work, with its own way to begin and to tell when it is over */offer?:HandOffer};
 type Cast=Seen;
 const NODE:Partial<Record<string,[Deed,string]>>={tree:['chop','Chop'],stone:['quarry','Quarry'],flint:['quarry','Pick flint'],gold:['mine','Mine gold'],copper:['mine','Mine copper'],iron:['mine','Mine iron'],forage:['gather','Gather'],berry:['gather','Gather'],fish:['fish','Fish']};

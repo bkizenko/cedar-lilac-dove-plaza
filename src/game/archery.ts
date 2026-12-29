@@ -8,6 +8,7 @@ import {eachNear} from './strike';
 import {isRunning} from './running';
 import {aimNow} from './arms/aim';
 import {boatClass} from './boatClasses';
+import {deckRise} from './ships/decks';
 
 /** An arrow goes where it was sent, near or not so near. Close by nearly everyone hits; at the far end of the range few do, whoever they are.
  * Sources and what is only a choice: docs/SHOOTING.md. What spoils an aim just now is in arms/aim.ts. */
@@ -101,7 +102,7 @@ function deckOf(g:Game,id:number):readonly Unit[]{let d=decks.get(g);if(!d||d.at
 /** An arrow that comes over the rail of an enemy ship in this stretch of its way. */
 function overDeck(g:Game,p:Projectile,x0:number,y0:number,z0:number,x1:number,y1:number,z1:number):{hit?:Unit}|null{
  for(const b of g.state.boats!){if(b.hp<=0||b.team===p.team||!g.isFoe(p.team,b.team)||Math.abs(b.x-x1)>24||Math.abs(b.z-z1)>24)continue;const c=boatClass(b),sn=Math.sin(b.facing),cs=Math.cos(b.facing),n=Math.max(1,Math.ceil(Math.hypot(x1-x0,z1-z0)/.7));
-  for(let i=1;i<=n;i++){const k=i/n,dx=x0+(x1-x0)*k-b.x,dz=z0+(z1-z0)*k-b.z,y=y0+(y1-y0)*k-b.y;if(Math.abs(dx*sn+dz*cs)>c.length*.42||Math.abs(dx*cs-dz*sn)>c.beam*.5||y<.2||y>2.3)continue;
+  for(let i=1;i<=n;i++){const k=i/n,dx=x0+(x1-x0)*k-b.x,dz=z0+(z1-z0)*k-b.z,y=y0+(y1-y0)*k-b.y;if(Math.abs(dx*sn+dz*cs)>c.length*.42||Math.abs(dx*cs-dz*sn)>c.beam*.5||y<.2||y>deckRise(b,dx*sn+dz*cs)+2.2)continue;
    const men=deckOf(g,b.id),mark=p.target?.kind==='unit'&&p.target.boat?.id===b.id&&p.target.hp>0?p.target:undefined;if(!men.length)return{};
    const luck=((Math.imul(p.attackerId??1,1597334677)^Math.imul(Math.floor(g.state.time*20)+11,69069))>>>0)%1000/1000,near=Math.hypot(dx,dz)<1.1;
    if(mark&&near)return{hit:mark};return luck<Math.min(.55,men.length*.035)?{hit:men[Math.floor(luck*7919)%men.length]}:{};}

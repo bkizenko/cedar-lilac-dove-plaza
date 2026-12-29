@@ -1,3 +1,4 @@
+import {shipOf} from './walkDeck';
 import {beginTownMove,townMoveIssue} from './townMove';
 import {canRob} from './nightRaid';
 import {spyReport,spyWords} from './spies';
@@ -2396,13 +2397,13 @@ export class Engine {
     const at={x:unit?.x??v.look.x,z:unit?.z??v.look.z,yaw:v.yaw};
     try{
       const prefs=parseFirstPersonPrefs(localStorage.getItem(FIRST_PERSON_PREF_KEY));
-      const next=enterFirstPersonMode({...this.firstPerson,bobEnabled:prefs.bob},this.firstPersonWorld(),at,{lookX:v.look.x,lookY:v.look.y,lookZ:v.look.z,yaw:v.yaw,pitch:v.pitch,dist:v.dist,drawLevel:v.getEffectiveDrawDistance()});
+      const next=enterFirstPersonMode({...this.firstPerson,bobEnabled:prefs.bob},(b=>b?{...this.firstPersonWorld(),height:()=>b.y,water:()=>b.y-1,walkable:()=>true}:this.firstPersonWorld())(unit&&shipOf(g,unit as unknown as Parameters<typeof shipOf>[1])),at,{lookX:v.look.x,lookY:v.look.y,lookZ:v.look.z,yaw:v.yaw,pitch:v.pitch,dist:v.dist,drawLevel:v.getEffectiveDrawDistance()});
       if(!next){g.banner("No open ground to walk on here",3);return false;}
       this.firstPerson=next;
     }catch(error){console.error(error);return false;}
     this.possession={...newPossession(),unitId:unit?.id??null};this.fpSolids={at:-1,list:[],circles:[]};
     const picked=g.selectedUnits(),real=unit&&g.state.units.find(q=>q.id===unit.id);
-    if(real&&!this.workerHost&&!real.rout&&!real.boat&&!real.prisoner)this.walk.enter(real,picked);
+    if(real&&!this.workerHost&&!real.rout&&(!real.boat||real.boat.phase==='aboard')&&!real.prisoner)this.walk.enter(real,picked);
     this.view.hiddenUnitId=unit?.id??null;if(this.walk.band)g.clearSelect();else this.selectControlled();
     this.keyboard.mode=!this.walk.band;this.moveMode=false;this.drag=null;this.fpEdge=null;this.panDrag=null;this.rotDrag=null;
     this.view.dist=14;this.view.hoveredUnitId=null;this.fpLevelEased=false;this.firstPersonLabel="";this.firstPersonCursorFree=false;this.firstPersonQuest="";

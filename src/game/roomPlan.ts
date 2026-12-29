@@ -2,7 +2,7 @@
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {BUILDINGS} from './constants';
-export type RoomKind='home'|'store'|'hall'|'shop'|'barracks'|'holy';
+export type RoomKind='cabin'|'home'|'store'|'hall'|'shop'|'barracks'|'holy';
 export type ThingKind='fire'|'bed'|'shelf'|'jar'|'sack'|'crate'|'logs'|'stones'|'table'|'bench'|'rack'|'seat'|'banner'|'anvil'|'bigfire'|'altar'|'candle'|'lamp'|'chest'|'basket'|'loom'|'hide'|'stove'|'sofa'|'desk'|'screen'|'plant';
 export type Thing={k:ThingKind;x:number;z:number;/** quarter turns */r?:number;/** how many spears in the rack, jars on the shelf */n?:number;/** what the eye reads */word?:string};
 export type RoomPlan={kind:RoomKind;round:boolean;w:number;d:number;h:number;age:number;name:string;things:Thing[];people:{id:number;x:number;z:number;yaw:number;does:'sleep'|'sit'|'sitTalk'|'eat'|'throne'}[]};
