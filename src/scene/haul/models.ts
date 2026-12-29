@@ -82,7 +82,7 @@ function warTower(m:Model,sp:QuadId,cloth:string,trim:string){
  for(let i=0;i<3;i++){q('#a8845a',[.035,1.9,.035],[w*.36-i*.09,y+1.1,z-l*.4],[.12,0,.05*i]);q('#b9bfc2',[.07,.2,.03],[w*.36-i*.09-.05*i*.95,y+2.12,z-l*.4+.11]);}q('#8a5a38',[.2,.5,.2],[-w*.36,y+.6,z-l*.36]);q('#e9e2d0',[.18,.1,.18],[-w*.36,y+.9,z-l*.36]);
  // the head: wide ears, tusks shod with bronze, a plate on the brow (in the frame of the head: d along it to the mouth, u up from it, x to the side)
  const A=anatomy(QUADS[sp]),H=A.at[4],e=A.headAbs,P=(d:number,u:number,x:number):V=>[x,H[1]+Math.sin(e)*d+Math.cos(e)*u,H[2]+Math.cos(e)*d-Math.sin(e)*u],hq=(c:string,sz:[number,number,number],at:V,r:[number,number,number])=>put(m,1,Q(c,'box',sz,at,r));
- for(const s of[-1,1]){const x=s*.42;hq('#73706c',[.7,.62,.06],P(.1,-.02,x+s*.32),[0,s*.62,s*-.12]);hq('#7f7b76',[.6,.5,.06],P(.42,-.24,x+s*.27),[0,s*.62,s*.18]);hq('#8f7f78',[.44,.5,.02],P(.2,-.1,x+s*.3),[0,s*.62,0]);
+ for(const s of[-1,1]){const x=s*.42;hq('#a19c95',[.7,.62,.06],P(.1,-.02,x+s*.32),[0,s*.62,s*-.12]);hq('#aaa59d',[.6,.5,.06],P(.42,-.24,x+s*.27),[0,s*.62,s*.18]);hq('#8f7f78',[.44,.5,.02],P(.2,-.1,x+s*.3),[0,s*.62,0]);
   let from=P(.72,-.02,s*.2);const pts=[P(.98,.12,s*.3),P(1.12,.42,s*.36),P(1.08,.78,s*.33)];pts.forEach((to,i)=>{put(m,1,pole(i>1?'#b98f3c':'#ece4cc',from,to,.12-.028*i,6));from=to;});}
  hq(trim,[.34,.05,.5],P(.3,.27,0),[-e,0,0]);hq('#b98f3c',[.2,.08,.2],P(.3,.3,0),[-e,.78,0]);
  q('#5d4028',[.05,2,.05],[-w*.45,y+1.4,z+l*.4]);q(cloth,[.03,.5,.75],[-w*.45,y+2.1,z+l*.4-.4]);q(trim,[.035,.1,.75],[-w*.45,y+1.88,z+l*.4-.4]);

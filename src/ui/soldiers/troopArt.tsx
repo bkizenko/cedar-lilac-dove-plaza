@@ -11,6 +11,8 @@ const ART={
  gun:<><path d="M3 21 28 9" strokeWidth="3.4"/><path d="M3 21l3 6 6-3-2-6" fill="currentColor"/><path d="M14 17l1 4"/></>,
  machine:<><path d="M6 14h22" strokeWidth="4"/><path d="M6 11v7M14 16l-6 11M14 16l7 11M19 17v5h4v-5"/></>,
  horse:<path d="M9 28c0-7 1-10 4-12l-5 2c-2 1-4-1-3-3l5-7c1-2 3-3 6-3l1-3 3 3c6 2 8 8 8 14v9z" fill="currentColor" stroke="none"/>,
+ elephant:<path d="M4 27V15c0-5 4-8 9-8h6c5 0 8 3 8 7v8c0 2 1 3 3 2l0 3c-4 1-6-1-6-4v-4l-3 1v7h-4v-6h-6v6z" fill="currentColor" stroke="none"/>,
+ chariot:<><circle cx="9" cy="22" r="6"/><path d="M9 16v12M3 22h12" strokeWidth="1.3"/><path d="M4 14h11v5M15 18h14"/><path d="M22 18c0-5 2-8 5-9l2 2-1 2 1 5" fill="currentColor"/></>,
  siege:<><path d="M5 26h22M8 26l7-14 7 14"/><path d="M4 20 26 5"/><circle cx="27" cy="5" r="2.6" fill="currentColor"/></>,
  ram:<><path d="M4 13 16 6l12 7M7 12v13M25 12v13"/><path d="M3 19h22" strokeWidth="3.6"/><path d="M24 16h5v6h-5z" fill="currentColor"/></>,
  cannon:<><path d="M8 17 28 9" strokeWidth="6"/><circle cx="11" cy="22" r="6"/><circle cx="11" cy="22" r="1.4" fill="currentColor"/><path d="M15 25l-0 0M6 24l-4 4"/></>,
@@ -24,7 +26,7 @@ export type TroopArt=keyof typeof ART;
 export const TroopIcon=({art,size=30}:{art:TroopArt;size?:number})=><svg viewBox="0 0 32 32" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ART[art]}</svg>;
 export function artOf(type:string):TroopArt{
  if(type==='longSpear')return'pike';if(type==='submarine'||type==='deepHunter')return'submarine';if(/ironclad|destroyer|battleship|carrier|Frigate|Cruiser/.test(type))return'steamship';if(/canoe|longship|galley|^cog$|ship$/i.test(type))return'ship';
- if(type==='ram')return'ram';if(type==='balloon')return'balloon';if(type==='biplane')return'biplane';if(type==='fighter')return'plane';if(/omber$/.test(type))return'bombs';if(type==='airGun')return'airgun';
+ if(type==='elephant')return'elephant';if(type==='chariot')return'chariot';if(type==='ram')return'ram';if(type==='balloon')return'balloon';if(type==='biplane')return'biplane';if(type==='fighter')return'plane';if(/omber$/.test(type))return'bombs';if(type==='airGun')return'airgun';
  if(/cavalry|lancer|horse|rider/i.test(type))return'horse';if(/pike|hoplite/i.test(type))return'pike';if(/archer|ranger/.test(type))return'bow';if(/machine/i.test(type))return'machine';
  if(/arqueb|rifle|musket|matchlock|flintlock|handCannon|repeater/i.test(type))return'gun';if(/gunner|cannon|mortar|bombard|howitzer|quickGun/i.test(type))return'cannon';if(/thrower|trebuchet|^ram$/i.test(type))return'siege';if(/sword|blade/i.test(type))return'sword';return'spear';
 }

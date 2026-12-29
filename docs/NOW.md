@@ -604,3 +604,19 @@ Done:
 Looked into: field-area 2 fails by chance on the old version too (huts are placed at random).
 
 Still to do from him: wooden ships in the same detail, 60 pictures a second measured in big fights, every sim vehicle makeable, combat by age (lulls, volleys then charge, creeping barrage, war elephants, horse archers), progress bars watched in the page, the analysis of what is missing.
+
+## 37th update, 29 December 2026
+Done:
+- `scene/woodFine.ts`: war canoe, longship, galley, great galley, knarr, cog, ocean ship, ship of the line and freighter in fine detail. The limit for the small hulls went from 24000 to 48000 corners on purpose; far ships stay light.
+- `game/lull.ts`: two even lines of foot draw off after 8 s of blows, breathe for 4.5 s and go in again (until rifles).
+- `game/mountedArms.ts`: horse archers (age 2 to 5) ride up, shoot and ride off; war elephants (age 2 to 4, warm land) trample, frighten horses, and may run wild when badly hurt. At the stables under "Riders"; peoples led by the computer use both; half of all nomad riders carry bows.
+- `guns/work.ts` creep(): from age 7 on, high guns lay a wall of shells ahead of their own advancing foot.
+- `strike.ts` eachOther, othersThan: soldiers look only through the other side for foes. Same fights to the last number, about 7% less thinking time.
+- `scripts/sandbox-in-game.test.mjs`: whatever stands on the battle page can be made in the village. It was so already.
+- Progress bars watched in the real page at the hearth and the forge: they move, and say "Waiting for a bench".
+- Animals under a tower, in a chariot or before a gun no longer lie down to rest.
+
+Known: a town assault with 400 people takes 16 ms a step here (30 ms at worst); nothing single is left to cut. The frame rate on his Mac is not measured.
+Old fault, still open: raider-bands 3 and 4 (a band that sails to a second town brings nothing home) fail since before round 35.
+
+Still to do from him: the analysis of what is missing, with what can be entered.
