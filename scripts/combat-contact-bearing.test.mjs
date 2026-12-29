@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {beginFight,buildField,plainField,rosterOf,setEnemy} from '../src/game/battleField.ts';
 import {TRAMPLE,trample} from '../src/game/charge.ts';
-import {formationOf} from '../src/game/combatDoctrine.ts';
+import {blowWatch,factsFor,formationOf} from '../src/game/combatDoctrine.ts';
 import {bracedFront} from '../src/game/combatSpacing.ts';
 import {applyEngineCommand} from '../src/game/engineDispatch.ts';
 import {braced as heldBrace,placeOf} from '../src/game/heldRanks.ts';
@@ -39,23 +39,30 @@ function recordContacts(g,spears,riders,start){
       time:round(g.state.time-start),spear:spear.id,rider:rider.id,eligible:eligible(),slots:slots(),
       unitBearing:round(degrees(relative(bearing,spear.facing))),side:strikeSide(spear,rider),
       groupBearing:line?round(degrees(relative(bearing,line.facing))):null,groupSize:line?.memberIds.length??0,
-      cohesion:line?round(line.cohesion):null,held:heldBrace(g,spear),regularBrace:bracedFront(g,spear,rider),
+      cohesion:line?round(line.cohesion):null,effectiveCohesion:round(factsFor(g,spear,false).cohesion),held:heldBrace(g,spear),regularBrace:bracedFront(g,spear,rider),
       floored:!!spear.floored,
     };
   };
   const seen={strike:null,trample:null,recoil:null};
-  let strikeDepth=0;
+  let strikeDepth=0,firstStrikeReasons=null;
+  const watch=blowWatch.get(g);
+  blowWatch.set(g,(team,matchup)=>{
+    watch?.(team,matchup);
+    firstStrikeReasons?.push(...matchup.reasons);
+  });
   const hit=g.dealDamage.bind(g);
   g.dealDamage=(rider,spear,...args)=>{
     const geometry=!seen.strike&&riders.includes(rider)&&spears.includes(spear)?sample(spear,rider):null;
     const hp=spear.hp,recovery=geometry?rider.cd/(rider.rof*makePace(rider)):0;
     strikeDepth++;
+    if(geometry)firstStrikeReasons=[];
     try {
       const result=hit(rider,spear,...args);
-      if(geometry&&hp>spear.hp)seen.strike={...geometry,damage:round(hp-spear.hp),recovery:round(recovery)};
+      if(geometry&&hp>spear.hp)seen.strike={...geometry,damage:round(hp-spear.hp),recovery:round(recovery),reasons:firstStrikeReasons};
       return result;
     } finally {
       strikeDepth--;
+      if(geometry)firstStrikeReasons=null;
     }
   };
   const apply=g.applyCombatDamage.bind(g);
@@ -74,7 +81,7 @@ function recordContacts(g,spears,riders,start){
   return {eligible,slots,seen};
 }
 
-function trial(bearing,withdraw,contactType='strike'){
+function trial(bearing,withdraw,contactType='strike',late){
   const prior=Math.random;
   Math.random=mulberry32(1);
   try {
@@ -102,9 +109,19 @@ function trial(bearing,withdraw,contactType='strike'){
     for(let i=0;i<5;i++)g.step(dt);
     assert.equal(contact.slots(),withdraw?0:4);
     assert.equal(contact.eligible(),withdraw?3:4);
+    let attackTicks=0,withdrawal;
     if(contactType==='strike'){
       setEnemy(g,settings,'attack');
-      for(let i=0;i<20/dt&&!contact.seen.strike;i++)g.step(dt);
+      for(;attackTicks<20/dt&&!contact.seen.strike;attackTicks++){
+        if(late&&attackTicks===late.tick){
+          assert.equal(contact.slots(),4,'the four places remain held just before withdrawal');
+          const reserve=mine.find(u=>u.id!==late.target);
+          assert.ok(reserve&&applyEngineCommand(g,{kind:'fall-back',unitIds:[reserve.id]}).accepted);
+          assert.equal(reserve.withdraw?.by,'order');
+          withdrawal={id:reserve.id,tick:attackTicks};
+        }
+        g.step(dt);
+      }
     }else{
       // Put one rider at the same collision distance and pace for each row.
       // Rank state comes from the normal simulation above.
@@ -121,14 +138,14 @@ function trial(bearing,withdraw,contactType='strike'){
       assert.equal(contact.seen.trample?.spear,spear.id);
     }
     assert.deepEqual(g.simulationErrors,[]);
-    return {startBearing:bearing,withdraw,...contact.seen};
+    return {startBearing:bearing,withdraw,attackTicks,withdrawal,...contact.seen};
   } finally {
     Math.random=prior;
   }
 }
 
 test('a native rider strike doubles recovery at a held front and not at the group flank',()=>{
-  const cases=[0,90].flatMap(bearing=>[false,true].map(withdraw=>trial(bearing,withdraw)));
+  const cases=[0,120].flatMap(bearing=>[false,true].map(withdraw=>trial(bearing,withdraw)));
   console.log('native first strikes',JSON.stringify(cases));
   const strikes=cases.map(row=>row.strike);
   for(const strike of strikes)assert.ok(strike&&strike.damage>0);
@@ -165,4 +182,25 @@ test('trample and recoil use the standing spear and its live bearing independent
   assert.equal(oblique.trample.regularBrace,false);
   assert.equal(oblique.trample.side,'front');
   assert.equal(oblique.recoil?.attempted,TRAMPLE.hurt);
+});
+
+
+test('the first native rider blow measures a late Fall back while group cohesion remains',()=>{
+  const intact=trial(0,false);
+  assert.ok(intact.strike);
+  const late=trial(0,false,'strike',{tick:intact.attackTicks-5,target:intact.strike.spear});
+  console.log('matched late withdrawal',JSON.stringify({intact,late}));
+  assert.ok(late.strike);
+  assert.ok(late.withdrawal);
+  assert.deepEqual([intact.strike.eligible,intact.strike.slots],[4,4]);
+  assert.deepEqual([late.strike.eligible,late.strike.slots],[3,0]);
+  assert.ok(late.strike.cohesion>=.5);
+  assert.deepEqual([late.strike.rider,late.strike.spear],[intact.strike.rider,intact.strike.spear]);
+  assert.ok([intact.strike,late.strike].every(hit=>Math.abs(hit.groupBearing)<60&&hit.damage>0));
+  assert.equal(late.strike.held,false);
+  assert.equal(late.strike.regularBrace,true);
+  assert.ok(late.strike.effectiveCohesion>=.5);
+  assert.equal(late.strike.recovery,2);
+  assert.ok(late.strike.reasons.some(reason=>reason.startsWith('Formed spears break the charge')));
+  assert.ok(late.strike.damage>intact.strike.damage);
 });
