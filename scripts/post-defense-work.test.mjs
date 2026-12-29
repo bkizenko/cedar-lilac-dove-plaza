@@ -191,6 +191,8 @@ scenario('a temporary prisoner guard keeps the loan through Continue and deliver
  assert.equal(opening.guardPrisoner(second.id,resident.id).accepted,true);
  assert.ok(step(opening,40,()=>captive.prisoner?.phase==='custody'&&second.prisoner?.phase==='custody'),info(opening,resident));
  assert.equal(captive.prisoner.guardId,resident.id);
+ assert.equal(applyEngineCommand(opening,{kind:'assign-job',job:'food'},{selectedUnitIds:[resident.id]}).accepted,false);
+ assert.equal(resident.reserve,undefined);assert.equal(resident.militia,true);assert.equal(resident.job,'wood');
  assert.equal(opening.tribe(0).spears,0);
 
  delete opening.state.fullAutonomy;
@@ -688,6 +690,9 @@ scenario('mixed Auto order releases only civilian locks and does not divert stan
  const worker=g.spawnUnit('worker',-8,39,0);worker.job='stone';worker.jobLock=true;
  const trained=g.spawnUnit('worker',-14,39,0);
  Object.assign(trained,{militia:true,range:UNITS.spearman.range,jobLock:true,order:'hold'});
+ assert.equal(applyEngineCommand(g,{kind:'assign-job',job:'food'},{selectedUnitIds:[u.id,guard.id]}).accepted,true);
+ assert.equal(u.job,'food');assert.equal(u.reserve,undefined);
+ assert.equal(dutyOf(g,guard)?.kind,'patrol');assert.equal(guard.reserve,undefined);
  const selection={selectedUnitIds:[u.id,worker.id,guard.id,trained.id]};
  assert.equal(applyEngineCommand(g,{kind:'assign-job',job:'auto'},selection).accepted,true);
  assert.equal(g.snapshot().workerSelected,2);
