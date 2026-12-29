@@ -211,14 +211,13 @@ type Source={sourceX:number;sourceZ:number;bankX:number;bankZ:number};
 function bankClear(g:Game,u:Pick<Unit,'r'>,x:number,z:number){
  return g.walkable(x,z)&&!anyNear(g,x,z,u.r,b=>Math.abs(x-b.x)<=b.w*.4+u.r&&Math.abs(z-b.z)<=b.d*.4+u.r&&g.solidBuilding(b));
 }
-function builtWaterWork(g:Game,x:number,z:number,team?:number){
- return g.state.buildings.find(b=>b.type==='well'&&(team===undefined||b.team===team)&&g.finished(b)&&Math.hypot(b.x-x,b.z-z)<.6)??null;
-}
 /** A cistern only serves as a source while it actually holds water; its tank is the water, not the ground around it. */
 const CISTERN_MIN_DRAW=2;
-function sourceWet(g:Game,source:Source,team?:number){
- if(builtWaterWork(g,source.sourceX,source.sourceZ))return true;
- if(team!==undefined){const c=cisternAt(g,team,source.sourceX,source.sourceZ);if(c)return cisternStored(c)>=CISTERN_MIN_DRAW;}
+function sourceWet(g:Game,source:Source,team:number){
+ // A saved trip can outlive a change of ownership at its source.
+ if(g.state.buildings.some(b=>b.type==='well'&&b.team===team&&g.finished(b)&&Math.hypot(b.x-source.sourceX,b.z-source.sourceZ)<.6))return true;
+ const tank=cisternAt(g,team,source.sourceX,source.sourceZ);
+ if(tank)return cisternStored(tank)>=CISTERN_MIN_DRAW;
  return g.height(source.sourceX,source.sourceZ)<=g.waterAt(source.sourceX,source.sourceZ)+.25;
 }
 type SourcePoint={x:number;z:number;built?:true;nearBank?:true;shortCourse?:true};
@@ -414,12 +413,13 @@ export function waterCollectionAI(g:Game,u:Unit,dt:number){
   u.tx=spot.x;u.tz=spot.z;if(!supplyReached(g,u,drop,spot)){g.steer(u,dt);u.workReason=`Returning ${w.liters.toFixed(0)} L of drinking water`;return true;}
   deliverWaterCargo(g,u);u.order='idle';u.workReason='Drinking water delivered';g.invalidateRoute(u);g.workBoard.waterWorkChanged();return true;
  }
- const replan=()=>{
+ const replan=(reason='Water bank obstructed')=>{
   const alternate=sourceFor(g,u,{x:w.bankX,z:w.bankZ});
-  if(alternate){Object.assign(w,alternate);w.phase='outbound';w.paused=false;u.stuckT=0;g.invalidateRoute(u);u.workReason='Water bank obstructed — approaching another freshwater bank';}
+  if(alternate){Object.assign(w,alternate);w.phase='outbound';w.paused=false;u.stuckT=0;g.invalidateRoute(u);u.workReason=`${reason} — approaching another freshwater bank`;}
   else {w.paused=true;u.order='idle';g.invalidateRoute(u);g.workBoard.waterWorkChanged();u.workReason='No known clear freshwater bank — collection paused; explore or clear an approach';}
  };
- if(!bankClear(g,u,w.bankX,w.bankZ)||(u.stuckT??0)>30||!sourceWet(g,w,u.team)){replan();return true;}
+ if(!bankClear(g,u,w.bankX,w.bankZ)||(u.stuckT??0)>30){replan();return true;}
+ if(!sourceWet(g,w,u.team)){replan('Water source unavailable');return true;}
  u.tx=w.bankX;u.tz=w.bankZ;
  if(Math.hypot(u.x-w.bankX,u.z-w.bankZ)>1.5){const arrived=g.steer(u,dt);if(arrived&&Math.hypot(u.x-w.bankX,u.z-w.bankZ)>1.5)replan();else u.workReason='Walking to a freshwater bank';return true;}
  const capacity=waterVesselCapacity(u,SURVIVAL_RULES.waterTripLiters),required=SURVIVAL_RULES.collectSeconds*capacity/SURVIVAL_RULES.waterTripLiters;
