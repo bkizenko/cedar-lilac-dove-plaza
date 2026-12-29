@@ -29,6 +29,7 @@ import type {Cargo} from './haul/models';
 import {SiegeRamLayer} from './siegeRams';
 import {SiegeEngineLayer} from './siegeEngines';
 import {GunLayer,gunTeam} from './gunLayer';
+import {wallFace} from './wallFace';
 import {VolcanoLayer} from './volcanoLayer';
 import {eruptionsOf} from '../game/volcano';
 import {AirLayer} from './airLayer';
@@ -2321,8 +2322,8 @@ export class WorldView {
           const inLine=!!LINE_OF_TYPE[type],join=inLine?joinMaskFor(lineIdx,b):0,gYaw=type==='gate'&&!join?gateOrientation(b.gateFacing).yawRadians:0;
           const side=type==='dock'?waterSideFor(b.x,b.z,(x,z)=>game.height(x,z)<game.waterAt(x,z)+.1):undefined;
           const pieces=LINE_OF_TYPE[type]==='wall'?curveOf(b.team).get(b.id):undefined; // a wall follows its own line, not the grid it stands on
-          for(const at of pieces?.length?pieces:[null])carvedList.push({worldSeed:game.state.seed,type,id:b.id,era:lineEra,footprint:{w:b.w,d:b.d},settlementSeed:raisedBy(b),x:at?.x??b.x,y:foundationProfile(game,b).level,z:at?.z??b.z,
-            ...(inLine?{join:at?JOIN.px|JOIN.nx:join}:{}),...(at&&type!=='gate'?{stretch:at.length/LINE_CELL}:{}),...(type==='gate'&&b.gateOpen?{gateOpen:true}:{}),...(side?{waterSide:side}:{}),earned:this.earnedOf(game,raisedBy(b)),...(lineSkin?{skin:lineSkin,heraldry:villageHeraldry(game.state.seed,b.team)}:{}),yaw:at?.yaw??gYaw,progress:ys,b});
+          for(const at of pieces?.length?pieces:[null]){const face=type==='palisade'||type==='stonewall'?wallFace(game,b,at?.yaw):0;carvedList.push({worldSeed:game.state.seed,type,id:b.id,era:lineEra,footprint:{w:b.w,d:b.d},settlementSeed:raisedBy(b),x:at?.x??b.x,y:foundationProfile(game,b).level,z:at?.z??b.z,
+            ...(inLine?{join:(at?JOIN.px|JOIN.nx:join)|face}:{}),...(at&&type!=='gate'?{stretch:at.length/LINE_CELL}:{}),...(type==='gate'&&b.gateOpen?{gateOpen:true}:{}),...(side?{waterSide:side}:{}),earned:this.earnedOf(game,raisedBy(b)),...(lineSkin?{skin:lineSkin,heraldry:villageHeraldry(game.state.seed,b.team)}:{}),yaw:at?.yaw??gYaw,progress:ys,b});}
           continue;
         }
         if(this.renderStyle==='carved'&&!modular&&!b.bridge&&!fort&&(carvedType(type)&&!CARVED_KEEP_CURRENT.has(type)||this.earlyLand(game,b,type))){

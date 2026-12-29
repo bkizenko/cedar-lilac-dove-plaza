@@ -200,7 +200,7 @@ function alreadyCalled(g:Game,victim:Unit|Building,attackerTeam:number):boolean{
 }
 /** A real hit is a local alarm, including attacks during recall, work or sleep. */
 export function raiseAttackAlarm(g:Game,victim:Unit|Building,attackerTeam:number){
- if(g.fieldOnly&&!g.state.buildings.some(b=>b.type==='townhall'))return; // open country, no town to alarm
+ if(g.fieldOnly&&!g.state.buildings.some(b=>b.type==='townhall'&&b.team===victim.team&&b.hp>0))return; // no town of theirs here to alarm: those who came to take one fight on
   if(victim.kind==='unit')victim.contactSurrender=undefined;
   if(victim.team===3)return;
   const called=alreadyCalled(g,victim,attackerTeam);
@@ -231,7 +231,7 @@ export function raiseAttackAlarm(g:Game,victim:Unit|Building,attackerTeam:number
       if(u!==victim&&(canKeepWorking(g,u,attackers)||able(g,u)&&!calledToFight(g,u,attackers)))continue;
       if(u!==victim&&!u.emergency&&(calm.get(u)??0)>g.state.time&&(calm.get(u)??0)<=g.state.time+DEFENSE_RULES.calmSeconds&&!attackers.some(e=>Math.hypot(e.x-u.x,e.z-u.z)<25))continue;
       mobilize(g,u);u.emergency!.until=Math.max(u.emergency!.until,g.state.time+10);
-      if(isDependent(g,u)||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction&&!engagedFighter(u,attackers)){
+      if(!(g.fieldOnly&&u.militia)&&(isDependent(g,u)||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction&&!engagedFighter(u,attackers))){
         u.order='move';u.workReason='Alarm — seeking shelter';continue;
       }
     }

@@ -1,3 +1,4 @@
+import {onTop} from './wallTop';
 import {auraOver} from './commanders';
 import type {Game} from './sim';
 import type {Building,Projectile,Unit} from './types';
@@ -53,10 +54,11 @@ const inFoot=(b:Building,x:number,z:number,out=0)=>Math.abs(x-b.x)<=b.w*.45+out&
 export function launch(g:Game,from:Unit|Building,to:Unit|Building,y:number):Pick<Projectile,'tx'|'ty'|'tz'|'vx'|'vy'|'vz'|'life'>&Way{
  const F=FLIGHT,n=shots=(shots+1)%997,skill=from.kind==='unit'?Math.min(1,armsLevel(from,'bow')+(auraOver(g,from)?.volley??0)):R.towerHand,dx=to.x-from.x,dz=to.z-from.z,d0=Math.hypot(dx,dz)||.01;
  // Friends in the way are shot over, and so is a wall that hides the foe.
+ const up=from.kind==='building'||onTop(from); // only those who stand on a wall shoot past its own stones
  let over=false,wall=false;const ux=dx/d0,uz=dz/d0,blocks:Building[]=[];
  if(from.kind==='unit'&&d0>4)eachNear(g,(from.x+to.x)/2,(from.z+to.z)/2,d0/2,o=>{if(over||o===from||o===to||o.team!==from.team)return;const s=(o.x-from.x)*ux+(o.z-from.z)*uz;if(s>1&&s<d0-1.5&&Math.abs((o.x-from.x)*uz-(o.z-from.z)*ux)<.8)over=true;});
  for(const b of g.state.buildings){
-  if(b.hp<=0||b===to||b===from||!g.solidBuilding(b)||b.team===from.team&&WALLS.has(b.type)||inFoot(b,from.x,from.z,.4))continue;
+  if(b.hp<=0||b===to||b===from||!g.solidBuilding(b)||b.team===from.team&&WALLS.has(b.type)&&up||inFoot(b,from.x,from.z,.4))continue;
   const s=(b.x-from.x)*ux+(b.z-from.z)*uz,half=Math.max(b.w,b.d)*.65;if(s<-half||s>d0+14||Math.abs((b.x-from.x)*uz-(b.z-from.z)*ux)>half+3)continue;blocks.push(b);
   if(WALLS.has(b.type)&&s>1&&s<d0-.8&&Math.abs((b.x-from.x)*uz-(b.z-from.z)*ux)<half)wall=true;
  }
@@ -76,8 +78,9 @@ export function launch(g:Game,from:Unit|Building,to:Unit|Building,y:number):Pick
 }
 /** A shot aimed by the player's own eye: only the walls that stand near its way are looked up. */
 export function freeFlight(g:Game,from:Unit|Building,a:{tx:number;ty:number;tz:number;vx:number;vy:number;vz:number;life:number}):Pick<Projectile,'tx'|'ty'|'tz'|'vx'|'vy'|'vz'|'life'>&Way{
+ const up=from.kind==='building'||onTop(from);
  const d=Math.hypot(a.vx,a.vz)||1,ux=a.vx/d,uz=a.vz/d,far=d*a.life,blocks:Building[]=[];
- for(const b of g.state.buildings){if(b.hp<=0||b===from||!g.solidBuilding(b)||b.team===from.team&&WALLS.has(b.type)||inFoot(b,from.x,from.z,.4))continue;const s=(b.x-from.x)*ux+(b.z-from.z)*uz,half=Math.max(b.w,b.d)*.65;if(s<-half||s>far+half||Math.abs((b.x-from.x)*uz-(b.z-from.z)*ux)>half+3)continue;blocks.push(b);}
+ for(const b of g.state.buildings){if(b.hp<=0||b===from||!g.solidBuilding(b)||b.team===from.team&&WALLS.has(b.type)&&up||inFoot(b,from.x,from.z,.4))continue;const s=(b.x-from.x)*ux+(b.z-from.z)*uz,half=Math.max(b.w,b.d)*.65;if(s<-half||s>far+half||Math.abs((b.x-from.x)*uz-(b.z-from.z)*ux)>half+3)continue;blocks.push(b);}
  return{tx:a.tx,ty:a.ty,tz:a.tz,vx:a.vx,vy:a.vy,vz:a.vz,life:a.life,blocks,ox:from.x,oz:from.z,risk:true,after:.9}; // whoever aims by eye answers for it: friends in the line are hit
 }
 export function setWay(p:Projectile,w:Way){
@@ -126,7 +129,7 @@ export function flyOn(g:Game,p:Projectile,dt:number):{done:boolean;hit?:Unit|Bui
   // people aboard stand crowded on a deck: what comes down over the rail strikes the one it was meant for, or whoever is beside him, or the planks
   if(p.dmg>0&&at>1&&g.state.boats?.length){const o=overDeck(g,p,x0,y0,z0,x1,y1,z1);if(o){if(o.hit)return{done:true,hit:o.hit};return{done:true};}}
   const s=Math.min(1,at);p.x=x0+(x1-x0)*s;p.y=y0+(y1-y0)*s;p.z=z0+(z1-z0)*s;p.vy-=F.gravity*h;
-  if(hit)return{done:true,hit};if(p.y<=g.height(p.x,p.z)+.02||p.life<=0)return{done:true};
+  if(hit)return hit.kind==='building'&&hit.team===p.team?{done:true}:{done:true,hit};if(p.y<=g.height(p.x,p.z)+.02||p.life<=0)return{done:true};
  }
  return{done:false};
 }

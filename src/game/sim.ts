@@ -391,6 +391,7 @@ import {reachOf,armsBlow,learnArms,armsSkillOf,shieldTurns,ARMS_RULES} from './a
 import {gunNear,gunOrder,join} from './guns';
 import {craftOf} from './air';
 import {roofed} from './guns/ram';
+import {shotStopped} from './wallStairs';
 import {hacking,onTop,outOfHand,wallCover} from './wallTop';
 import {inHost,breakingAway,bluntHand,strickenNotKilled,fallWounded,battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
 import {wearFarmTool} from './farmTools';
@@ -5525,7 +5526,7 @@ export class Game {
     const buckets = new Map<number, number[]>();
     for (let i = 0; i < us.length; i++) {
       const u = us[i];
-      if (u.hp <= 0||u.boat?.phase==='aboard'||u.wallStand&&(onTop(u)||u.wallStand.climb!==undefined||u.wallStand.down!==undefined)) continue;
+      if (u.hp <= 0||u.boat?.phase==='aboard'||u.wallStand&&(onTop(u)||u.wallStand.climb!==undefined||u.wallStand.down!==undefined||u.wallStand.rise!==undefined)) continue;
       const key = cellKey(Math.floor(u.x / cell), Math.floor(u.z / cell));
       const bucket = buckets.get(key) || [];
       bucket.push(i);
@@ -5535,7 +5536,7 @@ export class Game {
     const stood=new Float64Array(us.length*2);for(let i=0;i<us.length;i++){stood[i*2]=us[i].x;stood[i*2+1]=us[i].z;}
     for (let i = 0; i < us.length; i++) {
       const a = us[i];
-      if (a.hp <= 0||a.boat?.phase==='aboard'||a.wallStand&&(onTop(a)||a.wallStand.climb!==undefined||a.wallStand.down!==undefined)) continue;
+      if (a.hp <= 0||a.boat?.phase==='aboard'||a.wallStand&&(onTop(a)||a.wallStand.climb!==undefined||a.wallStand.down!==undefined||a.wallStand.rise!==undefined)) continue;
       const cx = Math.floor(a.x / cell),
         cz = Math.floor(a.z / cell);
       for (let z = cz - 1; z <= cz + 1; z++)
@@ -6122,7 +6123,9 @@ export class Game {
       )
         continue;
       if(tooFarToChase(this,u,o)||outOfHand(u,o))continue;
-      if(pick)found.push({unit:o,d:Math.sqrt(d)});
+      const stopped=!!u.firearm&&!u.bowAside&&d>4&&!!shotStopped(this,u,o);
+      if(pick)found.push({unit:o,d:Math.sqrt(d)+(stopped?u.range:0)});
+      else if(stopped)continue;
       else { bd = d; best = o; }
     }
     if(found.length)best=found.length===1?found[0].unit:bestTarget(this,u,found);
@@ -6147,7 +6150,7 @@ export class Game {
   }
 
   attackDistance(u:Unit,t:Unit|Building){
-    if(t.kind==="unit")return Math.hypot(u.x-t.x,u.z-t.z);
+    if(t.kind==="unit"){const d=Math.hypot(u.x-t.x,u.z-t.z);return u.firearm&&!u.bowAside&&d<=u.range+2&&d>2&&shotStopped(this,u,t)?u.range+3:d;} // no ball goes through a wall
     return Math.hypot(Math.max(0,Math.abs(u.x-t.x)-t.w*.4),Math.max(0,Math.abs(u.z-t.z)-t.d*.4));
   }
 

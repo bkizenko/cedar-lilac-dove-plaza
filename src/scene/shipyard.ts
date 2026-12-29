@@ -1,6 +1,7 @@
 /** What stands on each hull, built after photographs and drawings of real ships of the kind (Essex, Iowa and Fletcher classes, HMS Devastation and Victory, the trireme Olympias, the Bremen cog, the Skuldelev ships). Our own designs, not copies: no names, no numbers. Metres of the recipe; decks in game/ships/decks.ts must agree. */
 import {Kit,type V} from './shipKit';
-const GREY='#828d93',PALE='#97a1a5',DARK='#3c4347',BLACK='#1d2022',DECKBLUE='#4e5a61',TEAK='#a08258',WHITE='#e4e2d8',BRASS='#c29a4a',GLASS='#22303a',WOOD='#7a5534',OAK='#5f4129',PLANK='#b08c5c',ROPE='#3a3026',RED='#8a3a2a',OCHRE='#c69a45',CANVAS='#b9ae93',YELLOW='#d3b04a',STEELY='#4b555b',G2='#828d93';
+import {SOLAR_SHIPS} from './solarShips';
+const GREY='#828d93',PALE='#97a1a5',DARK='#3c4347',BLACK='#1d2022',DECKBLUE='#4e5a61',TEAK='#a08258',WHITE='#e4e2d8',BRASS='#c29a4a',GLASS='#22303a',WOOD='#7a5534',OAK='#5f4129',PLANK='#b08c5c',ROPE='#3a3026',RED='#8a3a2a',OCHRE='#c69a45',CANVAS='#b9ae93',YELLOW='#d3b04a';
 /** a carrier's aircraft with the wings folded back; 1 = wings spread */
 function plane(k:Kit,x:number,y:number,z:number,yaw:number,spread:boolean,c='#36506a',belly='#a9b4ba'){
  const f=(px:number,py:number,pz:number):V=>[x+px*Math.cos(yaw)+pz*Math.sin(yaw),y+py,z-px*Math.sin(yaw)+pz*Math.cos(yaw)];
@@ -85,27 +86,7 @@ export const SHIPYARD:Readonly<Record<string,(k:Kit)=>void>>={
   k.bar([0,k.h.deck(8.4),8.6],[0,d+1.9,1.9],.01,BLACK,3);k.bar([0,k.h.deck(-7.4),-7.6],[0,d+1.7,.2],.01,BLACK,3);k.box(2.9,.06,.5,0,-.1,7,C);k.box(2.5,.06,.6,0,-.3,-7.6,C);k.box(.06,.95,.75,0,-.1,-8.6,C);
   k.bar([0,k.h.deck(8.2),8.2],[0,k.h.deck(8.2)+.5,8.5],.03,D,4);k.box(.42,.03,.42,0,k.h.deck(3)+.03,3.1,C);k.box(.42,.03,.42,0,k.h.deck(-2)+.03,-2,C);
  },
- trimaran(k){
-  const d=(z:number)=>k.h.deck(z),y=d(-1),W=4.3,G='#8b969c',L='#d8fbff';// outriggers under a wide wing of deck
-  for(const s of[-1,1]){k.taper(.5,13.5,.9,14.6,1.5,s*3.75,-.55,-5,G);k.taper(.02,.5,.9,1.4,1.5,s*3.75,-.55,2.6,G,.3);k.box(.52,.12,13.6,s*3.75,.06,-5,BLACK);k.box(.06,.05,13,s*4.24,1.02,-5,L);}
-  k.plate([[-W,-12.3],[W,-12.3],[W,-1.5],[2.5,3.6],[-2.5,3.6],[-W,-1.5]],y-.2,.24,DECKBLUE);k.plate([[-W+.05,-12.2],[W-.05,-12.2],[W-.05,-1.5],[2.4,3.4],[-2.4,3.4],[-W+.05,-1.5]],y-.62,.42,G);
-  k.taper(2.9,10.6,2,9,1.7,0,y,-1.1,G,-.1);k.taper(2.2,4.2,1.3,2.7,1.35,0,y+1.7,1.2,G,-.25);k.box(1.95,.24,.05,0,y+2.42,2.88,GLASS,{rx:-.45});for(const s of[-1,1])k.box(.05,.24,2.4,s*.92,y+2.44,1.45,GLASS,{rz:s*.32});k.taper(1.2,1.7,.5,.7,1.9,0,y+3.05,.3,G,-.1);k.box(1.25,1,.05,0,y+3.9,1.02,DARK,{rx:-.2});for(const s of[-1,1])k.box(.05,1,.9,s*.53,y+3.9,.35,DARK,{rz:s*.18});k.bar([0,y+4.9,.2],[0,y+6.1,.1],.03,DARK,5);
-  for(const [z,u] of[[6.4,0],[-5.6,1.7]] as const){const b=u?y+u:d(z);k.cyl(.8,.72,.26,0,b,z,G,14);k.taper(1.05,1.3,.7,.8,.62,0,b+.26,z,PALE);const f=u?-1:1;k.bar([0,b+.62,z+f*.35],[0,b+.72,z+f*2],.16,DARK,10,.13);for(let i=0;i<4;i++)k.bar([0,b+.65+i*.02,z+f*(.75+i*.32)],[0,b+.655+i*.02,z+f*(.83+i*.32)],.2,L,10);k.bar([0,b+.72,z+f*2],[0,b+.725,z+f*2.06],.12,L,10);}
-  for(const s of[-1,1])for(let i=0;i<4;i++){k.box(.52,.05,.52,s*.55,y+1.73,-2.6-i*.62,DARK);k.box(.4,.02,.4,s*.55,y+1.765,-2.6-i*.62,G);}k.box(5.6,.03,3.2,0,y+.06,-10,'#46525a');for(let i=0;i<14;i++){const a=i/14*Math.PI*2;k.box(.36,.02,.07,Math.sin(a)*1.2,y+.085,-10+Math.cos(a)*1.2,WHITE,{ry:a});}k.box(.6,.02,.09,0,y+.085,-10,WHITE);for(const s of[-1,1])k.box(.09,.02,.8,s*.3,y+.085,-10,WHITE);// a drone at rest
-  k.box(.5,.16,.7,0,y+.26,-10,DARK);for(const s of[-1,1])for(const e of[-1,1]){k.bar([0,y+.3,-10],[s*.75,y+.34,-10+e*.75],.035,DARK,4);k.cyl(.34,.34,.02,s*.75,y+.38,-10+e*.75,PALE,12);}
-  for(const s of[-1,1])k.boat(2.2,s*3.2,y+.12,-6.6,'#3c464b','#22292d');k.rails(6.5,12.2,7,.36,G,.1);for(let i=0;i<5;i++)k.box(1.6,.03,.42,0,y+1.72,-6.9+0*i-.0,'#2a3b52');for(const s of[-1,1])for(let i=0;i<5;i++)k.box(.55,.03,.78,s*3.5,y+.07,-1.9-i*.84,'#27405e');
- },
- stealth(k){
-  const d=(z:number)=>k.h.deck(z),y=d(-2),G='#6f7d86',L='#d8fbff';k.taper(5.8,11.4,3.6,8.6,2.3,0,y,-2,G);k.taper(3.4,6,2,3.8,1.95,0,y+2.3,-.6,G,-.1);k.box(2.55,.3,.05,0,y+3.5,1.95,GLASS,{rx:-.42});for(const s of[-1,1])k.box(.05,.3,3.7,s*1.34,y+3.52,-.4,GLASS,{rz:s*.34});k.taper(1.8,2.6,.7,1,2.6,0,y+4.25,-.9,G);for(const s of[-1,1])k.box(.05,1.3,1.2,s*.72,y+5.3,-.85,DARK,{rz:s*.2});k.box(1.1,1.3,.05,0,y+5.3,.12,DARK,{rx:-.3});k.bar([0,y+6.8,-1],[0,y+8.3,-1.1],.035,DARK,5);
-  const rail=(z:number,f:1|-1)=>{const b=d(z);k.cyl(1.35,1.2,.3,0,b,z,G,16);k.taper(2.1,2.7,1.3,1.6,.95,0,b+.3,z,PALE,f*-.15);for(const s of[-1,1]){k.box(.16,.26,4.6,s*.27,b+.98,z+f*3.1,DARK,{rx:-f*.03});k.box(.05,.06,4.2,s*.16,b+1,z+f*3,L,{rx:-f*.03});}for(let i=0;i<7;i++)k.box(.86,.42,.13,0,b+.98,z+f*(1.25+i*.6),STEELY,{rx:-f*.03});k.box(.5,.2,.5,.5,b+1.25,z-f*.4,G);};rail(8.6,1);rail(-10.6,-1);
-  for(const s of[-1,1]){for(let i=0;i<8;i++){k.box(.56,.05,.56,s*(.4+.62*(i%2)),y+2.33,-3.6-Math.floor(i/2)*.62,DARK);k.box(.44,.02,.44,s*(.4+.62*(i%2)),y+2.365,-3.6-Math.floor(i/2)*.62,G);}k.taper(.9,1.1,.5,.6,.6,s*2.1,y+1.2,2.6,G);k.bar([s*2.1,y+1.6,2.8],[s*2.2,y+1.95,3.7],.07,DARK,8);k.dome(.32,s*1.2,y+2.3,1.7,GLASS);for(let i=0;i<6;i++)k.box(.04,.05,1.5,s*(k.h.on(-8+i*3,.95)+.01),.95,-8+i*3,L);}
-  k.box(4.6,.03,4,0,d(-15)+.04,-14.8,'#46525a');for(let i=0;i<16;i++){const a=i/16*Math.PI*2;k.box(.42,.02,.08,Math.sin(a)*1.5,d(-15)+.07,-14.8+Math.cos(a)*1.5,WHITE,{ry:a});}k.box(.9,.02,.1,0,d(-15)+.07,-14.8,WHITE);for(const s of[-1,1])k.box(.1,.02,1.1,s*.4,d(-15)+.07,-14.8,WHITE);k.box(.1,1.1,.3,0,d(12)+.1,12.4,DARK,{rx:.3});
- },
- deepSub(k){
-  const d=k.h.deck(3),C='#22292d',D='#161b1e',L='#d8fbff';k.taper(.95,3.4,.6,2.4,1.85,0,d-.05,3.9,C,-.15);k.box(2.7,.09,.95,0,d+1.1,4,C);k.box(.64,.05,.05,0,d+1.6,5.1,L);for(const [x,z,h] of[[0,3.7,1.5],[.12,3.2,1.1],[-.1,2.9,.8]] as const)k.bar([x,d+1.75,z],[x,d+1.8+h,z],.05,G2,6);k.box(.12,.16,.12,0,d+3.3,3.72,D);
-  for(let i=0;i<6;i++)for(const s of[-1,1]){const z=.6-i*1.05;k.cyl(.3,.3,.035,s*.42,k.h.deck(z)-.01,z,D,12);k.cyl(.22,.22,.02,s*.42,k.h.deck(z)+.02,z,C,12);}k.box(.05,.03,18,0,d+.0,-1,D);
-  k.box(4.1,.09,1,0,-.35,-11.6,C);k.box(.09,2.6,1.1,0,-.2,-11.9,C);k.bar([0,-.5,-13],[0,-.5,-13.7],.75,D,16);k.bar([0,-.5,-13.7],[0,-.5,-13.72],.5,'#8a6f3a',12);for(const s of[-1,1]){for(let i=0;i<3;i++)k.lay(.03,.34,1.6,-.15,8.5-i*2.6,'#2c363b');k.lay(.02,.04,8,.15,2,L);}k.dome(.26,0,k.h.deck(10)-.05,10.4,GLASS);
- },
+ ...SOLAR_SHIPS,
  freighter(k){
   const d=(z:number)=>k.h.deck(z),y=d(-7);k.block(5.4,1.2,5.6,0,y,-7.4,WHITE);k.box(5.7,.07,5.9,0,y+1.22,-7.4,TEAK);k.block(4.6,1.05,4.4,0,y+1.25,-7,WHITE);k.box(5.6,.07,4.8,0,y+2.33,-7,TEAK);k.block(3.8,.95,2.3,0,y+2.36,-6,WHITE);k.box(3.84,.3,2.34,0,y+2.95,-6,GLASS);k.box(6.2,.07,2.5,0,y+3.33,-6,WOOD);k.block(1.4,.4,1.2,0,y+3.36,-6.2,WHITE);
   for(let i=0;i<5;i++){k.pair(.03,.18,.18,2.72,y+.72,-9.5+i*1.05,GLASS);k.pair(.03,.18,.18,2.32,y+1.85,-8.6+i*.8,GLASS);}for(let i=0;i<4;i++)k.box(.3,.26,.03,-1.5+i,y+1.8,-4.78,GLASS);

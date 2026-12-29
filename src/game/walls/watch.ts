@@ -20,6 +20,6 @@ export function tickWallWatch(g:Game){
    const was=new Map(go.map(u=>[u,u.emergency]));manWall(g,go,spot);
    for(const u of go)if(u.wallStand){const e=was.get(u);u.wallStand.auto={job:e?e.job:u.job,lock:e?!!e.jobLock:!!u.jobLock,worker:u.type==='worker'&&!!e};}}
   else if(!foe){const since=calm.get(team)??now-WATCH.calm;if(now-since<WATCH.calm)continue;
-   for(const u of g.state.units)if(u.team===team&&u.wallStand?.auto&&u.wallStand.down===undefined&&u.hp>0){const a=u.wallStand.auto;u.target=null;u.stationOnArrival=undefined;u.workReason='The danger is past';if(a.worker){u.job=a.job;u.jobLock=a.lock;u.emergency=undefined;}u.order='idle';if(!u.wallStand.top)delete u.wallStand;}}}
+   for(const u of g.state.units)if(u.team===team&&u.wallStand?.auto&&u.wallStand.down===undefined&&u.hp>0){const a=u.wallStand.auto;u.target=null;u.stationOnArrival=undefined;u.workReason='The danger is past';if(a.worker){u.job=a.job;u.jobLock=a.lock;u.emergency=undefined;}u.order='idle';if(!u.wallStand.top&&u.wallStand.rise===undefined)delete u.wallStand;}}}
 }
 registerTickHook('wall-watch',tickWallWatch);

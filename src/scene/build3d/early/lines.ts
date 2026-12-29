@@ -9,6 +9,8 @@ import {gable} from '../roofs';
 import {gableEnd} from '../walls';
 import {cover,type RoofKind} from './plans';
 import {MAKE} from './shelters';
+import {STAIRS} from '../../../game/wallStairs';
+import {WALL_TOP} from '../../../game/wallTop';
 import type {WorkCtx} from './works';
 
 type Fence=
@@ -39,6 +41,9 @@ const WALL:Record<CivId,Wall>={
  steppan:{mat:'b.earth',h:WALK,t:1.5,lean:.12,crown:'spikes',ribs:'layers'},mekhari:{mat:'b.stone',h:WALK,t:1.3,lean:.08,crown:'spikes'},
  quillan:{mat:'b.stone',h:WALK,t:1.3,lean:.1,crown:'thatch'},kaaltun:{mat:'b.block',h:WALK,t:1.5,lean:.12,crown:'flat',crownMat:'b.lime'}};
 const CELL=4;
+/** Which side of a wall is the town's, and whether a flight of steps leans on this piece (game/wallStairs.ts). Added to the neighbour bits. */
+export const FACE={known:16,inZ:32,inX:64,stairs:128,turned:256} as const;
+type Side={/** the town's side of this arm: +1 or -1 along its own z, 0 unknown */inside:number};
 const era=(c:WorkCtx)=>Math.min(3,Math.max(0,c.S.era));
 /** One slab of wall along X: front, back, top and ends, thinner at the top. */
 function slab(b:Build,mat:string,l:number,t0:number,t1:number,y0:number,y1:number,o:{top?:boolean;foot?:number;x?:number}={}){
@@ -81,7 +86,8 @@ function fence(b:Build,f:Fence,l:number){
   if(b.near&&f.cope!=='tile')for(let i=0;i<Math.round(l/1.33);i++)for(const k of [-1,1])b.m('b.timber').box(-l/2+.66+i*1.33,f.h*.7,k*(t/2),.1,.1,.26);});
 }
 /** Battlements: four to a cell, so the rhythm holds across every joint. */
-function crown(b:Build,w:Wall,l:number,y:number,t:number){
+function crown(b:Build,w:Wall,l:number,y:number,t:number,side:Side={inside:0}){
+ if(side.inside&&!b.far){battlement(b,w,l,y,t,side.inside);return;}
  const mat=w.crownMat??w.mat,n=Math.max(1,Math.round(l)),ed=t/2-.17;
  if(w.crown==='tile'||w.crown==='thatch'){const m=w.crown==='tile'?'b.tile':'b.thatch';if(b.far)coping(b,m,l,t+.45,y,.46);else for(const k of [-1,1])b.local(0,0,k*(t/2-.08),0,()=>{b.m(w.mat).box(0,y,0,l,.5,.26);coping(b,m,l,.5,y+.5,.2);});return;} // a low roofed wall on either edge, room to walk between
  if(w.crown==='breast'){ // timber breastwork on the stone
@@ -95,7 +101,36 @@ function crown(b:Build,w:Wall,l:number,y:number,t:number){
   else if(w.crown==='round'&&b.near)b.m(mat).lathe(x,y1,z,[[.33,0],[.33,h*.45],[.24,h*.85],[0,h]],8,{squash:.5});
   else b.m(mat).box(x,y1,z,.56,h,.3,{taper:w.crown==='step'||w.crown==='round'?.82:1});}}
 }
-function greatWall(b:Build,w:Wall,l:number,y0=0,up=0){
+/** A wall whose town side is known: outside, raised stones as tall as a man with a gap to shoot from between them, each people's in its own shape; inside only a low kerb, so that one steps onto the walk. */
+function battlement(b:Build,w:Wall,l:number,y:number,t:number,inside:number){
+ const mat=w.crownMat??w.mat,z=-inside*(t/2-.16),n=Math.max(1,Math.round(l)),low=.62,high=1.62,log=w.crown==='breast'||w.crown==='spikes',m=log?'b.logs':mat;
+ b.m(mat).box(0,y,inside*(t/2-.09),l,.12,.18);b.m(b.small?'b.plank':mat).box(0,y,inside*.1,l,.03,t-.4);
+ if(log){for(let i=0;i<n*(b.near?4:2);i++){const k=n*(b.near?4:2),x=-l/2+l*(i+.5)/k,up=Math.abs(((x+l/2)%1)-.5)<.3;const H=(up?high:low)+.06*((i*7)%3);b.m('b.logs').lathe(x,y-.1,z,[[l/k*.53,0],[l/k*.5,H],[0,H+(up?.24:.05)]],b.near?6:4,{smooth:false,tone:.86+.24*((i*5)%4)/3,grain:true});}
+  if(b.small)for(const h of[.35,1.2])b.m('b.timber').log([-l/2,y+h,z+inside*.16],[l/2,y+h,z+inside*.16],.055,.055,b.n(5,4),{cap:false});return;}
+ b.m(m).box(0,y,z,l,low,.32);if(b.near)b.m(m).box(0,y+low,z,l,.05,.4,{tone:1.08});
+ for(let i=0;i<n;i++){const x=-l/2+l*(i+.5)/n,h=high-low;
+  if(w.crown==='step'){b.m(m).box(x,y+low,z,.62,h*.62,.32);b.m(m).box(x,y+low+h*.62,z,.34,h*.38,.32);}
+  else if(w.crown==='point')b.m(m).lathe(x,y+low,z,[[.33,0],[.29,h*.55],[0,h*1.12]],b.n(8,5),{smooth:b.near,squash:.55});
+  else if(w.crown==='round')b.m(m).lathe(x,y+low,z,[[.33,0],[.33,h*.55],[.24,h*.9],[0,h]],b.n(9,5),{squash:.52});
+  else{b.m(m).box(x,y+low,z,.62,h,.32);if(w.crown==='tile'||w.crown==='thatch')b.m(w.crown==='tile'?'b.tile':'b.thatch').box(x,y+high,z,.8,.14,.56,{taper:.6});else if(b.near)b.m(m).box(x,y+high,z,.7,.07,.4,{tone:1.1});}
+  if(b.near)b.m('recess').quad([x-.035,y+low+.18,z+inside*.165],[x+.035,y+low+.18,z+inside*.165],[x+.035,y+low+.72,z+inside*.165],[x-.035,y+low+.72,z+inside*.165],[0,0,inside]);}
+}
+/** The flight itself, along the inner face: solid steps of the wall's own stuff, or hewn planks on posts behind stakes. dir: which way it climbs. */
+function flight(b:Build,mat:string,top:number,inside:number,dir:number,wood:boolean){
+ const S=STAIRS,n=b.near?S.steps:b.small?S.steps:5,run=(S.to-S.from)/n,z=inside*S.out;
+ for(let i=0;i<n;i++){const h=top*(i+1)/n,x=dir*(S.from+run*(i+.5));if(wood){b.m('b.plank').box(x,h-.07,z,run*1.12,.07,S.wide,{tone:.9+.2*((i*3)%4)/3});}else b.m(mat).box(x,0,z,run,h,S.wide,{tone:.94+.12*((i*5)%4)/3});}
+ // the landing before the walk
+ const land=dir*(S.to+.42);if(wood)b.m('b.plank').box(land,top-.07,z,.86,.07,S.wide);else b.m(mat).box(land,0,z,.84,top,S.wide);
+ if(wood){for(const q of[-1,1]){b.m('b.timber').bar([dir*S.from,.02,z+q*S.wide*.42],[dir*S.to,top-.1,z+q*S.wide*.42],.12,.16);if(b.small)for(const x of[S.from+1.4,S.from+2.8,S.to+.75])b.m('b.logs').log([dir*x,0,z+q*S.wide*.42],[dir*x,top*Math.min(1,Math.max(.2,(x-S.from)/(S.to-S.from)))-.1,z+q*S.wide*.42],.08,.07,b.n(6,4),{cap:false});}}
+ if(b.small&&wood){const q=inside*S.wide*.46;b.m('b.timber').log([dir*S.from,.9,z+q],[dir*S.to,top+.9,z+q],.035,.035,4,{cap:false});for(const x of[S.from,(S.from+S.to)/2,S.to])b.m('b.timber').log([dir*x,top*(x-S.from)/(S.to-S.from),z+q],[dir*x,top*(x-S.from)/(S.to-S.from)+.95,z+q],.035,.035,4,{cap:false});}
+}
+/** Behind stakes: a deck of planks on posts for those who stand watch, and boards nailed up to hide behind. */
+function platform(b:Build,l:number,inside:number,stake:number){
+ const y=WALL_TOP.height.palisade,z=inside*.72,n=b.near?5:3;for(let i=0;i<n;i++)b.m('b.plank').box(0,y-.07,inside*(.32+i*(.86/n)+.43/n),l,.07,.86/n*.95,{tone:.86+.26*((i*3)%4)/3});
+ for(const x of[-l/2+.5,l/2-.5]){b.m('b.logs').log([x,0,inside*1.08],[x,y-.07,inside*1.08],.09,.08,b.n(6,4),{cap:false});if(b.small){b.m('b.timber').log([x,y-.14,inside*.2],[x,y-.14,inside*1.15],.07,.07,4);b.m('b.timber').bar([x,y-.8,inside*1.05],[x,y-.14,inside*.45],.07,.09);}}
+ const up=Math.max(y+1.55,stake),m=Math.max(1,Math.round(l));for(let i=0;i<m;i++){const x=-l/2+l*(i+.5)/m;for(let k=0;k<(b.near?3:1);k++){const w=b.near?.2:.6;b.m('b.plank').box(x+(b.near?(k-1)*.21:0),y+.02,inside*.27,w,up-y+.05*((i+k*2)%3),.05,{tone:.84+.28*((i*5+k*3)%4)/3});}if(b.small)b.m('b.timber').box(x,y+1.1,inside*.31,.66,.08,.05);}void z;
+}
+function greatWall(b:Build,w:Wall,l:number,y0=0,up=0,side:Side={inside:0}){
  const h=w.h+up,lean=w.lean??.05,sock=w.socle?.9:0,t1=w.t-lean*2*Math.max(0,h-sock)*.6;
  b.step(0,()=>{if(sock)slab(b,w.socle!,l,w.t+.3,w.t+.16,y0,y0+sock,{foot:.86});});
  b.step(.2,()=>slab(b,w.mat,l,w.t,b.far?t1:(w.t+t1)/2,y0+sock,y0+(b.far?h:sock+(h-sock)/2),{foot:.88,top:b.far}));
@@ -108,15 +143,16 @@ function greatWall(b:Build,w:Wall,l:number,y0=0,up=0){
   else if(w.ribs==='layers'){for(let r=1;r<4;r++)for(const k of [-1,1]){const y=y0+sock+(h-sock)*r/4,z=k*((w.t+(t1-w.t)*r/4)/2+.012);b.m(w.mat).quad([-l/2,y-.05,z],[l/2,y-.05,z],[l/2,y+.03,z],[-l/2,y+.03,z],[0,0,k],.68);}}
   if(w.crown!=='breast'&&w.crown!=='thatch'&&w.crown!=='spikes'&&w.ribs!=='butt')for(const k of [-1,1])b.m('recess').quad([-.08,y0+h*.62,k*((w.t+t1)/4+.03)],[.08,y0+h*.62,k*((w.t+t1)/4+.03)],[.08,y0+h*.62+.6,k*(t1/2+.05)],[-.08,y0+h*.62+.6,k*(t1/2+.05)],[0,0,k]);
   if(w.mat==='b.stone')for(let i=0;i<n*2;i++){const k=i%2?1:-1,y=y0+.15+.5*((i*3)%5)*(h/3.4);b.m('b.stone').box(-l/2+l*(i+.5)/(n*2),y,k*(w.t/2-lean*y*.6),.42+.2*((i*7)%3)/2,.26,.2,{tone:.84+.3*((i*5)%4)/3,taper:.85});}});
- b.step(.8,()=>crown(b,w,l,y0+h,t1));
+ b.step(.8,()=>crown(b,w,l,y0+h,t1,side));
 }
-export function lineArms(c:WorkCtx,t:number,fn:(l:number)=>void){const y=layoutOf(c.join??3,CELL,CELL,t);for(const a of y.arms)c.b.frame(a.cx,a.cz,a.along==='x'?0:Math.PI/2,()=>fn(a.len));return y;}
+export function lineArms(c:WorkCtx,t:number,fn:(l:number,side:Side,along:'x'|'z')=>void){const j=c.join??0,y=layoutOf(c.join??3,CELL,CELL,t);for(const a of y.arms)c.b.frame(a.cx,a.cz,a.along==='x'?0:Math.PI/2,()=>fn(a.len,{inside:j&FACE.known?(j&(a.along==='x'?FACE.inZ:FACE.inX)?1:-1):0},a.along));return y;}
+const climbs=(c:WorkCtx,along:'x'|'z',fn:(dir:number)=>void)=>{const j=c.join??0;if(j&FACE.stairs&&j&FACE.known)fn((j&FACE.turned?-1:1)*(along==='x'?1:-1));};
 
-function palisade(c:WorkCtx){const {b}=c,f=FENCE[c.civ][era(c)],mud=f.kind==='mud',lay=lineArms(c,.5,l=>fence(b,f,l)),H=f.h+(mud&&f.cope!=='round'?.5:.45);
+function palisade(c:WorkCtx){const {b}=c,f=FENCE[c.civ][era(c)],mud=f.kind==='mud',lay=lineArms(c,.5,(l,side,along)=>{fence(b,f,l);if(side.inside&&!b.far){b.step(.6,()=>platform(b,l,side.inside,f.h));climbs(c,along,d=>b.step(.7,()=>flight(b,'b.plank',WALL_TOP.height.palisade,side.inside,d,true)));}}),H=f.h+(mud&&f.cope!=='round'?.5:.45);
  const post=(x:number,z:number)=>b.step(.15,()=>{if(mud){const r=f.t*.85;b.m(f.socle??'b.daub').box(x,0,z,r*2.1,.6,r*2.1);b.m('b.daub').box(x,.5,z,r*1.9,H-.4,r*1.9,{taper:.86});if(b.small)b.m(f.cope==='tile'?'b.tile':f.cope==='thatch'?'b.thatch':'b.daub').lathe(x,H+.08,z,[[r*1.45,0],[0,.5]],4,{smooth:false});}
   else b.m('b.logs').lathe(x,0,z,[[.3,0],[.27,H],[.12,H+.32],[0,H+.34]],b.n(7,5,4),{smooth:false,grain:true});});
  if(lay.hub)post(0,0);if(lay.kind==='isolated')for(const s of [-1,1])post(s*1.55,0);}
-function stonewall(c:WorkCtx){const {b}=c,w=WALL[c.civ],lay=lineArms(c,w.t,l=>greatWall(b,w,l));
+function stonewall(c:WorkCtx){const {b}=c,w=WALL[c.civ],lay=lineArms(c,w.t,(l,side,along)=>{greatWall(b,w,l,0,0,side);if(side.inside)climbs(c,along,d=>b.step(.6,()=>flight(b,w.mat==='b.lime'||w.mat==='b.daub'?'b.stone':w.mat,w.h,side.inside,d,false)));});
  const tower=(x:number,z:number,k:number,up:number)=>b.frame(x,z,0,()=>{const q:Wall={...w,t:k,crown:w.crown==='tile'||w.crown==='thatch'?'flat':w.crown,ribs:'none'};if(b.far){b.m(w.mat).box(0,0,0,k,w.h+up,k,{taper:.88});return;}greatWall(b,q,k*.94,0,up);if(w.crown==='tile'||w.crown==='thatch')b.step(.9,()=>b.m(w.crown==='tile'?'b.tile':'b.thatch').lathe(0,w.h+up+.45,0,[[k*.82,0],[k*.4,.5],[0,1.05]],4,{smooth:false}));});
  if(lay.hub)tower(0,0,2.5,1.1);if(lay.kind==='isolated')for(const s of [-1,1])tower(s*1.15,0,1.6,.45);}
 

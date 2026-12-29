@@ -1,3 +1,4 @@
+import {shotStopped} from '../wallStairs';
 import type {Game} from '../sim';
 import {hasFired,waitsToFire} from './fireWord';
 import type {Building,Unit} from '../types';
@@ -141,6 +142,7 @@ const volleys=new WeakMap<object,number>();
 export function shoot(g:Game,u:Unit,t:Unit|Building):void{
  const f=gunOf(g,u);if(!f)return g.dealDamage(u,t);if(u.firearm==='rocketLauncher'&&!u.bowAside&&(t.kind!=='unit'||t.type!=='tank'))t=steelInReach(g,u)??t;
  const now=g.state.time,s=gunState(g,u,f),dx=t.x-u.x,dz=t.z-u.z,d=Math.hypot(dx,dz)||.01,yaw=Math.atan2(dx,dz),fx=dx/d,fz=dz/d,stance=watchAim(g,u);u.facing=yaw;
+ if(t.kind==='unit'&&shotStopped(g,u,t)){u.cd=.3;u.workReason='Something stands in the way';return;}
  if(f.setUp&&now-stance.at<f.setUp){u.cd=.2;u.workReason='Setting up';return;}
  const line=formationOf(g,u),friend=inTheWay(g,u,fx,fz,Math.min(d-1.2,14),R.clear,o=>o.team===u.team&&Math.abs(o.y-u.y)<1.5/* over the heads of those below the wall */&&!(Math.hypot(o.x-u.x,o.z-u.z)<(line&&line===formationOf(g,o)?R.kneelRanks:R.kneel)));
  if(friend){u.cd=.25;s.blocked+=.25;if(s.blocked>=R.patient&&u.order==='attack'){s.blocked=0;const side=u.id%2?1:-1;for(const k of [side,-side]){const x=u.x+fz*k*R.step,z=u.z-fx*k*R.step;if(g.canStep(u,x,z)){let taken=false;eachNear(g,x,z,.8,o=>{taken||=o!==u;});if(taken)continue;u.x=x;u.z=z;u.y=g.travelHeight(x,z);g.invalidateRoute(u);break;}}}return;}

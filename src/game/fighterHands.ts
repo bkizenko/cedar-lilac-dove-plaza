@@ -1,3 +1,5 @@
+import {onTop} from './wallTop';
+import {solidAt} from './wallStairs';
 import {endLead,setLead} from './leadFront';
 import {sunBladeOf} from './arms/heavy';
 import {ESCORT,OWN_HAND} from './ownHand';
@@ -188,7 +190,7 @@ export function aimPoint(g:Game,u:Unit,eye:P3,yaw:number,pitch:number,most:numbe
  const meet=(x:number,y:number,z:number,r:number,tall:number)=>{const s=(x-eye.x)*dx+(y+tall/2-eye.y)*dy+(z-eye.z)*dz;if(s<.15||s>=at)return false;const px=eye.x+dx*s,py=eye.y+dy*s,pz=eye.z+dz*s;return Math.hypot(px-x,pz-z)<=r&&py>=y-.15&&py<=y+tall+.15;};
  for(const o of g.state.units){if(o===u||o.hp<=0||o.shelterId||past?.has(o)||(o.team===u.team?!friends:!g.visibleAt(o.x,o.z)))continue;if(meet(o.x,o.y,o.z,o.floored?.75:o.r*.8+.2,o.floored?.8:1.9)){at=(o.x-eye.x)*dx+(o.y+.95-eye.y)*dy+(o.z-eye.z)*dz;unit=o;prey=undefined;}}
  for(const o of g.state.wildlife){if(o.hp<=0||o.species==='bird')continue;if(meet(o.x,o.y,o.z,.75,1.3)){at=(o.x-eye.x)*dx+(o.y+.65-eye.y)*dy+(o.z-eye.z)*dz;prey=o;unit=undefined;}}
- for(let s=1;s<at;s+=s<12?.6:1.5){const x=eye.x+dx*s,z=eye.z+dz*s;if(eye.y+dy*s<=g.height(x,z)){at=s;unit=prey=undefined;break;}}
+ for(let s=1;s<at;s+=s<12?.6:1.5){const x=eye.x+dx*s,z=eye.z+dz*s;if(eye.y+dy*s<=g.height(x,z)||s>(onTop(u)?2.8:.9)&&solidAt(g,x,eye.y+dy*s,z)){at=s;unit=prey=undefined;break;}}
  return{x:eye.x+dx*at,y:eye.y+dy*at,z:eye.z+dz*at,...(unit?{unit}:{}),...(prey?{prey}:{})};
 }
 /** Eye height of someone this tall, standing or crouched. */

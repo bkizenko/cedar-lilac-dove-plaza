@@ -5,7 +5,7 @@ const run=(g,sec,each)=>{for(let i=0;i<sec*20;i++){g.state.paused=false;g.step(.
 test('our bows stand on the wall from the start; an order sends others up, another brings them down; saves keep them there',()=>{
  const {g}=make('defend');assert.ok(rosterOf(g).mine.filter(onTop).length>=10,'up there from the first moment');run(g,14);const bows=rosterOf(g).mine.filter(u=>u.type==='archer'),up=bows.filter(onTop);assert.ok(up.length>=bows.length*.8,`${up.length} of ${bows.length} up`);const b=g.state.buildings.find(b=>b.id===up[0].wallStand.b);assert.ok(up[0].y>g.height(up[0].x,up[0].z)+1.5&&Math.abs(up[0].y-topOf(b))<.1);
  const men=rosterOf(g).mine.filter(u=>u.type==='spearman').slice(0,6),r=applyEngineCommand(g,{kind:'man-wall',unitIds:men.map(u=>u.id),wallId:b.id});assert.ok(r.accepted,r.reason);run(g,20);assert.ok(men.filter(onTop).length>=5,men.map(u=>[u.x.toFixed(0),u.z.toFixed(0),u.order,u.workReason,JSON.stringify(u.wallStand),u.tx.toFixed(0),u.tz.toFixed(0)].join(' ')).join(' | '));assert.ok(decodeGame(encodeGame(g)).state.units.filter(u=>u.wallStand?.top).length>=up.length);
- for(const u of g.state.units)u.selected=men.includes(u);g.issueMove(100,-14);run(g,8);assert.ok(men.every(u=>!onTop(u)&&u.y<g.height(u.x,u.z)+.6),'down again');
+ for(const u of g.state.units)u.selected=men.includes(u);g.issueMove(100,-14);run(g,30);/* they walk to the steps and down them, one behind the other */assert.ok(men.every(u=>!onTop(u)&&u.y<g.height(u.x,u.z)+.6),'down again');
 });
 test('a storm goes over the wall: ladders stand, some are pushed off, people climb, fight on top and get in; those above are hit less',{timeout:200000},()=>{
  let ladders=0,pushed=0,climbed=new Set(),over=0,hand=0;const {g,s}=make('defend');setEnemy(g,s,'attack');

@@ -206,7 +206,7 @@ export function deployArmies(g:Game,set:FieldSettings){
    const rest=inside.filter(u=>!u.wallStand&&u.gunId===undefined),p=at.walls?at.theirs:at.mine,to=at.walls?at.mine:at.theirs,f=Math.atan2(to.x-p.x,to.z-p.z),block=16;
    // inside the walls there is room for blocks, not for one long line
    for(let i=0;i<rest.length;i+=block){const k=i/block;place(g,rest.slice(i,i+block),{x:p.x+(rest.length>block?(k%2?9:-9):0),z:p.z-Math.floor(k/2)*8},f);}}
-  s.ladders={list:[],left:{[at.walls?0:foe]:set.age>=1?Math.max(2,Math.round(armySize(set.armies[at.walls?0:1])/12)):0}};}
+  s.ladders={list:[],left:{[at.walls?0:foe]:set.age>=1?Math.max(3,Math.round(armySize(set.armies[at.walls?0:1])/6)):0}};}
  applyTune(g,set.tune);
  for(const u of roster.mine){if(u.gunId===undefined){u.stationOnArrival=true;u.workReason='Ready';}g.selectEntity(u,true);roster.spots.set(u.id,{x:u.x,z:u.z});}
  for(const [team,list,p,to] of [[0,roster.mine,at.mine,at.theirs],[foe,roster.theirs,at.theirs,at.mine]] as const)bringPile(g,team,list,p,to);

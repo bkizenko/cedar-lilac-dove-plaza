@@ -85,12 +85,14 @@ export function stepField(g:Game,dt:number){
 if(s.walkDirty)g.rebuildWalk();
  const town=!g.fieldQuiet&&s.buildings.some(b=>b.type==='townhall'); // the alarm of a town: nothing to raise it for in open country
  if(!town)for(const u of s.units)if(u.emergency)delete u.emergency;
+ // The horn calls a town's own people. Those who came to take it have no home here to run to, and soldiers do not hide from the fight they were sent to.
+ const home=new Set(town?s.buildings.filter(b=>b.type==='townhall'&&b.hp>0).map(b=>b.team):[]);if(town)for(const u of s.units)if(u.emergency&&(!home.has(u.team)||u.type!=='worker'&&!u.emergency.defending))delete u.emergency;
  tickAir(g,dt);tickGuns(g,dt);tickLadders(g,dt);if(s.fires)tickFire(g,dt);
  g.eachFieldActor((u:Unit)=>{
   if(u.boat){riverboatAI(g,u,dt);return;}if(g.fieldSea)return;
   if(raiderRetaliationAI(g,u,dt))return;
   if(u.frontierArrival&&u.seaRaid&&!u.prisoner&&(frontierArrivalAI(g,u,dt)||seaRaidAI(g,u,dt)))return;
-  if(prisonerAI(g,u,dt)||battleAI(g,u,dt)||town&&emergencyResponse(g,u,dt)||siegeRamAI(g,u,dt)||captureIntentAI(g,u,dt)||massRaidAI(g,u,dt))return;
+  if(prisonerAI(g,u,dt)||battleAI(g,u,dt)||town&&home.has(u.team)&&emergencyResponse(g,u,dt)||siegeRamAI(g,u,dt)||captureIntentAI(g,u,dt)||massRaidAI(g,u,dt))return;
   guardDutyAI(g,u,dt);
   if(u.drill!=null&&(u.team===0||u.standingGuard)){g.drillAI(u,dt);return;}
   if(u.team!==0&&u.type!=='worker')g.barbarianAI(u,dt);else g.combatAI(u,dt);
@@ -98,7 +100,7 @@ if(s.walkDirty)g.rebuildWalk();
  g.separate(dt);tickFormations(g,dt);tickBattle(g,dt);tickFightCues(g);
  tickGuardDuties(g);tickSquads(g);tickCompanies(g,dt);
  g.updateProjectiles(dt);g.updateTowers(dt);removeDepartedFrontierRaiders(g);
- if(hall)g.defendHome(0);if(hall&&(s.time|0)%2===0)for(const t of s.tribes)if(t.id!==0&&t.id!==3&&t.alive)g.defendHome(t.id);
+ if(hall&&home.has(0))g.defendHome(0);if(hall&&(s.time|0)%2===0)for(const t of s.tribes)if(t.id!==0&&t.id!==3&&t.alive&&home.has(t.id))g.defendHome(t.id);
  letGo(g);keepAtIt(g);g.fieldRule?.(g,dt);
  if(s.units.some(u=>u.hp<=0))s.units=s.units.filter(u=>u.hp>0);
  g.updateVision(dt);
