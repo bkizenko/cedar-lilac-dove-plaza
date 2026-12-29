@@ -1651,7 +1651,7 @@ export class Game {
     if(this.state.forces&&this.bridges.length&&bridgeStepRefused(this,u,x,z))return false; // F1: closed or under-rated bridge deck
     const h = u.hullRecovery?recoverySurfaceHeight(this,x,z):canoeHeight(this,u,x,z);
     if(u.boat?.phase==='aboard'&&this.height(x,z)>=this.waterAt(x,z)+.3)return false;
-    if ((!u.hullRecovery&&u.haulage!=="canoe"&&h < this.waterAt(x,z) + this.dryBy) || Math.abs(h - u.y) > MAX_STEP_HEIGHT) return false;
+    if ((!u.hullRecovery&&u.haulage!=="canoe"&&h < this.waterAt(x,z) + this.dryBy) || u.boat?.phase!=='aboard'&&Math.abs(h - u.y) > MAX_STEP_HEIGHT) return false;
     for (const b of nearbyStepBuildings(this,x,z,u.r,this.navRevision)) {
       const w = b.w * 0.4 + u.r,
         d = b.d * 0.4 + u.r;

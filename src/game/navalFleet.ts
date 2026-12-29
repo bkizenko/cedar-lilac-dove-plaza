@@ -1,3 +1,5 @@
+import {bulkOf,ramAgainst,tooHighToBoard} from './ships/decks';
+import {springLeak,struckOne} from './sea/flood';
 import {sailInSight} from './sea/sight';
 import {hullCondition,hullRotSpeed,caulkPitchCost,hullRotActive,hullConditionLabel} from './ladder/hullCondition';
 import {SHIP_ITEM_COSTS,shipItemShortfall} from './ladder/navalStores';
@@ -30,7 +32,7 @@ import {NAVAL_RULES,ensureNaval,navalState,dockOf,portRecord,portTier,hasWork,no
  * crewman, never a free ship; supply is drawn from the society's stores and eaten at sea.
  */
 export const NAVAL_COMBAT_RULES=Object.freeze({
- tickSeconds:.5,ramReachMeters:3.6,ramMinimumSpeed:1.4,ramAlignmentRadians:.7,ramCooldownSeconds:12,ramBaseDamage:70,ramSpeedCap:1.6,ramRecoil:.1,
+ tickSeconds:.5,ramReachMeters:3.6,ramMinimumSpeed:1.4,ramAlignmentRadians:.7,ramCooldownSeconds:8,ramBaseDamage:70,ramSpeedCap:1.6,ramRecoil:.1,
  /** a blow in the side against one between them; bow to bow is far less, and hurts the striker as well */ramSide:.7,ramBow:.35,bowRecoil:3,
  /** running close along her side breaks her oars */shearMetres:2.6,shear:.4,shearOwn:.1,
  /** a bridge reaches farther than a grapnel, and what it holds cannot pull away */bridgeReach:4,
@@ -131,7 +133,16 @@ export function ramBlow(g:Game,attackerId:number,defenderId:number,speed:number,
  const meet=angle===undefined?0:Math.max(0,-Math.cos(angle));
  return {damage,recoil:damage*C.ramRecoil/Math.max(.5,ad.armour+.5)*(1+C.bowRecoil*meet*(dd.ram>0?2:1)),matchup:m};
 }
+/** A great ship under way does not feel a boat before her bow; the boat does. */
+const lastPlace=new WeakMap<Game,{at:number;m:Map<number,{x:number;z:number}>}>();
+function runDown(g:Game){
+ const l=(g.state.boats??[]).filter(b=>b.hp>0);if(l.length<2)return;const now=g.state.time,w=lastPlace.get(g);if(w&&now>=w.at&&now-w.at<.5)return;const was=w&&now>=w.at&&now-w.at<3?w:undefined;lastPlace.set(g,{at:now,m:new Map(l.map(b=>[b.id,{x:b.x,z:b.z}]))});if(!was)return;const span=Math.max(.1,now-was.at);
+ for(const a of l){const p=was.m.get(a.id);if(!p||bulkOf(a)<3)continue;const v=dist(p,a)/span;if(v<1)continue;const c=boatClass(a),s=Math.sin(a.facing),k=Math.cos(a.facing);
+  for(const o of l){if(o===a||o.team===a.team||bulkOf(a)-bulkOf(o)<2||!(g.isFoe(a.team,o.team)||g.isFoe(o.team,a.team)))continue;const dx=o.x-a.x,dz=o.z-a.z,ahead=dx*s+dz*k,aside=Math.abs(dx*k-dz*s);if(ahead<0||ahead>c.length*.5+1.5||aside>(c.beam+boatClass(o).beam)*.45)continue;
+   o.hp=Math.max(0,o.hp-boatClass(o).maxHp*.7);springLeak(o,.05);noteEvent(g,{kind:o.hp<=0?'sunk':'ram',team:a.team,other:o.team,text:`${designOfBoat(g,a.id).name} runs a boat down`});}}
+}
 function tickRams(g:Game,dt:number){
+ runDown(g);
  const s=navalState(g),rams=(g.state.boats??[]).filter(b=>b.hp>0&&b.captain!==undefined&&designOfBoat(g,b.id).ram>0);if(!s||!rams.length)return;
  const m=motion(g),now=g.state.time;
  if(now-m.t<C.tickSeconds)return;const span=Math.max(.01,now-m.t);m.t=now;
@@ -150,7 +161,8 @@ function tickRams(g:Game,dt:number){
   }
   if(!target){shearOars(g,a,m,now);continue;}
   const blow=ramBlow(g,a.id,target.id,speed,target.facing-a.facing);if(!blow)continue;
-  target.hp=Math.max(0,target.hp-blow.damage);a.hp=Math.max(1,a.hp-blow.recoil);m.cool.set(a.id,now+C.ramCooldownSeconds);if(v)v.rams++;
+  const bite=ramAgainst(a,target);if(bite<=0){a.hp=Math.max(0,a.hp-boatClass(a).maxHp*.55);springLeak(a,.02);struckOne(a);if(v)v.rams++;m.cool.set(a.id,now+C.ramCooldownSeconds);noteEvent(g,{kind:a.hp<=0?'sunk':'ram',team:target.team,other:a.team,text:`${d.name} breaks her bow on a far stouter ship`});continue;}
+  blow.damage*=bite;target.hp=Math.max(0,target.hp-blow.damage*.55);springLeak(target,blow.damage*.45/boatClass(target).maxHp/14);a.hp=Math.max(1,a.hp-blow.recoil);m.cool.set(a.id,now+C.ramCooldownSeconds);struckOne(a);if(v)v.rams++;
   noteEvent(g,{kind:target.hp<=0?'sunk':'ram',team:a.team,other:target.team,text:`${d.name} rams a hull (${Math.round(blow.damage)} damage${blow.matchup.reasons.length?`; ${blow.matchup.reasons[0]}`:''})`});
   const cmd=commandersOf(g,a.team).find(c=>c.kind==='fleet'&&c.boatIds.includes(a.id));if(cmd)awardCommanderXp(g,cmd.id,target.hp<=0?8:3);
  }
@@ -178,6 +190,7 @@ export function boardingIssue(g:Game,attackerId:number,targetId:number,team=0):s
  if(dist(a,t)>C.boardingRangeMeters+designOfBoat(g,t.id).length/2+(holdsFast(a)?C.bridgeReach:0))return 'Close to grapnel range first';
  const s=navalState(g);if(s?.boardings.some(b=>b.attackerBoat===a.id||b.targetBoat===t.id))return 'A boarding is already under way';
  if((s?.boardings.length??0)>=NAVAL_RULES.maximumBoardings)return 'Too many boardings at once';
+ if(tooHighToBoard(a,t))return 'Her sides are too high to climb';
  return null;
 }
 export function beginBoarding(g:Game,attackerId:number,targetId:number,team=0):NavalOutcome{

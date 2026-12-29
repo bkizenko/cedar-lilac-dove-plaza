@@ -14,3 +14,12 @@ const shape=(b:B)=>{const p=planTemplate(b.planId??'');return p?.art?{s:DECKS[p.
 /** How high over the ship's own level (boat.y) the planks lie this far toward the bow. */
 export function deckRise(b:B,along:number):number{const q=shape(b);if(!q?.s)return .05;const z=along/q.k,t=Math.max(0,Math.min(1,z/q.s.length+.5));let y=q.s.deck+q.s.stern*(1-t)**2.5+q.s.bow*t**2.5;for(const [a,c,h] of q.s.up??[])if(z>=a&&z<=c)y=Math.max(y,q.s.deck+h);return Math.max(.05,y*q.k-.28);}
 export function helmOf(b:B):{along:number;side:number;rise:number}{const q=shape(b),c=boatClass(b as Parameters<typeof boatClass>[0]);if(!q?.s?.helm){const along=-c.length*.36;return{along,side:Math.min(.7,c.beam*.16),rise:deckRise(b,along)};}const [z,x,h]=q.s.helm;return{along:z*q.k,side:x*q.k,rise:(q.s.deck+h)*q.k-.28};}
+/** How stoutly a ship is built: 0 dugout, 1 open oared ship, 2 tall timber, 3 ocean-going oak with guns, 4 iron plates, 5 armoured, 6 a great steel warship. What is far below another cannot hurt her hull at all. */
+const BULK:Readonly<Record<string,number>>={warCanoe:0,scoutCanoe:0,longship:1,knarr:1,galley:1,riverPatrol:1,greatGalley:2,sunCog:2,oceanShip:3,shipOfLine:3,steamship:3,freighter:4,submarine:4,destroyer:5,ironclad:5,battleship:6,carrier:6};
+export const bulkOf=(b:{planId?:string}):number=>BULK[planTemplate(b.planId??'')?.art??'']??0;
+/** What is left of a ram's blow, or of a ball, against a hull so much stouter. */
+export const ramAgainst=(a:{planId?:string},t:{planId?:string}):number=>{const d=bulkOf(t)-bulkOf(a);return d<=0?Math.min(1.7,1-d*.25):d===1?.6:d===2?.18:0;};
+export const shotAgainst=(a:{planId?:string},t:{planId?:string}):number=>{const d=bulkOf(t)-bulkOf(a);return d<=0?1:d===1?.7:d===2?.25:.03;};
+/** Boarders climb no higher than this from their own deck. */
+export const CLIMB=1.9;
+export const tooHighToBoard=(a:B,t:B):boolean=>bulkOf(t)-bulkOf(a)>=3||Math.min(deckRise(t,0),deckRise(t,-boatClass(t as Parameters<typeof boatClass>[0]).length*.2))-Math.max(deckRise(a,0),helmOf(a).rise)>CLIMB;
