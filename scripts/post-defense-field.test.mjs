@@ -232,6 +232,25 @@ test('recovering a harvest set down in combat still leaves the farmer working th
  assert.equal(field.crop.remaining,38);
  assert.deepEqual(receipts(g,actor),[]);
 
+ // Release the next row assignment while the recovered basket is already in hand.
+ reload(carrying);
+ assert.equal(fieldTransit(g,[field]).get(fieldId).releasable,1);
+ const release=applyEngineCommand(g,fieldOrder(field,'release'));
+ assert.equal(release.accepted,true,release.reason);
+ assert.equal(fieldTransit(g,[field]).get(fieldId).releasable,0);
+ assert.equal(u.carry,2);
+ assert.equal(u.carryFood,'pulses');
+ assert.equal(ledger().depositedByOwner,0);
+ reload();
+ stepUntil(g,u,50,()=>ledger().depositedByOwner>=2);
+ assert.deepEqual(receipts(g,actor).map(event=>event.amount),[2]);
+ const releasedAt=g.state.time;
+ stepUntil(g,u,27,()=>g.state.time>=releasedAt+25);
+ assert.equal(field.crop.remaining,38);
+ assert.equal(ledger().depositedByOwner,2);
+ assert.equal(g.tribe(0).spears,1);
+ assert.deepEqual(receipts(g,actor).map(event=>event.amount),[2]);
+
  // Run the original loaded checkpoint without a replacement order.
  reload(carrying);
 
