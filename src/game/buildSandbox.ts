@@ -1,3 +1,4 @@
+import {followBuildings} from './movedBuilding';
 import {Game} from './sim';
 import {ensureForcesState} from './forces/index';
 import {storeysOf} from './forces/buildings';
@@ -81,7 +82,7 @@ export function finishAll(g:Game){
   if(b.build<1){b.build=1;b.hp=b.maxHp;delete b.plannedCost;delete b.sitePreparation;done++;
    const clear=(n:ResourceNode)=>Math.abs(n.x-b.x)>=b.w/2+.8||Math.abs(n.z-b.z)>=b.d/2+.8;s.trees=s.trees.filter(clear);s.stones=s.stones.filter(clear);}
   if(b.growWish){const o=growOption(g,b,b.growWish.kind,0);for(const n of o.clear)n.amount=0;if(o.run?.()){dropGrowth(g,b);done++;}}
-  if(b.expansion){const e=reservedPlot(b);b.x=e.x;b.z=e.z;b.w=e.w;b.d=e.d;delete b.expansion;done++;}
+  if(b.expansion){const e=reservedPlot(b);b.x=e.x;b.z=e.z;b.w=e.w;b.d=e.d;delete b.expansion;followBuildings(g.state,b.id);done++;}
   if(b.frameJob){if(b.frameJob==='raise')b.storeys=storeysOf(b)+1;else b.braced=true;delete b.frameJob;delete b.repair;done++;}
   const p=b.renovation,maker=p&&(s.units.find(u=>u.id===p.actorId)??s.units.find(u=>u.team===0&&u.hp>0&&u.housingWorkId===undefined));
   if(p?.paid&&p.eraChange&&maker){ // a home's new floor or wing goes in through the game's own last step

@@ -1,3 +1,4 @@
+import {followBuildings} from './movedBuilding';
 import {lean,shapeBuilding,shapeUnit} from './shapes';
 import {sanitizeTrains} from './trains';
 import {validFormationKind} from './formations';
@@ -211,7 +212,7 @@ export function reconcileStaleBuildOrders(g:Game){
     if(u.order==="build"){u.order=u.carry>0?"return":"idle";u.node=null;}
   }
 }
-function reconcileForSave(g: Game) {mendMaterialCargo(g.state);
+function reconcileForSave(g: Game) {mendMaterialCargo(g.state);followBuildings(g.state);
   leaveStrangeBoats(g);mendPenWater(g);
   // Called away to a fire on the way to load for a trade: nothing was paid yet, so the errand is simply dropped.
   for(const u of g.state.units)if(u.tradeLoading&&!validTradeLoadingUnit(u)){delete u.tradeLoading;u.trade=null;u.tradeTeam=0;u.caravanRoute=undefined;u.procurement=undefined;u.customOffer=undefined;}
@@ -577,7 +578,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
   if(!validPracticalHelpers(s))fail("validPracticalHelpers");
   if(!validTradeIntelState(s))fail("validTradeIntelState");
   if(Array.isArray(s.tribes))trimOrigins(s.tribes);
-  if(Array.isArray(s.units)){dropStaleJourneys(s.units,s);dropLostWildWork(s);if(!strict){mendReports(s);for(const u of s.units)if(u&&!(u.carry>0)&&!(u.carry<0))mendCarriedFood(u);/* a forged list in full hands is still refused */}}
+  if(Array.isArray(s.units)){dropStaleJourneys(s.units,s);dropLostWildWork(s);if(!strict){mendReports(s);followBuildings(s);for(const u of s.units)if(u&&!(u.carry>0)&&!(u.carry<0))mendCarriedFood(u);/* a forged list in full hands is still refused */}}
   if(!strict)restoreOrphanFibreWork(s);
   if(!validFibreState(s))fail("validFibreState");
   if(!strict){restoreProductionLinks(s);mendMaterialCargo(s);}

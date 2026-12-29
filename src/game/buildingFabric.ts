@@ -1,3 +1,4 @@
+import {followBuildings} from './movedBuilding';
 import {homeStoreys,houseWallLimits,rebuiltTimes} from './homeFloors';
 export {homeStoreys} from './homeFloors';
 import type {Game} from './sim';
@@ -106,7 +107,7 @@ export function commitEraUpgrade(g:Game,b:Building,p:HousingRenovation,makerId:n
  f.upgrades.push({...c,mode:p.mode as EraUpgradeMode,paidBy:p.paidBy,materials:{...p.quote},workSeconds:p.duration,completedAt:g.state.time,makerId});
  // Once a frame raise has been paid for, the next rebuild must add one actual floor.
  if(b.type==='house'&&b.storeys!==undefined&&p.mode==='rebuild'&&c.targetEra>=1)b.storeys=Math.max(previousFloors,Math.min(6,previousFloors+1)); // a town house already higher keeps its floors
- b.x=c.target.x;b.z=c.target.z;b.w=c.target.w;b.d=c.target.d;b.maxHp=fabricStrength(b,f);delete b.renovation; // Current damage is retained, not healed.
+ b.x=c.target.x;b.z=c.target.z;b.w=c.target.w;b.d=c.target.d;b.maxHp=fabricStrength(b,f);delete b.renovation;followBuildings(g.state,b.id); // Current damage is retained, not healed.
  g.state.walkDirty=true;g.rebuildWalk();g.workBoard.reset();return null;
 }
 const obj=(v:unknown):v is Record<string,any>=>!!v&&typeof v==='object'&&!Array.isArray(v);

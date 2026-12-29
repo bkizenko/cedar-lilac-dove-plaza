@@ -1,3 +1,4 @@
+import {comrades} from './campaign/cause';
 import {mountedArmsAI} from './mountedArms';
 import {lullAI} from './lull';
 import {LEAD_FRONT,ledInFront} from './leadFront';
@@ -144,7 +145,7 @@ const whyBroken=(c:Cause)=>WHY[(Object.keys(WHY) as (keyof Cause)[]).reduce((a,b
 /** People who plainly outnumber the enemy, friends coming up included, do not run: only the badly hurt do, or those hopelessly outmatched in arms. */
 export function holdsTheField(g:Game,u:Unit){
  if(u.hp<u.maxHp*R.spentHp)return false;let n=1,m=0,us=strength(u),them=0;
- eachNear(g,u.x,u.z,R.sightMeters,o=>{if(o===u||!fighter(o)&&o.order!=='attack'||isLeaving(o))return;if(o.team===u.team){n++;us+=strength(o);}else if(g.isFoe(u.team,o.team)){m++;them+=Math.min(R.mostOne,strength(o));}}); // nobody runs from one man, however strong
+ eachNear(g,u.x,u.z,R.sightMeters,o=>{if(o===u||!fighter(o)&&o.order!=='attack'||isLeaving(o))return;if(o.team===u.team||comrades(g.state,u,o)){n++;us+=strength(o);}else if(g.isFoe(u.team,o.team)){m++;them+=Math.min(R.mostOne,strength(o));}}); // nobody runs from one man, however strong
  return n>m&&them<us*R.hopelessArms;
 }
 /** Every half second of a fight: what each fighter sees fall, how the numbers stand, who is running. */
@@ -156,7 +157,7 @@ function reviewNerve(g:Game,dt:number){
   let friends=0,foes=0,running=0,mates=0,contact=false,beside=0,dread=false;const front=formationOf(g,u)?.facing,fx=front===undefined?0:Math.sin(front),fz=front===undefined?0:Math.cos(front);
   eachNear(g,u.x,u.z,R.senseMeters,(o,d)=>{
    if(o===u||!fighter(o)&&o.order!=='attack')return;
-   if(o.team===u.team){mates++;if(isRouted(o))running++;else friends+=strength(o);}
+   if(o.team===u.team||comrades(g.state,u,o)){mates++;if(isRouted(o))running++;else friends+=strength(o);}
    else if(!isRouted(o)&&!o.withdraw&&g.isFoe(u.team,o.team)){foes+=strength(o);if(d<8||o.target===u)contact=true;
     if(d<DREAD_METERS&&!dread&&(auraOver(g,o)?.dread??0)>0)dread=true;
     if(front!==undefined&&d<R.flankMeters&&((o.x-u.x)*fx+(o.z-u.z)*fz)/(d||1)<-.05)beside++;}

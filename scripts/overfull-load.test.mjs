@@ -11,3 +11,9 @@ test('empty hands with a list of food in them, or a list that does not add up, c
  const s=JSON.parse(JSON.stringify(encodeGame(g))),h=decodeGame(JSON.parse(JSON.stringify(s)));const A=h.state.units.find(u=>u.id===a.id),B=h.state.units.find(u=>u.id===b.id);assert.equal(A.carryFoodLots,undefined);assert.equal(A.carry,0);assert.deepEqual(B.carryFoodLots,{berries:4});
  const old=JSON.parse(JSON.stringify(s)),r=old.state.units.find(u=>u.id===a.id);r.carryFoodLots={smokedFish:6};r.carryFood='smokedFish';assert.doesNotThrow(()=>decodeGame(old),'an old file that has it opens');
 });
+import {followBuildings} from '../src/game/movedBuilding.ts';
+test('a store that is enlarged keeps the armour that lies in it, also in a save written before',()=>{
+ const g=new Game();g.reset(345,2);g.enterIsland();const b=g.makeBld('warehouse',30,30,0);b.build=1;g.state.buildings.push(b);const arm=()=>({version:1,assets:[{id:g.id(),team:0,kind:'hideCuirass',condition:1,projectId:g.id(),createdAt:0,holder:{kind:'cache',x:30,z:30,buildingId:b.id}}],metrics:{crafted:1,damagePrevented:0}});
+ g.state.armor=arm();const raw=JSON.parse(JSON.stringify(encodeGame(g)));raw.state.buildings.find(q=>q.id===b.id).x=27;const h=decodeGame(raw);assert.equal(h.state.armor.assets.length,1);assert.equal(h.state.armor.assets[0].holder.x,27);
+ b.x=33;followBuildings(g.state,b.id);assert.equal(g.state.armor.assets[0].holder.x,33);
+});

@@ -1,3 +1,4 @@
+import {followBuildings} from './movedBuilding';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {BUILDINGS,BUILD_TIME} from './constants';
@@ -94,6 +95,6 @@ export function expansionWork(g:Game,u:Unit,b:Building,dt:number){
  // New ground is unsown. Preserve absolute planted area and any existing harvest.
  if(b.crop)b.crop.planted*=oldArea/newArea;
  const rows=enlargedAisle(g,b,e);if(rows)b.aisled=rows; // the wider roof rests on posts from the first day, exactly like a hall built this wide
- b.x=to.x;b.z=to.z;b.w=e.w;b.d=e.d;b.expansion=undefined;g.state.walkDirty=true;g.workBoard.reset();
+ b.x=to.x;b.z=to.z;b.w=e.w;b.d=e.d;b.expansion=undefined;followBuildings(g.state,b.id);g.state.walkDirty=true;g.workBoard.reset();
  u.node=null;u.order='idle';u.buildOrder=undefined;if(b.team===0)g.banner(`${BUILDINGS[b.type].name} expanded`,3);return true;
 }

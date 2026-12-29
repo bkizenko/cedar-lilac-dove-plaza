@@ -1,6 +1,7 @@
 /** A host goes as one body under one mind. It gathers outside its own town, marches by stages with the head waiting for the tail, halts in sight of the mark, looks at what stands
  *  against it, and storms together. Whoever leads it weighs the whole host against all that stands there; no handful of men sends the rest home.
  *  One rule for every people. Called once a second for a live campaign (rivalInvasion.ts); the orders themselves are the ordinary ones. */
+import {causeOf} from './cause';
 import {LADDER_WOOD,stormWall,timberNear} from '../wallTop';
 import type {Game} from '../sim';
 import type {Building,Unit} from '../types';
@@ -133,7 +134,7 @@ export function leadHost(g:Game,c:InvasionCampaign,hall:Building,help:HostHelp):
   const pts=wayOf(g,c,home,haltPlace(g,hall,home)),first=pts.find(p=>dist(p,home)>=HOST.outside)??pts[0];c.camp={x:first.x,z:first.z};
  }
  // round a town the middle man of a ring is the town itself: before the walls the host is where its camp is
- const heart=c.stage==='halt'&&c.camp?c.camp:heartOfHost(men),foes=against(g,c.team,heart,HOST.sight),mine=c.stage==='halt'?men:men.filter(u=>dist(u,heart)<=HOST.sight+12),odds=foes.length?oddsInSight(g,mine,heart.x,heart.z,HOST.sight).odds:9;
+ const heart=c.stage==='halt'&&c.camp?c.camp:heartOfHost(men),foes=against(g,c.team,heart,HOST.sight),mine=c.stage==='halt'?men:men.filter(u=>dist(u,heart)<=HOST.sight+12),odds=foes.length?oddsInSight(g,g.state.alliedHosts?.length?[...mine,...g.state.units.filter(u=>u.host!==undefined&&u.team!==c.team&&causeOf(g.state,u.host)===c.id&&u.hp>0&&!isLeaving(u)&&dist(u,heart)<=HOST.sight+12)]:mine,heart.x,heart.z,HOST.sight).odds:9;
  // the leader looks at the whole field, not at the corner of it one man stands in
  const line=HOST.breakOff*(1.4-.8*bold(g,c.team));
  if(foes.length>=2&&odds<line){c.badSince??=now;if(now-c.badSince>=HOST.breakSeconds){withdrawFighters(g,men,'judged');return 'broken';}}else c.badSince=undefined;

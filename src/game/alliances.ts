@@ -22,7 +22,7 @@ export type AlliancePhase='active'|'broken'|'lapsed';
 export type ReliefAssignment={unitId:number;hallId:number;assignedAt:number};
 export type Pact={id:number;a:number;b:number;phase:AlliancePhase;formedAt:number;commonEnemy:number;reason:string;endedAt?:number;relief:ReliefAssignment[]};
 export type AllianceState={version:1;nextReviewAt:number;pacts:Pact[]};
-export const ALLIANCE_RULES={version:1,reviewSeconds:30,formTrust:.5,lapseTrust:.3,communityRadiusMeters:55,reliefRangeMeters:400,reliefSeconds:300,maximumReliefPerCall:4,homeGuard:1,maximumPacts:128} as const;
+export const ALLIANCE_RULES={version:1,reviewSeconds:30,formTrust:.5,lapseTrust:.3,communityRadiusMeters:55,reliefRangeMeters:400,reliefSeconds:300,maximumReliefPerCall:4,homeGuard:1,maximumPacts:128,/** a people from this size on can be feared by its neighbours together */fearedPeople:60} as const;
 const R=ALLIANCE_RULES;
 const st=(g:Game)=>g.state as Game['state']&{alliances?:AllianceState};
 const root=(g:Game)=>st(g).alliances??=(st(g).alliances={version:1,nextReviewAt:0,pacts:[]});
@@ -38,6 +38,11 @@ const mutualTrust=(g:Game,a:number,b:number)=>Math.min(societyRelation(g,a,b).tr
 function sharedEnemy(g:Game,a:number,b:number){
  for(const t of g.state.tribes){const e=t.id;if(e===a||e===b||e===3||!g.tribe(e)?.alive)continue;
   if(g.isFoe(a,e)&&g.isFoe(b,e)&&societyRelation(g,a,e).known&&societyRelation(g,b,e).known)return e;}
+ // one who has grown twice as great as either, and takes the towns of others, is an enemy of both before he comes to them
+ const size=(t:number)=>g.popNow(t);
+ for(const t of g.state.tribes){const e=t.id;if(e===a||e===b||e===3||!t.alive||activePact(g,a,e)||activePact(g,b,e)||!societyRelation(g,a,e).known||!societyRelation(g,b,e).known)continue;
+  const n=size(e);if(n<R.fearedPeople||n<2*Math.max(size(a),size(b)))continue;
+  if((g.state as Game['state']&{rivalInvasion?:{campaigns:{team:number;phase:string;target:number;endedAt?:number}[]}}).rivalInvasion?.campaigns.some(c=>c.team===e&&(c.phase==='won'||c.phase==='siege'||c.target===a||c.target===b)))return e;}
  return -1;
 }
 export function reviewAlliances(g:Game){

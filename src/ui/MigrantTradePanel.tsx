@@ -12,7 +12,7 @@ export function MigrantTradePanel({engine}:{engine:Engine}){
  const people=cp?migrantCandidates(g,direction==='send'?0:cp.team,direction==='send'?cp.team:0,migrantPrice(pay)/1):[];
  const toggle=(id:number)=>setPicked(p=>p.includes(id)?p.filter(x=>x!==id):p.length<MIGRANT_RULES.maxPerDeal?[...p,id]:p);
  const go=async()=>{if(busy||!cp||!picked.length)return;setBusy(true);try{const r=await engine.dispatch({kind:'transfer-migrants',direction,unitIds:picked,counterpartId:cp.id,payKind:pay});setNote(r.reason);if(r.accepted)setPicked([]);engine.pushHud();}catch(e){setNote(e instanceof Error?e.message:'The agreement could not be made');}finally{setBusy(false);}};
- if(!counterparts.length)return <section aria-label="Migrants" className="space-y-1 text-xs"><h4>Migrants</h4><p className="text-parchment-dim">People can move only by agreement, face to face with an adult of a friendly society.</p></section>;
+ if(!counterparts.length)return <section aria-label="Migrants" className="space-y-1 text-xs"><h4>Migrants</h4><p className="text-parchment-dim">People move only if both sides agree, face to face with a grown person of a friendly people.</p></section>;
  return <section aria-label="Migrants" className="space-y-2 text-xs">
   <h4>Migrants by agreement</h4>
   <div className="flex flex-wrap items-end gap-2">

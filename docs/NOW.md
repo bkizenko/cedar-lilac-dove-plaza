@@ -632,6 +632,19 @@ Done:
 
 Still to do from him: plain words in the deep screens, light animation at the work buttons, 60 pictures a second measured on his Mac.
 
+## 44th update, 29 Dec 2026
+
+**In short:** allies march to war together; a ruler no longer gives up a war because scouts vanish; a third save bug; plainer trade page.
+
+- **Two peoples in one war** (`campaign/allied.ts`, `campaign/cause.ts`): when a host sets out, its allies raise one of their own (three in ten of the grown people, levies too), march to the camp before the town and go in when it goes in; the first host waits for them, at most 170 s. Rulers count on allies when they reckon their chances, men of both hosts take heart from each other. Same rule for all, the player's own people only while his council rules; no coalition against a player with fewer than 22 grown people. Saved as `state.alliedHosts`.
+- **A reason to stand together** (`alliances.ts`): peoples who trust each other ally against one who is twice as great as either, has 60 people or more, and takes towns or comes against one of them.
+- **Scouts** (`rivalInvasion.ts` withoutScouts): 5 of 23 wars in the two unbroken games ended with "Scout failed to return". A ruler who knows the place from before, or was deeply wronged, now goes by what he knows, reckoned a quarter stronger.
+- **Saves** (`movedBuilding.ts`): enlarging a building shifts its middle; armour and farm tools in it and a seed plot beside it kept the old place, and the next opening lost ALL armour. They follow now, also in old saves.
+- `/tmp/lead/long.mjs` now checks every 30 s that the game would be accepted as a save.
+- Trade page and caravans in plain words.
+- Unbroken games: 3911 reached the Bronze Age at year 4.80 (205 people at 4.92).
+- Tests: allied-hosts (4), overfull-load (3). raid-stay-and-outcome 1 fails by chance, on the old code as well.
+
 ## 43rd update, 29 Dec 2026
 
 **In short:** drive or ride the trains yourself, with sound; two bugs in saves that threw away work or refused the save; ships and herds no longer hop.

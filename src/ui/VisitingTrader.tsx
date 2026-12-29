@@ -68,7 +68,7 @@ function TraderCard({engine}:{engine:Engine}) {
       const price=visitorPrice(g,u,k),issue=visitorTradeIssue(g,u,k);return <button className="m-1 min-h-11 border rounded px-2" key={k} disabled={!!issue} title={issue||'Purchased goods go into village stores'}
         onClick={()=>{const result=acceptVisitorTrade(g,u.id,k);setFeedback({id:u.id,reason:result.reason});if(!result.accepted)g.banner(result.reason,5);engine.pushHud();}}>Pay {price} {k}</button>;
     })}
-    <p className="text-xs text-parchment-dim">{visitorTradeCache(g,u)?'Purchases go into village stores.':'Meet this trader at a village cache to pay from stores.'}</p>
+    <p className="text-xs text-parchment-dim">{visitorTradeCache(g,u)?'Purchases go into village stores.':'Let him come to one of your stores, so that you can pay from it.'}</p>
     {feedback?.id===u.id&&<p role="status" className="text-sm">{feedback.reason}</p>}
     <button className="min-h-11 px-2" onClick={()=>setOpenId(null)}>Close</button><button className="min-h-11 px-2" onClick={()=>{declineVisitorVisit(g,u.id);engine.pushHud();}} title="Return the goods and take your answer home; repeated unchanged offers stop.">Decline visit</button>
   </div>;
