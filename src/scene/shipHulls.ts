@@ -23,8 +23,8 @@ export type HullRecipe={
  bowLen:number;bowPow:number;bowTip:number;sternLen:number;sternPow:number;sternTip:number;fullness:number;floor:number;
  strakes:number;lap:number;deckDrop:number;wall:number;stations:number;oarOut:number;tone:string;/** heights at which her paint changes: the plates are cut there, so the lines run level */lines?:readonly number[];/** hull paint by height over the water and by place along her (0 stern, 1 bow) */paint?:(y:number,t:number)=>string;/** colour of the planks or plates one walks on */deckTone?:string;/** 0..1: how hollow the sides are at the bow, wide above and sharp at the water */flare?:number;/** metres the stem leans out over the water */rake?:number;/** and the same aft */counter?:number;/** the stripe in her sails; none = plain *//** how high over the rail the lowest sail ends */foot?:number;/** staysails: head on the mast (z,y), tack out ahead (z,y) */jibs?:readonly (readonly [number,number,number,number])[];features:readonly HullFeature[];
 };
-/** Per-recipe budget in vertices of the merged non-indexed geometry (3 per triangle): raised from 6000 to 24000 (8000 triangles) on 28 December, when the owner asked for ships as detailed as the real ones. */
-export const SHIP_HULL_BUDGET={maximumVertices:24000,maximumWidth:5,maximumLength:14}as const;
+/** Per-recipe budget in vertices of the merged non-indexed geometry (3 per triangle): raised from 6000 to 48000 (16000 triangles) on 28 December, when the owner asked twice for a much higher level of detail. Seen from afar a tenth of it is drawn. */
+export const SHIP_HULL_BUDGET={maximumVertices:48000,maximumWidth:5,maximumLength:14}as const;
 const base={draft:.22,rocker:.12,bowLen:.4,bowPow:1.8,bowTip:.05,sternLen:.35,sternPow:2,sternTip:.3,fullness:1.4,floor:.35,strakes:3,lap:0,deckDrop:.3,wall:.08,stations:14,oarOut:0};
 const r=(x:Partial<HullRecipe>&Pick<HullRecipe,'id'|'length'|'beam'|'freeboard'|'sheerBow'|'sheerStern'|'tone'|'features'>):HullRecipe=>({...base,...x});
 export const HULL_RECIPES:Readonly<Record<string,HullRecipe>>=Object.freeze({

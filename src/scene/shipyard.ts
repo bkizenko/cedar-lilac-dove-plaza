@@ -2,6 +2,7 @@
 import {Kit,type V} from './shipKit';
 import {SOLAR_SHIPS} from './solarShips';
 import {STEEL_FINE} from './steelFine';
+import {WOOD_FINE} from './woodFine';
 const GREY='#828d93',PALE='#97a1a5',DARK='#3c4347',BLACK='#1d2022',DECKBLUE='#4e5a61',TEAK='#a08258',WHITE='#e4e2d8',BRASS='#c29a4a',GLASS='#22303a',WOOD='#7a5534',OAK='#5f4129',PLANK='#b08c5c',ROPE='#3a3026',RED='#8a3a2a',OCHRE='#c69a45',CANVAS='#b9ae93',YELLOW='#d3b04a';
 /** a carrier's aircraft with the wings folded back; 1 = wings spread */
 function plane(k:Kit,x:number,y:number,z:number,yaw:number,spread:boolean,c='#36506a',belly='#a9b4ba'){
@@ -194,4 +195,4 @@ function warGalley(k:Kit,q:G){
  if(q.tower){const z=2.2;k.block(1.25,.85,1.15,0,q.top,z,'#8f6a43');for(const x of[-.55,-.18,.18,.55])for(const e of[-1,1])k.box(.22,.22,.07,x,q.top+.96,z+e*.54,'#a57c4e');k.box(1.35,.07,1.25,0,q.top+.86,z,PLANK);for(const x of[-.85,.85]){k.block(.3,.32,.5,x*.8,q.top,.4,OAK);k.box(1,.06,.08,x*.8,q.top+.42,.62,WOOD);k.bar([x*.8,q.top+.4,.1],[x*.8,q.top+.44,.85],.03,WOOD,4);}}
 }
 /** First what gives her shape, then what a sailor would touch. */
-export const SHIPYARD:Readonly<Record<string,(k:Kit)=>void>>=Object.fromEntries(Object.entries(PLAIN).map(([id,f])=>[id,(k:Kit)=>{f(k);STEEL_FINE[id]?.(k);}]));
+export const SHIPYARD:Readonly<Record<string,(k:Kit)=>void>>=Object.fromEntries(Object.entries(PLAIN).map(([id,f])=>[id,(k:Kit)=>{f(k);(STEEL_FINE[id]??WOOD_FINE[id])?.(k);}]));
