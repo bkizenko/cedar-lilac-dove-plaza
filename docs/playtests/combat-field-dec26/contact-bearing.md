@@ -44,3 +44,19 @@ The focused suite passed 19 of 20 checks. Both new regressions passed. The exist
 2. C01 still needs a native strike during the short interval after the fourth spear leaves and before the group's cohesion changes. Compare with a contact that floors the fourth spear. Record the effects and the existing displayed cause separately. No counters were tuned, and the frozen gate total remains 37/98.
 
 The same native rules cover either society. This study adds no world options, artwork, controls, or save fields. The clearest observed player effect is a rider taking longer to attack again after a regular blow against the held group front.
+
+## First contact immediately after Fall back
+
+On `94dbd977b5af782702eb2f907af82945fa8c7292`, the seed-1 replay ordered Fall back on spear 1033 while the native mounted host was already approaching. The order came five simulation ticks before the intact trial’s first hit. Both replays landed that hit at 6.70 seconds, with rider 1041 striking spear 1035 from the front.
+
+| First strike | Eligible spears / physical places | Live group bearing | Raw / effective cohesion | Spear HP lost | Rider recovery |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Intact | 4 / 4 | −8.94° | 0.92 / 0.92 | 5.15 | 2× |
+| Fall back 0.25 s before contact | 3 / 0 | −9.26° | 0.92 / 0.92 | 6.14 | 2× |
+| Fall back before the approach | 3 / 0 | −4.59° | 0.30 / 0.30 | 15.94 | 1× |
+
+The late strike retained the displayed “Formed spears break the charge” modifier even though there were no physical places. It lost the separate shoulder-to-shoulder modifier. By the first strike after an early withdrawal, the group cohesion had decayed and the rider recovered at its normal rate. The test captures the actual damage explanation without replacing the game’s Battle Field tally.
+
+On this parent, the old 90° flank start turned in to 46.04° at first damage, so the unchanged test failed its actual-flank assertion. Starting the riders at 120° on the same radius restores an actual 88.52° group-flank hit against four held spears and preserves the 1× recovery requirement. The controlled 90° trample cases keep their original geometry. No combat values or movement rules change.
+
+Next measure a matched first strike immediately after group cohesion updates, then a native strike with the fourth spear floored but still occupying a place. The wider counter matrix and original C00 two-town checkpoint remain open. No frozen gate closes.
