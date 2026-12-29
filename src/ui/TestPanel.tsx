@@ -15,7 +15,7 @@ import type {TestAction} from '../game/testing';
 import type {EngineDispatchCommand} from '../game/engineDispatch';
 import {terrainMetrics} from '../game/terrainMetrics';
 import {commandDiagnostics} from '../game/commandGateway';
-import {AGE_NAMES,lastWorldAge} from '../game/ladder/industry';
+import {AGE_NAMES} from '../game/ladder/industry';
 import {PROVINCE_PROFILES} from '../game/ecologicalProvinces';
 type Game=Engine['game'];
 /** Opening the lab must stay cheap. The measurement sections are memoised on their inputs, drawn one tick after the dialog
@@ -97,9 +97,15 @@ function TestPanelBody({engine,close}:{engine:Engine;close:()=>void}){
   return engine.loadTestSession(automatic);
  },message=>{setSaveStatus(message);refresh(n=>n+1);});
  return <dialog ref={dialog} className="play-guide test-panel" onCancel={close}>
- <header><div><h2>World tools</h2></div><button onClick={close} aria-label="Close world tools">×</button></header>
+ <header><div><h2>Test lab</h2></div><button onClick={close} aria-label="Close test lab">×</button></header>
  <fieldset disabled={busy||lifecycle.busy}>
  <p className="test-notice">{g.testMode?"Legacy save":"Changes apply to this village. Save first to keep a copy."}</p>
+ <fieldset className="test-ages"><legend>Age</legend><div className="test-actions">
+ <button disabled={busy||g.tribe(0).age<=0} onClick={()=>void send({kind:'world-age',age:g.tribe(0).age-1})}>◀ Back one age</button>
+ <select aria-label="Age" value={g.tribe(0).age} onChange={e=>void send({kind:'world-age',age:Number(e.target.value)})}>{AGE_NAMES.map((a,i)=><option key={a} value={i}>{a}</option>)}</select>
+ <button disabled={busy||g.tribe(0).age>=10} onClick={()=>void send({kind:'world-age',age:g.tribe(0).age+1})}>Next age ▶</button>
+ <button disabled={busy} onClick={()=>void send({kind:'world-action',action:'town'})}>Build this age's town</button></div>
+ {saveStatus&&<p role="status">{saveStatus}</p>}</fieldset>
  <fieldset><legend>Land civilizations</legend><div className="test-actions">
  <select aria-label="Strength" value={strength} onChange={e=>setStrength(e.target.value as Strength)}>{strengths.map(s=><option key={s}>{s}</option>)}</select>
  <select aria-label="Civilizations" value={count} onChange={e=>setCount(+e.target.value)}>{[1,2,3,4,5,6,7,8].map(n=><option key={n} value={n}>{n}</option>)}</select>
@@ -120,12 +126,11 @@ function TestPanelBody({engine,close}:{engine:Engine;close:()=>void}){
  </fieldset>
  <Deferred><WorldSetup engine={engine}/><LandscapeSections g={g} world={g.world}/></Deferred>
  <fieldset><legend>World</legend><label><input type="checkbox" checked={g.revealMap} onChange={e=>void send({kind:'world-reveal',enabled:e.target.checked})}/> Reveal the whole map</label>
- <label>Age<select value={g.tribe(0).age} onChange={e=>void send({kind:'world-age',age:Number(e.target.value)})}>{AGE_NAMES.slice(0,lastWorldAge(g.state)+1).map((a,i)=><option key={a} value={i}>{a}</option>)}</select></label>
  <label>Weather<select value={g.state.weather} onChange={e=>void send({kind:'world-weather',weather:e.target.value as typeof g.state.weather})}>{['clear','rain','storm','mist','golden','frost','drought','flood'].map(w=><option key={w}>{w}</option>)}</select></label>
  <label>Scheduled raids<select value={g.state.conflict} onChange={e=>void send({kind:'world-conflict',conflict:e.target.value as typeof g.state.conflict})}>{['quiet','balanced','dangerous'].map(w=><option key={w}>{w}</option>)}</select></label></fieldset>
  <FrameMeter engine={engine}/>
  <Deferred><Diagnostics g={g}/></Deferred>
- <fieldset><legend>Village</legend><div className="test-actions">{([['town','Build this age\'s town'],['supplies','Add supplies & seeds'],['weapons','Add weapons'],['heal','Heal & rest people'],['cultivation','Unlock crops'],['finish','Complete construction'],['raid','Land a sea raid'],['transport','Try canoe & pack goat'],['ferry','Try passenger ferry']] as [TestAction,string][]).map(([action,label])=><button key={action} onClick={()=>void send({kind:'world-action',action})}>{label}</button>)}</div></fieldset>
+ <fieldset><legend>Village</legend><div className="test-actions">{([['supplies','Add supplies & seeds'],['weapons','Add weapons'],['heal','Heal & rest people'],['cultivation','Unlock crops'],['finish','Complete construction'],['raid','Land a sea raid'],['transport','Try canoe & pack goat'],['ferry','Try passenger ferry']] as [TestAction,string][]).map(([action,label])=><button key={action} onClick={()=>void send({kind:'world-action',action})}>{label}</button>)}</div></fieldset>
  <fieldset><legend>Relations</legend>{g.state.tribes.filter(t=>t.id!==0&&t.id!==3&&t.alive).map(t=><div className="test-relation" key={t.id}><span>{t.name}</span><button aria-pressed={t.hostile} onClick={()=>void send({kind:'world-relations',team:t.id,hostile:true})}>War</button><button aria-pressed={!t.hostile} onClick={()=>void send({kind:'world-relations',team:t.id,hostile:false})}>Peace</button></div>)}</fieldset>
  {g.testMode&&<> <button className="test-primary" disabled={lifecycle.busy} onClick={()=>void lifecycle.run(()=>engine.promoteTestSession(),message=>{setSaveStatus(message);if(!engine.game.testMode)close();})}>Make this a campaign</button>
  <button disabled={lifecycle.busy} onClick={()=>void lifecycle.run(()=>engine.endTestSession(),close)}>Return to my village</button>

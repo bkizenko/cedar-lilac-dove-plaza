@@ -27,8 +27,8 @@ export function strokePhase(time:number,id:number,pace:number){
 /** Oar pose for a stroke phase: `sweep` (radians, + = blade aft) and `lift` (radians, + = blade up). Drive is 60% of the cycle, blade in the water. */
 export function oarPose(phase:number,moving:boolean){
  const M=BOAT_MOTION;if(!moving)return{sweep:-M.sweep*.6,lift:M.shippedLift};
- if(phase<.6){const k=phase/.6;return{sweep:-M.sweep+2*M.sweep*k,lift:0};}
- const k=(phase-.6)/.4;return{sweep:M.sweep-2*M.sweep*k,lift:M.lift*Math.sin(Math.PI*k)};
+ /* the arm slows at both ends of the pull, as a body does */if(phase<.6){const k=phase/.6;return{sweep:-M.sweep*Math.cos(Math.PI*k),lift:0};}
+ const k=(phase-.6)/.4;return{sweep:M.sweep*Math.cos(Math.PI*k),lift:M.lift*Math.sin(Math.PI*k)**2};
 }
 /** Body lean of a rower (radians, + = leaning back) matched to the oar stroke. */
 export const rowerLean=(phase:number,moving:boolean)=>moving?.35*Math.sin(TAU*phase-Math.PI/2):0;

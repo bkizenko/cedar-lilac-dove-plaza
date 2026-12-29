@@ -114,7 +114,7 @@ export function TimeCard({hud,engine,onAges,onMenu,tools,below}:{hud:HudSnapshot
    </span>}
    <FoldHandle f={f} icon={hud.paused?<Pause size={24}/>:<Clock size={24}/>} badge={undefined}/>
    <MusicChip engine={engine}/>
-   {tools&&<IconBtn label="World tools" tip="Open the World tools" className="hw-testlab-btn" disabled={!engine||tools.busy} onClick={tools.open}><FlaskConical size={24}/></IconBtn>}
+   {tools&&<IconBtn label="Test lab" tip="Test lab: change age, add supplies, land peoples" className="hw-testlab-btn" disabled={!engine||tools.busy} onClick={tools.open}><FlaskConical size={24}/></IconBtn>}
    <IconBtn label="Menu" onClick={onMenu}><MenuIcon size={24}/></IconBtn>
   </div>
   {hud.paused&&!hud.ended&&<div className="hw-paused" role="status"><Pause size={24}/>Paused</div>}

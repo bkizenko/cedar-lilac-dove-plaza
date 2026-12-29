@@ -2,11 +2,19 @@
 
 **BLUF:** The battle page and the whole new game are each on a private link he can play. His copy on 8126 is still the old build. Next: finish the battle page (guns in first person, river, idle army), then join the finished lanes, then speed.
 
-Last updated 2026-12-29, 14:30 ET. Boris never has to remind anyone: anything he asks for is added here, and leaves only when he has seen it in the running game.
+Last updated 2026-12-29, 15:30 ET. Boris never has to remind anyone: anything he asks for is added here, and leaves only when he has seen it in the running game.
 
 
 
 
+
+## Forty-sixth update (29 Dec)
+
+- Rowing: the beat was counted from the clock, so every small change of speed made the oars leap to another place in the stroke, and all drawing at sea followed the game's steps of five to thirty a second. Now the beat runs on evenly, oars slow at both ends of the pull, are run out and taken in instead of switched, and the rowers follow the oars. All people's work motions run on the same smooth clock.
+- Test lab: named so again. Age is the first thing in it: back, choose, next, and build that age's town. It reaches all eleven ages in every village, old ones too.
+- Found on the way: the very first world (opened without a save) was the old classic one, which ended with the Renaissance and had no other systems. It is the whole game now. Test: `first-world`.
+- Rooms: town hall, inn, temple, barracks, armoury, stores, market, forge, workshop, tailor and all workplaces have the new walls, windows and light, and age by age their own furniture. Test `room-ways`: every room in every age can be walked from the door to the back.
+- `allied-hosts` 1: with the old rule its host also fails in 1 of 4 seeds, so the seeded battle turns on chance.
 
 ## Forty-fifth update (29 Dec)
 
@@ -19,11 +27,12 @@ Last updated 2026-12-29, 14:30 ET. Boris never has to remind anyone: anything he
 - New tests: `aboard`, and one in `sea-balance`. `allied-hosts` 1 now fails: levies who had work in hand are called too, and in its one seeded battle the host loses. Over four seeds the host fails 2 of 4 now, 1 of 4 before.
 
 ### Asked 29 Dec, 12:07 to 13:47
-1. Interiors: houses and ships done. Town hall, shops, stores, temple, barracks, workplaces and train coach still have the old layouts.
+1. (Done) Interiors. The train coach still has its old look.
 2. Tunnels.
 3. Civil airport, passenger plane, cargo plane. (Cargo ships exist.)
 4. Codex plays the ships on foot (asked in docs/AGENT_BRIDGE.md).
-5. (Done) Below deck, future ships' strength, crews at posts, captions, wakes.
+5. (Done) 14:21: choppy rowing; the age changer in the test lab.
+6. (Done) Below deck, future ships' strength, crews at posts, captions, wakes.
 
 ## Twenty-ninth update (28 Dec)
 

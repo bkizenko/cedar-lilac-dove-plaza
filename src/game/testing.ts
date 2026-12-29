@@ -1,4 +1,6 @@
 import {lastWorldAge} from './ladder/industry';
+import {openFuture} from './eras/future';
+import {placeLadderLodesC,placeLadderLodesD,placeLadderLodesE} from './mapgen/ladderNodes';
 import {launchRiverboat} from './boats';
 import {isDependent} from './settlement';
 import type {Game} from './sim';
@@ -44,10 +46,18 @@ export function testAction(g:Game,action:TestAction,live=false){
  *  with every later building closed (windmill, watermill...) because their gates read working methods, not the age number.
  *  Marks every method of eras up to `age` as working (provenance 'unrecorded'), opens the crop set, and tops up starter goods.
  *  Lowering the age only lowers the number (nothing already learned is taken away). Returns the method ids newly opened. */
+/** Test lab: an old village whose world ends early gets the later ages, and the ores they need in the ground. */
+export function openAges(g:Game){
+ const s=g.state,taken=()=>[...s.stones,...s.copper,...s.iron,...s.forage,...(s.lodes??[]),...s.buildings.filter(b=>b.hp>0)],at=()=>({seed:s.seed,size:g.world.size,waterY:g.world.waterY,height:g.lodeGround(),camps:g.world.camps,taken:taken(),firstId:s.nextId});
+ const add=(r:{nodes:NonNullable<typeof s.lodes>;nextId:number})=>{s.lodes=[...(s.lodes??[]),...r.nodes];s.nextId=r.nextId;};
+ if(s.ladderC!==1){add(placeLadderLodesC(at()));s.ladderC=1;}if(s.ladderD!==1){add(placeLadderLodesD({...at(),trees:s.trees}));s.ladderD=1;}if(s.ladderE!==1){add(placeLadderLodesE(at()));s.ladderE=1;}
+ s.ladderF=1;openFuture(g);
+}
 export function testSetAge(g:Game,age:number,live=false):string[]{
  if(!g.testMode&&!live)return [];
  const t=g.tribe(0),opened:string[]=[];
  if(!Number.isFinite(age))return [];
+ if(age>lastWorldAge(g.state)&&age<=10)openAges(g);
  const next=Math.max(0,Math.min(lastWorldAge(g.state),Math.floor(age)));
  const raise=next>t.age;
  t.age=next;g.state.age=next;

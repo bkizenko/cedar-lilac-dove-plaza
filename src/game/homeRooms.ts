@@ -20,7 +20,7 @@ export function roundHome(age:number):HomePlan{
   T.push({k:'hearthstone',x:0,z:0});for(const a of [1.75,2.65,3.62,4.5])bed('furbed',a,X-1.2);put('knapping',.95,X-1.25);put('spears',5.15,X-.62,{r:1});put('dryline',Math.PI,1.55);put('stool',2.1,1.45);put('basket',5.55,X-.85);put('hangs',0,0);
   return{w,d:w,h:1.35,rise:2.5,windows:[],things:T,beds,bedY:.2};}
  T.push({k:'hearthstone',x:0,z:-.1,n:1});for(const a of [2.55,3.72,4.72])bed('platform',a,X-1);put('claydome',5.55,X-.95,{r:2});put('warploom',1.32,X-.75,{r:3});put('potstand',1.95,X-.62,{r:3});put('quern',.72,X-1.05);put('bucket',.42,X-1);
- for(let i=0;i<8;i++)put('post',(i+.5)/8*Math.PI*2,X-1.72);put('stool',1.6,1.15);put('stool',4.3,1.2);put('hangs',0,0);put('shieldwall',Math.PI,X-.12);
+ for(let i=0;i<8;i++)put('post',(i+.5)/8*Math.PI*2,X-2.02);put('stool',1.6,1.15);put('stool',4.3,1.2);put('hangs',0,0);put('shieldwall',Math.PI,X-.12);
  return{w,d:w,h:1.55,rise:2.9,windows:[],things:T,beds,bedY:.45};
 }
 export function houseHome(age:number):HomePlan{
@@ -28,7 +28,7 @@ export function houseHome(age:number):HomePlan{
  const chamber=(z:number,door:number,dw=1.05)=>{const a=door-dw/2+X,b=X-door-dw/2;T.push({k:'wall',x:-X+a/2,z,w:a,d:.16},{k:'wall',x:X-b/2,z,w:b,d:.16});return{z,door};};
  if(age<=2){ // the long house: one fire down the middle, broad benches to sit and sleep on
   put('longhearth',0,-.3,{r:1});for(const s of [-1,1]){put('sidebench',s*(X-.72),-1.5,{r:s<0?1:3,w:5,d:1.2});for(const z of [-3.2,-.6,2])put('post',s*1.95,z);for(const z of [-3,-.9])beds.push({k:'bed',x:s*(X-.72),z,r:0});}
-  put('warploom',-1.45,-Z+.6);put('chest',1.5,-Z+.55);put('shieldwall',0,-Z+.12);put('claydome',-X+.85,2.6,{r:1});put('firewood',X-.65,3.4,{r:3});put('quern',X-1.05,2.15);put('bucket',-X+.6,3.7);put('stool',-1.15,1.55);put('stool',1.1,1.35);put('hangs',0,0);win(-1,-1.2,1.35,.55,.4);win(1,-1.2,1.35,.55,.4);
+  put('warploom',-1.45,-Z+.6);put('chest',1.5,-Z+.55);put('shieldwall',0,-Z+.12);put('claydome',-X+.85,2.6,{r:1});put('firewood',X-.65,3.4,{r:3});put('quern',X-1.05,2.15);put('bucket',-X+.6,3.7);put('stool',-.45,1.75);put('stool',.5,1.85);put('hangs',0,0);win(-1,-1.2,1.35,.55,.4);win(1,-1.2,1.35,.55,.4);
   return{w,d,h:2.05,rise:3,windows:W,things:T,beds,bedY:.52};}
  if(age===3){ // painted walls, a floor of small stones, few and good things
   bed('couch',-X+.62,-1.35);bed('couch',.55,-Z+.62,1);put('tripodtable',-1.75,-1.5);put('brazier',.35,-.5);put('shrine',X-.2,-1.9,{r:3});put('lampstand',-X+.35,-3.35);put('lampstand',X-.45,-3.7);put('cookcounter',X-.45,2.55,{r:3});put('amphorae',-X+.4,2.9,{r:1});put('basin',-X+.6,1.25);put('strongbox',X-.5,.2,{r:3});put('stool',-1.2,-.35);put('rug',-1.3,-1.45);win(-1,.4,2.05,.8,.62);win(1,-.7,2.05,.8,.62);win(0,-2,2.05,.8,.62);
@@ -55,7 +55,7 @@ export function houseHome(age:number):HomePlan{
   bed('woodbed',-X+.75,-3.35);bed('woodbed',-.95,-3.35);put('wardrobe',X-.4,-3.5,{r:3,n:1});put('washstand',.75,-Z+.35,{n:1});win(-1,1.35,.85,2.3,1.4);win(1,2.3,1.2,1.5,.95);win(0,-1.4,1.0,1.6,1.15);
   return{w,d,h:2.6,rise:0,windows:W,things:T,beds,bedY:.55,inner};}
  if(age===9){
-  put('kitchenrun',X-.33,1.95,{r:3,n:1});put('island',1.35,2.05,{r:1});put('stool',.55,1.55,{n:1});put('stool',.55,2.45,{n:1});put('cornersofa',-1.75,1.6,{r:1});put('bigscreen',-1.7,-1.12);put('coffeetable',-1.65,.55,{n:1});put('rug',-1.75,1.0,{n:3});put('bookwall',X-.22,-.35,{r:3});put('pottedtree',-X+.45,-.75);put('pottedtree',-X+.45,3.95);put('pendant',1.35,1.6,{n:2});put('pendant',1.35,2.5,{n:2});
+  put('kitchenrun',X-.33,2.2,{r:3,n:1});put('island',1.35,2.05,{r:1});put('stool',.55,1.55,{n:1});put('stool',.55,2.45,{n:1});put('cornersofa',-1.75,1.6,{r:1});put('bigscreen',-1.7,-1.12);put('coffeetable',-1.65,.55,{n:1});put('rug',-1.75,1.0,{n:3});put('bookwall',X-.22,-.35,{r:3});put('pottedtree',-X+.45,-.75);put('pottedtree',-X+.45,3.95);put('pendant',1.35,1.6,{n:2});put('pendant',1.35,2.5,{n:2});
   bed('bigbed',-1.6,-3.3);put('workdesk',1.35,-Z+.42);put('chair',1.35,-3.45,{r:2,n:2});put('wardrobe',X-.4,-2.4,{r:3,n:2});win(-1,1.6,.35,2.9,1.95);win(1,2.6,1.25,1.4,.85);win(0,1.5,.9,1.6,1.3);
   return{w,d,h:2.75,rise:0,windows:W,things:T,beds:[...beds,{k:'bed',x:-1.1,z:-3.3,r:0}],bedY:.55,inner};}
  // under other suns: nothing is wasted and everything grows

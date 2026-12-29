@@ -21,7 +21,6 @@ import {UNITS} from './constants';
 import {cancelPlayerRecruit} from './playerRecruitment';
 import {testAction,testSetAge,type TestAction} from './testing';
 import {answerEraChoice} from './eras/choices';
-import {lastWorldAge} from './ladder/industry';
 import {beginWaterCollections} from './survivalNeeds';
 import {validSimulationSpeed,type SimulationSpeed} from './simulationSpeed';
 import {performContactAction} from './encounters';
@@ -630,7 +629,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    }
    case 'world-action':return testAction(g,command.action,true)?{accepted:true,reason:'Village updated'}:no(g.state.banner||'Action unavailable');
    case 'world-age':
-    if(command.age>lastWorldAge(g.state))return no('Age unavailable');
+    if(command.age>10)return no('Age unavailable');
     testSetAge(g,command.age,true);return {accepted:true,reason:'Age updated'};
    case 'world-weather':g.state.weather=command.weather;g.state.weatherT=180;return {accepted:true,reason:'Weather updated'};
    case 'world-conflict':g.state.conflict=command.conflict;return {accepted:true,reason:'Raid schedule updated'};

@@ -1,0 +1,9 @@
+// Every room in every age: one can walk from the door to the back, nothing stands inside something else, and beds and arms are there where they belong.
+import test from 'node:test';import assert from 'node:assert/strict';
+const {roomPlan,roomFree,sizeOf,roomKind}=await import('../src/game/roomPlan.ts'),{BUILDINGS}=await import('../src/game/constants.ts');
+const plan=(k,age)=>{const B=BUILDINGS[k],g={isNight:()=>false,tribe:()=>({age,items:{rifle:9,lightClothes:4},spears:6,blades:2,bows:2,food:900,wood:300,stone:200,copper:20,iron:9}),state:{units:[],time:0},finished:()=>true};return roomPlan(g,{type:k,id:1,team:0,x:0,z:0,w:B.w,d:B.d,hp:9});};
+test('one can walk through every room of every age',()=>{const bad=[];for(const k of Object.keys(BUILDINGS)){if(!roomKind({type:k}))continue;for(let age=0;age<=10;age++){const p=plan(k,age),Z=p.d/2,z0=Z-(p.round?1.1:.9);let from=[0,z0];assert(p.things.length>0,k);
+ const seen=new Set(),st=[from];let low=Z,area=0;if(!roomFree(p,...from)){bad.push(k+age+' door blocked');continue;}while(st.length){const [x,z]=st.pop(),id=Math.round(x*10)+','+Math.round(z*10);if(seen.has(id))continue;seen.add(id);area++;low=Math.min(low,z);for(const [a,b] of [[.1,0],[-.1,0],[0,.1],[0,-.1]])if(roomFree(p,x+a,z+b))st.push([x+a,z+b]);}
+ let free=0;for(let x=-p.w/2;x<p.w/2;x+=.1)for(let z=-Z;z<Z;z+=.1)if(roomFree(p,x,z))free++;if(low>-Z+3.6||area<free*.55)bad.push(`${k}${age} low ${low.toFixed(1)} of ${(-Z).toFixed(1)} area ${(area/free).toFixed(2)}`);
+ for(let i=0;i<p.things.length;i++)for(let j=i+1;j<p.things.length;j++){const a=p.things[i],b=p.things[j],[w,d]=sizeOf(a),[e,f]=sizeOf(b);const x=(w+e)/2-Math.abs(a.x-b.x),z=(d+f)/2-Math.abs(a.z-b.z);if(w&&e&&!(a.k==='cornersofa'||b.k==='cornersofa')/* shaped like an L, the table stands in its corner */&&x>.14&&z>.14)bad.push(`${k}${age} ${a.k}/${b.k}`);}}}
+ assert.deepEqual(bad,[],bad.length+'\n'+bad.join('\n'));});

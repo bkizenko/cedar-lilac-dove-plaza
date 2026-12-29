@@ -1,8 +1,8 @@
 /** The inside of one house: its own small scene, drawn alone while the player is in there. Made from src/game/roomPlan.ts; nothing of the world outside is drawn, so it is light on any machine. */
 import {furnishShip,hullShell} from './shipRoom';
 import {furnishWork} from './workRoomArt';
+import {civicSkin,furnishCivic} from './civicArt';
 import {furnishHome} from './homeArt';
-import {HOME_SIZE,type HomeThing} from '../game/homeRooms';
 import {buildShell,contact,HOME_SKIN,outside,shafts,skin,type Skin} from './roomShell';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -107,7 +107,7 @@ if(p.hull&&!p.hull.lamps){const bulb=new THREE.MeshBasicMaterial({color:'#ffd58a
  /** A house as it is lived in: walls with openings, the sun through them, a fire that throws shadows. */
  private sun:THREE.DirectionalLight|null=null;private sky:THREE.HemisphereLight|null=null;private bounce:THREE.PointLight|null=null;private beams:THREE.Object3D[]=[];private hearth:THREE.PointLight|null=null;private shade=-1;private level=[0,0,0];
  private home(pile:Pile,tint:string,day:boolean){
-  const p=this.plan,h=p.home!,age=Math.min(10,p.age),L=HOME_SKIN[age],X=p.w/2,Z=p.d/2,scene=this.scene,keep=(o:{dispose():void})=>{this.trash.push(o);},drawn=new Map<string,{map:HTMLCanvasElement;bump:number}>(),mats=new Map<string,THREE.MeshStandardMaterial>();
+  const p=this.plan,h=p.home!,age=Math.min(10,p.age),L=p.kind==='home'?HOME_SKIN[age]:civicSkin(p),X=p.w/2,Z=p.d/2,scene=this.scene,keep=(o:{dispose():void})=>{this.trash.push(o);},drawn=new Map<string,{map:HTMLCanvasElement;bump:number}>(),mats=new Map<string,THREE.MeshStandardMaterial>();
   const mat=(k:Skin,c:string,o:{u?:number;v?:number;side?:THREE.Side;rough?:number}={})=>{const id=[k,c,o.u,o.v,o.side,o.rough].join();let m=mats.get(id);if(m)return m;let d=drawn.get(k+c);if(!d)drawn.set(k+c,d=skin(k,c));const tex=(rgb:boolean)=>{const t=new THREE.CanvasTexture(d!.map);if(rgb)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;t.repeat.set(o.u??1,o.v??1);this.textures.push(t);return t;};m=new THREE.MeshStandardMaterial({map:tex(true),bumpMap:tex(false),bumpScale:d.bump*2.2,roughness:o.rough??.95,metalness:0,side:o.side??THREE.FrontSide});mats.set(id,m);keep(m);return m;};
   scene.background=new THREE.Color(day?'#cfe2ee':'#0d1420');outside(scene,keep,day,age>=10);
   const {open}=buildShell(p,L,scene,pile,mat,keep,day),lights:Light[]=[];
@@ -116,9 +116,9 @@ if(p.hull&&!p.hull.lamps){const bulb=new THREE.MeshBasicMaterial({color:'#ffd58a
   if(age<1){for(let i=0;i<7;i++)pile.box(i%2?'#7a5c3c':'#846443',.17,1.72,.04,-.5+i*.167,.86,-.03-.02*(i%2));pile.rod(L.beam,.05,.045,1.9,-.62,.92,0);pile.rod(L.beam,.05,.045,1.9,.62,.92,0);pile.rod(L.beam,.05,.05,1.4,0,1.75,0,0,0,Math.PI/2);}
   else{const H=p.round?1.86:2.02;for(const s of [-1,1])pile.box(L.trim,.13,H+.1,.2,s*.57,(H+.1)/2,-.03);pile.box(L.trim,1.27,.14,.2,0,H+.06,-.03);if(age===10){for(const s of [-1,1])pile.box('#c3ced2',.49,H,.05,s*.25,H/2,-.05);pile.box('#8fe3f2',.02,H-.3,.06,0,H/2,-.055);}else if(age>=6){pile.box(leaf,1,H,.05,0,H/2,-.04);for(const s of [-1,1])for(const [y,q] of [[.5,.7],[1.42,.8]])pile.box(age>=9?'#dedad1':leaf,.36,q,.03,s*.23,y,-.068);pile.ball('#c9a24c',.04,-.4,1.0,-.1,1,8);}
    else{for(let i=0;i<5;i++)pile.box(i%2?leaf:'#77522f',.196,H,.05,-.4+i*.2,H/2,-.04);for(const y of [.4,H-.4]){pile.box(age===3?'#bd9440':'#2b2d30',.86,.06,.02,.05,y,-.075);for(let i=0;i<5;i++)pile.ball('#3a3c40',.018,-.3+i*.18,y,-.09,1,5);}if(age===3)for(let i=0;i<12;i++)pile.ball('#bd9440',.022,-.36+(i%4)*.24,.7+Math.floor(i/4)*.3,-.075,1,6);pile.add(new THREE.TorusGeometry(.055,.012,5,12),'#2b2d30',-.38,1,-.09);}}
-  for(const t of p.things){pile.at(t.x,t.z,(t.r??0)*Math.PI/2);if(!furnishHome(pile,t,p,lights,tint)&&!furnishWork(pile,t,p,lights,tint))furnish(pile,t,p.age,tint,lights,p.h);}
+  for(const t of p.things){pile.at(t.x,t.z,(t.r??0)*Math.PI/2);if(!furnishCivic(pile,t,p,lights,tint)&&!furnishHome(pile,t,p,lights,tint)&&!furnishWork(pile,t,p,lights,tint)&&!furnishShip(pile,t,p,lights,tint))furnish(pile,t,p.age,tint,lights,p.h);}
   const all=mergeGeometries(pile.list,false);for(const q of pile.list)q.dispose();if(all){const m=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.82,metalness:.02}),o=new THREE.Mesh(all,m);o.castShadow=o.receiveShadow=true;keep(m);keep(all);scene.add(o);}
-  contact(p.things.filter(t=>t.k!=='wall'&&t.k!=='post').map(t=>{const z=HOME_SIZE[t.k as HomeThing]??[.8,.8],a=t.w??z[0],b=t.d??z[1],turned=(t.r??0)%2===1;return{x:t.x,z:t.z,w:turned?b:a,d:turned?a:b};}).filter(q=>q.w>0),p,scene,keep);
+  contact(p.things.filter(t=>t.k!=='wall'&&t.k!=='post').map(t=>{const [w,d]=sizeOf(t);return{x:t.x,z:t.z,w,d};}).filter(q=>q.w>0),p,scene,keep);
   // the sun stands where most of the windows are; at night it is the moon
   const wide=(s:number)=>h.windows.filter(q=>q.s===s).reduce((n,q)=>n+q.w*q.h,0),side=wide(1)>=wide(-1)?1:-1,dir=(p.round?new THREE.Vector3(.42,-1,-.2):new THREE.Vector3(-side*.8,-.62,.3)).normalize(),sun=new THREE.DirectionalLight(day?'#fff0d6':'#9db4e0',day?5.2:.9);
   sun.position.copy(dir).multiplyScalar(-14);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const c=sun.shadow.camera,R=Math.hypot(X,Z)+1.2;c.left=c.bottom=-R;c.right=c.top=R;c.near=1;c.far=30;sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;scene.add(sun,sun.target);this.sun=sun;keep(sun.shadow as unknown as {dispose():void});

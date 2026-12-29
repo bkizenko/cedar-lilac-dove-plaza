@@ -98,6 +98,7 @@ import { KeyboardCommands } from "./keyboard";
 import { saveStorage } from "./saveStore";
 import {isolatedProfile} from './saveStore';
 import {archiveWorld,openSavedWorld,savedWorlds} from "./savedWorlds";
+import {coreStartOptions,defaultStartOptions,newWorldArgs} from './startOptions';
 import {land,report,resume as resumeTown,takeReport,worldRequest,worldSeed} from "./eras/solar/world";
 import { BUILD_ORDER, BUILDINGS, TILE, SAVE_KEY } from "./constants";
 import { buildingHoverText } from "./buildingHoverText";
@@ -142,6 +143,8 @@ export function frameDeltaSeconds(timestamp:number,last:number):number {
 
 /** A fresh profile boots into the same world generation Menu > New world makes (the tour found gen 18 with its camp anchor off the band). */
 export const FIRST_BOOT_GENERATION=21 as const;
+/** The very first world is the whole game too: until 29 Dec it was the classic one, which ends with the Renaissance. */
+export const firstWorld=()=>{const w=newWorldArgs(coreStartOptions(defaultStartOptions('new')));return{...w,request:{...w.request,difficulty:'normal' as const,outerIslesVersion:1 as const,ownShoresVersion:1 as const}};};
 /** Plain localStorage for the tiny boot marker; an inert store when storage is unavailable. */
 const browserMarkStore=():KeyStore=>{try{if(typeof localStorage!=="undefined")return localStorage;}catch{/* blocked */}return{getItem:()=>null,setItem:()=>{}};};
 // Cosmetic identity is already persistent. Changing a village name must not change its music.
@@ -915,8 +918,8 @@ export class Engine {
     const storedVillage=restoredVillage;
     try {
       if(saved){loadProgress.reach('save');this.game=saved;this.profile.personMethods.attach(this.game);this.game.quality=this.view.quality;this.bindNativeCallbacks(this.game);}
-      else {loadProgress.reach('terrain');this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal',outerIslesVersion:1,ownShoresVersion:1});this.game.awaitingStart = true;}
-      if(this.game.awaitingStart)this.game.enterIsland();
+      else {loadProgress.reach('terrain');{const w=firstWorld();this.game.reset(undefined,FIRST_BOOT_GENERATION,w.request);this.game.awaitingStart = true;}}
+      if(this.game.awaitingStart){this.game.enterIsland();if(firstWorld().wildCraft)enableWildCraft(this.game);}
       this.game.state.paused = false; // the village starts running; pausing is the player's choice
       // GameAudio owns the one-shot gesture listeners and removes them on disposal.
       try{identifyScore(this.audio,this.game);this.audio.unlock();}catch{/* audio unavailable */}

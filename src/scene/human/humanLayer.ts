@@ -122,6 +122,7 @@ export class HumanLayer{
   if(key==='go'){const real=Math.max(dt/speedUp,1e-3);p.gait+=Math.min((sea?.walk?sea.walk*dt:moved)/stride,MAX_VISUAL_CYCLES_PER_SECOND*real);phase=p.gait;}
   else if(choice.motion){const m=MOTIONS[choice.motion];if(p.swap>0)phase=Math.min(.999,Math.max(0,1-(u.cd??0)/p.swap));else if(choice.fight&&(u.rof??0)>0&&(u.cd??-1)>=0){const c=1-Math.min(1,Math.max(0,(u.cd??0)/(u.rof as number)));phase=((c+(m.hit??.5))%1+1)%1;}
    else{if(!(sea&&act.rowing&&!sea.go))p.work+=dt/Math.max(1,speedUp*.5);phase=(act.productionPhase==='working'&&project?project.progress/Math.max(1,speedUp*.5):p.work)/m.period*p.variation.speed+p.variation.phaseOffset;}
+   if(sea?.row&&sea.stroke!==undefined&&choice.motion==='row'){/* back with the pull, forward with the blades in the air */const s=sea.stroke;phase=s<.6?s/.6*.5:.5+(s-.6)/.4*.5;}
    phase-=Math.floor(phase);if((sel.clip==='chop'||sel.clip==='quarry')&&dt>0&&crossedImpact(p.last,phase))queueWorkImpact(sel.clip==='chop'?'axe':'pick',u.x,u.z,u.id);p.last=phase;}
   p.phase=phase;p.choice=choice;
   const lit=torchBearers.has(u.id)&&!carry&&!seat&&choice.motion===null&&choice.left==null&&!u.haulage&&!(shield&&(u.order==='attack'||u.order==='attackmove'));
