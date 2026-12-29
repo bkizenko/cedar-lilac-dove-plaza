@@ -1,3 +1,5 @@
+import {assignedField} from './fieldTransit';
+import {resumeFieldAfterDefense} from './fieldWork';
 import {townDuty} from './townWar';
 import {warUnderWay} from './warLead';
 import {passiveRaidScout,peacefulVisit} from './defenseVisitors';
@@ -121,6 +123,7 @@ function finish(g:Game,u:Unit){
  if(u.emergency){g.observeDefenseWait?.(u,'alarm',store);return false;}
  const foe=nearbyThreat(g,u);
  if(foe){g.observeDefenseWait?.(u,'danger',store,foe);return false;}
+ const field=assignedField(u);
  const observed=g.observeDefenseKit?.('return',u,store);
  // Weapon return leaves workshop goods with the maker. The cache can
  // change hands or become unreachable before the next production update.
@@ -136,6 +139,7 @@ function finish(g:Game,u:Unit){
  Object.assign(u,{type:'worker',militia:false,range:d.range,dmg:d.dmg,rof:d.rof,order:loaded?'return':'idle',target:null,node:null,pillage:-1});
  u.demobilizing=undefined;u.recalled=undefined;u.stationOnArrival=undefined;u.caravanArmed=undefined;u.escortId=undefined;u.attackDestination=null;
  u.workCheckAt=0;u.workReason=loaded?'Stood down — keeping carried materials for delivery':'Stood down — returning to village work';g.workBoard.reset();
+ resumeFieldAfterDefense(g,u,field);
  observed?.();
  return true;
 }
@@ -153,6 +157,7 @@ export function standDownMilitia(g:Game,team=0){
 export function queueStandDown(g:Game,u:Unit,preserveWork=false){
  // A campaign can end before the alarm timer expires. Capture the original
  // civilian assignment before interruptMission clears the emergency and food role.
+ const field=preserveWork?assignedField(u):null;
  const temporaryHunt=!!u.autoDefenseHunt;
  const job=preserveWork&&!temporaryHunt?(u.emergency?u.emergency.job:u.job):null;
  const lock=preserveWork&&!temporaryHunt?(u.emergency?u.emergency.jobLock:u.jobLock):false;
@@ -164,7 +169,7 @@ export function queueStandDown(g:Game,u:Unit,preserveWork=false){
  g.interruptMission(u,preserveWork?'defense-return':undefined);delete u.called;
  if(resumeBuilding&&u.constructionQueue)delete u.constructionQueue.paused;
  u.demobilizing=!!u.militia;u.recalled=true;u.stationOnArrival=!u.militia;
- u.target=null;u.node=null;u.pillage=-1;u.attackDestination=null;u.job=job;u.jobLock=lock;u.huntOnly=hunt;u.foodRole=food||undefined;u.order='move';
+ u.target=null;u.node=field;u.pillage=-1;u.attackDestination=null;u.job=job;u.jobLock=lock;u.huntOnly=hunt;u.foodRole=food||undefined;u.order='move';
  u.workReason='Combat finished — returning with supplies to resume work';
 }
 function finishCampaignDuty(g:Game,u:Unit){

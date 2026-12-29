@@ -1,3 +1,5 @@
+import {assignedField} from './fieldTransit';
+import {resumeFieldAfterDefense} from './fieldWork';
 import {inStep,onceAStep} from './practiceBuilderRegistry';
 import {workOf} from './calledUp';
 import {standDownKeepArms,takeUpArms} from './soldierLife';
@@ -146,7 +148,9 @@ export function stillAsleep(g:Game,u:Unit):boolean{
 export function mobilize(g:Game,u:Unit){
   if(u.emergency){u.emergency.defending=!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction;return;}
   const work=workOf(u);
+  const field=u.order==='gather'||u.order==='return'||u.demobilizing?assignedField(u):null;
   u.emergency = { until: g.state.time + 10, job: work.job, jobLock: work.jobLock, autoArmed: false, defending: !isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction,
+    ...(field?{fieldId:field.id}:{}),
     // someone standing at a post keeps it, also when they were already striking back or had only just got there
     resume: u.team===0&&!u.called&&u.stationOnArrival&&!u.playerTactical&&u.pillage<0&&!u.attackDestination&&(u.order==='idle'||u.order==='attack')
       ? { order:'hold', tx:u.x, tz:u.z, station:true }
@@ -477,7 +481,8 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
     const placed=hasSavedDefensePost(u)||!!horn&&!u.emergency.autoArmed&&!!u.selected;
     if(horn&&!placed&&!u.emergency.autoArmed&&canReturnAfterDefense(g,u))u.onCall=true;
     // Someone who keeps arms at home hangs them up again and goes back to the same work.
-    if(u.onCall){const e=u.emergency;delete u.onCall;u.emergency=undefined;u.shelterId=undefined;u.target=null;standDownKeepArms(g,[u],true);u.job=e.job;u.jobLock=e.jobLock;return false;}
+    const field=g.state.buildings.find(b=>b.id===u.emergency?.fieldId&&b.team===u.team&&b.type==='farm')??null;
+    if(u.onCall){const e=u.emergency;delete u.onCall;u.emergency=undefined;u.shelterId=undefined;u.target=null;standDownKeepArms(g,[u],true);u.job=e.job;u.jobLock=e.jobLock;resumeFieldAfterDefense(g,u,field);return false;}
     // A local temporary defender must physically return borrowed weapons.
     // Enemy societies only return workers armed by this emergency, not their
     // existing army. Designated guards keep their posts on both paths.
@@ -491,7 +496,8 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
     u.node = null;
     u.order = u.carry > 0 ? "return" : "idle";
     u.workReason = "Returning to village work";
-    if(returnToWork){const queuedExplore=u.exploreAfterDelivery;queueStandDown(g,u,true);if(queuedExplore)u.exploreAfterDelivery=true;return false;}
+    if(returnToWork){const queuedExplore=u.exploreAfterDelivery;u.node=field;queueStandDown(g,u,true);if(queuedExplore)u.exploreAfterDelivery=true;return false;}
+    if(!resume&&resumeFieldAfterDefense(g,u,field))return false;
     if (resume && (u.carry === 0 || resume.order==='trade'&&u.trade)) {
       u.order = resume.station&&resume.order==='hold'?'move':resume.order;
       u.tx = resume.tx; u.tz = resume.tz;

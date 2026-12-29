@@ -14,6 +14,15 @@ export type FieldTransit={
  blocker?:'route'|'storage'; blockedCarrier?:Unit;
 };
 export const fieldLoad=(u:Unit)=>(u.itemCargo?.grainSheaves??0)+(u.carryType==='food'?u.carry:0);
+// The ordinary saved node identifies the row before the alarm and during kit return.
+export function assignedField(u:Unit):Building|null{
+ const b=u.node;
+ return b&&'kind' in b&&b.kind==='building'&&b.type==='farm'&&b.team===u.team&&u.job==='food'&&!u.jobLock&&!u.huntOnly?b:null;
+}
+export function pendingDefenseField(g:Game,u:Unit,b:Building){
+ return u.hp>0&&!u.prisoner&&b.team===u.team&&!onGuardDuty(g,u)&&
+  (u.emergency?.fieldId===b.id||!!u.demobilizing&&assignedField(u)===b);
+}
 /** A returning farmer keeps the current field until unloading. Their next
  * assignment can be released independently of the basket still in transit. */
 export function fieldCrewMember(g:Game,u:Unit,b:Building){
@@ -35,9 +44,13 @@ export function fieldTransit(g:Game,sites:readonly Building[]){
  }
  if(!rows.size)return rows;
  for(const u of g.state.units){
-  if(!u.node||u.hp<=0||u.prisoner||!(u.order==='gather'||u.order==='return'))continue;
-  const row=rows.get(u.node.id);
-  if(!row||row.field!==u.node||row.field.team!==u.team||onGuardDuty(g,u))continue;
+  if(u.hp<=0||u.prisoner)continue;
+  const id=u.emergency?.fieldId??u.node?.id;
+  const row=id===undefined?undefined:rows.get(id);
+  if(!row||row.field.team!==u.team)continue;
+  if(pendingDefenseField(g,u,row.field)){row.releasable++;continue;}
+  if(row.field!==u.node)continue;
+  if(!(u.order==='gather'||u.order==='return')||onGuardDuty(g,u))continue;
   if(fieldCrewMember(g,u,row.field))row.releasable++;
   if(u.order==='gather')row.assigned++;
   const load=fieldLoad(u);
