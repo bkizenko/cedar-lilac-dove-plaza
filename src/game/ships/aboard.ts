@@ -2,7 +2,7 @@
 import type {Game} from '../sim';
 import type {Unit} from '../types';
 import type {Riverboat} from '../boats';
-import {roomFree,roomStep,sizeOf,type RoomPlan,type Thing} from '../roomPlan';
+import {roomEntry,roomFree,roomStep,sizeOf,type RoomPlan,type Thing} from '../roomPlan';
 
 import {navalState} from '../navalPorts';
 import {armOnRack,rackTakeWords,takeFromRack} from '../arms/spoils';
@@ -42,7 +42,11 @@ function way(g:Game,p:RoomPlan,foes:Foe[],x:number,z:number){let w=ways.get(foes
 export function fightBelow(g:Game,u:Unit,b:Riverboat,p:RoomPlan,foes:Foe[],x:number,z:number,dt:number):boolean{
  const there=boarders(g,b),live=new Map(there.map(o=>[o.id,o]));let news=false;
  for(let i=foes.length-1;i>=0;i--){const f=foes[i],o=live.get(f.id);if(o)continue;const dead=(g.state.units.find(o=>o.id===f.id)?.hp??0)<=0;if(dead&&f.does!=='fallBack'){f.does='fallBack';f.beat=0;f.cd=5;}if(dead&&f.does==='fallBack'){f.beat=Math.min(.98,f.beat+dt);f.cd-=dt;if(f.cd>0)continue;}foes.splice(i,1);}
- const up=foes.filter(f=>f.does!=='fallBack').length;if(up<Math.min(MOST,there.length)&&!foes.some(f=>Math.hypot(f.x,f.z-p.d/2+1)<1.1)){const o=there.find(o=>!foes.some(f=>f.id===o.id));if(o){foes.push({id:o.id,x:0,z:p.d/2-.9,yaw:Math.PI,does:'guard',foe:true,cd:1,struck:-9,beat:0});news=true;}}
+ const landing=roomEntry(p),up=foes.filter(f=>f.does!=='fallBack').length;
+ if(up<Math.min(MOST,there.length)&&!foes.some(f=>Math.hypot(f.x-landing.x,f.z-landing.z)<1.1)){
+  const o=there.find(o=>!foes.some(f=>f.id===o.id));
+  if(o){foes.push({id:o.id,...landing,yaw:Math.PI,does:'guard',foe:true,cd:1,struck:-9,beat:0});news=true;}
+ }
  for(const f of foes){if(f.does==='fallBack')continue;const o=live.get(f.id)!;f.cd-=dt;const dx=x-f.x,dz=z-f.z,d=Math.hypot(dx,dz);f.yaw=Math.atan2(dx,dz);
   if(f.does==='slash'||f.does==='flinch'){f.beat+=dt/(f.does==='slash'?.9:.45);if(f.beat<1)continue;f.beat=0;f.does='guard';}
   if(d>1.35){const s=1.9*dt,far=way(g,p,foes,x,z),i=Math.round(f.x/STEP),j=Math.round(f.z/STEP);let gx=dx/d,gz=dz/d,low=far.get(key(i,j))??Infinity;if(low>4)for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const v=far.get(key(i+a,j+b));if((a||b)&&v!==undefined&&v<low){low=v;const ex=(i+a)*STEP-f.x,ez=(j+b)*STEP-f.z,l=Math.hypot(ex,ez)||1;gx=ex/l;gz=ez/l;}}

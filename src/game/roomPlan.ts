@@ -53,12 +53,25 @@ function workPlan(g:Game,b:Building,r:WorkRoom):RoomPlan{
  const home:HomePlan={w,d,h:r.h,rise:age>=8||age===3||r.look==='works'&&age>=6?0:Math.min(3.4,w*.3),windows:things.some(t=>t.k==='reactordoor'||t.k==='cell')?[]:windows,things,beds:[],bedY:.5};
  return{kind:r.look,round:false,w,d,h:r.h,age,name:BUILDINGS[b.type]?.name??b.type,things,people,home};
 }
+// The seven overlapping tread footprints in shipRoom.ts extend to the stern walking limit.
+const STAIR_HALF_WIDTH=.4,STAIR_REACH=.15+.95*6.7/7.4+.12;
+/** The floor landing at the foot of the companion stairs, or just inside a building door. */
+export const roomEntry=(p:RoomPlan)=>({x:0,z:p.d/2-(p.hull?1.4:p.round?1.1:.9)});
 /** Whether feet fit here. */
-export function roomFree(p:RoomPlan,a:number,c:number):boolean{const r=p.hull?.19:.28;if(p.round?Math.hypot(a,c)>p.w/2-.4:Math.abs(a)>halfAt(p,c)-r-(p.hull?.2:.08)||Math.abs(c)>p.d/2-r-.08)return false;for(const t of p.things){const [w,d]=sizeOf(t);if(w&&Math.abs(a-t.x)<w/2+r&&Math.abs(c-t.z)<d/2+r)return false;}return true;}
+export function roomFree(p:RoomPlan,a:number,c:number):boolean{
+ const r=p.hull?.19:.28;
+ if(p.round?Math.hypot(a,c)>p.w/2-.4:Math.abs(a)>halfAt(p,c)-r-(p.hull?.2:.08)||Math.abs(c)>p.d/2-r-.08)return false;
+ if(p.hull&&Math.abs(a)<STAIR_HALF_WIDTH+r&&c>p.d/2-STAIR_REACH-r)return false;
+ for(const t of p.things){const [w,d]=sizeOf(t);if(w&&Math.abs(a-t.x)<w/2+r&&Math.abs(c-t.z)<d/2+r)return false;}
+ return true;
+}
 /** One step on the floor, round the furniture. */
 export function roomStep(p:RoomPlan,x:number,z:number,dx:number,dz:number):{x:number;z:number}{
  const ok=(a:number,c:number)=>roomFree(p,a,c);
- if(!ok(x,z))return ok(x+dx,z+dz)||Math.hypot(x+dx,z+dz-p.d/2+1)<Math.hypot(x,z-p.d/2+1)?{x:x+dx,z:z+dz}:{x,z};
+ if(!ok(x,z)){
+  const landing=p.hull?roomEntry(p).z:p.d/2-1;
+  return ok(x+dx,z+dz)||Math.hypot(x+dx,z+dz-landing)<Math.hypot(x,z-landing)?{x:x+dx,z:z+dz}:{x,z};
+ }
  const nx=ok(x+dx,z)?x+dx:x,nz=ok(nx,z+dz)?z+dz:z;return{x:nx,z:nz};
 }
 /** What the eye rests on in there. */

@@ -3,7 +3,7 @@ import {FUTURE_GOOD_KINDS} from './eras/goods';
 import {withdrawCarriedFood,receiveCarriedFood} from './tradeFood';
 import type {Game} from './sim';
 import {noteRaidDefenseRecovery} from './warPrestige';
-import type {FoodKind,GameState,ResKind,Unit} from './types';
+import type {Building,FoodKind,GameState,ResKind,Unit} from './types';
 import type {ItemKind} from './production';
 import {WORK_TOOL_IDS} from './workTools';
 import {GATHER} from './constants';
@@ -12,6 +12,8 @@ import {isDependent} from './settlement';
 import {hasTaskCommitment} from './workCommitments';
 import {receiveFood} from './pantry';
 import {recordCargoDelivery} from './simulationEvents';
+import {assignedField} from './fieldTransit';
+import {resumeFieldAfterDefense} from './fieldWork';
 import {type SupplyDrop,supplyDrops,supplyApproach,supplyReached} from './campAnchor';
 import {connectedForUnit} from './waterTravel';
 
@@ -187,11 +189,17 @@ function endTrip(g:Game,trip:CargoTrip,reason?:StolenCargoReason,restSeconds=0){
  if(reason)note(g,reason,trip.parcelId===undefined?undefined:s.parcels.find(p=>p.id===trip.parcelId));
  if(restSeconds>0){s.rest=s.rest.filter(r=>r.unitId!==trip.unitId&&r.until>g.state.time);if(s.rest.length<R.maximumRest)s.rest.push({unitId:trip.unitId,until:g.state.time+restSeconds});}
  // A trip pre-empted by another duty must not overwrite that duty's order/route.
- if(u&&u.hp>0&&reason!=='busy'){u.order=holds(u)?'return':'idle';u.target=null;u.node=null;u.workReason=holds(u)?'Carrying recovered goods home':'';g.invalidateRoute(u);u.stuckT=0;}
+ if(u&&u.hp>0&&reason!=='busy'){
+  const field=assignedField(u);
+  u.order=holds(u)?'return':'idle';u.target=null;u.node=null;
+  u.workReason=holds(u)?'Carrying recovered goods home':'';
+  g.invalidateRoute(u);u.stuckT=0;
+  resumeFieldAfterDefense(g,u,field);
+ }
 }
-function begin(g:Game,u:Unit,trip:Omit<CargoTrip,'unitId'|'team'|'startedAt'|'originX'|'originZ'>){
+function begin(g:Game,u:Unit,trip:Omit<CargoTrip,'unitId'|'team'|'startedAt'|'originX'|'originZ'>,field:Building|null=null){
  const s=root(g);if(s.trips.length>=R.maximumTrips)return false;
- g.interruptMission(u);u.cargoRecoveryId=u.id;u.target=null;u.node=null;u.order='move';u.stationOnArrival=false;
+ g.interruptMission(u);u.cargoRecoveryId=u.id;u.target=null;u.node=field;u.order='move';u.stationOnArrival=false;
  s.trips.push({...trip,unitId:u.id,team:u.team,startedAt:g.state.time,originX:u.x,originZ:u.z});return true;
 }
 /** A nearby connected grid component can extend over water or blocked cells. Require a real pickup spot. */
@@ -219,7 +227,9 @@ export function claimParcel(g:Game,u:Unit,parcelId:number){
  if(!candidate(g,u)){note(g,'not-eligible',p);return false;}
  const finder=u.team!==p.originalOwnerTeam;
  if(!pickupApproach(g,u,p)){note(g,'unreachable',p);return false;}
- if(!begin(g,u,{phase:'walk',deadline:g.state.time+R.walkSeconds,parcelId:p.id,owner:p.originalOwnerTeam,finder}))return false;
+ // Recovering our own food can interrupt fieldwork without erasing the next assignment.
+ const field=!finder&&p.kind==='food'&&u.order==='gather'?assignedField(u):null;
+ if(!begin(g,u,{phase:'walk',deadline:g.state.time+R.walkSeconds,parcelId:p.id,owner:p.originalOwnerTeam,finder},field))return false;
  p.claimedBy=u.id;u.workReason=finder?'Picking up goods left on the ground':'Fetching our goods left where a carrier fell';return true;
 }
 

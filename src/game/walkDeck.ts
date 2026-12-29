@@ -13,6 +13,8 @@ import {armsOf,crews,foes,giveFire,takenInHand} from './sea/war';
 import {beginBoarding,boardingIssue} from './navalFleet';
 import {ensureNaval} from './navalPorts';
 import {planTemplate} from './ships/sections';
+import {OUTLINE_DECK_MASTS} from './ships/deckWalk';
+import {FIRST_PERSON_RULES} from './firstPerson';
 export type Deck={id:number;/** place on the deck: out to the side, and toward the bow */side:number;along:number;facing:number;helm:boolean;/** where the bow is to point, and whether she is to make way */head:number;way:boolean;told:number};
 export type DeckSeen={what:'helm'|'letgo'|'below'|'ashore'|'grapnel';word:string}|null;
 const LAND=8;
@@ -25,6 +27,24 @@ export function stepOn(g:Game,u:Unit):Deck|null{const b=shipOf(g,u);if(!b)return
 export function deckPlace(b:Riverboat,d:Deck){const p=d.helm?undefined:planks(b,d.along,d.side),high=deckRise(b,d.along),rise=d.helm?helmOf(b).rise:p==null?p===null?nearestPlank(b,d.along,d.side)?.rise??high:high:Math.abs(p-high)<.3?high:p,s=Math.sin(b.facing),c=Math.cos(b.facing);return{x:b.x+c*d.side+s*d.along,y:b.y+rise,z:b.z-s*d.side+c*d.along};}
 /** Is there anything below the deck to go down into? A canoe has none. */
 export const hasBelow=(b:Riverboat)=>!!belowOf(b);
+function walkOutline(b:Riverboat,d:Deck,da:number,ds:number){
+ const plan=planTemplate(b.planId??''),masts=plan?.art?OUTLINE_DECK_MASTS[plan.art]:undefined,scale=plan?.scale??1;
+ const steps=masts?Math.max(1,Math.ceil(Math.hypot(da,ds)/.11)):1;
+ const move=(alongStep:number,sideStep:number)=>{
+  const {l}=half(b,d.along),along=Math.max(-l,Math.min(l,d.along+alongStep));
+  const {w}=half(b,along),side=Math.max(-w,Math.min(w,d.side+sideStep));
+  if(masts?.some(mast=>{
+   const z=mast.along*scale,after=Math.hypot(along-z,side);
+   // A crew position can already overlap a mast. Allow steps out of it.
+   return after<mast.radius*scale+FIRST_PERSON_RULES.radius&&after<=Math.hypot(d.along-z,d.side);
+  }))return false;
+  d.along=along;d.side=side;return true;
+ };
+ for(let i=0;i<steps;i++){
+  const a=da/steps,s=ds/steps;
+  if(!move(a,s)&&!move(0,s))move(a,0);
+ }
+}
 /** One picture's worth of walking or steering. Returns how far the bow has turned, so that the eye turns with her. */
 export function deckStep(g:Game,u:Unit,b:Riverboat,d:Deck,yaw:number,forward:number,strafe:number,run:boolean,t:number):number{
  elbow.boat=d.helm?-1:b.id;elbow.along=d.along;elbow.side=d.side;const turned=b.facing-d.facing;d.facing=b.facing;
@@ -37,7 +57,7 @@ export function deckStep(g:Game,u:Unit,b:Riverboat,d:Deck,yaw:number,forward:num
  }
  const len=Math.hypot(forward,strafe);if(len>0){const pace=(run?3.4:2)*t/len,wx=(-Math.sin(yaw)*forward+Math.cos(yaw)*strafe)*pace,wz=(-Math.cos(yaw)*forward-Math.sin(yaw)*strafe)*pace,s=Math.sin(b.facing),c=Math.cos(b.facing);
   if(nearestPlank(b,0,0)){const n=deckWalk(b,d,wx*s+wz*c,wx*c-wz*s);d.along=n.along;d.side=n.side;}
-  else{const h=half(b,d.along);d.along=Math.max(-h.l,Math.min(h.l,d.along+wx*s+wz*c));const w=half(b,d.along).w;d.side=Math.max(-w,Math.min(w,d.side+wx*c-wz*s));}}
+  else walkOutline(b,d,wx*s+wz*c,wx*c-wz*s);}
  return turned;
 }
 function commandQuiet(g:Game,b:Riverboat,x:number,z:number){const say=g.banner;g.banner=()=>{};try{return commandRiverboat(g,b.id,x,z,true);}finally{g.banner=say;}}
