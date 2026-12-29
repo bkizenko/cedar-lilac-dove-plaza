@@ -5,7 +5,7 @@ import {beginProduction,occupiedProductionSlots,productionIssue,productionSlots}
 import {initializeSurvival} from '../src/game/survivalNeeds.ts';
 import {supplyDrops,supplyApproach} from '../src/game/campAnchor.ts';
 import {BUILDINGS} from '../src/game/constants.ts';import {fieldProductionReport} from '../src/game/productionReport.ts';
-import {encodeGame,decodeGame} from '../src/game/persistence.ts';
+import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 function fixture(type='warehouse'){
  const g=new Game();g.reset(345,2);g.enterIsland();g.world.heights.fill(4);g.state.units=[];g.state.buildings=[g.makeBld('townhall',0,40,0)];
  for(const k of ['trees','stones','forage','copper','iron','fish','wildlife'])g.state[k]=[];
@@ -18,11 +18,52 @@ test('a finished store keeps its capacity until a real builder funds and finishe
  drive(g,u,b);assert.equal(b.expansion,undefined);assert.equal(b.w,BUILDINGS.warehouse.w*2);assert.equal(g.stockCap(),cap+600);assert.equal(g.tribe(0).wood,440);
  assert.ok(Math.abs(u.x-b.x)>=b.w/2+u.r||Math.abs(u.z-b.z)>=b.d/2+u.r,'builder finishes outside the newly solid store');
 });
-test('paid expansion survives a save without double payment',()=>{
- const {g,b,u}=fixture();planExpansion(g,b,'w');g.orderConstruction(b);
+test('a paid side expansion resumes after Continue and moves the warehouse contents once',()=>{
+ const {g,b,u}=fixture();
+ const originalX=b.x;
+ const wing={x:b.x+b.w/2,z:b.z,w:2*b.w,d:b.d};
+ const armorId=g.id(),projectId=g.id(),toolId=g.id();
+ const cache={kind:'cache',x:b.x,z:b.z,buildingId:b.id};
+ g.state.armor={version:1,assets:[{id:armorId,team:0,kind:'hideCuirass',condition:1,projectId,createdAt:g.state.time,holder:{...cache}}],metrics:{crafted:1,damagePrevented:0}};
+ g.state.farmToolCargo={version:1,tools:[{id:toolId,kind:'stoneHoe',condition:1,team:0,originalOwnerTeam:0,holder:{...cache,team:0}}]};
+
+ assert.equal(planExpansion(g,b,'w',0,wing),true,g.state.banner);
+ g.orderConstruction(b);
  for(let i=0;i<1000&&!b.expansion.paid;i++){g.navBudget=10;g.workerAI(u,.1);}
- assert.equal(b.expansion.paid,true);const r=decodeGame(encodeGame(g));r.world.heights.fill(4);r.rebuildWalk();const rb=r.state.buildings.find(n=>n.id===b.id),ru=r.state.units.find(n=>n.id===u.id);
- drive(r,ru,rb);assert.equal(rb.expansion,undefined);assert.equal(r.tribe(0).wood,440);
+ assert.equal(b.expansion.paid,true);
+ assert.equal(b.x,originalX);
+ const paidWood=g.tribe(0).wood;
+ assert.equal(paidWood,440);
+ const first=JSON.parse(JSON.stringify(encodeGame(g)));
+ validateGameSnapshotForWrite(first);
+
+ const r=decodeGame(first);
+ r.world.heights.fill(4);r.rebuildWalk();
+ const rb=r.state.buildings.find(building=>building.id===b.id);
+ const ru=r.state.units.find(unit=>unit.id===u.id);
+ assert.equal(ru.node,rb);
+ drive(r,ru,rb);
+ assert.equal(rb.expansion,undefined);
+ assert.deepEqual([rb.x,rb.z,rb.w,rb.d],[wing.x,wing.z,wing.w,wing.d]);
+ assert.equal(r.tribe(0).wood,paidWood);
+
+ const assertCustody=world=>{
+  const [armor]=world.state.armor.assets;
+  const [tool]=world.state.farmToolCargo.tools;
+  assert.deepEqual(world.state.armor.assets.map(asset=>asset.id),[armorId]);
+  assert.deepEqual(world.state.farmToolCargo.tools.map(asset=>asset.id),[toolId]);
+  for(const item of [armor,tool]){
+   assert.equal(item.team,0);
+   assert.equal(item.condition,1);
+   assert.deepEqual([item.holder.kind,item.holder.buildingId,item.holder.x,item.holder.z],['cache',b.id,wing.x,wing.z]);
+  }
+ };
+ assertCustody(r);
+ const second=JSON.parse(JSON.stringify(encodeGame(r)));
+ validateGameSnapshotForWrite(second);
+ const continued=decodeGame(second);
+ assertCustody(continued);
+ assert.equal(continued.tribe(0).wood,paidWood);
 });
 test('missing supplies never disable the old store or grant free area',()=>{
  const {g,b,u}=fixture();g.tribe(0).wood=0;const cap=g.stockCap();planExpansion(g,b,'d');g.orderConstruction(b);drive(g,u,b,30);
