@@ -2,11 +2,28 @@
 
 **BLUF:** The battle page and the whole new game are each on a private link he can play. His copy on 8126 is still the old build. Next: finish the battle page (guns in first person, river, idle army), then join the finished lanes, then speed.
 
-Last updated 2026-12-25, 20:05 ET. Boris never has to remind anyone: anything he asks for is added here, and leaves only when he has seen it in the running game.
+Last updated 2026-12-29, 14:30 ET. Boris never has to remind anyone: anything he asks for is added here, and leaves only when he has seen it in the running game.
 
 
 
 
+
+## Forty-fifth update (29 Dec)
+
+- Ships: canoes beat a beam frigate because a ship was out of action once her crew were dead, and canoe crews in the battle page carried the newest rifles. Now a crew carries the arms of its ship's age, bullets and arrows hardly reach people behind iron or steel, a shell hits one part of a big ship, and later ships are 1.6 to 3.5 times as strong. Eight canoes against one frigate: she loses nobody.
+- Houses: new insides for all eleven ages, each with its own walls, fire, furniture and light. From the Medieval house on with a bedroom behind.
+- Below decks: most were blocked by their own furniture. Every ship can be walked now, and one can sleep, eat, take arms, load and fire the guns, pump, and fight boarders. Captions like "the drum gives the stroke" are gone.
+- On deck: feet keep to the clear planks of the drawn ship. One can go below from anywhere on deck except the helm, on Solar ships too.
+- Crews stand to their posts: with an enemy near at the rail on his side, at guns and ropes; else lookout, ropes, scrubbing, walking about.
+- Wakes: real waves that fan out from the bow, and foam in flakes. The white stripes are gone.
+- New tests: `aboard`, and one in `sea-balance`. `allied-hosts` 1 now fails: levies who had work in hand are called too, and in its one seeded battle the host loses. Over four seeds the host fails 2 of 4 now, 1 of 4 before.
+
+### Asked 29 Dec, 12:07 to 13:47
+1. Interiors: houses and ships done. Town hall, shops, stores, temple, barracks, workplaces and train coach still have the old layouts.
+2. Tunnels.
+3. Civil airport, passenger plane, cargo plane. (Cargo ships exist.)
+4. Codex plays the ships on foot (asked in docs/AGENT_BRIDGE.md).
+5. (Done) Below deck, future ships' strength, crews at posts, captions, wakes.
 
 ## Twenty-ninth update (28 Dec)
 

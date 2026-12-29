@@ -7,6 +7,7 @@ import {belowOf,belowPlan} from './ships/below';
 import {boatCrew,canRowRiverboat,commandRiverboat,type Riverboat} from './boats';
 import {boatClass} from './boatClasses';
 import {deckRise,helmOf} from './ships/decks';
+import {elbow,deckWalk,nearestPlank,planks} from './ships/stations';
 import {inHand} from './sea/helm';
 import {armsOf,crews,foes,giveFire,takenInHand} from './sea/war';
 import {beginBoarding,boardingIssue} from './navalFleet';
@@ -16,16 +17,17 @@ export type Deck={id:number;/** place on the deck: out to the side, and toward t
 export type DeckSeen={what:'helm'|'letgo'|'below'|'ashore'|'grapnel';word:string}|null;
 const LAND=8;
 export const shipOf=(g:Game,u:Unit):Riverboat|undefined=>u.boat?.phase==='aboard'?g.state.boats?.find(b=>b.id===u.boat!.id&&b.hp>0):undefined;
-const half=(b:Riverboat)=>{const c=boatClass(b);return{w:Math.max(.25,c.beam*.36),l:c.length*.39};};
+const half=(b:Riverboat,along=0)=>{const c=boatClass(b),l=c.length*.39,t=Math.min(1,Math.abs(along)/(c.length*.5));/* she narrows to both ends */return{w:Math.max(.15,c.beam*.33*Math.sqrt(1-t*t)),l};};
 export function stepOn(g:Game,u:Unit):Deck|null{const b=shipOf(g,u);if(!b)return null;const h=half(b),dx=u.x-b.x,dz=u.z-b.z,s=Math.sin(b.facing),c=Math.cos(b.facing),clamp=(n:number,m:number)=>Math.max(-m,Math.min(m,n));
- return{id:b.id,side:clamp(dx*c-dz*s,h.w),along:u.id===b.captain?helmOf(b).along:clamp(dx*s+dz*c,h.l),facing:b.facing,helm:false,head:b.facing,way:false,told:-9};}
+ const along=u.id===b.captain?helmOf(b).along:clamp(dx*s+dz*c,h.l),side=u.id===b.captain?helmOf(b).side:clamp(dx*c-dz*s,h.w),q=nearestPlank(b,along,side);
+ return{id:b.id,side:q?.side??side,along:q?.along??along,facing:b.facing,helm:false,head:b.facing,way:false,told:-9};}
 /** Where the feet are in the world. */
-export function deckPlace(b:Riverboat,d:Deck){const rise=d.helm?helmOf(b).rise:deckRise(b,d.along),s=Math.sin(b.facing),c=Math.cos(b.facing);return{x:b.x+c*d.side+s*d.along,y:b.y+rise,z:b.z-s*d.side+c*d.along};}
+export function deckPlace(b:Riverboat,d:Deck){const p=d.helm?undefined:planks(b,d.along,d.side),high=deckRise(b,d.along),rise=d.helm?helmOf(b).rise:p==null?p===null?nearestPlank(b,d.along,d.side)?.rise??high:high:Math.abs(p-high)<.3?high:p,s=Math.sin(b.facing),c=Math.cos(b.facing);return{x:b.x+c*d.side+s*d.along,y:b.y+rise,z:b.z-s*d.side+c*d.along};}
 /** Is there anything below the deck to go down into? A canoe has none. */
 export const hasBelow=(b:Riverboat)=>!!belowOf(b);
 /** One picture's worth of walking or steering. Returns how far the bow has turned, so that the eye turns with her. */
 export function deckStep(g:Game,u:Unit,b:Riverboat,d:Deck,yaw:number,forward:number,strafe:number,run:boolean,t:number):number{
- const turned=b.facing-d.facing;d.facing=b.facing;const h=half(b);
+ elbow.boat=d.helm?-1:b.id;elbow.along=d.along;elbow.side=d.side;const turned=b.facing-d.facing;d.facing=b.facing;
  if(d.helm){
   if(b.captain!==u.id){d.helm=false;return turned;}
   const at=helmOf(b);d.side=at.side;d.along=at.along;let hand=inHand.get(b);if(!hand)inHand.set(b,hand={way:0,rudder:0});if(u.order==='move'){u.order='hold';g.invalidateRoute(u);}
@@ -34,7 +36,8 @@ export function deckStep(g:Game,u:Unit,b:Riverboat,d:Deck,yaw:number,forward:num
   return turned;
  }
  const len=Math.hypot(forward,strafe);if(len>0){const pace=(run?3.4:2)*t/len,wx=(-Math.sin(yaw)*forward+Math.cos(yaw)*strafe)*pace,wz=(-Math.cos(yaw)*forward-Math.sin(yaw)*strafe)*pace,s=Math.sin(b.facing),c=Math.cos(b.facing);
-  d.side=Math.max(-h.w,Math.min(h.w,d.side+wx*c-wz*s));d.along=Math.max(-h.l,Math.min(h.l,d.along+wx*s+wz*c));}
+  if(nearestPlank(b,0,0)){const n=deckWalk(b,d,wx*s+wz*c,wx*c-wz*s);d.along=n.along;d.side=n.side;}
+  else{const h=half(b,d.along);d.along=Math.max(-h.l,Math.min(h.l,d.along+wx*s+wz*c));const w=half(b,d.along).w;d.side=Math.max(-w,Math.min(w,d.side+wx*c-wz*s));}}
  return turned;
 }
 function commandQuiet(g:Game,b:Riverboat,x:number,z:number){const say=g.banner;g.banner=()=>{};try{return commandRiverboat(g,b.id,x,z,true);}finally{g.banner=say;}}
@@ -43,10 +46,11 @@ function shore(g:Game,p:{x:number;z:number}){for(let r=1;r<=LAND;r+=.8)for(let i
 function prey(g:Game,b:Riverboat){const c=crews(g);return (g.state.boats??[]).filter(o=>o.hp>0&&foes(g,b.team,o.team)&&c.has(o.id)&&Math.hypot(o.x-b.x,o.z-b.z)<30).sort((p,q)=>Math.hypot(p.x-b.x,p.z-b.z)-Math.hypot(q.x-b.x,q.z-b.z)).find(o=>!boardingIssue(g,b.id,o.id,b.team));}
 /** What E would do here. */
 export function deckSeen(g:Game,u:Unit,b:Riverboat,d:Deck):DeckSeen{
- if(prey(g,b))return{what:'grapnel',word:'Throw the grapnels'};if(d.helm)return{what:'letgo',word:'Let go of the helm'};
- const at=helmOf(b);if(Math.abs(d.along-at.along)<1.8&&canRowRiverboat(g,u))return{what:'helm',word:'Take the helm'};
- if(hasBelow(b)&&Math.abs(d.along)<1.5&&Math.abs(d.side)<1.6)return{what:'below',word:'Go below'};
- return shore(g,deckPlace(b,d))?{what:'ashore',word:'Step ashore'}:null;
+ if(prey(g,b)&&(d.helm||Math.abs(d.side)>boatClass(b).beam*.2||!hasBelow(b)))return{what:'grapnel',word:'Throw the grapnels'};if(d.helm)return{what:'letgo',word:'Let go of the helm'};
+ const at=helmOf(b);if(Math.abs(d.along-at.along)<1.5&&Math.abs(d.side-at.side)<1.5&&canRowRiverboat(g,u))return{what:'helm',word:'Take the helm'};
+ // at the rail one steps ashore; anywhere else on deck there is a hatch near
+ const rail=Math.abs(d.side)>boatClass(b).beam*.24||!hasBelow(b);if(rail&&shore(g,deckPlace(b,d)))return{what:'ashore',word:'Step ashore'};
+ return hasBelow(b)?{what:'below',word:'Go below'}:null;
 }
 export function takeHelm(g:Game,u:Unit,b:Riverboat,d:Deck){const old=g.state.units.find(o=>o.id===b.captain);if(old&&old!==u){old.order='hold';g.invalidateRoute(old);}g.interruptMission(u);b.captain=u.id;delete b.war;delete b.exploration;u.x=b.x;u.z=b.z;u.y=b.y;u.facing=b.facing;u.order='hold';d.helm=true;d.head=b.facing;d.way=false;takenInHand.add(b);}
 /** The helm goes to somebody else aboard, and the ship to her own wits again. */

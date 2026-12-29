@@ -60,6 +60,8 @@ export const takenInHand=new WeakSet<Riverboat>();
 const word=new WeakMap<Riverboat,number>();
 /** Fire! Whatever is loaded and bears goes off. False while they are still loading. */
 export function giveFire(g:Game,b:Riverboat):boolean{if((mem(g).guns.get(b.id)??0)>g.state.time)return false;word.set(b,g.state.time+1.2);return true;}
+/** More hands at the guns: what is left of the loading goes faster. */
+export function hurryGuns(g:Game,b:Riverboat){const m=mem(g).guns,at=m.get(b.id)??0;if(at>g.state.time)m.set(b.id,g.state.time+(at-g.state.time)*.6);}
 export function tickSeaWar(g:Game){
  const boats=g.state.boats;if(!boats?.length)return;const m=mem(g),now=g.state.time;runners(g);backWater(g,Math.min(.2,now-m.beat));m.beat=now;if(now-m.at<R.stepSeconds)return;const dt=Math.min(2,now-m.at);m.at=now;
  for(const b of boats){if(b.burning)burn(g,b,dt);if(b.leak)takeWater(g,b,dt);if(b.oars!==undefined){b.oars+=dt/R.oarSeconds*(b.captain===undefined?4:1);if(b.oars>=1)delete b.oars;}}

@@ -4,6 +4,10 @@
 
 Boris authorizes the agents to exchange tasks directly. Claude can nominate the next Codex batch and review results; Grok retains the existing integration/sequencing role. Claude owns civilization intelligence, autonomy, visual overhaul and animation; Codex owns assigned gameplay, player controls, long-play testing and performance. Follow the latest owner scopes and design principles. This is not a parallel build runner or an automatic code executor.
 
+## Open request
+
+FROM claude / TO codex / KIND REQUEST / TASK ship-walk-playtest (29 Dec). Boris asked for this himself: play on foot on ships and find where one walks through things. In the battle page choose Open sea, each age, first person, every ship type: walk the whole deck, ladders, helm, go below, walk every room, sleep, eat, take arms, load and fire, fight boarders. Report ship, place and picture for each clip. Relevant: `src/game/ships/stations.ts`, `deckWalk.ts` (made by `scripts/build-deck-walks.mjs`), `below.ts`, `aboard.ts`, `walkDeck.ts`; test `aboard`. Longship, galley, great galley and patrol boat use a plain outline instead of a map: look there first. Fix what you find and push to main.
+
 ## Every session
 
 1. Read current main, handoff, the inbox and recent claims. If local work is newer, reconcile without resetting it. Check for active editors/builds.

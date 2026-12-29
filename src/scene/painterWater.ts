@@ -50,12 +50,18 @@ export function painterWaterFragment(surface:TerrainSurface,falling:boolean,kind
   ${kind==='sea'&&!falling?`uniform vec4 uShips[${MOST_WAKES}];uniform vec4 uShipWays[${MOST_WAKES}];uniform int uShipCount;uniform float uRough;
   /* the swell: crossing trains, bent a little so that they never stand in rows */
   float seaH(vec2 p){float T=uTime;vec2 w=p+vec2(wNoise(p*.045+T*.03),wNoise(p*.045+vec2(9.,T*.03)))*9.;return sin(w.x*.19+w.y*.11+T*.8)*.34+sin(w.x*.09-w.y*.22-T*.6)*.32+sin(w.x*.52-w.y*.3+T*1.3)*.16+sin(w.x*.27+w.y*.69+T*1.55)*.13+(wNoise(p*.5+T*.35)-.5)*.34;}
-  /* white water about a hull: at the stem, along her side, and the track she leaves */
-  vec2 shipFoam(vec2 p){vec2 r=vec2(0.);float n=wNoise(p*1.7+vec2(uTime*.5,-uTime*.35)),m=wNoise(p*.75-vec2(uTime*.22,uTime*.3));for(int i=0;i<${MOST_WAKES};i++){if(i>=uShipCount)break;vec4 S=uShips[i];vec2 W=uShipWays[i].xy;vec2 d=p-S.xy;float L=S.w;if(dot(d,d)>L*L*9.+900.)continue;float si=sin(S.z),co=cos(S.z),a=d.x*si+d.y*co,s=abs(d.x*co-d.y*si),v=clamp(W.y/4.,0.,1.4),h=W.x*.5,q=L*.5-a;
-    float run=clamp(1.-pow(abs(a)/(L*.5),3.),0.,1.),side=s-h*sqrt(run);if(abs(a)<L*.5)r.x=max(r.x,(1.-smoothstep(.05,.28+.5*v,side))*step(-.6,side)*(.35+.65*v)*smoothstep(.25,.6,n+.25*v));
-    if(q>-.8){float arm=h*.35+max(q,0.)*.3,w=.22+max(q,0.)*.045;r.x=max(r.x,(1.-smoothstep(w*.4,w,abs(s-arm)))*exp(-max(q,0.)/(L*.55+2.))*v*1.5*smoothstep(.28,.62,n));}
-    float t=-L*.5-a;if(t>-L*.08){float wide=h*.75+max(t,0.)*.055,life=exp(-max(t,0.)/(L*1.1+v*14.));float in_=1.-smoothstep(wide*.55,wide,s);r.x=max(r.x,in_*life*life*v*1.25*smoothstep(.36,.68,n*.6+m*.5));r.y=max(r.y,in_*life*min(1.,v*1.2));}}
-   return r;}`:''}
+  /* the waves a hull drives: two arms that fan out from the bow, and low rollers across her track between them (Kelvin's wedge) */
+  float shipWave(vec2 p){float r=0.;for(int i=0;i<${MOST_WAKES};i++){if(i>=uShipCount)break;vec4 S=uShips[i];vec2 W=uShipWays[i].xy;vec2 d=p-S.xy;float L=S.w,v=clamp(W.y/4.,0.,1.5);if(v<.05||dot(d,d)>L*L*7.+400.)continue;float si=sin(S.z),co=cos(S.z),a=d.x*si+d.y*co,s=abs(d.x*co-d.y*si),h=W.x*.5,q=L*.46-a;if(q<-.5)continue;q=max(q,0.);
+    float len=1.6+1.5*v*v,e=s-(h*.4+q*.34),wide=.5+q*.075,fade=exp(-q/(L*.8+6.)),arm=exp(-e*e/(wide*wide));r+=arm*fade*sin((q*.62+s*1.25)*6.283/len*.62)*(.24+.3*v)*min(1.,v*2.);
+    float t=q-L*.96;if(t>0.)r+=(1.-smoothstep(.55,1.,s/(h*.4+q*.34)))*exp(-t/(L*.7+5.))*sin(t*6.283/(len*1.7))*.16*v;}return r;}
+  /* broken water: small flakes, close together where the hull cuts and thinning out behind her; and the smoother, paler water of her track */
+  vec2 shipFoam(vec2 p){vec2 r=vec2(0.);if(uShipCount==0)return r;float cell=.42;vec2 g=p+vec2(wNoise(p*.9),wNoise(p*.9+vec2(5.,2.)))*.5,q0=g/cell,ip=floor(q0),f=q0-ip;float up=step(f.x+f.y,1.),hs=wHash(ip+up*.37+floor(uTime*.9+wHash(ip+3.)*9.)*.17),many=0.;vec2 c=p+((ip+mix(vec2(.67),vec2(.33),up))-q0)*cell;
+   for(int i=0;i<${MOST_WAKES};i++){if(i>=uShipCount)break;vec4 S=uShips[i];vec2 W=uShipWays[i].xy;vec2 d=c-S.xy;float L=S.w,v=clamp(W.y/4.,0.,1.4);if(dot(d,d)>L*L*7.+400.)continue;float si=sin(S.z),co=cos(S.z),a=d.x*si+d.y*co,s=abs(d.x*co-d.y*si),h=W.x*.5,q=L*.47-a;
+    float run=clamp(1.-pow(abs(a)/(L*.5),3.),0.,1.),side=s-h*sqrt(run);
+    if(abs(a)<L*.52)many=max(many,(1.-smoothstep(-.05,.16+.5*v*smoothstep(-.2,.45,a/L),side))*(.12+v*(.35+.55*smoothstep(0.,.5,a/L))));
+    if(q>0.){float e=s-(h*.4+q*.34),w=.16+q*.035;many=max(many,exp(-e*e/(w*w))*exp(-q/(L*.42+1.5))*v*.62);}
+    float t=-L*.47-a;if(t>-.4){t=max(t,0.);float wide=h*.62+t*.07,in_=1.-smoothstep(wide*.35,wide,s),life=exp(-t/(L*.55+v*5.));many=max(many,in_*life*v*(.3+.4*exp(-t*.9)));r.y=max(r.y,(1.-smoothstep(wide*.6,wide*1.25,s))*exp(-t/(L*1.3+v*10.))*min(1.,v*1.1));}}
+   r.x=smoothstep(0.,.16,many-hs)*(.45+.4*many);return r;}`:''}
   void main(){
    ${waterCoverage(falling,kind==='river')}
    vec2 p=vWPos.xz;float T=uTime;
@@ -69,10 +75,10 @@ export function painterWaterFragment(surface:TerrainSurface,falling:boolean,kind
    float fine=wNoise(p*2.3+vec2(T*.5,-T*.4))+wNoise(p*5.1-vec2(T*.7,T*.3))*.5-.75;
    g+=vec2(fine,wNoise(p*2.1+vec2(7.,T*.45))-.5)*.05*near;
    ${kind==='river'?'float streak=wNoise(vec2(vWaterUv.x*9.,flow*1.6-T*1.4));g.y+=(streak-.5)*.055*coverage*near;':''}
-   float facet=0.,crest=0.;
+   float facet=0.,crest=0.,shipUp=0.;
    ${kind==='sea'&&!falling?`{/* near by, the sea is made of flat faces like everything else in this world */
     float cell=1.8,hold=1.-smoothstep(70.,190.,dist);g*=mix(1.-smoothstep(60.,420.,dist)*.85,.25,hold);
-    if(hold>.01){vec2 q=p/cell,ip=floor(q),f=q-ip;vec2 A,B,C;float up=step(f.x+f.y,1.);A=mix(vec2(1.),vec2(0.),up);B=mix(vec2(0.,1.),vec2(1.,0.),up);C=mix(vec2(1.,0.),vec2(0.,1.),up);float ha=seaH((ip+A)*cell),hb=seaH((ip+B)*cell),hc=seaH((ip+C)*cell),sg=up*2.-1.;vec2 sl=vec2(hb-ha,hc-ha)*sg/cell*(.2+uRough*.42);g+=sl*hold;facet=(ha+hb+hc)/3.*hold;crest=smoothstep(.62,.8,facet+.22*(wHash(ip+up*.5)-.5))*smoothstep(.45,.62,uRough+wNoise(p*.06+uTime*.05)*.35-.12)*hold;}}`:''}
+    if(hold>.01){vec2 q=p/cell,ip=floor(q),f=q-ip;vec2 A,B,C;float up=step(f.x+f.y,1.);A=mix(vec2(1.),vec2(0.),up);B=mix(vec2(0.,1.),vec2(1.,0.),up);C=mix(vec2(1.,0.),vec2(0.,1.),up);float ha=seaH((ip+A)*cell),hb=seaH((ip+B)*cell),hc=seaH((ip+C)*cell),sg=up*2.-1.;vec2 sl=vec2(hb-ha,hc-ha)*sg/cell*(.2+uRough*.42);g+=sl*hold;if(uShipCount>0){/* the ships' own waves, in smaller faces */float c2=.8;vec2 q2=p/c2,i2=floor(q2),f2=q2-i2;float u2=step(f2.x+f2.y,1.);A=mix(vec2(1.),vec2(0.),u2);B=mix(vec2(0.,1.),vec2(1.,0.),u2);C=mix(vec2(1.,0.),vec2(0.,1.),u2);float wa=shipWave((i2+A)*c2),wb=shipWave((i2+B)*c2),wc=shipWave((i2+C)*c2);g+=vec2(wb-wa,wc-wa)*(u2*2.-1.)/c2*hold*.8;shipUp=(wa+wb+wc)/3.*hold;}facet=(ha+hb+hc)/3.*hold;crest=smoothstep(.62,.8,facet+.22*(wHash(ip+up*.5)-.5))*smoothstep(.45,.62,uRough+wNoise(p*.06+uTime*.05)*.35-.12)*hold;}}`:''}
    vec3 n=normalize(vec3(-g.x,1.,-g.y));
    vec3 V=normalize(cameraPosition-vWPos);
    float ndv=clamp(dot(n,V),0.,1.);
@@ -85,7 +91,7 @@ export function painterWaterFragment(surface:TerrainSurface,falling:boolean,kind
    col=mix(col,uColor*vec3(1.34,.95,.81),mid*.48);
    col*=1.-.16*smoothstep(1.5,7.,depth)*wNoise(p*.35);
    ${kind==='sea'&&!falling?`col*=.9+facet*.2;col=mix(col,uColor*1.12,clamp(facet*.4,0.,.24));/* light through the tops of the waves */
-   vec2 ship=shipFoam(p);col=mix(col,uColor*1.18+.05,ship.y*.42);`:''}
+   col=mix(col,uColor*1.2+.04,clamp(shipUp*1.3,0.,.4));col*=1.+min(0.,shipUp)*.9;vec2 ship=shipFoam(p);col=mix(col,uColor*1.1+.03,ship.y*.3);`:''}
    // sky reflection: horizon haze low, zenith blue high
    vec3 R=reflect(-V,n);
    vec3 sky=mix(uSkyHorizon,uSkyZenith,clamp(R.y*1.6,0.,1.));

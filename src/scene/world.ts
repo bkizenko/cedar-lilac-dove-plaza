@@ -1562,9 +1562,12 @@ export class WorldView {
   private eyePose:{x:number;y:number;z:number;yaw:number;pitch:number;roll?:number;fov?:number}|null=null;
   get inFirstPerson(){return this.eyePose!==null;}
   /** Put the camera at the eye (or back on the orbit with null). Near plane drops for eye level; far and fog stay on the draw-distance bands. */
+  private roomHands:WalkerHands|null=null;private roomHandsIn:object|null=null;
   /** Hands before the eye, drawn after everything else has its place. */
   private showWalkerHands(game:Game,dt:number){
-    if(!this.walker){if(this.walkerHands)this.walkerHands.show(game,this.camera,null,dt);return;}
+    if(this.room&&this.walker){const dress=this.people?.dressOf(game,this.walker.unit.team);if(this.roomHandsIn!==this.room){this.roomHandsIn=this.room;this.roomHands=new WalkerHands(this.room.scene);}this.roomHands!.show(game,this.room.camera,this.walker,dt,dress?.look,dress?.uniform);return;}
+    if(!this.room)this.roomHandsIn=this.roomHands=null;
+    if(!this.walker||this.room){if(this.walkerHands)this.walkerHands.show(game,this.camera,null,dt);return;}
     const dress=this.people?.dressOf(game,this.walker.unit.team);(this.walkerHands??=new WalkerHands(this.scene)).show(game,this.camera,this.walker,dt,dress?.look,dress?.uniform);
   }
   /** The inside of a house, drawn alone while the player is in it. */
