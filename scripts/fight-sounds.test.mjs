@@ -13,7 +13,7 @@ test('the recordings are in the build, small, and every clip lies inside the fil
  assert.match(fs.readFileSync(root+'THIRD_PARTY_ASSETS.md','utf8'),/fight\.ogg/);
 });
 test('every event has a sound, whatever the rules leave out; old names still work',()=>{
- for(const e of FIGHT_EVENTS){assert.ok(fightParts(e).length>0,e);for(const weapon of['club','axe','spear','sword','knife','tool','sling','arrow','fist','gun','zzz'])for(const target of['flesh','hide','wood','bone','metal','stone','shield','zzz'])for(const p of fightParts(e,{weapon,target}))assert.ok(FIGHT_CLIPS[p.clip]);}
+ for(const e of FIGHT_EVENTS){if(e!=='fight:cry'&&e!=='fight:hurt')assert.ok(fightParts(e).length>0,e);assert.ok(!fightParts(e).some(p=>['cry','roar','hurt','scrap'].includes(p.clip)),'no monster voices: '+e);for(const weapon of['club','axe','spear','sword','knife','tool','sling','arrow','fist','gun','zzz'])for(const target of['flesh','hide','wood','bone','metal','stone','shield','zzz'])for(const p of fightParts(e,{weapon,target}))assert.ok(FIGHT_CLIPS[p.clip]);}
  assert.equal(fightEvent('hit'),'fight:hit');assert.equal(fightEvent('death'),'fight:fall');assert.equal(fightEvent('click'),null);assert.equal(fightEvent('toString'),null);
 });
 test('weapon and target change what is heard',()=>{
@@ -28,11 +28,11 @@ test('a big battle stays under the ceiling, merges, and still lets the horn and 
  for(const rate of[10,40,160]){const r=rng(9+rate),m=new FightMixer(rng(3)),live=[];let started=0,worst=-99,scrap=0,most=0;
   for(let t=0;t<30;t+=1/rate){
    const x=r(),e=x<.45?'fight:swing':x<.85?'fight:hit':x<.9?'fight:hurt':x<.95?'fight:cry':'fight:fall';
-   for(const v of m.plan(e,{weapon:'spear'},{gain:.3+.7*r(),pan:r()*2-1,dist:20},t)){started++;if(v.clip==='scrap')scrap++;live.push({a:t+v.delay,b:t+v.delay+v.length/v.rate,p:10**(FIGHT_LEVEL[v.clip]/10)*v.gain**2});}
+   for(const v of m.plan(e,{weapon:'spear'},{gain:.3+.7*r(),pan:r()*2-1,dist:20},t)){started++;if(v.clip==='run')scrap++;live.push({a:t+v.delay,b:t+v.delay+v.length/v.rate,p:10**(FIGHT_LEVEL[v.clip]/10)*v.gain**2});}
    const on=live.filter(v=>v.a<=t&&v.b>t);most=Math.max(most,on.length);if(on.length)worst=Math.max(worst,10*Math.log10(on.reduce((s,v)=>s+v.p,0)));}
   assert.ok(worst<=FIGHT_MIX.ceiling+1.5,`${rate}/s reached ${worst}`);assert.ok(most<=FIGHT_MIX.voices+4);assert.ok(started/30<14,`${started/30} a second`);
   if(rate>=40)assert.ok(scrap>=10,'the crowd is heard as a scuffle');
-  assert.ok(m.plan('fight:roar',{},near,30.1).some(v=>v.clip==='roar'));}
+  assert.ok(m.plan('fight:roar',{},near,30.1).some(v=>v.clip==='run'));}
 });
 test('few blows are never merged, and far ones are duller and quieter',()=>{
  const m=new FightMixer(rng(2));for(let i=0;i<10;i++)assert.ok(m.plan('fight:hit',{},near,i).every(v=>v.clip!=='scrap'));

@@ -532,3 +532,23 @@ Host and every other answer to newcomers: the realm card sent a bare word the ga
 
 **Done:** craft screen in plain words (`WhatCanBeMade.tsx` replaces the developer catalogue); sea battles: arrows never struck anybody aboard (crews are left out of the near index; `overDeck` in archery.ts), crews now carry the guns of their age, quicker guns, ships run past each other instead of lying still, stronger boarding, fleets closer, all ships picked and the bar up at the start. Every age now ends: Ancient 57 s, Medieval 82 s, Gunpowder 149 s, Industrial 150 s, Modern 183 s (measured, both sides attacking). The leader scene opens from Village > Trade ("Talk and trade") and from a neighbour's hall.
 **Next:** decks, helm and rooms on ships in first person; armies without orders; building and giving work from first person.
+
+## 34th update, 28 December 2026, evening
+What Boris wrote:
+- 19:06 "need to look at naval battles throughout history and the strategy and the combat and stuff. rams / the ramming automation is terrible … ships should sink not just light on fire and sometimes sink without being lit on fire. and they dont look realistic enough and i feel like rowers should be aon a deck below. / sailors should not cljp between decks. ships still lacking a lot of detail."
+- 19:07 (picture of the carrier) "why are all teh creations so low effort? you needd to look online for real pictures of all these ships"
+- 19:08 "there is no way these little war canoes should be able to sink air craft carriers"
+- 19:29 "the soudns people make are very unnatural and sound like zombies. / all of your vehicles are very low effort fix them / sto[ using at wikipedia"
+
+Done:
+- `ships/decks.ts` bulkOf, ramAgainst, shotAgainst, tooHighToBoard: a ship far stouter cannot be rammed, burnt, boarded or shot through; a small boat before a great bow is run down. `scripts/sea-balance.test.mjs`.
+- `sea/flood.ts`: rams and shot let water in; the crew stops small leaks, large ones sink her without any fire.
+- `sea/war.ts` ramRun: draw off, row in hard for the side, back water, come round again; a miss runs on through the line; two ships take a side each; a ship already sinking is left alone.
+- Bug of round 33: ships steered from a high bridge could not move at all (`canStep`). Fixed.
+- `scene/shipKit.ts`, `scene/shipyard.ts`: all ships remade in detail. Rowers sit under the fighting deck of the galleys; every crew has clear places to stand (`crewPlaces`).
+- `scene/vehicles.ts`: tanks, planes, balloon, lorry, anti-aircraft gun, heavy howitzer, rocket remade.
+- The voices were an actor playing orcs. All of them are off; a charge is heard as feet and shields.
+
+Tests changed on purpose: hull budget 6000 to 24000 corners, galleys carry square sails (as the trireme had), no voices in fight-sounds, a lost tank leaves a wreck (future-world).
+
+Rule from him: no Wikipedia or Wikimedia. Pictures and facts from navies, museums, archives, universities.

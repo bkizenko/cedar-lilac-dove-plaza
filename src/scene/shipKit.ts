@@ -8,6 +8,8 @@ export class Kit{
  constructor(h:Hull){this.h=h;}
  private add(g:THREE.BufferGeometry,c:string,k=1){const n=g.index?g.toNonIndexed():g;if(n!==g)g.dispose();for(const a of Object.keys(n.attributes))if(a!=='position'&&a!=='normal'&&a!=='uv')n.deleteAttribute(a);const q=n.getAttribute('position').count;if(!n.getAttribute('uv'))n.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(q*2),2));if(!n.getAttribute('normal'))n.computeVertexNormals();const col=new THREE.Color(c),a=new Float32Array(q*3);for(let i=0;i<q;i++){a[i*3]=Math.min(1,col.r*k);a[i*3+1]=Math.min(1,col.g*k);a[i*3+2]=Math.min(1,col.b*k);}n.setAttribute('color',new THREE.Float32BufferAttribute(a,3));this.parts.push(n);return this;}
  private put(g:THREE.BufferGeometry,x:number,y:number,z:number,c:string,t?:Turn,k=1){if(t?.rz)g.rotateZ(t.rz);if(t?.rx)g.rotateX(t.rx);if(t?.ry)g.rotateY(t.ry);g.translate(x,y,z);return this.add(g,c,k);}
+ /** a shape made elsewhere, in one colour */
+ solid(g:THREE.BufferGeometry,c:string){return this.add(g,c);}
  /** y is the middle */
  box(w:number,h:number,d:number,x:number,y:number,z:number,c:string,t?:Turn){return this.put(new THREE.BoxGeometry(w,h,d),x,y,z,c,t);}
  /** stands on y */

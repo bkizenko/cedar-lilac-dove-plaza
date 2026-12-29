@@ -4,6 +4,7 @@ import {GUNS,type GunKind} from '../game/guns/rules';
 import type {Gun} from '../game/guns/state';
 import {inward,topOf,WALL_TOP} from '../game/wallTop';
 import {engineShape,Shape} from './siegeEngines';
+import {gunShapes,vehicleShapes} from './vehicles';
 /** The pieces in the field, their horses, what flies, smoke, earth and fire. Plain shapes in one batch a kind. Front is +z, metres. */
 const WOOD='#8d6a43',DARK='#5f4630',IRON='#4b4f55',BRASS='#a8823c',OLIVE='#5b6350',GREEN='#56603f',STONE='#8f8b82',ROPE='#cfb889';
 /** The barrel in turned steps from breech to muzzle: [start, back radius, front radius, length], tipped up by `up`. */
@@ -23,13 +24,11 @@ const PARTS:Partial<Record<GunKind,(s:Shape)=>Shape>>={
  quickGun:s=>{const g='#3f463a';for(const x of [-.82,.82])s.spoked(.7,x,0,OLIVE,12);s.axle(g,.06,1.6,.7,0).box(OLIVE,.4,.24,2.9,0,.44,-1.35,-.17).box(g,.62,.16,.12,0,.28,-2.72).box(g,.16,.42,.1,0,.08,-2.8,.3);
   s.box(OLIVE,.62,1,.05,-.5,1.12,.36,-.12).box(OLIVE,.62,1,.05,.5,1.12,.36,-.12).box(OLIVE,.4,.34,.05,0,.76,.33,-.12).box(OLIVE,.4,.24,.05,0,1.5,.4,-.12).box(g,.3,.2,1.9,0,1,.45,-.03);
   tube(s,'#464d40',1.2,.03,[[-.55,.17,.17,.45],[.1,.13,.12,.9],[1,.105,.085,1.1]],.055);return s.axle(IRON,.03,.4,1.2,-.62,.28).box(DARK,.34,.05,.3,-.42,.86,-.85).box(IRON,.05,.4,.05,-.42,.66,-.85).ball(IRON,.07,.28,1.02,-.35);},
- airGun:s=>s.wheels(.5,.95,[-.7,.7],'#23251f').box(OLIVE,1.5,.24,2.6,0,.7,0).box('#464d40',.5,1.1,.5,0,1.2,0).box(OLIVE,1.6,1,.07,0,1.95,.55,-.35).rod('#3b4137',.1,.07,2.9,-.2,2.5,1.1,.75,7).rod('#3b4137',.1,.07,2.9,.2,2.5,1.1,.75,7).box('#464d40',.7,.4,.7,0,1.75,.05,-.7).box(DARK,2.6,.1,.16,0,.2,-1).box(DARK,2.6,.1,.16,0,.2,1),
- modernHowitzer:s=>{for(const x of [-.75,.75])s.box(GREEN,.24,.26,4.6,x*1.5,.35,-2.4,0);return s.wheels(.6,1.2,[.3],'#23251f').box(GREEN,2,.4,1.5,0,.8,0).box(GREEN,.7,.7,1.6,0,1.5,-.2,-.6).rod(GREEN,.2,.13,5.6,0,2.4,1.9,.6,10).box('#3c4430',.42,.42,.6,0,4.05,4.3,-.6);},
 };
 const OLD:Partial<Record<GunKind,Parameters<typeof engineShape>[0]>>={boltThrower:'ballista',stoneThrower:'catapult',trebuchet:'trebuchet',bombard:'bombard',mortar:'mortar',heavyHowitzer:'heavyGun',ram:'ram'};
-const pieceShape=(k:GunKind)=>PARTS[k]?PARTS[k]!(new Shape()).done():engineShape(OLD[k]!);
+const pieceShape=(k:GunKind)=>k==='airGun'||k==='modernHowitzer'?gunShapes[k]():PARTS[k]?PARTS[k]!(new Shape()).done():engineShape(OLD[k]!);
 const horse=()=>{const c='#6b4a30',s=new Shape();s.box(c,.5,.62,1.5,0,1.15,0).box(c,.26,.75,.34,0,1.65,.8,.5).box(c,.24,.26,.6,0,1.98,1.12,.25).box('#2b1d14',.1,.6,.3,0,1.8,.66,.5).box('#2b1d14',.12,.7,.12,0,1.05,-.82,-.25);for(const x of [-.17,.17])for(const z of [-.55,.55])s.box(c,.15,.95,.17,x,.46,z);return s.done();};
-const limber=()=>new Shape().spoked(.72,.84,0).spoked(.72,-.84,0).axle(IRON,.05,1.9,.72,0).box(WOOD,1.15,.16,.8,0,.86,0).box('#7a5a36',1.05,.42,.6,0,1.15,0).box(DARK,1.12,.07,.68,0,1.4,0).box(IRON,.08,.46,.63,-.35,1.15,0).box(IRON,.08,.46,.63,.35,1.15,0).box(WOOD,.12,.12,4.6,0,.84,2.5).box(WOOD,1.3,.08,.08,0,.84,.75).box(WOOD,1.3,.08,.08,0,.84,3.1).box(WOOD,.14,.14,.7,0,.74,-.6).done(),truck=()=>new Shape().wheels(.5,.95,[-1.6,1.6],'#23251f').box(GREEN,1.9,.35,5,0,.8,0).box(GREEN,1.8,1.3,1.5,0,1.6,1.6).box('#2f3a44',1.6,.5,.06,0,1.9,2.37).box('#6d7350',1.8,1.2,3,0,1.6,-.9).done();
+const limber=()=>new Shape().spoked(.72,.84,0).spoked(.72,-.84,0).axle(IRON,.05,1.9,.72,0).box(WOOD,1.15,.16,.8,0,.86,0).box('#7a5a36',1.05,.42,.6,0,1.15,0).box(DARK,1.12,.07,.68,0,1.4,0).box(IRON,.08,.46,.63,-.35,1.15,0).box(IRON,.08,.46,.63,.35,1.15,0).box(WOOD,.12,.12,4.6,0,.84,2.5).box(WOOD,1.3,.08,.08,0,.84,.75).box(WOOD,1.3,.08,.08,0,.84,3.1).box(WOOD,.14,.14,.7,0,.74,-.6).done(),truck=vehicleShapes.truck;
 type Puff={x:number;y:number;z:number;vx:number;vy:number;vz:number;at:number;life:number;from:number;to:number;kind:'smoke'|'dust'|'flash'|'soot'|'plume'|'water'};
 const PUFFS=420;
 /** Where the horses of a piece stand: before the limber, two and two. */

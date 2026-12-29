@@ -25,8 +25,8 @@ export function fightParts(e:FightEvent,d:FightDetail={}):FightPart[]{
   case 'fight:block':return w==='sword'&&t!=='wood'&&t!=='shield'?[part('metal',.8*big)]:[part(t==='wood'?'wood':'shield',big)];
   case 'fight:bow':return [part('bow'),part('arrowFly',.9,.04)];
   case 'fight:arrow':return [part(t==='wood'||t==='shield'||t==='bone'?'arrowWood':t==='flesh'||t==='hide'?'arrowFlesh':'arrowGround')];
-  case 'fight:cry':return [part('roar',.55*big,0,d.heavy?1.12:1.3)]; // a shout out of the war cry; the recorded groans sounded like the dead walking
-  case 'fight:roar':return [part('roar',big),part('run',.8,.3)];
+  case 'fight:cry':return []; // the shouts we had were an actor playing monsters, and sounded like it. No voices until there are true ones.
+  case 'fight:roar':return [part('run',1.25*big),part('shield',.9*big,.1,.92),part('metal',.5*big,.34),part('shield',.8*big,.52,.88),part('run',big,.9)]; // feet and arms: a charge without a voice
   case 'fight:hurt':return [];
   case 'fight:fall':return [part('fall',1,.16)];
   case 'fight:run':return [part('run',d.heavy?1.25:1,0,d.heavy?.95:1)];
@@ -35,7 +35,7 @@ export function fightParts(e:FightEvent,d:FightDetail={}):FightPart[]{
   case 'fight:whiz':return [part('arrowFly',d.heavy?1.1:1.5,0,d.heavy?1.7:1.12)];
  }
 }
-export const FIGHT_MIX={/** recordings that may sound together */voices:22,windowSeconds:.5,/** blows in the window before each one gets softer, and before the crowd takes over */softAfter:5,crowdAfter:12,scrapEvery:.9,
+export const FIGHT_MIX={/** recordings that may sound together */voices:22,windowSeconds:.5,/** blows in the window before each one gets softer, and before the crowd takes over */softAfter:5,crowdAfter:7,scrapEvery:.9,
  /** loudness (dB A, before the effects slider) that everything together stays under. The music sits at about -13.5 on the same scale. */ceiling:-11.5,trim:1.9,nearMetres:14,farMetres:150} as const;
 const M=FIGHT_MIX;
 /** Voices, blows and arrows each keep their own count; a horn and a charge are never crowded out. */
@@ -58,11 +58,11 @@ export class FightMixer{
   const blow=e==='fight:hit'||e==='fight:block'||e==='fight:swing';
   if(blow){this.blows=this.blows.filter(b=>b.t>now-M.windowSeconds);if(e!=='fight:swing')this.blows.push({t:now,g:space.gain,pan:space.pan});}
   const n=this.blows.length,crowded=n>M.crowdAfter;
-  if(blow&&crowded&&now>=this.nextScrap){ // many at once: one recording of a scuffle stands for them
+  if(blow&&crowded&&now>=this.nextScrap){ // many at once: feet and arms stand for them
    this.nextScrap=now+M.scrapEvery;const g=this.blows.reduce((s,b)=>s+b.g,0)/n,pan=this.blows.reduce((s,b)=>s+b.pan*b.g,0)/Math.max(.001,g*n);
-   const v=this.voice(part('scrap',Math.min(1.15,.6+n/40)),{gain:g,pan:pan*.6,dist:space.dist},now);if(v)out.push(v);
+   const near={gain:g,pan:pan*.6,dist:space.dist};{const v=this.voice(part('run',Math.min(1.15,.6+n/40)),near,now);if(v)out.push(v);}
   }
-  if(blow&&crowded&&(e==='fight:swing'||this.rand()>M.softAfter/n))return out;
+  if(blow&&crowded&&(e==='fight:swing'||this.rand()>Math.min(.3,M.softAfter*.4/n)))return out;
   const soft=blow&&n>M.softAfter?Math.sqrt(M.softAfter/n):1;
   for(const p of fightParts(e,d)){const v=this.voice({...p,gain:p.gain*soft},space,now);if(v)out.push(v);}
   return out;
