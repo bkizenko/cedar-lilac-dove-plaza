@@ -1,6 +1,7 @@
 /** What stands on each hull, built after photographs and drawings of real ships of the kind (Essex, Iowa and Fletcher classes, HMS Devastation and Victory, the trireme Olympias, the Bremen cog, the Skuldelev ships). Our own designs, not copies: no names, no numbers. Metres of the recipe; decks in game/ships/decks.ts must agree. */
 import {Kit,type V} from './shipKit';
 import {SOLAR_SHIPS} from './solarShips';
+import {STEEL_FINE} from './steelFine';
 const GREY='#828d93',PALE='#97a1a5',DARK='#3c4347',BLACK='#1d2022',DECKBLUE='#4e5a61',TEAK='#a08258',WHITE='#e4e2d8',BRASS='#c29a4a',GLASS='#22303a',WOOD='#7a5534',OAK='#5f4129',PLANK='#b08c5c',ROPE='#3a3026',RED='#8a3a2a',OCHRE='#c69a45',CANVAS='#b9ae93',YELLOW='#d3b04a';
 /** a carrier's aircraft with the wings folded back; 1 = wings spread */
 function plane(k:Kit,x:number,y:number,z:number,yaw:number,spread:boolean,c='#36506a',belly='#a9b4ba'){
@@ -11,7 +12,7 @@ function plane(k:Kit,x:number,y:number,z:number,yaw:number,spread:boolean,c='#36
 }
 function crane(k:Kit,x:number,y:number,z:number,l:number,yaw:number,c:string){const e:V=[x+Math.sin(yaw)*l,y+l*.75,z+Math.cos(yaw)*l];k.cyl(.12,.1,.5,x,y,z,c,6);k.bar([x,y+.4,z],e,.045,c,4);k.bar([x,y+.75,z],e,.03,c,3);k.bar(e,[e[0],y+l*.3,e[2]],.012,BLACK,3);}
 function lattice(k:Kit,x:number,y:number,z:number,h:number,c:string){for(const [a,b] of[[-.2,-.2],[.2,-.2],[0,.26]] as const)k.bar([x+a,y,z+b],[x+a*.3,y+h,z+b*.3],.032,c,4);for(let i=1;i<4;i++){const t=i/4,s=1-.7*t;k.bar([x-.2*s,y+h*t,z-.2*s],[x+.2*s,y+h*t,z-.2*s],.02,c,3);k.bar([x+.2*s,y+h*t,z-.2*s],[x,y+h*t,z+.26*s],.02,c,3);}k.box(1.1,.04,.04,x,y+h*.86,z,c);k.box(.7,.3,.05,x,y+h+.18,z,c,{rx:.15});k.box(.5,.04,.35,x,y+h,z,c);}
-export const SHIPYARD:Readonly<Record<string,(k:Kit)=>void>>={
+const PLAIN:Readonly<Record<string,(k:Kit)=>void>>={
  carrier(k){
   const top=3.33,H=.17,edge=(z:number)=>k.h.side(z);
   // the flight deck: wide, square ended, a little narrower at the round-down and the bow
@@ -192,3 +193,5 @@ function warGalley(k:Kit,q:G){
  for(let i=0;i<=6;i++){const z=q.z0+len*(.12+.76*i/6),x=wide(z)*.78;k.pair(.025,.3,.025,x,q.top+.15,z,WOOD);}k.pair(.03,.03,len*.78,W*.78,q.top+.3,mid,ROPE);
  if(q.tower){const z=2.2;k.block(1.25,.85,1.15,0,q.top,z,'#8f6a43');for(const x of[-.55,-.18,.18,.55])for(const e of[-1,1])k.box(.22,.22,.07,x,q.top+.96,z+e*.54,'#a57c4e');k.box(1.35,.07,1.25,0,q.top+.86,z,PLANK);for(const x of[-.85,.85]){k.block(.3,.32,.5,x*.8,q.top,.4,OAK);k.box(1,.06,.08,x*.8,q.top+.42,.62,WOOD);k.bar([x*.8,q.top+.4,.1],[x*.8,q.top+.44,.85],.03,WOOD,4);}}
 }
+/** First what gives her shape, then what a sailor would touch. */
+export const SHIPYARD:Readonly<Record<string,(k:Kit)=>void>>=Object.fromEntries(Object.entries(PLAIN).map(([id,f])=>[id,(k:Kit)=>{f(k);STEEL_FINE[id]?.(k);}]));

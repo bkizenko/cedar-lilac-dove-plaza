@@ -1,5 +1,6 @@
 /** Small parts a shipwright puts on a hull: plates, spars, ropes, guns, boats, rails. Every part carries its own paint. Used by shipyard.ts; the hull itself is lofted in shipHulls.ts. +z is the bow, y=0 the water. */
 import * as THREE from 'three';
+import {funnelGear,gunHouse,lightGun} from './shipFine';
 export type Hull={deck:(z:number)=>number;rail:(z:number)=>number;side:(z:number)=>number;/** half width at this height on her side */on:(z:number,y:number)=>number};
 export type V=readonly [number,number,number];
 type Turn={rx?:number;ry?:number;rz?:number};
@@ -40,15 +41,10 @@ export class Kit{
  /** posts and a line along the edge of the deck, both sides */
  rails(z0:number,z1:number,n:number,h:number,c:string,inset=.12,r=.018){let was:V|undefined;for(let i=0;i<=n;i++){const z=z0+(z1-z0)*i/n,x=Math.max(.05,this.h.side(z)-inset),y=this.h.rail(z);this.both([x,y,z],[x,y+h,z],r,c,3);const top:V=[x,y+h,z];if(was){this.both(was,top,r,c,3);this.both([was[0],was[1]-h*.5,was[2]],[x,y+h*.5,z],r*.8,c,3);}was=top;}return this;}
  /** A gun house of a great ship: barbette, a sloped steel box and its long barrels. yaw 0 looks ahead. */
- turret(x:number,y:number,z:number,s:number,n:number,len:number,yaw:number,c:string,dark:string,barbette=0){
-  const f=(px:number,pz:number):[number,number]=>[x+px*Math.cos(yaw)+pz*Math.sin(yaw),z-px*Math.sin(yaw)+pz*Math.cos(yaw)];
-  if(barbette>0)this.cyl(s*.62,s*.62,barbette,x,y,z,c,12);const b=y+barbette;this.cyl(s*.66,s*.66,s*.07,x,b,z,dark,12);this.taper(s*1.36,s*1.7,s*1.2,s*1.3,s*.46,x,b+s*.06,z,c,-s*.12,yaw);
-  this.box(s*1.7,s*.13,s*.16,...(([a,q]):[number,number,number]=>[a,b+s*.44,q])(f(0,-s*.55)),dark,{ry:yaw});this.block(s*.2,s*.13,s*.2,...(([a,q]):[number,number,number]=>[a,b+s*.52,q])(f(s*.3,-s*.3)),c);
-  for(let i=0;i<n;i++){const o=(i-(n-1)/2)*s*.4,[ax,az]=f(o,s*.6),[bx,bz]=f(o,s*.6+len*.35),[cx,cz]=f(o,s*.6+len),[dx,dz]=f(o,s*.6+len*1.02),up=b+s*.3;this.bar([ax,up,az],[bx,up+len*.018,bz],s*.105,c,7,s*.085);this.bar([bx,up+len*.018,bz],[cx,up+len*.05,cz],s*.07,c,6,s*.05);this.bar([cx,up+len*.05,cz],[dx,up+len*.051,dz],s*.055,'#15181a',6);}
-  return this;}
+ turret(x:number,y:number,z:number,s:number,n:number,len:number,yaw:number,c:string,dark:string,barbette=0){gunHouse(this,x,y,z,s,n,len,yaw,c,dark,barbette);return this;}
  /** a light gun in a tub, two thin barrels cocked at the sky */
- flak(x:number,y:number,z:number,s:number,yaw:number,c:string,dark:string){this.tub(s*.55,s*.32,x,y,z,c,8);this.block(s*.3,s*.34,s*.3,x,y,z,dark);const dx=Math.sin(yaw),dz=Math.cos(yaw);for(const o of[-.09,.09])this.bar([x+dz*o*s,y+s*.3,z-dx*o*s],[x+dz*o*s+dx*s*.62,y+s*.72,z-dx*o*s+dz*s*.62],s*.035,dark,4);return this;}
- funnel(x:number,y:number,z:number,w:number,d:number,h:number,rake:number,c:string,cap:string){const g=new THREE.CylinderGeometry(.5,.52,1,12),p=g.getAttribute('position');for(let i=0;i<p.count;i++){const u=p.getY(i)+.5;p.setXYZ(i,p.getX(i)*w,u*h,p.getZ(i)*d-u*h*rake);}g.computeVertexNormals();this.put(g,x,y,z,c);const t=new THREE.CylinderGeometry(.53,.53,h*.14,12);t.scale(w,1,d);this.put(t,x,y+h*.95,z-h*.95*rake,cap);const hole=new THREE.CylinderGeometry(.42,.42,.02,12);hole.scale(w,1,d);this.put(hole,x,y+h*1.022,z-h*1.02*rake,'#0c0d0e');return this;}
+ flak(x:number,y:number,z:number,s:number,yaw:number,c:string,dark:string){lightGun(this,x,y,z,s,yaw,c,dark);return this;}
+ funnel(x:number,y:number,z:number,w:number,d:number,h:number,rake:number,c:string,cap:string){const g=new THREE.CylinderGeometry(.5,.52,1,12),p=g.getAttribute('position');for(let i=0;i<p.count;i++){const u=p.getY(i)+.5;p.setXYZ(i,p.getX(i)*w,u*h,p.getZ(i)*d-u*h*rake);}g.computeVertexNormals();this.put(g,x,y,z,c);const t=new THREE.CylinderGeometry(.53,.53,h*.14,12);t.scale(w,1,d);this.put(t,x,y+h*.95,z-h*.95*rake,cap);const hole=new THREE.CylinderGeometry(.42,.42,.02,12);hole.scale(w,1,d);this.put(hole,x,y+h*1.022,z-h*1.02*rake,'#0c0d0e');funnelGear(this,x,y,z,w,d,h,rake,c,cap);return this;}
  /** a mast held by its shrouds, with the steps the crew climbs by */
  rigged(z:number,h:number,r:number,c:string,o:{n?:number;aft?:number;rope?:string;top?:number;rungs?:number;x?:number}={}){const y=this.h.deck(z),n=o.n??3,rope=o.rope??'#2c2620',up=y+h*(o.top??.72),cx=o.x??0;this.cyl(r,r*.55,h,cx,y,z,c,8);
   const foot=(i:number):V=>{const q=z-(o.aft??.25)-i*.32*(h/7);return[Math.max(.1,this.h.side(q)-.02),this.h.rail(q),q];};
