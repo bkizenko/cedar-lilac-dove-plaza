@@ -421,7 +421,13 @@ function dragAside(g:Game,p:ProductionProject,b:Building|undefined){
 export function resumeProduction(g:Game,id:number,unitId?:number):boolean{const p=g.state.production?.projects.find(p=>p.id===id&&(p.phase==='paused'||p.phase==='stored'));if(!p)return false;
  if(interruptedProduction(p))p.pauseCause='interrupted';
  const methodActor=methodRecordResumeActor(g,p,unitId);if(methodActor.issue)return false;unitId=methodActor.unitId;
- const b=g.state.buildings.find(b=>b.id===p.workplace&&g.finished(b)&&b.team===p.team);if(!b&&!['returning','unloading'].includes(p.resumePhase)){p.blockedReason='The original workplace was destroyed or changed ownership';return false;}
+ const r=PRODUCTION_RECIPES[p.recipe];
+ let b=g.state.buildings.find(b=>b.id===p.workplace&&g.finished(b)&&b.team===p.team);
+ // Only an unworked meal still carried or parked at a cache can change hearths.
+ // Work already at a site, curing batches and personal method work stay there.
+ const needsHearth=!b&&p.resumePhase==='carrying'&&p.progress===0&&!p.methodRecordWork&&
+  r.workplace==='hearth'&&preparedFoodNeedsExpiry(r);
+ if(!b&&!needsHearth&&!['returning','unloading'].includes(p.resumePhase)){p.blockedReason='The original workplace was destroyed or changed ownership';return false;}
  if(productionRecovery(p)&&!productionRecovery(p)!.waterPaid)return queueDairyVesselCleaning(g,id,unitId);
  if(p.resumePhase==='curing'){const next={...p,phase:'curing' as const};if(!claimProductionOwnership(g,next)){p.blockedReason=productionOwnershipReason(g,p);return false;}p.phase='curing';delete p.pauseCause;p.blockedReason='';return true;}
  if(p.phase==='stored'&&(!p.cacheAnchor||!g.walkable(p.cacheAnchor.x,p.cacheAnchor.z)||tightSpot(g,p.cacheAnchor)))dragAside(g,p,b);
@@ -430,15 +436,37 @@ export function resumeProduction(g:Game,id:number,unitId?:number):boolean{const 
   p.blockedReason='The parked paid batch is blocked; clear access to its saved cache location';return false;
  }
  const canCollect=productionRecovery(p)?(u:Unit)=>cleanupAdult(g,u):stored&&anchor?(u:Unit)=>g.workBoard.connected(g,u.x,u.z,anchor.x,anchor.z):undefined;
- const u=p.actorId===null?actor(g,b!,p,unitId,false,canCollect):g.state.units.find(u=>u.id===p.actorId&&(unitId===undefined||u.id===unitId)&&u.team===p.team&&free(g,u,p.id));
+ const retained=p.actorId===null?undefined:g.state.units.find(u=>u.id===p.actorId&&(unitId===undefined||u.id===unitId)&&u.team===p.team&&free(g,u,p.id));
+ let u=retained;
+ if(needsHearth){
+  const from=anchor??retained;
+  if(from){
+   const hearths=g.state.buildings.filter(site=>site.type==='hearth'&&site.team===p.team&&g.finished(site))
+    .sort((a,b)=>Math.hypot(a.x-from.x,a.z-from.z)-Math.hypot(b.x-from.x,b.z-from.z)||a.id-b.id);
+   const canReassign=(maker:Unit)=>!maker.stationOnArrival&&!maker.playerTactical&&!maker.constructionQueue&&
+    (!maker.jobLock||maker.productionProjectId===p.id)&&!maker.huntOnly&&
+    ['idle','hold','gather'].includes(maker.order)&&(!canCollect||canCollect(maker));
+   for(const site of hearths){
+    if(occupiedProductionSlots(g,site)>=productionSlots(site))continue;
+    let maker=retained;
+    if(stored)maker=actor(g,site,p,unitId,false,canReassign);
+    else if(!maker||!canReassign(maker)||!g.interactionSpot(maker,site))continue;
+    if(!maker)continue;
+    b=site;
+    u=maker;
+    break;
+   }
+  }
+  if(!b){p.blockedReason='The paid meal needs a reachable hearth with a free slot';return false;}
+ }else if(p.actorId===null&&b)u=actor(g,b,p,unitId,false,canCollect);
  if(!u){
   p.blockedReason=stored?'Need an available adult with a route to the parked batch and workplace':p.actorId===null?'Need an available adult to collect the paid batch':'The loaded batch remains with its original carrier; use Unload batch at cache or free that resident first';
   return false;
  }
  const priorOwner=commandOwnerBefore(g,u);
- const next={...p,actorId:u.id,phase:productionRecovery(p)&&!productionRecovery(p)!.waterDelivered?'carrying' as const:stored?'collecting' as const:p.resumePhase};releaseTreeWorker(g,u);if(!claimProductionOwnership(g,next)){p.blockedReason=productionOwnershipReason(g,p);return false;}
- const r=PRODUCTION_RECIPES[p.recipe],foodRole=u.foodRole===true&&(isCerealRecipe(p.recipe)||productionFoodOutput(p)>0||r.grain>0||!!r.outputs.flour);
- g.interruptMission(u);if(foodRole)u.foodRole=true;p.actorId=u.id;p.phase=next.phase;if(productionRecovery(p))p.resumePhase=next.phase;delete p.pauseCause;p.blockedReason='';u.productionProjectId=p.id;u.order='hold';u.target=null;u.node=null;g.invalidateRoute(u);commandIssued(g,u,'production',p,priorOwner);return true;
+ const next={...p,workplace:b?.id??p.workplace,actorId:u.id,phase:productionRecovery(p)&&!productionRecovery(p)!.waterDelivered?'carrying' as const:stored?'collecting' as const:p.resumePhase};releaseTreeWorker(g,u);if(!claimProductionOwnership(g,next)){p.blockedReason=productionOwnershipReason(g,next);return false;}
+ const foodRole=u.foodRole===true&&(isCerealRecipe(p.recipe)||productionFoodOutput(p)>0||r.grain>0||!!r.outputs.flour);
+ g.interruptMission(u);if(foodRole)u.foodRole=true;p.actorId=u.id;p.phase=next.phase;p.workplace=next.workplace;if(needsHearth)p.requiresSupplyDelivery=true;if(productionRecovery(p))p.resumePhase=next.phase;delete p.pauseCause;p.blockedReason='';u.productionProjectId=p.id;u.order='hold';u.target=null;u.node=null;g.invalidateRoute(u);commandIssued(g,u,'production',p,priorOwner);return true;
 }
 /** Park committed inputs physically, never refund them into available stock. */
 export function unloadProductionProject(g:Game,id:number){const p=g.state.production?.projects.find(p=>p.id===id&&live(p));if(!p)return false;if(productionRecovery(p)&&p.resumePhase!=='returning'&&p.phase!=='returning'){p.blockedReason='Cleanup water is carried to the original held vessel; pause keeps that parcel with its carrier';return false;}

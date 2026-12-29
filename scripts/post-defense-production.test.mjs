@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {writeFileSync} from 'node:fs';
 import {Game} from '../src/game/sim.ts';
 import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
-import {beginProduction,pauseProductionProject,productionIssue} from '../src/game/production.ts';
+import {serializeStoredSave} from '../src/game/storageCodec.ts';
+import {beginProduction,pauseProductionProject,productionIssue,resumeProduction} from '../src/game/production.ts';
 import {seededRandom} from './year100-witness.mjs';
 import {initializeSurvival,waterDropFor} from '../src/game/survivalNeeds.ts';
 import {supplyApproach,supplyDrops} from '../src/game/campAnchor.ts';
@@ -34,7 +36,7 @@ function drive(g,u,p,seconds,done){
  assert.ok(done(),JSON.stringify({time:g.state.time,p,at:[u.x,u.z],reason:u.workReason,emergency:u.emergency,militia:u.militia}));
 }
 
-function workshop(t,phase,{manual=false,recipe='twistCordageHand'}={}){
+function workshop(t,phase,{manual=false,recipe='twistCordageHand',raidDamage}={}){
  const random=Math.random;
  Math.random=seededRandom(7097).next;
  t.after(()=>{Math.random=random;});
@@ -66,6 +68,7 @@ function workshop(t,phase,{manual=false,recipe='twistCordageHand'}={}){
  assert.equal(g.tribe(0).spears,0);
  const enemy=startRaid(g,u);
  assert.ok(!withdrawing(enemy));
+ raidDamage?.(g,u,hearth,enemy);
  drive(g,u,p,75,()=>withdrawing(enemy)&&!u.emergency);
  assert.ok(enemy.hp<startingRaiderHealth,'the raider must take an actual hit before the fixture counts withdrawal');
  assert.equal(p.progress,progress);
@@ -161,6 +164,102 @@ test('a second alarm interrupts the same hot meal until the defender returns the
  assert.equal(g.tribe(0).spears,1);
  validateGameSnapshotForWrite(encodeGame(g));
  console.log(JSON.stringify({actorId,batchId,raider:enemyId,raidPhase:raider.seaRaid?.phase,readyMeat:4,deliveredAt:p.finished,spears:1}));
+});
+
+for(const outcome of ['another hearth','spoilage','manual resume'])test(`a defender keeps paid kitchen inputs when the original hearth falls: ${outcome}`,t=>{
+ const backup=outcome!=='spoilage',manual=outcome==='manual resume';
+ let replacementId;
+ let {g,u,p}=workshop(t,'carrying',{recipe:'cookMeat',manual,raidDamage(world,maker,hearth,raider){
+  assert.equal(world.state.production.projects.at(-1).progress,0);
+  if(backup){
+   const site=world.findDryFoundation('hearth',hearth.x-13,hearth.z+9,30,
+    (x,z)=>world.placementValid('hearth',x,z)&&world.workBoard.connected(world,maker.x,maker.z,x,z));
+   assert.ok(site,'a second kitchen on the same reachable bank');
+   const replacement=world.makeBld('hearth',site.x,site.z,0);
+   world.state.buildings.push(replacement);
+   replacementId=replacement.id;
+  }
+  hearth.hp=1; // Start from a damaged hearth and exercise the real raid damage and loss path.
+  world.dealDamage(raider,hearth);
+  assert.equal(hearth.hp,0);
+ }});
+ const actorId=u.id,batchId=p.id,original=p.workplace;
+ assert.ok(u.demobilizing&&u.militia);
+ assert.equal(g.tribe(0).spears,0);
+ const save=()=>{
+  const raw=JSON.parse(JSON.stringify(encodeGame(g)));
+  validateGameSnapshotForWrite(raw);
+  return raw;
+ };
+ const load=raw=>{
+  g=decodeGame(raw);
+  g.state.paused=false;
+  u=g.state.units.find(person=>person.id===actorId);
+  p=g.state.production.projects.find(project=>project.id===batchId);
+ };
+ const checkpoint=save();
+ if(outcome==='another hearth'&&process.env.HW_LOST_HEARTH_FIXTURE)writeFileSync(process.env.HW_LOST_HEARTH_FIXTURE,JSON.stringify({
+  payload:serializeStoredSave(checkpoint),actorId,batchId,original,replacementId,time:g.state.time,
+ }));
+ load(checkpoint);
+ assert.ok(u.demobilizing&&u.militia);
+ assert.equal(p.actorId,actorId);
+ assert.equal(p.workplace,original);
+ assert.equal(p.progress,0);
+ const meals=[];
+ g.onProductionDelivery=receipt=>meals.push(receipt);
+ drive(g,u,p,50,()=>!u.militia);
+ assert.equal(g.tribe(0).spears,1);
+ assert.equal(p.actorId,actorId);
+ assert.equal(u.productionProjectId,batchId);
+ assert.deepEqual(meals,[]);
+ if(backup){
+  const site=g.state.buildings.find(b=>b.id===replacementId);
+  assert.ok(g.finished(site)&&g.interactionSpot(u,site));
+  if(manual){
+   const waitUntil=g.state.time+12;
+   drive(g,u,p,15,()=>g.state.time>=waitUntil);
+   assert.equal(p.phase,'paused');
+   assert.equal(p.pauseCause,'manual');
+   assert.equal(p.workplace,original);
+   assert.deepEqual(meals,[]);
+   assert.equal(resumeProduction(g,batchId,actorId),true,p.blockedReason);
+  }
+  drive(g,u,p,65,()=>p.phase==='working');
+  assert.equal(p.workplace,replacementId);
+  assert.ok(g.buildingWorkReached(u,site),'the cook actually reached the alternate hearth');
+  load(save());
+  g.onProductionDelivery=receipt=>meals.push(receipt);
+  assert.equal(p.actorId,actorId);
+  assert.equal(p.workplace,replacementId);
+  drive(g,u,p,55,()=>p.phase==='complete');
+  assert.deepEqual(meals.map(r=>[r.projectId,r.carrierId,r.readyFood.meat]),[[batchId,actorId,4]]);
+  assert.equal(g.state.production.metrics.lost.rawMeat??0,0);
+  console.log('lost hearth delivery',JSON.stringify({actorId,batchId,original,replacementId,at:p.finished,meat:4,spears:1}));
+ }else{
+  const beforeSpoilage=p.started+230;
+  drive(g,u,p,235,()=>g.state.time>=beforeSpoilage);
+  assert.equal(p.phase,'stored');
+  assert.equal(p.resumePhase,'carrying');
+  assert.equal(p.actorId,null);
+  assert.equal(u.productionProjectId,undefined);
+  assert.equal(p.workplace,original);
+  assert.ok(p.cacheAnchor,'the original paid load is parked at a physical cache');
+  assert.equal(g.state.production.metrics.lost.rawMeat??0,0);
+  load(save());
+  g.onProductionDelivery=receipt=>meals.push(receipt);
+  drive(g,u,p,20,()=>p.phase==='lost');
+  assert.match(p.blockedReason,/spoiled/);
+  assert.deepEqual(meals,[]);
+  assert.equal(g.state.production.metrics.lost.rawMeat,4);
+ }
+ load(save());
+ assert.equal(u.productionProjectId,undefined);
+ assert.equal(g.tribe(0).spears,1);
+ assert.equal(g.state.production.metrics.logsUsed,1);
+ assert.equal(g.state.production.metrics.consumed.rawMeat,4);
+ assert.equal(g.state.production.metrics.foodOutputsProduced?.meat??0,backup?4:0);
+ assert.equal(g.state.production.projects.length,1);
 });
 
 function returningWorkshop(t,dropType='barracks'){
