@@ -4,7 +4,7 @@ import {isDependent} from './settlement';
 import {weaponStockTotal} from './armingCall';
 import {isRouted} from './battleState';
 import {missionMayTargetCivilian} from './conflictIntent';
-import {withdrawingRaider} from './demobilization';
+import {canReturnAfterDefense,withdrawingRaider} from './demobilization';
 import {livePrisonerGuardIds} from './prisonerGuardQueries';
 import {DEFENSE_RULES,activeRaider,advanceHornDefenders,defenseMobilizationStatus,explicitArmedOrder,localLootPursuit,mobilize,onOffensiveOrder,protectedDefenseDuty,threatens,villageCenters,visibleLandDefenseThreat} from './defense';
 
@@ -65,6 +65,24 @@ export function soundHorn(g:Game,centres:readonly Point[],everywhere:boolean){
  const inside=(u:Point)=>centres.some(c=>dist(c,u)<=DEFENSE_RULES.localMobilizationMetres),all=hornFoes(g,true);
  const locals=everywhere?[]:g.state.units.filter(u=>u.team===0&&u.hp>0&&inside(u));
  const foes=everywhere?all:all.filter(e=>inside(e)||locals.some(u=>dist(u,e)<=R.nearOursMetres));
+ // A direct attack on a returning loan bearer can be just outside the local
+ // radius. Admit it for that resident only, within their own village's horn.
+ const returningThreats=new Map<Unit,Unit[]>();
+ if(!everywhere){
+  const homes=villageCenters(g,0);
+  const nearestHome=(point:Point)=>homes.reduce((a,b)=>dist(point,b)<dist(point,a)?b:a);
+  const selectedHomes=new Set(centres.map(nearestHome));
+  for(const enemy of all){
+   const u=enemy.target;
+   if(enemy.order!=='attack'||u?.kind!=='unit'||u.team!==0||!u.demobilizing||inside(u)||
+      !canReturnAfterDefense(g,u)||dist(u,enemy)>=35||!centres.some(c=>dist(c,u)<=R.farthestLocal))continue;
+   const home=homes.find(h=>'id' in h&&h.id===u.homeHall)??nearestHome(u);
+   if(!selectedHomes.has(home))continue;
+   let threats=returningThreats.get(u);
+   if(!threats)returningThreats.set(u,threats=[]);
+   threats.push(enemy);
+  }
+ }
  // Partial release or integration can clear the escort shortcut while
  // another prisoner still relies on the same guard.
  const custodyGuards=livePrisonerGuardIds(g.state.units);
@@ -73,14 +91,15 @@ export function soundHorn(g:Game,centres:readonly Point[],everywhere:boolean){
  const alert=(u:Unit)=>{const known=!!u.emergency;mobilize(g,u);u.emergency!.until=Math.max(u.emergency!.until,g.state.time+DEFENSE_RULES.manualAlarmSeconds);if(!known){metrics.residentsAlerted++;if(!u.emergency!.defending)metrics.shelterOrders++;}};
  for(const u of g.state.units){
   if(u.team!==0||u.hp<=0||u.prisoner||u.boat||isRouted(u))continue;
-  const near=foes.some(e=>dist(e,u)<35);if(!near&&!inside(u)&&!(everywhere&&foes.length))continue;
+  const direct=returningThreats.get(u),threats=direct?[...foes,...direct]:foes;
+  const near=threats.some(e=>dist(e,u)<35);if(!near&&!inside(u)&&!(everywhere&&foes.length))continue;
   if(!near&&(protectedDefenseDuty(g,u)||custodyGuards.has(u.id))){kept++;continue;}
   // Already at the enemy, or marching there on the player's word: the horn asks nothing else of them.
   if(!u.emergency&&(onOffensiveOrder(u)||explicitArmedOrder(g,u)&&(u.order==='attack'||u.order==='attackmove')&&(u.order==='attackmove'||!!u.target&&u.target.hp>0))){charging++;continue;}
   if(!able(g,u)){if(inside(u)||near){alert(u);u.workReason='Horn: finding shelter';sheltering++;}continue;}
   delete u.withdraw;
   // Mobilizing first lets kept arms and loot pursuit count.
-  const foe=nearestFoe(g,u,foes);if(!foe&&foes.length){blocked++;if(!inside(u))continue;}
+  const foe=nearestFoe(g,u,threats);if(!foe&&threats.length){blocked++;if(!inside(u))continue;}
   alert(u);const em=u.emergency!;
   if(!foe){quiet.push(u);continue;}
   em.horn={x:foe.x,z:foe.z};em.rush=true;const hall=everywhere?g.state.buildings.find(b=>b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b)&&dist(b,foe)<=DEFENSE_RULES.localMobilizationMetres):undefined;if(hall)em.rallyHall=hall.id;
@@ -94,7 +113,8 @@ export function soundHorn(g:Game,centres:readonly Point[],everywhere:boolean){
  metrics.protectedDuties+=kept;
  const raiders=foes.filter(e=>activeRaider(g,e));if(raiders.length&&!everywhere)advanceHornDefenders(g,centres,raiders,raiders);
  g.onSfx('horn');
- const said=foes.length?charging?`${charging} charging`:'Nobody can reach them':'No enemy in sight',more=[foes.length&&charging&&blocked?`${blocked} cannot reach them`:'',watching&&!charging?`${watching} on watch`:'',sheltering?`${sheltering} sheltering`:''].filter(Boolean);
+ const attackSeen=foes.length||returningThreats.size;
+ const said=charging?`${charging} charging`:attackSeen?'Nobody can reach them':'No enemy in sight',more=[attackSeen&&charging&&blocked?`${blocked} cannot reach them`:'',watching&&!charging?`${watching} on watch`:'',sheltering?`${sheltering} sheltering`:''].filter(Boolean);
  g.banner([said,...more].join(' · '),5);
  return {ready:charging+watching,vulnerable:sheltering,protected:kept+blocked};
 }

@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 29 · A renewed horn reaches a returning cook at the village edge.** A visible raider directly attacked the cook beyond the usual horn radius. After Continue, the cook repelled the attacker, returned one spear and delivered the original four-meat batch. C00 remains open. [Renewed horn replay](docs/playtests/defense-hearth-relief-dec25/README.md#renewed-horn-outside-the-village-radius)
+
 **Dec 29 · A farmer returns to the staffed field after a raid.** With Auto off, the original farmer returned one spear and physically delivered the 38 pulses left in the field after Continue. Release and capture prevent a return to that field. C00 and C09 remain open. [Field replay](docs/playtests/defense-work-trace-dec24/README.md#a-manually-staffed-field-after-a-raid)
 
 **Dec 29 · A defender cooks the paid meal after a raid destroys its hearth.** The already-paid load can go to a reachable owned hearth after the spear is back in stock. The same cook delivers four meat after Continue. C00 and C09 remain open. Next compare Manual Staff on a ripe field with and without an alarm. [Lost-hearth replay](docs/playtests/defense-hearth-relief-dec25/README.md#the-destination-hearth-is-destroyed-before-cooking)
