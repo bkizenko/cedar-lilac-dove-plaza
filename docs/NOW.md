@@ -620,3 +620,13 @@ Known: a town assault with 400 people takes 16 ms a step here (30 ms at worst); 
 Old fault, still open: raider-bands 3 and 4 (a band that sails to a second town brings nothing home) fail since before round 35.
 
 Still to do from him: the analysis of what is missing, with what can be entered.
+
+## 38th update, 29 December 2026
+Done:
+- `game/workRooms.ts`, `scene/workRoomArt.ts`: 72 more workplaces can be gone into in first person, each with its own inside (mills, schools, hospitals, furnace halls, power station, tank works, reactor, computer hall, spaceport and so on). 93 of 142 kinds now; the other 49 are fields, walls, wells, mines and yards under the sky. Who works in the house is seen at work in it.
+- `scene/jetAge.ts`, `air/rules.ts`: jet fighter with rockets that find other planes, flying wing that guns see late, armed helicopter that stands in the air (Atomic on), drone (Solar). The propeller planes now end with the Atomic age. Built at the air base; all peoples use them; carriers launch jets. Same detail as the ships.
+- `pursuit.ts`: raiders who had come to talk and been paid were cut down by our own guards on the way home. They may go in peace now.
+- `raider-bands` 3: raiders must first have heard of a village (rule of 2e7359c11); the test now says so. All 19 pass.
+- Looked at elephants, horse archers, chariots and all new craft from close by inside a running battle.
+
+Still to do from him: plain words in the deep screens, light animation at the work buttons, 60 pictures a second measured on his Mac.

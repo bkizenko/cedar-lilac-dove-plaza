@@ -5,6 +5,7 @@ import type {Unit} from './types';
 import {canReturnAfterDefense,protectedStandingService,withdrawingRaider} from './demobilization';
 import {isLeaving,type Pursuit} from './battleState';
 import {isDependent} from './settlement';
+import {peacefulFrontierVisitor} from './frontierRaids';
 import {chaseHook} from './pursuitHook';
 import {passiveRaidScout} from './defenseVisitors';
 import {activeRaider,explicitArmedOrder,onOffensiveOrder,protectedDefenseDuty,villageCenters} from './defense';
@@ -18,9 +19,11 @@ export const PURSUIT={/** seconds between looks */every:1,/** they set out when 
 const reviewAt=new WeakMap<Game['state'],number>();
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 const armed=(u:Unit)=>!!u.militia||!['worker','leader'].includes(u.type);
-const beaten=(e:Unit)=>e.hp>0&&!e.prisoner&&!e.shelterId&&!e.boat&&(withdrawingRaider(e)&&!e.campReport||isLeaving(e)||!!e.rout);
+/** Who came to talk or trade, and goes home with what was agreed: a bargain struck is not spoiled by a spear in the back. */
+const inPeace=(e:Unit)=>peacefulFrontierVisitor(e)&&e.order!=='attack'&&e.order!=='attackmove';
+const beaten=(e:Unit)=>e.hp>0&&!inPeace(e)&&!e.prisoner&&!e.shelterId&&!e.boat&&(withdrawingRaider(e)&&!e.campReport||isLeaving(e)||!!e.rout);
 /** Raiders who have caught their breath out there and will come again. */
-const waiting=(g:Game,e:Unit,team:number)=>e.team===3&&armed(e)&&e.hp>0&&!e.prisoner&&!e.boat&&!passiveRaidScout(e)&&activeRaider(g,e,team)&&['idle','hold','move'].includes(e.order);
+const waiting=(g:Game,e:Unit,team:number)=>e.team===3&&!inPeace(e)&&armed(e)&&e.hp>0&&!e.prisoner&&!e.boat&&!passiveRaidScout(e)&&activeRaider(g,e,team)&&['idle','hold','move'].includes(e.order);
 const rider=(u:Unit)=>u.type==='cavalry';
 /** Soldiers by trade all go after a beaten enemy; called-up villagers only as many as it takes. */
 const soldier=(g:Game,u:Unit)=>protectedStandingService(g,u)||!u.militia&&!['worker','leader','gunner'].includes(u.type);

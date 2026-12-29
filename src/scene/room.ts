@@ -1,5 +1,6 @@
 /** The inside of one house: its own small scene, drawn alone while the player is in there. Made from src/game/roomPlan.ts; nothing of the world outside is drawn, so it is light on any machine. */
 import {furnishShip,hullShell} from './shipRoom';
+import {furnishWork} from './workRoomArt';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type {Game} from '../game/sim';
@@ -13,7 +14,7 @@ import type {PeopleWorld} from './characterRigLayer';
 import {cultureForSkin} from './civPeople';
 import {dressedOf} from '../ui/relations/dressed';
 
-type G=THREE.BufferGeometry;
+type G=THREE.BufferGeometry;type Light={x:number;y:number;z:number;big:boolean;steady?:boolean;bare?:boolean};
 const col=new THREE.Color();
 function paint(g:G,c:string,shade=.12){const q=g.index?g.toNonIndexed():g;for(const k of Object.keys(q.attributes))if(!['position','normal'].includes(k))q.deleteAttribute(k);const n=q.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i+=3){col.set(c);const f=1-shade*((Math.imul(i+7,2654435761)>>>0)/4294967296);for(let j=0;j<3;j++){a[(i+j)*3]=col.r*f;a[(i+j)*3+1]=col.g*f;a[(i+j)*3+2]=col.b*f;}}q.setAttribute('color',new THREE.BufferAttribute(a,3));return q;}
 const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),S=new THREE.Vector3(1,1,1),T=new THREE.Vector3();
@@ -35,9 +36,9 @@ function surface(kind:'daub'|'wood'|'stone'|'plaster'|'panel'|'earth'|'boards'|'
  else speck(kind==='earth'?2200:1300,kind==='plaster'?.05:.13,4,4);
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t;
 }
-const LOOK=(age:number,kind:RoomPlan['kind'])=>kind==='cabin'?age>=7?{wall:'panel',wc:'#aeb6b6',floor:'panel',fc:'#6f777b',beam:'#8d979b',roof:'#a2abad'}as const:{wall:'wood',wc:'#6f4c2b',floor:'boards',fc:'#80603b',beam:'#4a3320',roof:'#6a4a2b'}as const:age>=11?{wall:'panel',wc:'#cfd6da',floor:'panel',fc:'#8f989e',beam:'#a9b2b8',roof:'#b9c1c6'}as const:age>=8?{wall:'plaster',wc:'#cdbf9f',floor:'boards',fc:'#7d5836',beam:'#6d4c30',roof:'#c9c0ac'}as const:age>=5?{wall:kind==='holy'||kind==='hall'?'stone':'plaster',wc:kind==='holy'||kind==='hall'?'#8f8877':'#bfae8b',floor:kind==='home'||kind==='shop'?'boards':'flags',fc:kind==='home'||kind==='shop'?'#77532f':'#7d766a',beam:'#4f3620',roof:'#5f4427'}as const:age>=2?{wall:kind==='home'?'daub':'wood',wc:kind==='home'?'#a98a5e':'#80592f',floor:'earth',fc:'#6d5334',beam:'#553a20',roof:'#8d7440'}as const:{wall:kind==='home'?'daub':'wood',wc:kind==='home'?'#99784c':'#7a552f',floor:'earth',fc:'#654c2f',beam:'#5a4024',roof:'#88703e'}as const;
+const LOOK=(age:number,kind:RoomPlan['kind']):{wall:Parameters<typeof surface>[0];wc:string;floor:Parameters<typeof surface>[0];fc:string;beam:string;roof:string}=>kind==='works'?age>=10?{wall:'panel',wc:'#d3dadd',floor:'panel',fc:'#8a949a',beam:'#aab4b9',roof:'#bcc5c9'}:age>=8?{wall:'plaster',wc:'#aeb3ad',floor:'panel',fc:'#6d7575',beam:'#59646a',roof:'#959c9b'}:age>=5?{wall:'stone',wc:'#8a5a48',floor:'flags',fc:'#6f6a62',beam:'#3f4446',roof:'#5b5148'}:{wall:'wood',wc:'#76532f',floor:'earth',fc:'#665035',beam:'#4c351e',roof:'#7a6238'}:kind==='public'?age>=10?LOOK(age,'works'):age===3||age===4?{wall:'stone',wc:'#a89c84',floor:'flags',fc:'#8d8271',beam:'#553a20',roof:'#8d6a42'}:LOOK(age,'hall'):kind==='craft'?LOOK(age,'shop'):kind==='cabin'?age>=7?{wall:'panel',wc:'#aeb6b6',floor:'panel',fc:'#6f777b',beam:'#8d979b',roof:'#a2abad'}as const:{wall:'wood',wc:'#6f4c2b',floor:'boards',fc:'#80603b',beam:'#4a3320',roof:'#6a4a2b'}as const:age>=11?{wall:'panel',wc:'#cfd6da',floor:'panel',fc:'#8f989e',beam:'#a9b2b8',roof:'#b9c1c6'}as const:age>=8?{wall:'plaster',wc:'#cdbf9f',floor:'boards',fc:'#7d5836',beam:'#6d4c30',roof:'#c9c0ac'}as const:age>=5?{wall:kind==='holy'||kind==='hall'?'stone':'plaster',wc:kind==='holy'||kind==='hall'?'#8f8877':'#bfae8b',floor:kind==='home'||kind==='shop'?'boards':'flags',fc:kind==='home'||kind==='shop'?'#77532f':'#7d766a',beam:'#4f3620',roof:'#5f4427'}as const:age>=2?{wall:kind==='home'?'daub':'wood',wc:kind==='home'?'#a98a5e':'#80592f',floor:'earth',fc:'#6d5334',beam:'#553a20',roof:'#8d7440'}as const:{wall:kind==='home'?'daub':'wood',wc:kind==='home'?'#99784c':'#7a552f',floor:'earth',fc:'#654c2f',beam:'#5a4024',roof:'#88703e'}as const;
 const WOOD='#7b5431',DARK='#573a20',CLAY='#a8623a',FUR=['#7d6248','#5f4a38','#a48a66'],TAU=Math.PI*2;
-function furnish(p:Pile,t:Thing,age:number,team:string,lights:{x:number;y:number;z:number;big:boolean;steady?:boolean}[],roof:number){
+function furnish(p:Pile,t:Thing,age:number,team:string,lights:Light[],roof:number){
  p.at(t.x,t.z,(t.r??0)*Math.PI/2);const seed=Math.abs(Math.round(t.x*13+t.z*29));
  switch(t.k){
   case'fire':case'bigfire':{const R=t.k==='fire'?.48:.8,n=t.k==='fire'?9:13;for(let i=0;i<n;i++){const a=i/n*TAU;p.ball(i%2?'#6f6a62':'#857d70',.13+.03*(i%3),Math.cos(a)*R,.08,Math.sin(a)*R,.8,6);}p.rod('#1d1713',R*.8,R*.8,.03,0,.02,0,0,0,0,14);for(let i=0;i<4;i++)p.rod('#3a2516',.06,.05,R*1.5,0,.12+.03*i,0,Math.PI/2,i*.8,.12);
@@ -73,7 +74,7 @@ export class Room{
  readonly scene=new THREE.Scene();readonly camera=new THREE.PerspectiveCamera(66,1,.05,60);
  private people=new BlockStage();private dresser=new BlockDresser(this.people.blocks);private dressed=new Map<number,{o:ReturnType<BlockDresser['dress']>;skin:ReturnType<typeof dressedOf>}>();private flames:THREE.Mesh[]=[];private glow:THREE.PointLight[]=[];private textures:THREE.Texture[]=[];private trash:{dispose():void}[]=[];private time=0;private pose=newPose();
  constructor(readonly plan:RoomPlan,private g:Game,team:number){
-  const p=plan,L=LOOK(p.age,p.kind),pile=new Pile(),lights:{x:number;y:number;z:number;big:boolean;steady?:boolean}[]=[],X=p.w/2,Z=p.d/2,H=p.h,tint=TEAM_STYLE[team]?.unit??'#a04030',day=!g.isNight();
+  const p=plan,L=LOOK(p.age,p.kind),pile=new Pile(),lights:Light[]=[],X=p.w/2,Z=p.d/2,H=p.h,tint=TEAM_STYLE[team]?.unit??'#a04030',day=!g.isNight();
   this.scene.background=new THREE.Color('#120d09');
   const mat=(k:Parameters<typeof surface>[0],c:string,u:number,v:number,side:THREE.Side=THREE.FrontSide)=>{const t=surface(k,c);t.repeat.set(u,v);this.textures.push(t);const m=new THREE.MeshLambertMaterial({map:t,side});this.trash.push(m);return m;},mesh=(geo:G,m:THREE.Material,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);this.trash.push(geo);this.scene.add(o);return o;};
   if(p.hull)hullShell(p,pile,(geo,m)=>{mesh(geo,m);},(k,c)=>mat(k,c,1,1,THREE.DoubleSide),c=>{const m=new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide});this.trash.push(m);return m;},day);
@@ -84,7 +85,7 @@ export class Room{
   }else{
    mesh(new THREE.PlaneGeometry(p.w,p.d),mat(L.floor,L.fc,p.w/2.4,p.d/2.4),0,0,0,-Math.PI/2);
    const side=mat(L.wall,L.wc,p.d/2.6,H/2.6),front=mat(L.wall,L.wc,p.w/2.6,H/2.6);mesh(new THREE.PlaneGeometry(p.w,H),front,0,H/2,-Z);mesh(new THREE.PlaneGeometry(p.w,H),front,0,H/2,Z,0,Math.PI);mesh(new THREE.PlaneGeometry(p.d,H),side,-X,H/2,0,0,Math.PI/2);mesh(new THREE.PlaneGeometry(p.d,H),side,X,H/2,0,0,-Math.PI/2);
-   const flat=p.kind==='cabin'||p.age>=8&&p.kind!=='holy',rise=flat?0:Math.min(2.2,X*.55);if(flat)mesh(new THREE.PlaneGeometry(p.w,p.d),mat('plaster',L.roof,2,2),0,H,0,Math.PI/2);
+   const flat=p.kind==='cabin'||p.age>=8&&p.kind!=='holy'||p.kind==='works'&&p.age>=6,rise=flat?0:Math.min(2.2,X*.55);if(flat)mesh(new THREE.PlaneGeometry(p.w,p.d),mat('plaster',L.roof,2,2),0,H,0,Math.PI/2);
    else{const l=Math.hypot(X,rise),r=mat(p.age>=5?'wood':'thatch',L.roof,p.d/2,l/2,THREE.DoubleSide);for(const q of[-1,1]){const v=new Float32Array([q*X,H,-Z,0,H+rise,-Z,0,H+rise,Z,q*X,H,-Z,0,H+rise,Z,q*X,H,Z]),geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(v,3));geo.setAttribute('uv',new THREE.BufferAttribute(new Float32Array([0,0,0,1,1,1,0,0,1,1,1,0]),2));geo.computeVertexNormals();mesh(geo,r);}
     const gable=new THREE.Shape([new THREE.Vector2(-X,0),new THREE.Vector2(X,0),new THREE.Vector2(0,rise)]);for(const s of[-1,1])mesh(new THREE.ShapeGeometry(gable),mat(L.wall,L.wc,.4,.4,THREE.DoubleSide),0,H,s*Z);}
    pile.at(0,0);for(let i=0,n=Math.max(2,Math.round(p.d/2.2));i<=n;i++){const z=-Z+.09+i*(p.d-.18)/n;pile.box(L.beam,p.w,.2,.18,0,H-.08,z);for(const s of[-1,1])pile.box(L.beam,.17,H,.17,s*(X-.07),H/2,z);if(!flat)pile.box(L.beam,.12,rise,.12,0,H+rise/2,z);}
@@ -96,14 +97,14 @@ export class Room{
   if(!p.hull){const dz=Z-(p.round?.12:.03),glare=new THREE.MeshBasicMaterial({color:day?'#fff3d6':'#33456b'});this.trash.push(glare);mesh(new THREE.PlaneGeometry(1.16,1.98),glare,0,.99,dz,0,Math.PI);pile.at(0,dz-.05);
   for(let i=0;i<5;i++)pile.box(i%2?'#6d4a2a':'#77522f',.2,1.9,.05,-.42+i*.21,.95,0);for(const y of[.4,1.5])pile.box(DARK,1.05,.12,.04,0,y,-.04);for(const s of[-1,1])pile.box(L.beam,.14,2.1,.16,s*.63,1.05,0);pile.box(L.beam,1.42,.16,.18,0,2.08,0);pile.ball('#b89a55',.05,.36,1,-.06);}
 if(p.hull&&!p.hull.lamps){const bulb=new THREE.MeshBasicMaterial({color:'#ffd58a'}),n=Math.max(2,Math.min(5,Math.round(p.d/5)));this.trash.push(bulb);for(let i=0;i<n;i++){const z=-Z+(i+.5)*p.d/n,x=(i%2?1:-1)*.42;pile.at(0,0).rod('#2e2a24',.008,.008,.24,x,H-.3,z,0,0,0,4);pile.rod('#3a3128',.085,.085,.03,x,H-.42,z,0,0,0,8);pile.rod('#3a3128',.09,.09,.03,x,H-.64,z,0,0,0,8);for(let k=0;k<4;k++)pile.rod('#3a3128',.008,.008,.22,x+Math.cos(k*1.57)*.075,H-.53,z+Math.sin(k*1.57)*.075,0,0,0,4);mesh(new THREE.CylinderGeometry(.05,.05,.15,8),bulb,x,H-.53,z);if(i%Math.ceil(n/3)===0){const q=new THREE.PointLight('#ffc98a',11,10,1.5);q.position.set(x,H-.6,z);q.userData={at:11};this.glow.push(q);this.scene.add(q);}}}
-  for(const t of p.things){pile.at(t.x,t.z,(t.r??0)*Math.PI/2);if(!p.hull||!furnishShip(pile,t,p,lights,tint))furnish(pile,t,p.age,tint,lights,H);}
+  for(const t of p.things){pile.at(t.x,t.z,(t.r??0)*Math.PI/2);if(!furnishWork(pile,t,p,lights,tint)&&!furnishShip(pile,t,p,lights,tint))furnish(pile,t,p.age,tint,lights,H);}
   const all=mergeGeometries(pile.list,false);for(const q of pile.list)q.dispose();if(all){const m=new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true});this.trash.push(m);mesh(all,m);}
   const flame=[new THREE.MeshBasicMaterial({color:'#ff8a2a',transparent:true,opacity:.85}),new THREE.MeshBasicMaterial({color:'#ffd873',transparent:true,opacity:.95})];this.trash.push(...flame);
-  for(const l of lights){const k=l.steady?.18:l.big?1.5:1;for(let i=0;i<(l.steady?1:5);i++){const f=mesh(new THREE.ConeGeometry(.13*k,.5*k,6),flame[i%2],l.x+(l.steady?0:Math.cos(i*2.5)*.12*k),l.steady?l.y-.08:.34*k,l.z+(l.steady?0:Math.sin(i*2.5)*.12*k));f.userData.k=i;this.flames.push(f);}
+  for(const l of lights){const k=l.steady?.18:l.big?1.5:1;for(let i=0;i<(l.bare?0:l.steady?1:5);i++){const f=mesh(new THREE.ConeGeometry(.13*k,.5*k,6),flame[i%2],l.x+(l.steady?0:Math.cos(i*2.5)*.12*k),l.steady?l.y-.08:.34*k,l.z+(l.steady?0:Math.sin(i*2.5)*.12*k));f.userData.k=i;this.flames.push(f);}
    if(this.glow.length<4){const q=new THREE.PointLight('#ffc08a',l.steady?3:l.big?17:8.5,l.steady?6:15,1.7);q.position.set(l.x,l.steady?l.y:l.y+.65,l.z);q.userData={at:q.intensity};this.glow.push(q);this.scene.add(q);}}
   if(p.hull?.lamps){const c=p.hull.lamps,bulb=new THREE.MeshBasicMaterial({color:c}),n=Math.max(2,Math.round(p.d/4.5));this.trash.push(bulb);for(let i=0;i<n;i++){const z=-Z+(i+.5)*p.d/n;mesh(new THREE.BoxGeometry(.7,.05,.16),bulb,0,H-.2,z);if(i%Math.ceil(n/3)===0){const q=new THREE.PointLight(c,13,11,1.5);q.position.set(0,H-.45,z);q.userData={at:13,steady:1};this.glow.push(q);this.scene.add(q);}}}
   if(p.things.some(t=>t.k==='lamp')){const q=new THREE.PointLight('#fff0cf',26,16,1.5);q.position.set(0,H-.7,0);q.userData={at:26,steady:1};this.glow.push(q);this.scene.add(q);}
-  this.scene.add(new THREE.HemisphereLight(day?'#e6e8ea':'#7d86a5','#6b5a48',(day?1.75:.7)*(p.hull?.shape==='wood'?1.35:1)));const out=new THREE.PointLight(day?'#ffe9c2':'#6e83b8',day?7:2,7,1.6);out.position.set(0,p.hull?H-.4:1.6,Z-.7);this.scene.add(out);
+  this.scene.add(new THREE.HemisphereLight(day?'#e6e8ea':'#7d86a5','#6b5a48',(day?1.75:.7)*(p.hull?.shape==='wood'||p.age<8&&['craft','works','public'].includes(p.kind)?1.35:1)));const out=new THREE.PointLight(day?'#ffe9c2':'#6e83b8',day?7:2,7,1.6);out.position.set(0,p.hull?H-.4:1.6,Z-.7);this.scene.add(out);
   this.scene.add(this.people.root);this.dress(g);
  }
  private dress(g:Game){

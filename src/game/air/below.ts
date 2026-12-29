@@ -19,7 +19,7 @@ export function startle(g:Game,team:number,p:P,yaw:number){
  const now=g.state.time,fx=Math.sin(yaw),fz=Math.cos(yaw);eachNear(g,p.x,p.z,R.scatter,u=>{if(!g.isFoe(team,u.team)||u.prisoner||isLeaving(u)||u.gunId!==undefined||u.wallStand||jumps.get(u)&&jumps.get(u)!.back>now)return;
   const cool=(u.discipline??0)*.5+combatLevel(u)*.07;if(roll(g)<cool)return;const off=(u.x-p.x)*fz-(u.z-p.z)*fx,side=off>=0?1:-1,k=R.jump*(.6+roll(g)*.8),x=u.x+fz*side*k,z=u.z-fx*side*k;if(!g.walkable(x,z))return;jumps.set(u,{x,z,bx:u.x,bz:u.z,until:now+1.7,back:now+5});});
 }
-function nearest(g:Game,p:P&{y?:number},team:number,reach:number):{c:Craft;d:number}|undefined{let best:{c:Craft;d:number}|undefined;for(const c of craftOf(g)){if(!g.isFoe(team,c.team))continue;const d=Math.hypot(c.x-p.x,c.z-p.z,c.y-(p.y??g.height(p.x,p.z)));if(d<reach&&(!best||d<best.d))best={c,d};}return best;}
+function nearest(g:Game,p:P&{y?:number},team:number,reach:number):{c:Craft;d:number}|undefined{let best:{c:Craft;d:number}|undefined;for(const c of craftOf(g)){if(!g.isFoe(team,c.team))continue;const d=Math.hypot(c.x-p.x,c.z-p.z,c.y-(p.y??g.height(p.x,p.z)));if(d<reach*(AIRCRAFT[c.kind].unseen??1)&&(!best||d<best.d))best={c,d};}return best;}
 /** True while this one is busy with the sky. */
 export function belowAI(g:Game,u:Unit,dt:number):boolean{
  if(!g.state.air||u.hp<=0||u.prisoner||u.rout||u.withdraw)return false;const now=g.state.time,j=jumps.get(u);
@@ -28,7 +28,7 @@ export function belowAI(g:Game,u:Unit,dt:number):boolean{
  if(!mg&&(u.order!=='hold'&&u.order!=='idle'||u.target&&u.target.hp>0&&Math.hypot(u.target.x-u.x,u.target.z-u.z)<u.range))return false;if(mg&&Math.hypot(u.vx,u.vz)>.5)return false;
  const near=nearest(g,u,u.team,rule.reach);if(!near)return false;u.facing=Math.atan2(near.c.x-u.x,near.c.z-u.z);u.cd=Math.max(0,u.cd-dt);u.workReason='Shooting at the sky';if(u.cd>0)return true;
  u.cd=f.held&&roll(g)<1/f.held?f.fill!:f.load;if((f.perLoad??1)<=1||roll(g)<1/f.perLoad!){if(!spendArrow(u))return false;}
- puffAt(g,u,f,u.facing);cue(g,'fight:gun',u,{weapon:'gun',team:u.team});if(roll(g)<rule.odds*(1.5-near.d/rule.reach)*(.7+.08*combatLevel(u))*(near.c.kind==='balloon'?1.5:1))hurtCraft(g,near.c,rule.bite);
+ puffAt(g,u,f,u.facing);cue(g,'fight:gun',u,{weapon:'gun',team:u.team});if(roll(g)<rule.odds*(1.5-near.d/rule.reach)*(.7+.08*combatLevel(u))*(near.c.kind==='balloon'?1.5:AIRCRAFT[near.c.kind].hover?2.4:1))hurtCraft(g,near.c,rule.bite);
  return true;
 }
 /** The anti-aircraft gun looks up first. True while it has something there. */

@@ -22,7 +22,7 @@ export function tickCarriers(g:Game,manned:readonly Riverboat[],dt:number,sees:(
    // home for more shot, or because there is nobody left to fight: from astern, one after the other
    if(!c.deck&&flying(c)&&(c.homeward||!foe&&!c.mark&&now-(c.upAt??now)>25)&&!mine.some(o=>o.deck&&o.deck.phase!=='run'))c.deck={ship:b.id,phase:'astern',at:0,v:0,since:now};
    if(c.deck?.phase==='stow'&&now-c.deck.since>DECK_RUN.stow)land(g,b,c);}
-  if(!foe||mine.length>=R.up||now<d.next||mine.some(c=>c.deck))continue;const age=g.tribe(b.team)?.age??0,bombs=mine.filter(c=>AIRCRAFT[c.kind].bombs).length<=mine.filter(c=>AIRCRAFT[c.kind].guns).length,kind:AirKind=age>=8?bombs?'biplaneBomber':'fighter':bombs?'biplaneBomber':'biplane';
+  if(!foe||mine.length>=R.up||now<d.next||mine.some(c=>c.deck))continue;const age=g.tribe(b.team)?.age??0,bombs=mine.filter(c=>AIRCRAFT[c.kind].bombs).length<=mine.filter(c=>AIRCRAFT[c.kind].guns).length,kind:AirKind=age>=9?'jet':age>=8?bombs?'biplaneBomber':'fighter':bombs?'biplaneBomber':'biplane';
   if(g.fieldOnly){if(d.left<=0)continue;}else{const it=goods(g,b.team);if((it.aeroplane??0)<1||(it.motorFuel??0)<1)continue;it.aeroplane--;it.motorFuel--;}
   const c=launchCraft(g,kind,b.team,{x:b.x,z:b.z},b.facing,{x:b.x,z:b.z});if(!c)continue;d.left--;d.next=now+R.every;c.ship=b.id;c.upAt=now;c.free=true;c.speed=0;c.deck={ship:b.id,phase:'run',at:DECK_RUN.from,v:0,since:now};c.x=b.x+Math.sin(b.facing)*DECK_RUN.from;c.z=b.z+Math.cos(b.facing)*DECK_RUN.from;c.y=b.y+DECK_RUN.top;c.station={x:foe.x,z:foe.z};g.onSfx('engine',b);
  }

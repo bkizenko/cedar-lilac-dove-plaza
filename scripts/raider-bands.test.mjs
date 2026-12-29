@@ -22,6 +22,8 @@ function land({sea=true}={}){
  s.walkDirty=true;g.rebuildWalk();g.vision.fill(2);return{g,s,capital:a,second:b,east:c,west:d};
 }
 const band=(g,o={})=>{const b=newBand(g,{cause:'hunger',people:16,food:10,bearing:Math.PI/2,...o});Object.assign(b.chief,{greed:.4,faith:.9,bold:.5},o.chief);return b;};
+/** The band has heard of this village (bands/finding.ts: raiders must first find one). */
+const knows=(g,b,hall)=>b.known.push({hall:hall.id,team:hall.team,at:-1e9,guard:1,got:0,lost:0,tries:0});
 const run=(g,seconds,until)=>{for(let i=0;i<seconds*5&&!until?.();i++){if(g.state.encounter)answerEncounter(g,'observe');g.state.raidT=Math.min(g.state.raidT,60);g.state.paused=false;g.step(.2);}};
 
 test('every town of every people is weighed, and a small second town is no safer than the capital',()=>{
@@ -35,7 +37,7 @@ test('they come over the edge of the map: by sea where there is open water, on f
  for(const sea of [true,false]){const {g,second}=land({sea}),w=passageTo(g,second,Math.PI/2,5),half=g.world.size/2;assert.ok(w);assert.equal(w.sea,sea);assert.ok(Math.max(Math.abs(w.origin.x),Math.abs(w.origin.z))>half-20,JSON.stringify(w));assert.ok(!g.state.buildings.some(b=>Math.hypot(b.x-w.landing.x,b.z-w.landing.z)<25));}
 });
 test('a band sails to the second town, robs it, and what it learns goes home with it',()=>seeded(()=>{
- const {g,s,second}=land(),b=band(g),c=bandTargets(g,b,homeBeyond(g,b),16).find(x=>x.town.hall===second);assert.ok(c);c.aim='food';
+ const {g,s,second}=land(),b=band(g);knows(g,b,second);const c=bandTargets(g,b,homeBeyond(g,b),16).find(x=>x.town.hall===second);assert.ok(c);c.aim='food';
  assert.ok(setOut(g,b,c));const crew=bandAbroad(g,b);assert.equal(b.people+crew.length,16);assert.ok(crew.every(u=>u.haulage==='canoe'&&u.x>second.x+80));
  let near=1e9;const ships=new Set(crew.map(u=>u.boat?.id));assert.ok(crew.every(u=>u.boat)&&ships.size<=Math.ceil(crew.length/4),'they share real ships');run(g,900,()=>{for(const u of crew)if(u.hp>0)near=Math.min(near,Math.hypot(u.x-second.x,u.z-second.z));return !b.raid;});
  assert.ok(near<35,`came within ${near|0} m`);assert.ok(!b.raid,'everybody is home or dead: '+JSON.stringify(bandAbroad(g,b).map(u=>[u.x|0,u.z|0,u.workReason,u.frontierArrival?.phase])));

@@ -17,7 +17,7 @@ import {isDependent} from './settlement';
 import {availableToPlanner} from './workCommitments';
 import {activeCampaign} from './rivalInvasion';
 import {isNomad} from './nomads';
-type Cost=Partial<Record<'wood'|'stone'|'copper'|'iron'|'gunpowder'|'fieldGun'|'shell'|'motorFuel'|'aeroplane',number>>;
+type Cost=Partial<Record<'wood'|'stone'|'copper'|'iron'|'gunpowder'|'fieldGun'|'shell'|'motorFuel'|'aeroplane'|'microchip'|'battery',number>>;
 const BASE=['wood','stone','copper','iron'] as const;
 export const ORDNANCE={every:2,/** AI looks this often */plan:20,/** soldiers for each piece, and the most */perPiece:9,mostPieces:6,/** at peace so many people keep one piece against raiders */peacePeople:30,mostPlayer:16,/** hands that must stay at work for each one taken */stay:3,/** the store reaches this far, and one round comes up each step */supply:46,/** an enemy with arms this near calls the crews to their pieces */alarm:150,
  /** seconds in the air for one motor fuel */fuel:60,/** planes sent up at once */flight:3} as const;
@@ -31,7 +31,7 @@ export function pieceCost(g:Game,k:GunKind):Cost{
 }
 const has=(g:Game,team:number,k:string)=>{const t=g.tribe(team);return(BASE as readonly string[]).includes(k)?(t as unknown as Record<string,number>)[k]??0:((t.items??{}) as Record<string,number>)[k]??0;};
 const add=(g:Game,team:number,k:string,n:number)=>{const t=g.tribe(team);if((BASE as readonly string[]).includes(k)){const o=t as unknown as Record<string,number>;o[k]=Math.max(0,(o[k]??0)+n);}else{const o=(t.items??={}) as Record<string,number>;o[k]=Math.max(0,(o[k]??0)+n);}};
-const WORD:Record<string,string>={gunpowder:'gunpowder',fieldGun:'cast gun',motorFuel:'motor fuel',aeroplane:'plane',shell:'shells'};
+const WORD:Record<string,string>={gunpowder:'gunpowder',fieldGun:'cast gun',motorFuel:'motor fuel',aeroplane:'plane',shell:'shells',microchip:'chip',battery:'battery'};
 const words=(c:Cost)=>Object.entries(c).map(([k,n])=>`${n} ${WORD[k]??k}`).join(', ');
 const shortOf=(g:Game,team:number,c:Cost)=>{for(const[k,n]of Object.entries(c))if(has(g,team,k)<n)return`Needs ${Math.ceil(n-has(g,team,k))} more ${WORD[k]??k}`;return null;};
 const spend=(g:Game,team:number,c:Cost)=>{for(const[k,n]of Object.entries(c))add(g,team,k,-n);};
@@ -61,14 +61,14 @@ export function pieceCalls(g:Game,q:Gun):boolean{
 }
 callCrewsBy(pieceCalls);
 // -- in the air ---------------------------------------------------------------------------------------------------------
-export const planeKinds=(age:number):AirKind[]=>age>=8?['fighter','bomber']:age===7?['biplane','biplaneBomber']:[];
-const airCost=(k:AirKind):Cost=>k==='balloon'?{wood:30,copper:4}:AIRCRAFT[k].bombs?{aeroplane:1,motorFuel:2,shell:2}:{aeroplane:1,motorFuel:1};
+export const planeKinds=(age:number):AirKind[]=>age>=10?['jet','wingBomber','helicopter','drone']:age===9?['jet','wingBomber','helicopter']:age===8?['fighter','bomber','helicopter']:age===7?['biplane','biplaneBomber']:[];
+const airCost=(k:AirKind):Cost=>k==='balloon'?{wood:30,copper:4}:k==='drone'?{microchip:1,battery:1}:AIRCRAFT[k].bombs?{aeroplane:1,motorFuel:2,shell:2}:{aeroplane:1,motorFuel:1};
 export function planeIssue(g:Game,b:Building,k:AirKind):string|null{const up=craftOf(g,b.team);if(k==='balloon'&&up.some(c=>c.kind==='balloon'))return'One is up';if(up.length>=8)return'Enough in the air';if(k!=='balloon'&&g.state.weather==='storm')return'Not in this storm';return shortOf(g,b.team,airCost(k));}
 export function sendUp(g:Game,b:Building,k:AirKind,free=false,station?:{x:number;z:number}):Craft|null{
  if(planeIssue(g,b,k))return null;const c=launchCraft(g,k,b.team,{x:b.x,z:b.z},(b.id%6),{x:b.x,z:b.z});if(!c)return null;spend(g,b.team,airCost(k));c.y=g.height(b.x,b.z)+5;if(free)c.free=true;if(station)c.station={...station};return c;
 }
 /** Down again: the plane goes back into its shed. */
-export function land(g:Game,c:Craft){if(!g.state.air)return;g.state.air.list=g.state.air.list.filter(o=>o!==c);if(c.kind!=='balloon')add(g,c.team,'aeroplane',1);}
+export function land(g:Game,c:Craft){if(!g.state.air)return;g.state.air.list=g.state.air.list.filter(o=>o!==c);if(c.kind==='drone'){add(g,c.team,'microchip',1);add(g,c.team,'battery',1);}else if(c.kind!=='balloon')add(g,c.team,'aeroplane',1);}
 // -- horsemen -----------------------------------------------------------------------------------------------------------
 type Kept=GameState&{riders?:Record<string,HorseKind>};
 const statOf=(k:HorseKind|undefined)=>k==='light'?HORSES.lightHorse:k==='lancer'?HORSES.lancer:k==='chariot'?HORSES.chariot:k==='bow'?HORSES.horseArcher:k==='elephant'?HORSES.elephant:UNITS.cavalry;
@@ -103,7 +103,7 @@ function plan(g:Game,team:number){
  });
  const field=of(g,team,'airfield')[0];if(!field||t.age<7)return;const hall=g.campOf(team),up=craftOf(g,team),kinds=planeKinds(t.age),
   threat=g.state.units.find(u=>u.hp>0&&!u.prisoner&&armed(u)&&g.isFoe(team,u.team)&&dist(u,hall)<190)??(g.state.air?.list??[]).find(c=>flying(c)&&g.isFoe(team,c.team)&&dist(c,hall)<260),goal=on??threat;
- if(goal&&up.length<R.flight)sendUp(g,field,kinds[up.filter(c=>AIRCRAFT[c.kind].bombs).length<up.filter(c=>AIRCRAFT[c.kind].guns).length&&has(g,team,'shell')>=2?1:0],true,{x:goal.x,z:goal.z});
+ if(goal&&up.length<R.flight){/* the kind they have fewest of that the stores can pay for; first of all the one that clears the sky */const n=(k:AirKind)=>up.filter(c=>c.kind===k).length,k=[...kinds].sort((a,b)=>n(a)-n(b)).find(k=>!planeIssue(g,field,k));if(k)sendUp(g,field,k,true,{x:goal.x,z:goal.z});}
  else for(const c of up){if(c.kind==='balloon'||c.mark)continue;if(goal)c.station={x:goal.x,z:goal.z};else land(g,c);}
 }
 const pieceCallsNear=(g:Game,q:Gun)=>g.state.units.some(u=>u.hp>0&&!u.prisoner&&armed(u)&&g.isFoe(q.team,u.team)&&dist(u,q)<70);
@@ -119,7 +119,7 @@ registerTickHook('ordnance',g=>{
  for(const q of g.state.guns?.list??[]){if(!alive(q))continue;for(const u of crewOf(g,q))if(u.demobilizing||u.disbanding||u.type==='worker'&&!u.militia)leave(g,u);supply(g,q);
   // gunners at home whose piece has too few hands go back to it
   if(q.crew.length<GUNS[q.kind].min)for(const u of g.state.units)if(u.team===q.team&&u.type==='gunner'&&u.gunId===undefined&&u.hp>0&&!u.prisoner&&!u.demobilizing&&!u.disbanding&&dist(u,q)<60&&q.crew.length<GUNS[q.kind].crew)join(g,q,u);}
- if(now>=c.fuel){c.fuel=now+R.fuel;for(const f of craftOf(g))if(f.kind!=='balloon'){if(has(g,f.team,'motorFuel')>=1)add(g,f.team,'motorFuel',-1);else{land(g,f);if(f.team===0)g.banner('No fuel left: a plane has landed',4);}}}
+ if(now>=c.fuel){c.fuel=now+R.fuel;for(const f of craftOf(g))if(f.kind!=='balloon'&&f.kind!=='drone'){if(has(g,f.team,'motorFuel')>=1)add(g,f.team,'motorFuel',-1);else{land(g,f);if(f.team===0)g.banner('No fuel left: a plane has landed',4);}}}
  if(now>=c.plan){c.plan=now+R.plan;for(const t of g.state.tribes)if(t.alive&&t.id!==0&&t.id!==3&&!isNomad(g,t.id))plan(g,t.id);}
 });
 registerStateSanitizer('ordnance',(s:object)=>{const o=s as Kept;if(o.riders===undefined)return;const r=o.riders;if(!r||typeof r!=='object'||Array.isArray(r)){delete o.riders;return;}for(const[k,v]of Object.entries(r))if(!/^\d+$/.test(k)||!['light','lancer','chariot','bow','elephant'].includes(v as string))delete r[k];});

@@ -6,17 +6,19 @@ export type P={x:number;z:number};
 export type Craft={/** running down a deck, or coming home to one */deck?:{ship:number;phase:'run'|'astern'|'glide'|'roll'|'stow';at:number;v:number;since:number};id:number;team:number;kind:AirKind;x:number;y:number;z:number;yaw:number;/** leaning into the turn, nose up: for the eye */bank:number;nose:number;speed:number;hp:number;/** flying, coming down, lying there */phase:'up'|'falling'|'wreck';
  /** where it circles when it has nothing to do, and where it fetches shot and bombs */station:P;home:P;rounds:number;bombs:number;/** what it is to attack; the ground when nobody is named */mark?:P&{unit?:number;building?:number;craft?:number;given?:true};
  /** looks for its own marks */free?:true;/** told to do nothing before the fight begins */quiet?:true;/** pulls away from the mark until then */awayUntil?:number;/** on its way home, or there until */homeward?:true;readyAt?:number;/** bombs of this pass still to go, and when the next one does */stick?:number;nextBomb?:number;
- /** 0..1: what this pilot has learned, by flying and most of all by fighting */flown?:number;burst?:number;firedAt?:number;hitAt?:number;wreckAt?:number;/** the carrier it belongs to, since when it flies, and until when it can without a deck */ship?:number;upAt?:number;adrift?:number;/** picked by the player */picked?:boolean};
+ /** 0..1: what this pilot has learned, by flying and most of all by fighting */flown?:number;burst?:number;firedAt?:number;hitAt?:number;wreckAt?:number;/** the carrier it belongs to, since when it flies, and until when it can without a deck */ship?:number;upAt?:number;adrift?:number;/** rockets sent since it was last at home, and when the last went */sent?:number;sentAt?:number;/** how it moves while it stands in the air: for its own ease only */drift?:P;/** picked by the player */picked?:boolean};
 /** For the eye only: where bullets strike the ground, and flak in the sky. */
 export type Speck={x:number;y:number;z:number;at:number;kind:'dirt'|'flak'};
-export type Air={list:Craft[];specks:Speck[]};
+/** a rocket on its way to another craft. Not kept in a save: it lives three seconds */
+export type Dart={x:number;y:number;z:number;yaw:number;nose:number;to:number;team:number;at:number;bite:number};
+export type Air={list:Craft[];specks:Speck[];darts?:Dart[]};
 export const ensureAir=(g:Game):Air=>g.state.air??={list:[],specks:[]};
 export const flying=(c:Craft)=>c.phase==='up'&&c.hp>0;
 export const craftOf=(g:Game,team?:number):Craft[]=>(g.state.air?.list??[]).filter(c=>flying(c)&&(team===undefined||c.team===team));
 export const pickedCraft=(g:Game):Craft[]=>(g.state.air?.list??[]).filter(c=>c.picked&&c.team===0&&flying(c));
 export function speck(g:Game,x:number,y:number,z:number,kind:Speck['kind']){const l=ensureAir(g).specks;l.push({x,y,z,at:g.state.time,kind});if(l.length>90)l.splice(0,l.length-90);}
 /** Is the fall of shot there seen from above by this people? */
-export const spotted=(g:Game,team:number,p:P)=>!!g.state.air?.list.some(c=>c.team===team&&flying(c)&&(c.kind==='balloon'||c.kind==='biplane')&&Math.hypot(c.x-p.x,c.z-p.z)<(c.kind==='balloon'?R.eye:60));
+export const spotted=(g:Game,team:number,p:P)=>!!g.state.air?.list.some(c=>c.team===team&&flying(c)&&(c.kind==='balloon'||c.kind==='biplane'||c.kind==='helicopter'||c.kind==='drone')&&Math.hypot(c.x-p.x,c.z-p.z)<(c.kind==='balloon'?R.eye:60));
 export function hurtCraft(g:Game,c:Craft,dmg:number){
  if(!flying(c)||!(dmg>0))return;c.hp=Math.max(0,c.hp-dmg);c.hitAt=g.state.time;if(c.hp>0)return;c.phase='falling';c.mark=undefined;c.picked=false;g.onSfx('shellburst',{x:c.x,z:c.z});
 }
