@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {beginFight,buildField,plainField,rosterOf,setEnemy} from '../src/game/battleField.ts';
 import {TRAMPLE,trample} from '../src/game/charge.ts';
-import {blowWatch,factsFor,formationOf} from '../src/game/combatDoctrine.ts';
+import {blowWatch,factsFor,formationOf,unitCombatRole} from '../src/game/combatDoctrine.ts';
 import {bracedFront} from '../src/game/combatSpacing.ts';
+import {FORMATION_RULES} from '../src/game/formations.ts';
 import {applyEngineCommand} from '../src/game/engineDispatch.ts';
 import {braced as heldBrace,placeOf} from '../src/game/heldRanks.ts';
 import {makePace} from '../src/game/meleeKinds.ts';
@@ -40,6 +41,9 @@ function recordContacts(g,spears,riders,start){
       time:round(g.state.time-start),spear:spear.id,rider:rider.id,eligible:eligible(),slots:slots(),
       unitBearing:round(degrees(relative(bearing,spear.facing))),side:strikeSide(spear,rider),
       groupBearing:line?round(degrees(relative(bearing,line.facing))):null,groupSize:line?.memberIds.length??0,
+      groupMorale:line?.morale??null,groupKind:line?.kind??null,groupFacing:line?.facing??null,groupRawCohesion:line?.cohesion??null,
+      groupTeam:line?.team??null,spearTeam:spear.team,spearOrder:spear.order,spearHp:spear.hp,
+      spearInCustody:!!spear.prisoner,spearAboard:!!spear.boat,spearRole:unitCombatRole(spear),riderRole:unitCombatRole(rider),
       cohesion:line?round(line.cohesion):null,effectiveCohesion:round(factsFor(g,spear,false).cohesion),held:heldBrace(g,spear),regularBrace:bracedFront(g,spear,rider),
       floored:!!spear.floored,flooredInRank:flooredInRank(),
     };
@@ -54,12 +58,12 @@ function recordContacts(g,spears,riders,start){
   const hit=g.dealDamage.bind(g);
   g.dealDamage=(rider,spear,...args)=>{
     const geometry=!seen.strike&&riders.includes(rider)&&spears.includes(spear)?sample(spear,rider):null;
-    const hp=spear.hp,recovery=geometry?rider.cd/(rider.rof*makePace(rider)):0;
+    const hp=spear.hp,clock=geometry?rider.cd:0,nominalRecovery=geometry?rider.rof*makePace(rider):0;
     strikeDepth++;
     if(geometry)firstStrikeReasons=[];
     try {
       const result=hit(rider,spear,...args);
-      if(geometry&&hp>spear.hp)seen.strike={...geometry,damage:round(hp-spear.hp),recovery:round(recovery),reasons:firstStrikeReasons};
+      if(geometry&&hp>spear.hp)seen.strike={...geometry,damage:round(hp-spear.hp),clock,nominalRecovery,recovery:round(clock/nominalRecovery),reasons:firstStrikeReasons};
       return result;
     } finally {
       strikeDepth--;
@@ -82,7 +86,7 @@ function recordContacts(g,spears,riders,start){
   return {eligible,slots,seen};
 }
 
-function trial(bearing,withdraw,contactType='strike',late){
+function trial(bearing,withdraw,contactType='strike',late,riderCount=4){
   const prior=Math.random;
   Math.random=mulberry32(1);
   try {
@@ -91,10 +95,10 @@ function trial(bearing,withdraw,contactType='strike',late){
     settings.enemy='still';
     settings.armies=[
       {groups:[{type:'spearman',count:4}],skill:1},
-      {groups:[{type:'cavalry',count:4}],skill:1},
+      {groups:[{type:'cavalry',count:riderCount}],skill:1},
     ];
     const g=buildField(settings),{mine,theirs}=rosterOf(g);
-    assert.deepEqual([mine.length,theirs.length],[4,4]);
+    assert.deepEqual([mine.length,theirs.length],[4,riderCount]);
     flankStart(g,mine,theirs,bearing*Math.PI/180);
     beginFight(g,settings);
     assert.ok(applyEngineCommand(g,{kind:'hold-selected',unitIds:mine.map(u=>u.id)}).accepted);
@@ -156,7 +160,7 @@ function trial(bearing,withdraw,contactType='strike',late){
       assert.equal(contact.seen.trample?.spear,spear.id);
     }
     assert.deepEqual(g.simulationErrors,[]);
-    return {startBearing:bearing,withdraw,attackTicks,withdrawal,flooring,cohesionChanges,...contact.seen};
+    return {startBearing:bearing,riderCount,withdraw,attackTicks,withdrawal,flooring,cohesionChanges,...contact.seen};
   } finally {
     Math.random=prior;
   }
@@ -259,4 +263,25 @@ test('a different floored spear keeps its held place at the first native rider h
   assert.equal(floor.strike.floored,false);
   assert.deepEqual([floor.strike.eligible,floor.strike.slots,floor.strike.recovery],[4,4,2]);
   assert.equal(floor.strike.damage,intact.strike.damage);
+});
+
+test('four held spears and six riders record distinct native front and flank recovery',()=>{
+  const cases=[0,120,-120].map(bearing=>trial(bearing,false,'strike',undefined,6));
+  console.log('unequal native first strikes',JSON.stringify(cases));
+  for(const row of cases){
+    const hit=row.strike;
+    assert.ok(hit&&hit.damage>0,`no damaging melee strike from a ${row.startBearing}° start`);
+    assert.ok(hit.clock>0&&hit.nominalRecovery>0);
+    assert.equal(hit.recovery,hit.regularBrace?2:1);
+  }
+  const front=cases[0].strike;
+  assert.deepEqual([front.eligible,front.slots],[4,4]);
+  assert.ok(front.regularBrace&&Math.abs(front.groupBearing)<60,'the opening front stayed braced at impact');
+  const flank=cases.slice(1).map(row=>row.strike).find(hit=>hit.eligible===4&&hit.slots===4&&
+    hit.riderRole==='mounted'&&hit.spearRole==='spear'&&hit.groupTeam===hit.spearTeam&&
+    hit.spearHp>0&&!hit.spearInCustody&&!hit.spearAboard&&['attack','hold','attackmove'].includes(hit.spearOrder)&&
+    ['line','shieldWall','phalanx'].includes(hit.groupKind)&&hit.groupRawCohesion>=.5&&hit.groupMorale>FORMATION_RULES.wavering&&
+    Number.isFinite(hit.groupBearing)&&Math.abs(hit.groupBearing)>60&&Math.abs(hit.groupBearing)<120);
+  assert.ok(flank,'neither angled start produced a live flank strike against four held places');
+  assert.equal(flank.recovery,1);
 });
