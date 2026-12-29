@@ -60,7 +60,7 @@ function fire(g:Game,c:Craft,a:Aim,dt:number){
  }
 }
 function drop(g:Game,c:Craft,a:Aim){
- const b=AIRCRAFT[c.kind].bombs!,s=ensureGuns(g);c.bombs--;c.stick=(c.stick??1)-1;c.nextBomb=g.state.time+.24;if(s.air.length<150)s.air.push({id:++s.n,gun:c.id,team:c.team,foe:a.foe,kind:'shell',by:b.as,x:c.x+spread(g)*.7,y:c.y-.8,z:c.z+spread(g)*.7,vx:Math.sin(c.yaw)*c.speed,vy:0,vz:Math.cos(c.yaw)*c.speed,force:1,hit:[],at:g.state.time});
+ /* planes of a ship carry what sinks ships */const b=AIRCRAFT[c.kind].bombs!,s=ensureGuns(g),heavy=c.ship!==undefined;c.bombs--;c.stick=(c.stick??1)-1;c.nextBomb=g.state.time+.24;if(s.air.length<150)s.air.push({id:++s.n,gun:c.id,team:c.team,foe:a.foe,kind:'shell',by:heavy?'modernHowitzer':b.as,x:c.x+spread(g)*.7,y:c.y-.8,z:c.z+spread(g)*.7,vx:Math.sin(c.yaw)*c.speed,vy:0,vz:Math.cos(c.yaw)*c.speed,force:1,hit:[],at:g.state.time});
 }
 function steer(g:Game,c:Craft,to:P,high:number,dt:number,near=false){
  const d=AIRCRAFT[c.kind],want=turnTo(c.yaw,Math.atan2(to.x-c.x,to.z-c.z)),r=d.speed/d.turn,far=dist(c,to);

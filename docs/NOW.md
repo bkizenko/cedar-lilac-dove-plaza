@@ -627,6 +627,7 @@ Done:
 - `scene/jetAge.ts`, `air/rules.ts`: jet fighter with rockets that find other planes, flying wing that guns see late, armed helicopter that stands in the air (Atomic on), drone (Solar). The propeller planes now end with the Atomic age. Built at the air base; all peoples use them; carriers launch jets. Same detail as the ships.
 - `pursuit.ts`: raiders who had come to talk and been paid were cut down by our own guards on the way home. They may go in peace now.
 - `raider-bands` 3: raiders must first have heard of a village (rule of 2e7359c11); the test now says so. All 19 pass.
+- Planes of a carrier carry what sinks ships: two carriers beat two ironclads again (they had stopped doing so before this round). Planes no longer stand for ever on a deck without a crew.
 - Looked at elephants, horse archers, chariots and all new craft from close by inside a running battle.
 
 Still to do from him: plain words in the deep screens, light animation at the work buttons, 60 pictures a second measured on his Mac.

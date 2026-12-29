@@ -26,6 +26,8 @@ export function tickCarriers(g:Game,manned:readonly Riverboat[],dt:number,sees:(
   if(g.fieldOnly){if(d.left<=0)continue;}else{const it=goods(g,b.team);if((it.aeroplane??0)<1||(it.motorFuel??0)<1)continue;it.aeroplane--;it.motorFuel--;}
   const c=launchCraft(g,kind,b.team,{x:b.x,z:b.z},b.facing,{x:b.x,z:b.z});if(!c)continue;d.left--;d.next=now+R.every;c.ship=b.id;c.upAt=now;c.free=true;c.speed=0;c.deck={ship:b.id,phase:'run',at:DECK_RUN.from,v:0,since:now};c.x=b.x+Math.sin(b.facing)*DECK_RUN.from;c.z=b.z+Math.cos(b.facing)*DECK_RUN.from;c.y=b.y+DECK_RUN.top;c.station={x:foe.x,z:foe.z};g.onSfx('engine',b);
  }
+ // a deck nobody mans any more: who has landed there is below, and does not stand on it for ever
+ if(g.state.air)g.state.air.list=g.state.air.list.filter(c=>!(c.deck?.phase==='stow'&&now-c.deck.since>R.every*3));
  // no deck to come home to: an airfield of theirs, or the sea
  for(const c of craftOf(g)){if(c.ship===undefined||g.state.boats?.some(b=>b.id===c.ship&&b.hp>0))continue;delete c.ship;const f=g.state.buildings.find(b=>b.team===c.team&&b.type==='airfield'&&b.hp>0&&g.finished(b));if(f){c.home={x:f.x,z:f.z};c.station={x:f.x,z:f.z};}else c.adrift=now+45;}
  for(const c of craftOf(g))if(c.adrift!==undefined&&now>=c.adrift)hurtCraft(g,c,1e6);
