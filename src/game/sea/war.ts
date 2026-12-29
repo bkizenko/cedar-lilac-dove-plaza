@@ -79,7 +79,7 @@ function keepApart(g:Game,l:readonly Riverboat[],dt:number){
  const busy=navalState(g)?.boardings,at=(p?:Pass['phase'])=>p==='run'||p==='back'||p==='on';for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){const a=l[i],b=l[j];if(Math.hypot(a.x-b.x,a.z-b.z)>(boatClass(a).length+boatClass(b).length)*.5+6)continue;
   if(a.team!==b.team&&(at(ramPhase(g,a))&&passes.get(g)!.get(a.id)!.target===b.id||at(ramPhase(g,b))&&passes.get(g)!.get(b.id)!.target===a.id)||busy?.some(x=>(x.attackerBoat===a.id||x.targetBoat===a.id)&&(x.attackerBoat===b.id||x.targetBoat===b.id)))continue;
   const closing=a.team!==b.team&&!armsOf(a)&&!armsOf(b)&&(a.war?.target===b.id||b.war?.target===a.id),room=(boatClass(a).beam+boatClass(b).beam)/2+(closing?.3:reach(a)+reach(b));let {d,x:dx,z:dz}=gapOf(a,b);if(d>=room)continue;if(d<.1){dx=Math.cos(a.facing);dz=-Math.sin(a.facing);d=1;}const k=Math.min(2.4*dt,(room-d)/2),wa=boatClass(a).length*boatClass(a).beam,wb=boatClass(b).length*boatClass(b).beam;
-  for(const [o,s] of [[a,-2*wb/(wa+wb)],[b,2*wa/(wa+wb)]] as const){const x=o.x+dx/d*k*s,z=o.z+dz/d*k*s;if(g.height(x,z)>g.waterAt(x,z)-1)continue;const cap=g.state.units.find(u=>u.id===o.captain);o.x=x;o.z=z;if(cap){cap.x=x;cap.z=z;}}}
+  for(const [o,s] of [[a,-2*wb/(wa+wb)],[b,2*wa/(wa+wb)]] as const){if(busy?.some(q=>q.attackerBoat===o.id||q.targetBoat===o.id))continue;/* held by the grapnels */const x=o.x+dx/d*k*s,z=o.z+dz/d*k*s;if(g.height(x,z)>g.waterAt(x,z)-1)continue;const cap=g.state.units.find(u=>u.id===o.captain);o.x=x;o.z=z;if(cap){cap.x=x;cap.z=z;}}}
 }
 function order(g:Game,b:Riverboat,men:Unit[],near:Riverboat|undefined,nd:number,crew:Map<number,Unit[]>,m:Mem){
  const w=b.war,cap=men.find(u=>u.id===b.captain),busy=navalState(g)?.boardings.some(x=>x.attackerBoat===b.id||x.targetBoat===b.id);
@@ -194,9 +194,9 @@ function broadsideOn(g:Game,b:Riverboat,p:P,men:Unit[]):boolean{const a=Math.ata
 function shoot(g:Game,b:Riverboat,men:Unit[],near:Riverboat|undefined,nd:number,crew:Map<number,Unit[]>,m:Mem,dt:number){
  const now=g.state.time;
  if(near&&nd<=R.bowReach+4&&!navalState(g)?.boardings.some(x=>x.attackerBoat===b.id&&x.targetBoat===near.id)){
-  const marks=crew.get(near.id)!,helm=men.length>1?b.captain:undefined;
+  const marks=crew.get(near.id)!.filter(u=>fighter(u)||b.team===0&&takenInHand.has(b)),/* nobody shoots at rowers without arms */helm=men.length>1?b.captain:undefined;
   for(const u of men){if(u.id===helm||u.range<=4||!fighter(u))continue;u.cd-=dt;if(u.cd>0)continue;const reach=Math.max(12,Math.min(R.bowReach,u.range*1.1));if(dist(u,near)>reach+3)continue;
-   const mark=marks[(u.id+Math.floor(now/R.loose))%marks.length];if(!mark||mark.hp<=0)continue;if(gunOf(g,u)){shootGun(g,u,mark);continue;}u.cd=R.loose*(.85+((u.id*37)%10)/33);g.fireArrow(u,mark);
+   if(!marks.length)break;const mark=marks[(u.id+Math.floor(now/R.loose))%marks.length];if(!mark||mark.hp<=0)continue;if(gunOf(g,u)){shootGun(g,u,mark);continue;}u.cd=R.loose*(.85+((u.id*37)%10)/33);g.fireArrow(u,mark);
    if((g.tribe(b.team)?.age??0)>=R.fireAge&&!near.burning&&bulkOf(near)<4&&roll(g,u.id)<R.fireChance*(g.state.weather==='rain'||g.state.weather==='storm'?.15:1)){near.burning=1;noteEvent(g,{kind:'ram',team:b.team,other:near.team,text:'Fire arrows set a ship alight'});if(near.team===0)g.banner('One of our ships is on fire',5);}}
  }
  if(hasEngines(b)&&near&&nd<=R.engineReach&&(m.guns.get(b.id)??0)<=now){engineShot(g,b,men,near,crew.get(near.id)!);m.guns.set(b.id,now+R.engineSeconds);return;}

@@ -66,10 +66,12 @@ export function wornGearParts(c:KitCtx,kind:'armor'|'helm',cond:number,col:strin
 }
 
 // ---------------------------------------------------------------- helmets
-export type HelmKind='leatherCap'|'bronzeHelm'|'ironHelm';
-const HELM_COL:Record<HelmKind,string>={leatherCap:'#7a5236',bronzeHelm:'#b48e3e',ironHelm:'#7d8084'};
+export type HelmKind='leatherCap'|'bronzeHelm'|'ironHelm'|/** closed, a knight's */'greatHelm'|/** a soldier's of the age of rifles */'fieldHelm';
+const HELM_COL:Record<HelmKind,string>={leatherCap:'#7a5236',bronzeHelm:'#b48e3e',ironHelm:'#7d8084',greatHelm:'#9aa0a4',fieldHelm:'#5a6147'};
 export function helmetParts(c:KitCtx,kind:HelmKind,style:HelmStyle,leader:boolean):RigPart[]{
  const {look,pal}=c,hs=look.body.head,col=kind==='leatherCap'&&style==='feltcap'?pal.cloth2:HELM_COL[kind],dark=shade(col,.78),lite=shade(col,1.18),ac=pal.accent,tr=pal.trim;
+ if(kind==='greatHelm')return[Q(col,'cylinder',[.33*hs,.36,.34*hs],[0,.76,.005],2,undefined,8),Q(lite,'cylinder',[.29*hs,.05,.3*hs],[0,1.12,.005],2,undefined,8),Q(lite,'box',[.035,.34,.03],[0,.77,.168*hs],1),Q('#14171a','box',[.24*hs,.022,.03],[0,.985,.162*hs],1),Q(lite,'box',[.27*hs,.03,.03],[0,.945,.165*hs],1),...[-1,1].flatMap(s=>[0,1,2].map(i=>Q('#14171a','box',[.014,.03,.02],[s*(.045+i*.028),.86,.17*hs-i*.012],0))),Q(ac,'box',[.05,.1,.16],[0,1.17,-.01],1),Q(ac,'box',[.04,.16,.08],[0,1.2,-.06],1)];
+ if(kind==='fieldHelm')return[Q(col,'sphere',[.35*hs,.24,.37*hs],[0,.96,-.005],2),Q(dark,'cylinder',[.37*hs,.03,.39*hs],[0,.975,-.005],2,undefined,10),Q(dark,'box',[.05,.02,.06],[0,1.03,.17*hs],0),Q('#3a3a30','box',[.018,.17,.02],[.145*hs,.83,.03],0),Q('#3a3a30','box',[.018,.17,.02],[-.145*hs,.83,.03],0)];
  const o:RigPart[]=[Q(col,'sphere',[.3*hs,.2,.3*hs],[0,.99,-.005],2),Q(dark,'cylinder',[.315*hs,.045,.315*hs],[0,.99,-.005],2,undefined,8)];
  switch(style){
   case 'rounded':o.push(Q(lite,'sphere',[.06,.05,.06],[0,1.17,0],1));break;
@@ -189,7 +191,7 @@ export function peopleOutfit(input:PeopleInput):RigOutfit{
  if(input.affiliation)bones.spine.push(Q(input.affiliation,'box',[.3,.045,.03],[0,.735,-(frontZ(frameOf(look.body),.735)+.03)],1));
  // armor: owned padded torso built in the society's padded style; other protection kinds draw by kind
  if(gear.armor){
-  const k=gear.armor.kind as string,style:ArmorStyle|null=k==='paddedTorso'?look.armor.padded:k==='hideCuirass'?'hide':k==='scaleCuirass'?'scale':k==='lamellar'?'lamellar':k==='mail'?'mail':k==='plate'?'plate':null;
+  const k=gear.armor.kind as string,style:ArmorStyle|null=k==='paddedTorso'?look.armor.padded:k==='hideCuirass'?'hide':k==='scaleCuirass'?'scale':k==='lamellar'?'lamellar':k==='mail'?'mail':k==='plate'?'plate':k==='vest'?'quilted':null;
   if(style&&gear.armor.condition>0){rendered.armor='paddedTorso';for(const q of armorParts(c,style)){bones[(q.pos[1]+(q.shape==='box'||q.shape==='sphere'?q.size[1]/2:0))<.5?'hips':'spine'].push(q);}for(const q of wornGearParts(c,'armor',gear.armor.condition,PADDED_BASE[style]))bones.spine.push(q);
    bones.spine.push(Q(input.affiliation??'#c2b080','box',[.26,.04,.03],[0,.735,frontZ(frameOf(look.body),.735)+.05],1,[.1,0,0]));}
   else ignored.push(`armor kind '${k}' is not a known asset kind`);

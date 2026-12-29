@@ -813,6 +813,10 @@ span[data-mood=bad]{background-image:repeating-linear-gradient(135deg,rgba(0,0,0
 }
 .hw-sel-more .building-actions,.hw-sel-more .craft-options{max-height:none;overflow:visible}
 .hw-recipes{display:grid;gap:6px}
+.hw-workbar{grid-column:1/-1;flex-basis:100%;display:block;position:relative;height:16px;margin-top:5px;border-radius:6px;overflow:hidden;background:rgba(0,0,0,.32)}
+.hw-workbar i{position:absolute;inset:0;transform-origin:left;transition:transform .6s linear;background:linear-gradient(90deg,#c9853a,#f0bd63)}
+.hw-workbar em{position:absolute;inset:0;font:700 11px/16px var(--font-sans,system-ui);font-style:normal;text-align:center;color:#fff;text-shadow:0 1px 2px #000}
+.hw-workbar[data-idle] i{filter:grayscale(.7)}
 .hw-recipe{min-width:0}
 .hw .hw-legacy .hw-recipe button,.hw-recipe button{
  width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;

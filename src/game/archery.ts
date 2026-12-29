@@ -64,7 +64,7 @@ export function launch(g:Game,from:Unit|Building,to:Unit|Building,y:number):Pick
  }
  const level=d0>13?F.far:F.near,pace=wall&&y-to.y<3?F.wall:over?F.over:level;
  // A moving foe is shot at where he will be; how well that is judged is the shooter's art, and he may turn.
- let ax=to.x,az=to.z,T=d0/pace;const mark=to.kind==='unit'?to:undefined,vx=mark?.vx??0,vz=mark?.vz??0;
+ let ax=to.x,az=to.z,T=d0/pace;const mark=to.kind==='unit'?to:undefined,hull=mark?.boat?.phase==='aboard'?g.state.boats?.find(b=>b.id===mark.boat!.id):undefined,cap=hull&&hull.captain!==mark!.id?g.state.units.find(u=>u.id===hull.captain):undefined,/* those aboard go as their ship goes */vx=(cap??mark)?.vx??0,vz=(cap??mark)?.vz??0;
  if(mark&&Math.hypot(vx,vz)>.4){const judge=1+(roll(g,from,n+3000)-.5)*2*F.lead*(1.2-skill);for(let k=0;k<3;k++){ax=to.x+vx*T*judge;az=to.z+vz*T*judge;T=Math.max(.12,Math.hypot(ax-from.x,az-from.z)/pace);}}
  let ay=to.kind==='building'?g.height(to.x,to.z)+1.2:to.y+1.15;
  const d=Math.hypot(ax-from.x,az-from.z)||.01,wx=(ax-from.x)/d,wz=(az-from.z)/d,size=to.kind==='unit'?to.r*.8+F.body:.5;

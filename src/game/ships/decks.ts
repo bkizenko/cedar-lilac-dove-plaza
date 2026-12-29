@@ -47,3 +47,5 @@ export const CLIMB=1.9;
 export const tooHighToBoard=(a:B,t:B):boolean=>bulkOf(t)-bulkOf(a)>=3||Math.min(deckRise(t,0),deckRise(t,-boatClass(t as Parameters<typeof boatClass>[0]).length*.2))-Math.max(deckRise(a,0),helmOf(a).rise)>CLIMB;
 /** Is this one on the benches? They sit with their backs to the bow. */
 export const atOar=(b:B,_rise:number,turned:number):boolean=>!!shape(b)?.s?.row&&Math.cos(turned)<-.9;
+/** Sits at an oar under the fighting deck, where nobody sees him from a distance. */
+export const belowPlanks=(b:B,turned:number):boolean=>shape(b)?.s?.under!==undefined&&Math.cos(turned)<-.9;

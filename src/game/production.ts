@@ -107,6 +107,7 @@ export const PRODUCTION_RECIPES={
  sewHideArmor:recipe({name:ARMOR_MAKES.sewHideArmor.name,workplace:'tailor',inputs:ARMOR_MAKES.sewHideArmor.inputs,wood:0,water:0,workSeconds:ARMOR_RULES.workSeconds,outputs:{paddedArmor:1},food:0}),
  lashScales:recipe({name:ARMOR_MAKES.lashScales.name,workplace:'forge',inputs:ARMOR_MAKES.lashScales.inputs,wood:0,water:0,workSeconds:ARMOR_RULES.workSeconds,outputs:{paddedArmor:1},food:0}),
  linkMail:recipe({name:ARMOR_MAKES.linkMail.name,workplace:'forge',inputs:ARMOR_MAKES.linkMail.inputs,wood:0,water:0,workSeconds:ARMOR_RULES.workSeconds,outputs:{paddedArmor:1},food:0}),
+ sewVest:recipe({name:ARMOR_MAKES.sewVest.name,workplace:'tailor',inputs:ARMOR_MAKES.sewVest.inputs,wood:0,water:0,workSeconds:ARMOR_RULES.workSeconds,outputs:{paddedArmor:1},food:0}),
  forgePlate:recipe({name:ARMOR_MAKES.forgePlate.name,workplace:'forge',inputs:ARMOR_MAKES.forgePlate.inputs,wood:0,water:0,workSeconds:ARMOR_RULES.workSeconds,outputs:{paddedArmor:1},food:0}),
  threshCerealHand:recipe({name:'Hand-thresh cereal sheaves',workplace:'hearth',inputs:{grainSheaves:CEREAL_RULES.rawBatch},wood:0,water:0,workSeconds:CEREAL_RULES.handThreshSeconds,outputs:{roughGrain:CEREAL_RULES.roughBatch,straw:CEREAL_RULES.strawPerBatch},food:0}),
  winnowCerealHand:recipe({name:'Hand-winnow threshed grain',workplace:'hearth',inputs:{roughGrain:CEREAL_RULES.roughBatch},wood:0,water:0,workSeconds:CEREAL_RULES.handWinnowSeconds,outputs:{chaff:CEREAL_RULES.chaffPerBatch},food:CEREAL_RULES.cleanGrainPerBatch*(1-CEREAL_RULES.seedFraction),foodKind:'grain'}),

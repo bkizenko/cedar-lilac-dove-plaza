@@ -23,7 +23,7 @@ import {channel,shape as banks} from './helpers/channel-villages.mjs';
 function shape(g){const size=g.world.size;banks(g);for(let z=0;z<=SEGS;z++)for(let x=0;x<=SEGS;x++){const px=x/SEGS*size-size/2,pz=z/SEGS*size-size/2;if(px<-25&&px>-300&&pz>-8&&pz<220)g.world.heights[z*(SEGS+1)+x]=g.world.waterY-3;}g.rebuildWalk();waterNavigation(g,true);}
 function sea(){const g=channel();shape(g);g.state.conflict='balanced';return g;}
 function ship(g,plan,team,x,z,crew,type='spearman'){const spec=boatClass({planId:plan}),t=PLAN_TEMPLATES[plan],id=g.id(),b={id,team,dock:g.state.buildings.find(b=>b.team===team&&b.type==='dock')?.id??id,x,z,y:g.waterAt(x,z)+.16,facing:0,hp:spec.maxHp,capacity:spec.seats,hullClass:t.baseHull,planId:plan};(g.state.boats??=[]).push(b);
- for(let i=0;i<crew;i++){const u=g.spawnUnit(type,x,z,team);if(type!=='worker')u.militia=true;u.boat={id,phase:'aboard'};Object.assign(u,{x,z,y:b.y});u.haulage='canoe';u.order='hold';if(!i)b.captain=u.id;}return b;}
+ for(let i=0;i<crew;i++){const u=g.spawnUnit(type,x,z,team);if(type!=='worker')u.militia=true;if(type==='archer')u.arrows=20;u.boat={id,phase:'aboard'};Object.assign(u,{x,z,y:b.y});u.haulage='canoe';u.order='hold';if(!i)b.captain=u.id;}return b;}
 function run(g,seconds,done=()=>false){const end=g.state.time+seconds;while(g.state.time<end&&!done()){g.state.paused=false;g.step(.1);}assert.deepEqual(g.simulationErrors,[]);return done();}
 const alive=(g,b)=>g.state.boats.find(x=>x.id===b.id&&x.hp>0);
 
@@ -32,7 +32,7 @@ test('sea-fight: two enemy ships find each other and one side wins by blows that
  assert.ok(run(g,240,()=>!alive(g,b)||alive(g,b).team===1),`hp ${b.hp}`);assert.ok(men()<before,'people fell');assert.ok(alive(g,a),'the stronger crew is afloat');decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));
 });
 test('sea-archers: bowmen aboard hit the other crew from a distance',{timeout:200000},()=>{
- const g=sea();declareSocietyHostility(g,1,2);const a=ship(g,'longCanoe',1,-60,60,10,'archer'),b=ship(g,'logRaft',2,-60,78,3,'worker');const hp=()=>g.state.units.filter(u=>u.boat?.id===b.id).reduce((n,u)=>n+Math.max(0,u.hp),0),was=hp();run(g,40,()=>hp()<was);assert.ok(hp()<was);
+ const g=sea();declareSocietyHostility(g,1,2);const a=ship(g,'longCanoe',1,-60,60,10,'archer'),b=ship(g,'logRaft',2,-60,78,3,'spearman'/* unarmed rowers are not shot at */);const hp=()=>g.state.units.filter(u=>u.boat?.id===b.id).reduce((n,u)=>n+Math.max(0,u.hp),0),was=hp();run(g,40,()=>hp()<was);assert.ok(hp()<was);
 });
 test('sea-ram: a galley runs into an enemy hull and breaks it',{timeout:200000},()=>{
  const g=sea();ensureNaval(g);declareSocietyHostility(g,1,2);const a=ship(g,'warGalley',1,-60,40,16),b=ship(g,'cog',2,-60,100,6);const was=b.hp;run(g,120,()=>b.hp<was*.95||b.team===1);assert.ok(b.hp<was*.95||b.team===1,`${b.hp} of ${was}`);
@@ -41,7 +41,7 @@ test('sea-pirates: they take a cargo without killing a crew that cannot fight; p
  const g=sea();ensureNaval(g);assert.ok(launchRiverboat(g,g.state.buildings.find(b=>b.team===1&&b.type==='dock'),undefined));Object.assign(g.tribe(1),{wood:3000});const r=proposeTradeOffer(g,1,2,'wood','stone',60);assert.ok(r.ok,r.reason);r.offer.firm=true;answerTradeOffer(g,r.offer.id,true,false);const o=r.offer;
  const hut=g.makeBld('hut',-120,-20,3);hut.build=1;hut.raiderCamp=true;g.state.buildings.push(hut);g.rebuildWalk();waterNavigation(g,true);const s=ensureSea(g.state);run(g,400,()=>o.water.leg==='out');const p=ship(g,'longCanoe',3,-40,20,8);for(const u of g.state.units)if(u.boat?.id===p.id)u.homeCamp=hut.id;
  const band={id:g.id(),name:'Reef Kin',hut:hut.id,ship:p.id,since:0,phase:'out',at:g.state.time,taken:0,purse:50,robberies:0,paid:{},known:[]};s.pirates.push(band);
- const merchant=g.state.boats.find(b=>b.team===1),crew=[...o.carriers];merchant.x=-100;merchant.z=90;for(const u of boatCrew(g,merchant.id)){u.x=-100;u.z=90;}band.at=g.state.time;p.x=merchant.x-14;p.z=merchant.z;for(const u of boatCrew(g,p.id)){u.x=p.x;u.z=p.z;}p.war={v:1,kind:'hunt',target:merchant.id,until:g.state.time+300};
+ const merchant=g.state.boats.find(b=>b.team===1),crew=[...o.carriers];merchant.x=-100;merchant.z=90;for(const u of boatCrew(g,merchant.id)){u.x=-100;u.z=90;}band.at=g.state.time;p.x=merchant.x+11;p.z=merchant.z-12;/* on her course: no ship spins on the spot */for(const u of boatCrew(g,p.id)){u.x=p.x;u.z=p.z;}p.war={v:1,kind:'hunt',target:merchant.id,until:g.state.time+300};
  assert.ok(run(g,120,()=>band.robberies>0),`${band.phase}`);assert.ok(crew.every(id=>g.state.units.find(u=>u.id===id)?.hp>0),'nobody was killed for wood');assert.ok(o.lostAmount>0);assert.ok(seaLosses(g,1)>0);assert.ok(p.prize?.length||band.purse>50);
  assert.ok(run(g,300,()=>band.phase==='rest'),band.phase);assert.ok(bandPeople(g,band).length>=6);
  const wood=tradeStock(g,1,'wood'),price=piratePrice(g,band,1);assert.ok(price.pay);if(!(band.paid[1]>g.state.time))assert.ok(payPirates(g,band.id,1).accepted);/* a people robbed often enough has already paid by itself */assert.ok(tradeStock(g,1,'wood')<=wood&&band.paid[1]>g.state.time);assert.equal(payPirates(g,band.id,1).accepted,false);

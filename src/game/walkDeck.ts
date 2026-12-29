@@ -49,6 +49,8 @@ export function deckSeen(g:Game,u:Unit,b:Riverboat,d:Deck):DeckSeen{
 }
 export function takeHelm(g:Game,u:Unit,b:Riverboat,d:Deck){const old=g.state.units.find(o=>o.id===b.captain);if(old&&old!==u){old.order='hold';g.invalidateRoute(old);}g.interruptMission(u);b.captain=u.id;delete b.war;delete b.exploration;u.x=b.x;u.z=b.z;u.y=b.y;u.facing=b.facing;u.order='hold';d.helm=true;d.head=b.facing;d.way=false;takenInHand.add(b);}
 /** The helm goes to somebody else aboard, and the ship to her own wits again. */
+/** What the telegraph stands at: 1 full ahead, 0 stop, below nought astern. */
+export const helmWay=(b:Riverboat)=>inHand.get(b)?.way??0;
 export function letGo(g:Game,u:Unit,b:Riverboat|undefined,d:Deck){d.helm=false;if(!b)return;inHand.delete(b);takenInHand.delete(b);if(b.captain!==u.id)return;const next=boatCrew(g,b.id).find(o=>o!==u&&o.boat?.phase==='aboard'&&o.team===b.team&&canRowRiverboat(g,o));u.order='hold';g.invalidateRoute(u);if(next){b.captain=next.id;next.x=b.x;next.z=b.z;next.y=b.y;next.facing=b.facing;next.order='hold';g.invalidateRoute(next);}}
 export function grapple(g:Game,b:Riverboat):boolean{const o=prey(g,b);if(!o)return false;ensureNaval(g);return beginBoarding(g,b.id,o.id,b.team).accepted;}
 export const fire=(g:Game,b:Riverboat)=>armsOf(b)?giveFire(g,b):false;

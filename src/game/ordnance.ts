@@ -70,12 +70,12 @@ export function sendUp(g:Game,b:Building,k:AirKind,free=false,station?:{x:number
 export function land(g:Game,c:Craft){if(!g.state.air)return;g.state.air.list=g.state.air.list.filter(o=>o!==c);if(c.kind!=='balloon')add(g,c.team,'aeroplane',1);}
 // -- horsemen -----------------------------------------------------------------------------------------------------------
 type Kept=GameState&{riders?:Record<string,HorseKind>};
-const statOf=(k:HorseKind|undefined)=>k==='light'?HORSES.lightHorse:k==='lancer'?HORSES.lancer:UNITS.cavalry;
+const statOf=(k:HorseKind|undefined)=>k==='light'?HORSES.lightHorse:k==='lancer'?HORSES.lancer:k==='chariot'?HORSES.chariot:UNITS.cavalry;
 export function asHorse(u:Unit,k:HorseKind|undefined){if(u.horse===k)return;const a=statOf(u.horse),b=statOf(k),share=u.hp/Math.max(1,u.maxHp);u.maxHp=Math.max(1,Math.round(u.maxHp*b.hp/a.hp));u.hp=u.maxHp*share;u.speed*=b.speed/a.speed;u.dmg*=b.dmg/a.dmg;u.range*=b.range/a.range;u.rof*=b.rof/a.rof;if(k)u.horse=k;else delete u.horse;}
-/** Two lancers to one light horseman where there are irons for lances; light horse alone before that. The player may ask for one kind. */
+/** Two knights to one light horseman where there are irons for lances; light horse alone before that, and chariots before anybody fights from a horse's back. The player may ask for one kind. */
 export function horseFor(g:Game,u:Unit):HorseKind|undefined{
- if(isNomad(g,u.team)||u.team===3)return'light';const age=g.tribe(u.team)?.age??0,want=(g.state as Kept).riders?.[u.team];if(want)return want==='lancer'&&age<HORSES.lancer.age?'light':want;
- return age>=HORSES.lancer.age?(u.id%3?'lancer':'light'):age>=HORSES.lightHorse.age?'light':undefined;
+ if(isNomad(g,u.team)||u.team===3)return'light';const age=g.tribe(u.team)?.age??0,want=(g.state as Kept).riders?.[u.team];if(want)return want==='lancer'&&age<HORSES.lancer.age||want==='chariot'&&age>3?'light':want;
+ return age>=HORSES.lancer.age?(u.id%3?'lancer':'light'):age>=HORSES.lightHorse.age?'light':age>=HORSES.chariot.age?'chariot':undefined;
 }
 // -- every people by the same rules ---------------------------------------------------------------------------------------
 const soldiers=(g:Game,team:number)=>g.state.units.filter(u=>u.team===team&&u.hp>0&&armed(u)&&!u.prisoner).length;
@@ -113,7 +113,7 @@ registerTickHook('ordnance',g=>{
  if(now>=c.fuel){c.fuel=now+R.fuel;for(const f of craftOf(g))if(f.kind!=='balloon'){if(has(g,f.team,'motorFuel')>=1)add(g,f.team,'motorFuel',-1);else{land(g,f);if(f.team===0)g.banner('No fuel left: a plane has landed',4);}}}
  if(now>=c.plan){c.plan=now+R.plan;for(const t of g.state.tribes)if(t.alive&&t.id!==0&&t.id!==3&&!isNomad(g,t.id))plan(g,t.id);}
 });
-registerStateSanitizer('ordnance',(s:object)=>{const o=s as Kept;if(o.riders===undefined)return;const r=o.riders;if(!r||typeof r!=='object'||Array.isArray(r)){delete o.riders;return;}for(const[k,v]of Object.entries(r))if(!/^\d+$/.test(k)||v!=='light'&&v!=='lancer')delete r[k];});
+registerStateSanitizer('ordnance',(s:object)=>{const o=s as Kept;if(o.riders===undefined)return;const r=o.riders;if(!r||typeof r!=='object'||Array.isArray(r)){delete o.riders;return;}for(const[k,v]of Object.entries(r))if(!/^\d+$/.test(k)||v!=='light'&&v!=='lancer'&&v!=='chariot')delete r[k];});
 // -- the player's cards -----------------------------------------------------------------------------------------------
 registerChoices('pieces',{
  list:(g,b)=>{const age=g.tribe(0).age;if(b.type!=='barracks')return[];const out:{answer:string;label:string;blocked?:string|null}[]=gunsAt(age).map(k=>({answer:k,label:`${GUNS[k].name} · ${words(pieceCost(g,k))} · crew ${GUNS[k].crew}`,blocked:pieceIssue(g,b,k)}));
@@ -124,5 +124,5 @@ registerChoices('planes',{
  list:(g,b)=>{if(b.type!=='airfield')return[];const up=craftOf(g,0).filter(c=>c.kind!=='balloon');return[...planeKinds(g.tribe(0).age).map(k=>({answer:k,label:`Send up a ${AIRCRAFT[k].name.toLowerCase()} · ${words(airCost(k))}`,blocked:planeIssue(g,b,k)})),...(up.length?[{answer:'land',label:`Land all planes (${up.length})`,blocked:null}]:[])];},
  run:(g,b,a)=>{if(!b)return{ok:false,reason:'Nothing is left there'};if(a==='land'){for(const c of craftOf(g,0))if(c.kind!=='balloon')land(g,c);return{ok:true,reason:'The planes are down'};}const k=planeKinds(g.tribe(0).age).find(k=>k===a);if(!k)return{ok:false,reason:'Nobody knows that plane'};return sendUp(g,b,k)?{ok:true,reason:`${AIRCRAFT[k].name} up. Pick it and click a target`}:{ok:false,reason:planeIssue(g,b,k)??'Not now'};}});
 registerChoices('riders',{
- list:(g,b)=>{const age=g.tribe(0).age;if(b.type!=='stables'||age<HORSES.lancer.age)return[];const now=(g.state as Kept).riders?.[0]??'both';return([['both','Riders: lancers and light horse'],['lancer','Riders: lancers only'],['light','Riders: light horse only']] as const).filter(([k])=>k!==now).map(([answer,label])=>({answer,label,blocked:null}));},
- run:(g,_b,a)=>{const s=g.state as Kept;if(a==='both'){if(s.riders)delete s.riders[0];}else if(a==='lancer'||a==='light')(s.riders??={})[0]=a;else return{ok:false,reason:'Unknown'};return{ok:true,reason:'The riders change their arms'};}});
+ list:(g,b)=>{const age=g.tribe(0).age;if(b.type!=='stables'||age<HORSES.lightHorse.age)return[];const now=(g.state as Kept).riders?.[0]??'both';return([['both',age>=HORSES.lancer.age?'Riders: knights and light horse':'Riders: light horse'],['lancer','Riders: knights only'],['light','Riders: light horse only'],['chariot','Chariots']] as const).filter(([k])=>k!==now&&(k!=='chariot'||age<=3)&&(k!=='lancer'||age>=HORSES.lancer.age)&&(k!=='light'||age>=HORSES.lancer.age)).map(([answer,label])=>({answer,label,blocked:null}));},
+ run:(g,_b,a)=>{const s=g.state as Kept;if(a==='both'){if(s.riders)delete s.riders[0];}else if(a==='lancer'||a==='light'||a==='chariot')(s.riders??={})[0]=a;else return{ok:false,reason:'Unknown'};return{ok:true,reason:'The riders change their arms'};}});

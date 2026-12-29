@@ -117,7 +117,8 @@ function featureGeometries(rc:HullRecipe,p:ReturnType<typeof profile>){
  void sideAt;return out;
 }
 /** Merged non-indexed geometry for a design recipe. Disposes its parts; the caller owns the result. */
-export function shipHullGeometry(id:string){const rc=HULL_RECIPES[id];if(!rc)throw Error('No hull recipe for '+id);const p=profile(rc),parts=[loft(rc,p),...featureGeometries(rc,p)].map(plain);const merged=mergeGeometries(parts);for(const g of parts)g.dispose();if(!merged)throw Error('Hull geometry failed');merged.computeBoundingBox();return merged;}
+/** `far`: what is still seen of her from a long way off. Bolts, rungs, plates and rails are left out, and so is whatever hangs under water. */
+export function shipHullGeometry(id:string,far=false){const rc=HULL_RECIPES[id];if(!rc)throw Error('No hull recipe for '+id);const p=profile(rc),parts=[loft(rc,p),...featureGeometries(rc,p)].map(plain);const least=Math.max(.75,rc.length*.045),some=far?parts.filter((g,i)=>{if(!i)return true;g.computeBoundingBox();const b=g.boundingBox!,w=b.max.x-b.min.x,h=b.max.y-b.min.y,d=b.max.z-b.min.z,l=[w,h,d].sort((p,q)=>q-p);return b.max.y>-.1&&l[0]>=least&&l[1]>=.09;}):parts;const merged=mergeGeometries(some);for(const g of parts)g.dispose();if(!merged)throw Error('Hull geometry failed');merged.computeBoundingBox();return merged;}
 
 /** The canvas of a hull with yards: set and filled, or rolled up along the yard. Null for ships without one. Same frame as the hull. */
 export function shipSailGeometry(id:string,set:boolean,cloth='#efe5cb',stripe='#b4573a'):THREE.BufferGeometry|null{

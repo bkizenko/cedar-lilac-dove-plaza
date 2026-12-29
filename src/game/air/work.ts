@@ -81,7 +81,19 @@ function fall(g:Game,c:Craft,dt:number){
  const at=floor(g,c.x,c.z);if(c.y>at+.5)return;c.y=at;c.phase='wreck';c.wreckAt=g.state.time;c.bank=c.id%2?.35:-.3;c.nose=-.25;c.speed=0;if(c.kind==='balloon')return;
  const s=ensureGuns(g);s.air.push({id:++s.n,gun:c.id,team:c.team,foe:g.state.tribes.find(t=>t.alive&&g.isFoe(c.team,t.id))?.id??c.team,kind:'shell',by:'mortar',x:c.x,y:g.height(c.x,c.z)+.4,z:c.z,vx:0,vy:-6,vz:0,force:1,hit:[],at:g.state.time});
 }
+/** Off a flat deck and back onto it: an engine run up at the stern, the length of the deck, over the bow and up; home from astern, down to the wires, stopped, and below. */
+export const DECK_RUN={top:3.38,from:-14.5,bow:18.6,lift:15,/** seconds of running up the engine */warm:1.1,astern:85,high:13,glide:17,touch:-15.5,stop:16,stow:2.2} as const;
+function onDeck(g:Game,c:Craft,dt:number):boolean{
+ const D=DECK_RUN,k=c.deck!,b=g.state.boats?.find(b=>b.id===k.ship&&b.hp>0);if(!b){delete c.deck;return false;}const now=g.state.time,s=Math.sin(b.facing),o=Math.cos(b.facing),y=b.y+D.top;
+ const sit=(z:number)=>{c.x=b.x+s*z;c.z=b.z+o*z;c.y=y;c.yaw=b.facing;c.bank=0;c.speed=k.v;};
+ if(k.phase==='run'){if(now-k.since>D.warm)k.v+=D.lift*D.lift/(2*(D.bow-D.from-3))*dt;k.at+=k.v*dt;sit(k.at);c.nose=k.at>D.bow-7?Math.min(.16,c.nose+dt*.3):0;if(k.at>=D.bow){delete c.deck;c.speed=Math.max(D.lift,k.v);c.nose=.14;}return true;}
+ if(k.phase==='astern'){const p={x:b.x-s*D.astern,z:b.z-o*D.astern};steer(g,c,p,b.y+D.high,dt);if(dist(c,p)<Math.max(16,AIRCRAFT[c.kind].speed/AIRCRAFT[c.kind].turn*.8)||now-k.since>40){k.phase='glide';k.since=now;}return true;}
+ if(k.phase==='glide'){const x=b.x+s*D.touch,z=b.z+o*D.touch,far=Math.hypot(x-c.x,z-c.z),turn=turnTo(c.yaw,Math.atan2(x-c.x,z-c.z)),step=Math.min(far,c.speed*dt);c.yaw+=clamp(turn,-2*dt,2*dt);c.bank+=(clamp(turn*2,-.6,.6)-c.bank)*Math.min(1,dt*4);c.speed+=(D.glide-c.speed)*Math.min(1,dt);c.x+=(x-c.x)/(far||1)*step;c.z+=(z-c.z)/(far||1)*step;c.y+=(y+Math.max(0,far-1)*.11-c.y)*Math.min(1,dt*2.2);c.nose=far<14?.07:-.05;if(far<1.2){k.phase='roll';k.at=D.touch;k.v=D.glide*.8;k.since=now;}return true;}
+ if(k.phase==='roll'){k.v=Math.max(0,k.v-(D.glide*.8)**2/(2*D.stop)*dt);k.at+=k.v*dt;sit(k.at);c.nose=0;if(k.v<=.05){k.phase='stow';k.v=0;k.since=now;}return true;}
+ sit(k.at);return true;
+}
 function fly(g:Game,c:Craft,dt:number){
+ if(c.deck&&onDeck(g,c,dt))return;
  const d=AIRCRAFT[c.kind],now=g.state.time;if(c.kind==='balloon'){balloon(g,c,dt);return;}
  // home for shot, bombs and patches
  if(!c.homeward&&(d.guns?c.rounds<=0:c.bombs<=0&&!c.stick)||c.hp<d.hp*R.limp&&!c.homeward){c.homeward=true;c.readyAt=undefined;c.burst=undefined;if(d.bombs&&c.mark&&!c.mark.unit&&!c.mark.building)c.mark=undefined;}

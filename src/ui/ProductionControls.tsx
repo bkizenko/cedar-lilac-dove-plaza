@@ -13,6 +13,7 @@ import {equipmentAt} from '../game/equipmentOrders';
 import {DraftCartControls} from './DraftCartControls';
 import {productionFuelLabel} from '../game/mealFuel';
 import {ARMOR_REPAIR_RULES} from '../game/armorRepair';
+import {craftSiteReport,type CraftSiteJob} from '../game/craftSiteReport';
 import {ArmorControls} from './ArmorControls';
 import {BREWING_RULES} from '../game/brewing';
 import {garmentRepairRemainingWork,GARMENT_REPAIR_RULES,GARMENT_PATCH} from '../game/garmentRepair';
@@ -32,6 +33,7 @@ export function ProductionControls({engine}:{engine:Engine}){
  const mounted=useRef(true),latestRequest=useRef(0),epoch=engine.dispatchEpoch;
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;latestRequest.current++;};},[engine]);
  const craftSite=!!b&&b.team===0&&g.finished(b)&&!!(craftingBenches(b)||productionSlots(b));const gear=b&&b.team===0&&g.finished(b)?equipmentAt(g,b):[];
+ const jobs=craftSite&&b?craftSiteReport(g,b)?.jobs??[]:[],recipeOf=(id?:number)=>g.state.production?.projects.find(p=>p.id===id)?.recipe;
  const serviceNote=b&&b.team===0&&g.finished(b)?serviceLine(g,b):null;
  const choices=b&&b.team===0?choicesFor(g,b):[];
  const ruins=b&&b.team===0&&b.type==='townhall'&&g.finished(b)?g.state.ruins?.sites.filter(s=>s.kind==='village'&&s.team===0).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)):[];
@@ -60,7 +62,7 @@ export function ProductionControls({engine}:{engine:Engine}){
   const sled=r.kind==='cart'&&!g.state.units.some(u=>u.team===0&&u.hp>0&&(u.haulage==='sled'||u.haulageWork?.kind==='sled'))?HAULAGE.sled:null;
   const wood=r.wood+(sled?.wood??0),stone=r.stone+(sled?.stone??0);
   const cost=[wood&&wood+' logs',stone&&stone+' stone',r.copper&&r.copper+' copper',r.iron&&(r.ironInputs?'Forge from '+r.ironInputs:r.iron+' iron')].filter(Boolean).join(' · ');
-  return <CraftRow maximum={40} key={r.kind} benefit={equipmentBenefit(r.kind)} name={r.name} cost={cost} seconds={r.seconds+(sled?.seconds??0)} help={r.kind==='cart'?'Automatically makes or upgrades a sled and arranges practice deliveries.':r.issue||r.name} locked={!!r.issue&&r.kind!=='cart'} count={q.length} status={q[0]?.reason} running={steady?.reason} continuous={!!steady} toggleContinuous={()=>run({kind:'equipment-order',item:r.kind,workplaceId:b!.id,repeat:!steady})}
+  return <CraftRow work={jobs.filter(j=>j.kind!=='production'&&j.label.toLowerCase().includes(r.name.toLowerCase().replace(/^(make|build) /,'')))} maximum={40} key={r.kind} benefit={equipmentBenefit(r.kind)} name={r.name} cost={cost} seconds={r.seconds+(sled?.seconds??0)} help={r.kind==='cart'?'Automatically makes or upgrades a sled and arranges practice deliveries.':r.issue||r.name} locked={!!r.issue&&r.kind!=='cart'} count={q.length} status={q[0]?.reason} running={steady?.reason} continuous={!!steady} toggleContinuous={()=>run({kind:'equipment-order',item:r.kind,workplaceId:b!.id,repeat:!steady})}
    many={n=>{void (async()=>{for(let i=0;i<Math.min(n,40);i++)await run({kind:'equipment-order',item:r.kind,workplaceId:b!.id});})();}}
    order={cancel=>run({kind:'equipment-order',item:r.kind,workplaceId:b!.id,cancel})}/>;
  })}
@@ -76,7 +78,7 @@ export function ProductionControls({engine}:{engine:Engine}){
  const batches=Math.ceil(Math.max(0,flint-(g.tribe(0).items?.flint??0))/(PRODUCTION_RECIPES.knapFlint.outputs.flint||1));
  const cost=inputs.map(v=>batches&&v.includes('flint nodules')?batches*(PRODUCTION_RECIPES.knapFlint.stone||0)+' stone':v).join(' · ');
  const amount=firing?'Up to 4':outputs.length===1?parseFloat(outputs[0]):1;
- return <CraftRow key={r.id} benefit={craftBenefit(r.outputs)} name={shortName+(amount&&amount!==1?' ×'+amount:'')} cost={cost} seconds={(brewing?.preparationSeconds??r.seconds)+(brewing?.exposureSeconds??r.exposureSeconds??0)+batches*PRODUCTION_RECIPES.knapFlint.workSeconds}
+ return <CraftRow work={jobs.filter(j=>j.kind==='production'&&recipeOf(j.projectId)===r.id)} key={r.id} benefit={craftBenefit(r.outputs)} name={shortName+(amount&&amount!==1?' ×'+amount:'')} cost={cost} seconds={(brewing?.preparationSeconds??r.seconds)+(brewing?.exposureSeconds??r.exposureSeconds??0)+batches*PRODUCTION_RECIPES.knapFlint.workSeconds}
   help={help} continuous={plan?.mode==='continuous'} toggleContinuous={()=>run({kind:'begin-production',recipe:r.id,workplaceId:b!.id,plan:plan?.mode==='continuous'?null:{mode:'continuous',amount:1,priority:1}})} controls={<PlanControl key={b!.id+'-'+r.id} plan={plan} reserve={stockForOrder(g,r.id)!==null} save={plan=>run({kind:'begin-production',recipe:r.id,workplaceId:b!.id,plan})}/>} locked={locked} count={queued} many={n=>run({kind:'begin-production',recipe:r.id,workplaceId:b!.id,plan:{mode:'batches',amount:Math.max(1,Math.ceil(n/(typeof amount==='number'&&amount>0?amount:firing?4:1))),priority:1}})} order={cancelQueued=>run({kind:'begin-production',recipe:r.id,workplaceId:b!.id,cancelQueued})}/>;
  })}</div></>}
 
@@ -150,12 +152,17 @@ function PlanControl({plan,reserve,save}:{plan?:Plan;reserve:boolean;save:(p:Pla
  <button type="button" disabled={mode!=='continuous'&&(!Number.isInteger(+amount)||+amount<1||+amount>9999)} onClick={()=>save({mode,amount:mode==='continuous'?1:+amount,priority})}>Set</button>
  {plan&&<button type="button" onClick={()=>save(null)}>Stop</button>}</details>;
 }
-function CraftRow({running,maximum=999,name,cost,benefit,seconds,help,locked,count,status,order,many,controls,continuous,toggleContinuous}:{/** why the steady making waits */running?:string;maximum?:number;/** make this many */many?:(n:number)=>void;continuous?:boolean;toggleContinuous?:()=>void;benefit:string;controls?:React.ReactNode;name:string;cost:string;seconds:number;help:string;locked:boolean;count:number;status?:string;order:(cancel:boolean)=>void}){
+/** How far it has come: on the very button it was ordered with. Several makers at once are counted, and the one farthest on is shown. */
+function WorkBar({work}:{work:CraftSiteJob[]}){
+ if(!work.length)return null;const j=[...work].sort((a,b)=>Number(a.paused)-Number(b.paused)||b.progress/b.required-a.progress/a.required)[0],pct=Math.max(0,Math.min(100,Math.floor(j.progress/Math.max(.001,j.required)*100)));
+ return <span className="hw-workbar" data-idle={j.paused||pct===0||undefined} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={j.label}><i style={{transform:`scaleX(${pct/100})`}}/><em>{j.paused?'Paused':pct===0?j.phase:pct+'%'}{work.length>1?` · ${work.length} at work`:''}</em></span>;
+}
+function CraftRow({work=[],running,maximum=999,name,cost,benefit,seconds,help,locked,count,status,order,many,controls,continuous,toggleContinuous}:{work?:CraftSiteJob[];/** why the steady making waits */running?:string;maximum?:number;/** make this many */many?:(n:number)=>void;continuous?:boolean;toggleContinuous?:()=>void;benefit:string;controls?:React.ReactNode;name:string;cost:string;seconds:number;help:string;locked:boolean;count:number;status?:string;order:(cancel:boolean)=>void}){
  const [n,setN]=useState(1),set=(v:number)=>setN(Math.max(1,Math.min(maximum,Math.floor(v)||1)));
  return <article className="hw-recipe" style={continuous?{outline:"2px solid #e3af57",borderRadius:10}:undefined} onContextMenu={toggleContinuous?e=>{e.preventDefault();toggleContinuous();}:undefined}>
   <GameTooltip title={name} description={help}><span tabIndex={locked?0:undefined}>
    <button type="button" disabled={locked} onClick={()=>{if(many&&n>1)many(n);else order(false);setN(1);}} aria-label={'Make '+(n>1?n+' ':'')+name+(benefit?' · '+benefit:'')}>
-    <strong>{name}{continuous?" ↻":""}</strong><span>{Math.ceil(seconds)}s</span>{benefit&&<small className="hw-benefit">{benefit}</small>}<small>{cost}</small>
+    <strong>{name}{continuous?" ↻":""}</strong><span>{Math.ceil(seconds)}s</span>{benefit&&<small className="hw-benefit">{benefit}</small>}<small>{cost}</small><WorkBar work={work}/>
    </button></span></GameTooltip>
   {many&&!locked&&<div className="hw-many"><button type="button" aria-label={'Fewer '+name} disabled={n<=1} onClick={()=>set(n-1)}>−</button><input type="number" aria-label={'How many '+name} min={1} max={maximum} value={n} onChange={e=>set(Number(e.target.value))}/><button type="button" aria-label={'More '+name} disabled={n>=maximum} onClick={()=>set(n+1)}>+</button><button type="button" className="hw-make" onClick={()=>{if(n>1)many(n);else order(false);setN(1);}}>Make {n}</button></div>}
   {toggleContinuous&&(!locked||continuous)&&<button type="button" className="hw-steady" aria-pressed={!!continuous} aria-label={(continuous?'Stop making ':'Keep making ')+name} onClick={toggleContinuous}>{continuous?`↻ ${running||'Keeps going'} · Stop`:'↻ Keep making'}</button>}

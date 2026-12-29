@@ -16,7 +16,8 @@ All of these are CC0 1.0 (public domain dedication): free for commercial use, no
 | War Tuba | Karoryfer Samples | https://github.com/sfzinstruments/karoryfer.war-tuba | war horn |
 | Gogodze Phu Vol I (bobobo drums of Ghana) | Karoryfer Samples | https://github.com/sfzinstruments/karoryfer.gogodze-phu-vol-i | score |
 | Body percussion | sfzinstruments | https://github.com/sfzinstruments/body_percussion | score; blows, falls, feet |
-| 272 Merry Orks (voices) | Karoryfer Samples | https://github.com/sfzinstruments/karoryfer.272-merry-orks | shouts, roaring raiders |
+| 272 Merry Orks (voices) | Karoryfer Samples | https://github.com/sfzinstruments/karoryfer.272-merry-orks | not used for people any more |
+| Male Grunt/Yelling sounds | HaelDB | https://opengameart.org/content/male-gruntyelling-sounds | cries, grunts and shouts of people in a fight (CC0) |
 | Medieval Sound Effects, Weapon Textures and Weapon Impacts | Ben Jaszczak and Brian Nelson, Still North Media | https://opengameart.org/content/medieval-sound-effects-weapon-textures via https://github.com/blkpanfa/sidekick-sounds | swings, blades, arrows in flight |
 | Impact Sounds, RPG Audio | Kenney | https://kenney.nl via https://github.com/Boyquotes/kenney-impact-sounds-for-godot and kenney-rpg-audio-for-godot | blows, feet, leather, cloth |
 | 100 CC0 wood and metal SFX, 75 CC0 breaking, falling and hit SFX, 25 CC0 mud SFX, 80 CC0 creature SFX 1 and 2, 40 CC0 water, splash and slime SFX, 100 CC0 SFX 2, 30 CC0 SFX loops | rubberduck (OpenGameArt) | https://opengameart.org/users/rubberduck via the CC0 collection https://github.com/Robj1925/free-sfx-library | wood, metal, stone, people hurt, water, oars |

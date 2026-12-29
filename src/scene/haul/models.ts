@@ -64,12 +64,20 @@ function bridle(m:Model,sp:QuadId,reins:boolean){
 }
 /** Both ends of the reins in the standing frame: the bit on the head, the rider's fist over the withers. */
 export function reinsOf(sp:QuadId){const A=anatomy(QUADS[sp]),H=A.at[4],a=A.headAbs,S=A.spec.head,n=S.sec[Math.min(3,S.sec.length-2)],w=topOf(sp,.2);return [1,-1].map(s=>({bit:[s*(n[3]+.012),H[1]+Math.sin(a)*n[0]+Math.cos(a)*n[1],H[2]+Math.cos(a)*n[0]-Math.sin(a)*n[1]] as V,hand:[s*.03,w.top+.2,w.z] as V}));}
-export type Gear={pack?:{kind:Cargo;fill:number}|null;ride?:'bare'|'cloth'|'saddle';plough?:boolean;yoke?:boolean;/** cloth of the people */cloth?:string;trim?:string;age?:number};
+export type Gear={pack?:{kind:Cargo;fill:number}|null;ride?:'bare'|'cloth'|'saddle'|'barded';plough?:boolean;yoke?:boolean;/** cloth of the people */cloth?:string;trim?:string;age?:number};
+/** A war horse of a knight: a long cloth in the people's colours over neck and flanks, plates on head, neck and breast. */
+function barding(m:Model,sp:QuadId,cloth:string,trim:string){
+ const S='#a9b0b4',b=topOf(sp,.05),r=topOf(sp,-.38),c=topOf(sp,.34),A=anatomy(QUADS[sp]),x=b.half+.03,h=b.top-b.low;
+ for(const [q,len] of[[r,.6],[c,.5]] as const)for(const s of[-1,1]){const w=q.half+.035;put(m,0,Q(cloth,'box',[.03,h*1.16,len],[s*w*1.06,q.top-h*1.18,q.z],[0,0,s*.07]),Q(trim,'box',[.036,.06,len*1.01],[s*w*1.15,q.top-h*1.19,q.z],[0,0,s*.07]));for(let i=0;i<3;i++)put(m,0,Q(cloth,'box',[.028,.13,len*.24],[s*w*1.16,q.top-h*1.29,q.z+(i-1)*len*.34],[0,0,s*.07]));}
+ put(m,0,Q(cloth,'box',[r.half*2.1,.035,.66],[0,r.top-.01,r.z]),Q(cloth,'box',[r.half*1.9,h*.95,.035],[0,r.top-h,r.z-.33],[.1,0,0]),Q(S,'box',[c.half*1.8,h*.52,.06],[0,c.top-h*.72,c.z+.3],[-.16,0,0],undefined,[.86,1]),Q(trim,'box',[c.half*.5,.12,.03],[0,c.top-h*.4,c.z+.35]));void x;
+ const N=A.at[4],a=A.headAbs,n=A.spec.head.sec[1];put(m,4,Q(S,'box',[n[3]*2.05,.05,Math.max(.3,n[0]*2.6)],[0,n[1]+n[2]*.9,n[0]*1.05],[0,0,0],undefined,[.6,1]),Q(trim,'cone',[.05,.2,.05],[0,n[1]+n[2]+.06,n[0]*.4],undefined,5));void N;void a;
+}
 export function worn(sp:QuadId,g:Gear):Model{
  const m:Model=[],cloth=g.cloth??'#8a4a34',trim=g.trim??'#d9c489';
  if(g.ride){bridle(m,sp,true);
   if(g.ride!=='bare'){const b=topOf(sp,.05),x=b.half+.016,h=(b.top-b.low)*.5;put(m,0,Q(cloth,'box',[x*1.34,.03,.56],[0,b.top-.012,b.z]));for(const s of [-1,1])put(m,0,Q(cloth,'box',[.026,h*.45,.56],[s*x*.98,b.top-h*.36,b.z],[0,0,s*.72]),Q(cloth,'box',[.026,h*.75,.56],[s*x*1.02,b.top-h*1.05,b.z]),Q(trim,'box',[.03,.035,.565],[s*x*1.03,b.top-h*1.05,b.z]));band(m,sp,.12,HIDE,.06,.034);
-   if(g.ride==='saddle')put(m,0,Q(HIDE,'box',[.3,.06,.44],[0,b.top+.015,b.z],undefined,undefined,[.8,.95]),Q(DARK,'box',[.24,.13,.06],[0,b.top+.03,b.z+.21],[.2,0,0],undefined,[.6,1]),Q(DARK,'box',[.32,.15,.06],[0,b.top+.03,b.z-.22],[-.25,0,0],undefined,[.7,1]));}}
+   if(g.ride==='barded')barding(m,sp,cloth,trim);
+   if(g.ride==='saddle'||g.ride==='barded')put(m,0,Q(HIDE,'box',[.3,.06,.44],[0,b.top+.015,b.z],undefined,undefined,[.8,.95]),Q(DARK,'box',[.24,.13,.06],[0,b.top+.03,b.z+.21],[.2,0,0],undefined,[.6,1]),Q(DARK,'box',[.32,.15,.06],[0,b.top+.03,b.z-.22],[-.25,0,0],undefined,[.7,1]));}}
  if(g.pack!==undefined){const b=topOf(sp,-.02),k=anatomy(QUADS[sp]).spec.real.shoulder/1.2,W=b.half;put(m,0,Q(cloth,'box',[W*1.9,.035,.62*k],[0,b.top-.02,b.z]));band(m,sp,.1,HIDE,.05,.02);
   for(const s of [-1,1])for(const z of [-.2,.2])put(m,0,pole(WOOD,[s*(W+.05),b.top-.16*k,b.z+z*k],[-s*.09,b.top+.2*k,b.z+z*k],.045*k,4));
   if(g.pack){const c=g.pack,L=.62*k,w=.3*k;for(const s of [-1,1]){const list=c.kind==='wood'?cargo('wood',Math.min(2,c.fill),.36*k,L*1.7,0):c.kind==='food'?[{joint:0,part:Q('#cdb98f','box',[w,.5*k,L*.92],[0,-.02,0],undefined,undefined,[.72,.8])},{joint:0,part:Q(ROPE,'box',[w*1.02,.03,L*.93],[0,.2*k,0],undefined,undefined,[.98,.98])},{joint:0,part:Q('#bfa878','box',[w*.5,.1,L*.3],[0,.46*k,0],undefined,undefined,[1.3,1.3])}] as Model:[{joint:0,part:Q('#b8935a','box',[w*.95,.36*k,L*.8],[0,0,0],undefined,undefined,[1.18,1.1])} as Model[number],...cargo(c.kind,1,w*1.05,L*.8,.31*k)];

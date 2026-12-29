@@ -6,7 +6,7 @@ import {boatClass} from '../boatClasses';
 import {driveOf} from '../boats';
 export type Handling={/** metres: half the width of her turning circle */circle:number;/** radians a second she can be swung without way on her */pivot:number;/** seconds to full speed, and to lie still */up:number;down:number;length:number};
 const known=new Map<string,Handling>();
-export function handlingOf(b:Riverboat):Handling{const id=b.planId??'';let h=known.get(id);if(!h){const L=boatClass(b).length,d=driveOf(b.planId),big=Math.max(1,L/12);h=d?.oars?{circle:L*1.25,pivot:.13/big,up:4*Math.sqrt(big),down:5*Math.sqrt(big),length:L}:d?.steam?{circle:L*1.7,pivot:.018,up:9*Math.sqrt(big),down:11*Math.sqrt(big),length:L}:{circle:L*1.6,pivot:.035/big,up:7*Math.sqrt(big),down:9*Math.sqrt(big),length:L};known.set(id,h);}return h;}
+export function handlingOf(b:Riverboat):Handling{const id=b.planId??'';let h=known.get(id);if(!h){const L=boatClass(b).length,d=driveOf(b.planId),big=Math.max(.4,L/12);h=d?.oars?{circle:L*1.25,pivot:.13/big,up:4*Math.sqrt(big),down:5*Math.sqrt(big),length:L}:d?.steam?{circle:L*1.7,pivot:.018,up:9*Math.sqrt(big),down:11*Math.sqrt(big),length:L}:{circle:L*1.6,pivot:.035/big,up:7*Math.sqrt(big),down:9*Math.sqrt(big),length:L};known.set(id,h);}return h;}
 const ways=new WeakMap<Riverboat,number>();
 /** Metres a second she makes now. */
 export const wayOf=(b:Riverboat):number=>ways.get(b)??0;

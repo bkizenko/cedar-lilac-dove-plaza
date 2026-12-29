@@ -30,6 +30,9 @@ import {SiegeRamLayer} from './siegeRams';
 import {SiegeEngineLayer} from './siegeEngines';
 import {GunLayer,gunTeam} from './gunLayer';
 import {wallFace} from './wallFace';
+import {belowPlanks} from '@/game/ships/decks';
+/** Rowers under a deck are not drawn from afar: only their oars are seen. */
+const rowsUnseen=(g:Game,u:{boat?:{id:number};facing:number})=>{const b=g.state.boats?.find(b=>b.id===u.boat!.id);return!!b&&belowPlanks(b,u.facing-b.facing);};
 import {VolcanoLayer} from './volcanoLayer';
 import {eruptionsOf} from '../game/volcano';
 import {AirLayer} from './airLayer';
@@ -356,7 +359,7 @@ function makeSunSprite() {
 
 // Presentation residency only: off-screen agents and structures continue to simulate.
 /** The horse under a rider carries a broad block body: a little larger than at pasture, the lancer's the largest. */
-const HORSE_SIZE={light:1.36,plain:1.42,lancer:1.52} as const;
+const HORSE_SIZE={chariot:1.3,light:1.36,plain:1.42,lancer:1.52} as const;
 export class WorldView {
   foundations:BuildingGroundingLayer|null=null;
   mapSize=MAP;
@@ -1542,7 +1545,8 @@ export class WorldView {
       const a=u.packAnimal&&u.packAnimal.hp>0?u.packAnimal:null,mount=u.type==='cavalry'||!!mountOf(game.state.siege,u.id);if(u.hp<=0||u.shelterId||u.boat||!mount&&!(a&&(u.haulage==='pack'||u.draftCart))||u.team!==0&&!game.visibleAt(u.x,u.z))continue;
       const camel=mount&&u.type==='cavalry'&&ridesCamel(game,u.team),at=mount?{x:u.x,z:u.z}:packAnimalPosition(u),c={id:a?.id??-700000-u.id,species:mount?(camel?'camel':'horse'):a?.species??'goat',x:at.x,y:mount?u.y:game.travelHeight(at.x,at.z),z:at.z,facing:u.facing,scale:camel?1:mount?HORSE_SIZE[u.horse??'plain']:a?.scale??1.175,adultScale:camel?1:mount?HORSE_SIZE[u.horse??'plain']:a?.adultScale??a?.scale??1.175,hp:1,fly:0,vx:u.vx,vz:u.vz,...(a?.sex?{sex:a.sex}:{})};if(u.type==='cavalry')riders.push({id:u.id,x:c.x,y:c.y,z:c.z,facing:c.facing,scale:c.scale,species:c.species,cloth:battleColours.get(game)?.[u.team]??(TEAM_STYLE[u.team]||TEAM_STYLE[0]).unit,vx:0,vz:0});if(!admitted(c))continue;
       const plough=!mount&&spring&&u.farmTool==='woodenArd'&&farmToolRate(u,0)>1&&u.order==='gather'&&!!u.node&&'type' in u.node&&u.node.type==='farm'&&draftTractionReady(u),kind=u.carryType as Cargo|undefined,cloth=battleColours.get(game)?.[u.team]??(TEAM_STYLE[u.team]||TEAM_STYLE[0]).unit;
-      rows.push({c,domestic:true,season:cal.phase,within,shore:false,plough,...(mount?{rider:u.id}:{}),gear:mount?{ride:u.type==='cavalry'||mountOf(game.state.siege,u.id)?.saddle?'saddle':'cloth',cloth}:plough?{plough:true}:u.draftCart?{yoke:true}:{pack:u.carry>0&&kind?{kind,fill:fillOf(u.carry/Math.max(1,carryingCapacity(u,kind)))}:null}});
+      if(mount&&u.horse==='chariot'){const s=Math.sin(u.facing),q=Math.cos(u.facing),bx=c.x,bz=c.z,pair={...c,id:c.id-50000000,x:bx+s*1.95-q*.42,z:bz+q*1.95+s*.42};c.x=bx+s*1.95+q*.42;c.z=bz+q*1.95-s*.42;pair.y=c.y;rows.push({c:pair,domestic:true,season:cal.phase,within,shore:false,gear:{ride:'bare',cloth}} as AnimalRow);}
+      rows.push({c,domestic:true,season:cal.phase,within,shore:false,plough,...(mount&&u.horse!=='chariot'?{rider:u.id}:{}),gear:mount?{ride:u.horse==='chariot'?'bare':u.horse==='lancer'?'barded':u.type==='cavalry'||mountOf(game.state.siege,u.id)?.saddle?'saddle':'cloth',cloth}:plough?{plough:true}:u.draftCart?{yoke:true}:{pack:u.carry>0&&kind?{kind,fill:fillOf(u.carry/Math.max(1,carryingCapacity(u,kind)))}:null}});
     }}
     this.loose.step(riders,game.state.time,id=>{const b=blowOn(id);return b?.kind==='fall'?b.dir??true:null;},(x,z)=>game.waterAt(x,z)>game.height(x,z)+.35?null:game.travelHeight(x,z));
     for(const l of this.loose.list){const c={id:-1200000-l.id,species:l.species,x:l.x,y:l.y,z:l.z,facing:l.facing,scale:l.scale,adultScale:l.scale,hp:l.down?0:1,fly:0,vx:l.vx,vz:l.vz};if(admitted(c))rows.push({c,domestic:true,season:cal.phase,within,shore:false,...(l.down?{}:{gear:{ride:'saddle',cloth:l.cloth}})} as AnimalRow);}
@@ -2677,7 +2681,7 @@ export class WorldView {
   private syncRiverboatMeshes(game:Game){
     const boats=visibleBoats(game,this.drawnBoats??=[],this.residency);
     if(boats.length&&!this.moorings)this.moorings=new MooringLayer(this.scene,this.mats.timber);this.moorings?.sync(game,boats,this.shadowsEnabled);
-    this.hullFleet?.sync(game,this.shadowsEnabled,boats);this.harbourParts?.sync(game,this.shadowsEnabled);this.seaFight?.sync(game,boats,this.shadowsEnabled);
+    this.hullFleet?.sync(game,this.shadowsEnabled,boats,this.camera.position);this.harbourParts?.sync(game,this.shadowsEnabled);this.seaFight?.sync(game,boats,this.shadowsEnabled);
     this.sailRigs?.sync(game,this.shadowsEnabled,boats);
     const mesh=this.riverboats;if(!mesh)return;
     const owners=this.riverboatOwners??=[];owners.length=0;
@@ -2779,7 +2783,7 @@ export class WorldView {
         );
         _m.compose(_p, _q, _s);
         mesh.setMatrixAt(i, _m);
-        const garmentCondition=u.garment?.condition??0,chief=this.standards?.isChief(u.id)?CHIEF:1,rigDrew=rigPeople?.active&&rigPeople.write(u,[_s.x*chief,(u.type==="leader"?(afloat?1.3:1.65)*1.18:(afloat?1.3:1.65))*(u.stature||1)*st.sy*chief,_s.z*chief],afloat?bob:this.walker?.unit===u?this.walker.lift:0,site?Math.atan2(site.x-u.x,site.z-u.z):u.facing,garmentCondition>0?.64+.36*Math.min(1,garmentCondition):1);
+        const garmentCondition=u.garment?.condition??0,chief=this.standards?.isChief(u.id)?CHIEF:1,rigDrew=rigPeople?.active&&afloat&&u.boat&&(u.x-this.camera.position.x)**2+(u.z-this.camera.position.z)**2+(u.y-this.camera.position.y)**2>4200&&rowsUnseen(game,u)||rigPeople?.active&&rigPeople.write(u,[_s.x*chief,(u.type==="leader"?(afloat?1.3:1.65)*1.18:(afloat?1.3:1.65))*(u.stature||1)*st.sy*chief,_s.z*chief],afloat?bob:this.walker?.unit===u?this.walker.lift:0,site?Math.atan2(site.x-u.x,site.z-u.z):u.facing,garmentCondition>0?.64+.36*Math.min(1,garmentCondition):1);
         if(!rigDrew){this.wornGarments?.write(game,u,_m);this.wornArmor?.write(game,u,_m);}
         this.waterVessels?.write(game,u,_m);
         if(!(u.carry>0))this.baskets?.write(game,u,_m);

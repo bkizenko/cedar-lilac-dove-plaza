@@ -62,7 +62,7 @@ function laterWear(age:number,woman:boolean,role:Role,cold:boolean,rich:number,n
  return woman?{w:{trunk:['shirt',cold?'coat:open':'bodice','sleeve:shirt'],arms:null,lower:['skirt:full'],legs:'calves'},hat:n%3===0?'kerchief':'none',shoes:'shoe',mantle:cold&&n%2?'shawl':undefined,belt:null}
   :{w:{trunk:['shirt','sleeve:shirt',cold||rich?'coat:open':'vest'],arms:null,lower:['trousers'],legs:null},hat:role==='smith'?'none':age>=8&&n%4===0?'hardhat':rich?age>=7?'widebrim':'tophat':age>=7&&n%3===0?'none':'flatcap',shoes:'boot',belt:null};
 }
-const ARMOUR:Record<string,string>={paddedTorso:'padded',hideCuirass:'hide',scaleCuirass:'scale',lamellar:'lamellar',mail:'mail',plate:'plate'};
+const ARMOUR:Record<string,string>={paddedTorso:'padded',hideCuirass:'hide',scaleCuirass:'scale',lamellar:'lamellar',mail:'mail',plate:'plate',vest:'vest'};
 export function dress(i:DressInput):Outfit{
  const {look,ind,cls,role,gear}=i,woman=i.sex==='woman',child=cls==='child',r=seededRandom(hashSeed(i.id,'dress')),n=Math.floor(r()*12),g=gear.garment&&gear.garment.condition>0?gear.garment:undefined,item=g?.item,warmth=item?warmthOf(item):'light',fibre=item?fibreOf(look,item):null,seasonCold=i.season==='winter'||i.season==='autumn',cold=warmth==='cold'||(warmth==='mild'&&i.season==='winter');
  const rich=role==='ruler'||gear.fine?2:role==='merchant'||role==='priest'?1:i.rich??0,plain=i.age<1&&!rich,later=i.age>=4&&!!g&&!child;
@@ -87,7 +87,7 @@ export function dress(i:DressInput):Outfit{
  // armour takes the place of the trunk cloth
  const a=gear.armor&&gear.armor.condition>0?ARMOUR[gear.armor.kind as string]:undefined;
  if(a){const id=a==='padded'?look.armor.padded:a;w={trunk:['neck2','armour:'+id,...(w.arms===null||w.arms==='forearms'?[w.trunk.find(t=>t.startsWith('sleeve:'))??'sleeve:short']:[])],arms:w.arms,lower:[...(w.lower.length?w.lower:[]),...(w.lower.some(l=>l.startsWith('trousers')||l==='hose'||l==='leggings')?[]:['kilt'])],legs:w.legs};belt=null;if(mantle!=='cape'&&mantle!=='fur')mantle=undefined;}
- const helm:string|null=gear.helmet&&gear.helmet.condition>0?gear.helmet.kind==='leatherCap'?'leather':i.age>=4?(i.age>=5?'kettle':look.helm==='rounded'||look.helm==='feltcap'?'nasal':look.helm):look.helm==='feltcap'?'rounded':look.helm:null;if(helm)hat='none';
+ const helm:string|null=gear.armor?.kind==='plate'&&i.type==='cavalry'?'great':gear.armor?.kind==='vest'?'kettle':!gear.helmet&&(gear.armor?.kind==='mail'||gear.armor?.kind==='scaleCuirass'||gear.armor?.kind==='plate')?(i.age>=3?'nasal':'crested'):gear.helmet&&gear.helmet.condition>0?gear.helmet.kind==='leatherCap'?'leather':i.age>=4?(i.age>=5?'kettle':look.helm==='rounded'||look.helm==='feltcap'?'nasal':look.helm):look.helm==='feltcap'?'rounded':look.helm:null;if(helm)hat='none';
  // assemble
  const fr=hashSeed(i.id,'face'),face=woman||child?MEN_FACES+fr%(FACES.length-MEN_FACES):fr%MEN_FACES,hs=HAIR[ind.hair]??HAIR.crop;let hair:string=hs[woman?1:0];if(!woman&&!child&&ind.age>.62&&n%4===0)hair='bald';if(child&&hair==='bald')hair='crop';const covered=!!helm||COVERS.has(hat);
  const head=['head'+face];if(helm==='great'){/* nothing shows */}else if(!covered)head.push('hair:'+hair);else{const h=under(hair,woman);if(!(hat==='headcloth'||hat==='veilwrap'||hat==='hood'||hat==='flapcap'||hat==='coif'))head.push('hair:'+h);}

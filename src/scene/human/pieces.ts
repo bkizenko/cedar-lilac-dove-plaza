@@ -32,7 +32,7 @@ export const PIECES:Record<string,(s:Surface)=>void>={
  ...Object.fromEntries((['sandal','moccasin','boot','tallboot','wraps','clog','shoe'] as const).map(k=>['shoes:'+k,(s:Surface)=>C.shoes(s,k)])),
  ...Object.fromEntries((['turban','headcloth','feltcap','furcap','flapcap','cone','widebrim','plume','circlet','hood','fillet','kerchief','veilwrap','coif','flatcap','tricorn','tophat','hardhat'] as const).map(k=>['on:'+k,(s:Surface)=>C.headwear(s,k)])),
  ...Object.fromEntries(Object.entries(PROPS).map(([k,f])=>['prop:'+k,f])),
- ...Object.fromEntries((['quilted','felt','hide','wicker','bark','linen','scale','lamellar','mail','plate'] as const).map(k=>['armour:'+k,(s:Surface)=>armour(s,k)])),
+ ...Object.fromEntries((['quilted','felt','hide','wicker','bark','linen','scale','lamellar','mail','plate','vest'] as const).map(k=>['armour:'+k,(s:Surface)=>armour(s,k)])),
  ...Object.fromEntries((['leather','rounded','conical','kettle','crested','nasal','plumed','horsehair','great'] as const).map(k=>['helm:'+k,(s:Surface)=>helmet(s,k)])),
  ...Object.fromEntries((['beads','collar','torc','earring','bangles','armlet','brooch','amulet','anklet','shells'] as const).map(k=>['jewel:'+k,(s:Surface)=>jewel(s,k)])),
 };

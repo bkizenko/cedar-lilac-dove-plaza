@@ -36,8 +36,8 @@ export const SHIPYARD:Readonly<Record<string,(k:Kit)=>void>>={
   for(const z of[7.1,-2.3]){k.turret(ix+.1,top,z,.78,2,1.25,z>0?0:Math.PI,GREY,DARK,.06);}for(const z of[5.6,-.95])k.flak(ix,top+1.08,z,.78,z>0?.9:2.4,GREY,DARK);
   k.box(.8,.5,.02,ix,top+5.1,1.7,'#3d6fa3',{ry:Math.PI/2});
   crane(k,4.6,top-.3,-6.4,2.1,2.7,GREY);
-  for(let i=0;i<4;i++){const z=-17.4+i*1.9;plane(k,-3.1,top,z,.35,false);plane(k,-1.35,top,z+.4,.35,false);plane(k,.45,top,z,.35,false);if(i<3)plane(k,2.4,top,z+.5,.35,false);}
-  plane(k,-1.35,top,12.6,0,true);plane(k,1.35,top,9.6,0,true);
+  // the deck is kept clear for the run; three stand folded beside the island, out of the way
+  for(let i=0;i<3;i++)plane(k,3.7,top,-5.4-i*1.9,-1.1,false);
   for(const z of[-16.5,-6,16.5])k.bar([-4.7,top-.1,z],[-6.3,top+1.3,z],.025,DARK,3);// aerials swung out
   k.block(.5,.6,.5,0,.2,-18.6,GREY);k.lay(.12,.34,.34,1.9,15.2,BLACK);for(const y of[.85,1.55])for(let i=0;i<14;i++)k.lay(.03,.09,.09,y,-13+i*2,BLACK);
  },

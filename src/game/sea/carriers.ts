@@ -4,11 +4,12 @@ import type {Game} from '../sim';
 import type {Riverboat} from '../boats';
 import {AIRCRAFT,type AirKind} from '../air/rules';
 import {craftOf,flying,hurtCraft,type Craft} from '../air/state';
-import {launchCraft} from '../air/work';
+import {DECK_RUN,launchCraft} from '../air/work';
 export const CARRIER={/** planes on deck, how many are up at once, seconds between two starts */planes:6,up:4,every:4,/** an enemy ship this near sends them up */sees:230,/** ships shoot at planes this near, and take so much from them each second */flak:46,bite:5} as const;
 const R=CARRIER,dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 export const isCarrier=(b:{planId?:string})=>b.planId==='carrier';
 type Deck={left:number;next:number};const decks=new WeakMap<Riverboat,Deck>();
+/** Seconds of ground a plane needs before the next may start. */
 const deckOf=(b:Riverboat):Deck=>{let d=decks.get(b);if(!d)decks.set(b,d={left:R.planes,next:0});return d;};
 const homed=(g:Game,b:Riverboat)=>craftOf(g,b.team).filter(c=>c.ship===b.id);
 const goods=(g:Game,team:number)=>(g.tribe(team)?.items??{}) as Record<string,number>;
@@ -17,10 +18,13 @@ export function tickCarriers(g:Game,manned:readonly Riverboat[],dt:number,sees:(
  const now=g.state.time;
  for(const b of manned){
   if(!isCarrier(b))continue;const foe=manned.filter(o=>o.team!==b.team&&o.hp>0&&sees(b,o)&&dist(o,b)<R.sees).sort((p,q)=>dist(p,b)-dist(q,b))[0],mine=homed(g,b),d=deckOf(b);
-  for(const c of mine){c.home={x:b.x,z:b.z};if(!foe&&!c.mark){c.station={x:b.x,z:b.z};if(dist(c,b)<30&&now-(c.upAt??now)>25)land(g,b,c);}else if(foe&&!c.mark?.given)c.station={x:foe.x,z:foe.z};}
-  if(!foe||mine.length>=R.up||now<d.next)continue;const age=g.tribe(b.team)?.age??0,bombs=mine.filter(c=>AIRCRAFT[c.kind].bombs).length<=mine.filter(c=>AIRCRAFT[c.kind].guns).length,kind:AirKind=age>=8?bombs?'bomber':'fighter':bombs?'biplaneBomber':'biplane';
+  for(const c of mine){c.home={x:b.x,z:b.z};if(!foe&&!c.mark){c.station={x:b.x,z:b.z};}else if(foe&&!c.mark?.given)c.station={x:foe.x,z:foe.z};
+   // home for more shot, or because there is nobody left to fight: from astern, one after the other
+   if(!c.deck&&flying(c)&&(c.homeward||!foe&&!c.mark&&now-(c.upAt??now)>25)&&!mine.some(o=>o.deck&&o.deck.phase!=='run'))c.deck={ship:b.id,phase:'astern',at:0,v:0,since:now};
+   if(c.deck?.phase==='stow'&&now-c.deck.since>DECK_RUN.stow)land(g,b,c);}
+  if(!foe||mine.length>=R.up||now<d.next||mine.some(c=>c.deck))continue;const age=g.tribe(b.team)?.age??0,bombs=mine.filter(c=>AIRCRAFT[c.kind].bombs).length<=mine.filter(c=>AIRCRAFT[c.kind].guns).length,kind:AirKind=age>=8?bombs?'biplaneBomber':'fighter':bombs?'biplaneBomber':'biplane';
   if(g.fieldOnly){if(d.left<=0)continue;}else{const it=goods(g,b.team);if((it.aeroplane??0)<1||(it.motorFuel??0)<1)continue;it.aeroplane--;it.motorFuel--;}
-  const c=launchCraft(g,kind,b.team,{x:b.x,z:b.z},b.facing,{x:b.x,z:b.z});if(!c)continue;d.left--;d.next=now+R.every;c.ship=b.id;c.upAt=now;c.free=true;c.y=b.y+4;c.station={x:foe.x,z:foe.z};g.onSfx('engine',b);
+  const c=launchCraft(g,kind,b.team,{x:b.x,z:b.z},b.facing,{x:b.x,z:b.z});if(!c)continue;d.left--;d.next=now+R.every;c.ship=b.id;c.upAt=now;c.free=true;c.speed=0;c.deck={ship:b.id,phase:'run',at:DECK_RUN.from,v:0,since:now};c.x=b.x+Math.sin(b.facing)*DECK_RUN.from;c.z=b.z+Math.cos(b.facing)*DECK_RUN.from;c.y=b.y+DECK_RUN.top;c.station={x:foe.x,z:foe.z};g.onSfx('engine',b);
  }
  // no deck to come home to: an airfield of theirs, or the sea
  for(const c of craftOf(g)){if(c.ship===undefined||g.state.boats?.some(b=>b.id===c.ship&&b.hp>0))continue;delete c.ship;const f=g.state.buildings.find(b=>b.team===c.team&&b.type==='airfield'&&b.hp>0&&g.finished(b));if(f){c.home={x:f.x,z:f.z};c.station={x:f.x,z:f.z};}else c.adrift=now+45;}

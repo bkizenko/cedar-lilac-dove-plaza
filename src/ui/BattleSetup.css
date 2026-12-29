@@ -11,6 +11,7 @@
 .bs-panel h2{margin:0;font:750 18px/1.2 var(--font-sans,system-ui);color:#86bdf7}.bs-panel.is-foe h2{color:#ff8c74}
 .bs-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .bs-two label{display:grid;gap:3px;font-size:13px;color:#d9c9a8}
+.bs-check{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}.bs-check{justify-content:flex-start}.bs-panel .bs-check input{width:18px;height:18px;min-height:0;flex:none;margin:0;accent-color:#e3a94a}
 .bs-kind{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .hw-battle select,.hw-battle input{height:32px;width:100%;min-width:0;box-sizing:border-box;padding:0 7px;border:1px solid rgba(240,214,160,.35);border-radius:8px;background:#1d1610;color:#fff;font:600 14px/1 var(--font-sans,system-ui);pointer-events:auto}
 .hw-battle .fb-count{width:58px;text-align:center;font-size:16px;font-weight:700}

@@ -5,13 +5,14 @@ import {armRing,headPoint,legRing,shell,shoulderW,torsoAt,torsoRing} from './bod
 import {gown,sleeves} from './clothes';
 
 const HW:W=[J.head,1],M=SLOT.metal;
-export type ArmourId='quilted'|'felt'|'hide'|'wicker'|'bark'|'linen'|'scale'|'lamellar'|'mail'|'plate';
-const AP:Record<ArmourId,[Slot,Pat]>={quilted:[SLOT.under,PAT.quilt],felt:[SLOT.cloth2,PAT.wool],hide:[SLOT.leather,PAT.hide],wicker:[SLOT.wood,PAT.wicker],bark:[SLOT.leather,PAT.quilt],linen:[SLOT.under,PAT.quilt],scale:[M,PAT.scale],lamellar:[M,PAT.scale],mail:[M,PAT.mail],plate:[M,PAT.metal]};
+export type ArmourId='quilted'|'felt'|'hide'|'wicker'|'bark'|'linen'|'scale'|'lamellar'|'mail'|'plate'|'vest';
+const AP:Record<ArmourId,[Slot,Pat]>={vest:[SLOT.leather,PAT.quilt],quilted:[SLOT.under,PAT.quilt],felt:[SLOT.cloth2,PAT.wool],hide:[SLOT.leather,PAT.hide],wicker:[SLOT.wood,PAT.wicker],bark:[SLOT.leather,PAT.quilt],linen:[SLOT.under,PAT.quilt],scale:[M,PAT.scale],lamellar:[M,PAT.scale],mail:[M,PAT.mail],plate:[M,PAT.metal]};
 export function armour(s:Surface,id:ArmourId){
  const [slot,pat]=AP[id],skirted=id==='mail'||id==='scale'||id==='quilted'||id==='linen'||id==='lamellar';
  if(skirted){gown(s,{hem:id==='mail'?.7:.74,flare:.05,off:.032,slot,pat,folds:.12,belted:.6,neck:'wide'});if(id!=='linen')sleeves(s,{end:id==='mail'?1.16:1.27,off:.028,slot,pat,wide:.01});}
  else{const ys:readonly (readonly [number,Q])[]=[[.98,3],[1.05,1],[1.13,2],[1.24,1],[1.33,3],[1.4,1],[1.445,3]];s.loft(ys.map(([y,q])=>torsoRing(y,(id==='plate'?.03:.034)+(y<1.02?.012:0),{q,w:shoulderW(y)})),{n:s.n([22,14,9,6]),slot,pat});
   if(s.q<3)for(const sd of [1,-1])s.loft([1.42,1.36,1.28].map((y,i)=>armRing(sd as 1|-1,y,.03+.012*i,{c:[sd*(.186+.012*i),y,-.02]})),{n:s.n([12,8,6,4]),slot,pat,capA:true});
+  if(id==='vest'&&s.q<3)for(const x of [-.09,0,.09])s.box([x,1.13,.155],[.036,.05,.022],[J.chest,1],{slot:SLOT.leather,shade:.75});
   if(id==='plate'){gown(s,{hem:.74,flare:.06,off:.03,slot:M,pat:PAT.scale,folds:.1,to:1.03});if(s.q<3)for(const sd of [1,-1] as const)s.loft([[.42,.012],[.3,.016],[.14,.012]].map(([y,o])=>legRing(sd,y,o)),{n:s.n([12,8,6,4]),slot:M,pat:PAT.metal});}}
  if(s.q<2)s.loft([torsoRing(1.045,.056),torsoRing(1.085,.056)],{n:20,slot:SLOT.leather,pat:PAT.hide});
 }

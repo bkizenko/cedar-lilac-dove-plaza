@@ -11,7 +11,7 @@ import {planFor,widestGap,type PlanName} from './battlePlans';
 /** How a leader fights a battle, for every people that leads itself: let the bows work while they win, pin the front, send a wing round,
  * keep some back and send them where it hurts, go all in, gather again. He knows only what stands in sight. What each single fighter does
  * about the enemy before him stays with the ordinary rules (battle.ts, ranks.ts). */
-export const COMMAND_RULES={sight:62,/** fewer than this just fight */least:8,/** share of foot sent round with the riders, and how many foot a host needs for it */wingShare:.22,wingFoot:24,wingOdds:.85,wingOut:15,wingSeconds:22,
+export const COMMAND_RULES={/** seconds after the lines meet before those at the back run round the ends, at what odds, and how many of the foot */lapAfter:2.5,lapOdds:.85,lapShare:.4,sight:62,/** fewer than this just fight */least:8,/** share of foot sent round with the riders, and how many foot a host needs for it */wingShare:.22,wingFoot:24,wingOdds:.85,wingOut:15,wingSeconds:22,
  /** the front waits this far off for the wing, beyond a bowshot */pin:19,/** the longest shooting match, by boldness: careful to bold */shoot:[26,16,7],better:1.15,
  /** some stand back, this far behind */reserveShare:.14,reserveFoot:36,reserveBack:12,reserveSeconds:8,shaken:.78,/** the front is closed with at this distance */close:9,
  /** a beaten host gathers and comes again while this much of it stands */again:.4,/** and only when plainly beaten: an even fight goes on */lost:.6,/** a leader gives a fight up only when it has looked lost this long */sureSeconds:10,/** a handful simply goes at them from here */goMeters:34} as const;
@@ -19,7 +19,7 @@ const R=COMMAND_RULES;
 const armsOf=(l:readonly Unit[]):HostArms=>{const a={foot:0,bows:0,riders:0,guns:0};for(const u of l){const r=unitCombatRole(u);if(r==='mounted')a.riders++;else if(r==='gun'||r==='artillery')a.guns++;else if(u.range>=8)a.bows++;else a.foot++;}return a;};
 type Point={x:number;z:number};
 type Task={kind:'round'|'back'|'wait'|'yield';x:number;z:number};
-type Plan={host:string;phase:'close'|'shoot'|'all';since:number;wing:Set<number>;reserve:Set<number>;side:1|-1;goal:Point|null;wingAt:number;met:number;started:number;at:number;/** has looked at their whole host and decided whom to keep back */sorted?:boolean;/** what he set out to do; done once it is sprung */way:PlanName|null;first:Set<number>;stage:number;stageAt:number;from:Point|null};
+type Plan={host:string;phase:'close'|'shoot'|'all';since:number;wing:Set<number>;reserve:Set<number>;side:1|-1;goal:Point|null;wingAt:number;met:number;started:number;at:number;/** has looked at their whole host and decided whom to keep back */lap?:Map<number,{side:1|-1;in?:true;at:number}>;sorted?:boolean;/** what he set out to do; done once it is sprung */way:PlanName|null;first:Set<number>;stage:number;stageAt:number;from:Point|null};
 const plans=new WeakMap<Game,Map<string,Plan>>(),tasks=new WeakMap<Unit,Task&{at:number}>();
 const mean=(l:readonly Point[]):Point=>{let x=0,z=0;for(const p of l){x+=p.x;z+=p.z;}return{x:x/(l.length||1),z:z/(l.length||1)};};
 const power=(l:readonly Unit[])=>l.reduce((n,u)=>n+strength(u),0);
@@ -64,6 +64,15 @@ export function commandHost(g:Game,host:string,here:readonly Unit[],odds:number,
  }
  for(const u of bows)if(p.phase==='close'&&round&&near<pin&&near>u.range+1)set(u,'wait',u.x,u.z);else tasks.delete(u);
 
+ // Those behind who reach nobody do not queue: they run round the ends of their line, both ends, and fall on them from the side and behind.
+ if(p.phase==='all'&&p.met<Infinity&&now-p.met>R.lapAfter&&odds>=R.lapOdds&&foes.length>=6){
+  const lap=p.lap??=new Map<number,{side:1|-1;in?:true;at:number}>(),wide=(s:1|-1)=>foes.map(f=>across(f)*s).sort((a,b)=>b-a)[Math.floor(foes.length*.06)]??0,out={1:wide(1),[-1]:wide(-1)} as Record<1|-1,number>;
+  const reachOne=(u:Unit)=>foes.some(f=>Math.hypot(f.x-u.x,f.z-u.z)<u.range+1.4);
+  if(lap.size<front.length*R.lapShare)for(const u of front){if(lap.has(u.id)||lap.size>=front.length*R.lapShare||nerveOf(u)<.55||reachOne(u)||Math.min(...some.map(f=>Math.hypot(f.x-u.x,f.z-u.z)))>20)continue;const a=across(u),s:1|-1=a>=0?1:-1;if(!way(s))continue;lap.set(u.id,{side:s,at:now});}
+  let k=0;for(const u of front){const l=lap.get(u.id);if(!l||l.in)continue;k++;const deep=2+k%4*1.6,x=them.x+fz*l.side*(out[l.side]+4+k%3*1.5)+fx*deep,z=them.z-fx*l.side*(out[l.side]+4+k%3*1.5)+fz*deep;
+   if(reachOne(u)||now-l.at>14||Math.hypot(u.x-x,u.z-z)<4){l.in=true;tasks.delete(u);const m=foes.filter(f=>!isLeaving(f)).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];if(m){u.target=m;u.order='attack';g.invalidateRoute(u);}}
+   else set(u,'round',x,z);}
+ }
  // The wing: out past the end of their line, then in on whoever is weakest there, the shooters before all.
  if(wing.length){
   if(round&&p.goal){

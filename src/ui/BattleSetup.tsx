@@ -14,7 +14,7 @@ import './BattleSetup.css';
 
 const GROUNDS:[Place,string][]=[['field','Open field'],['forest','Forest ambush'],['pass','Mountain pass'],['bridge','Bridge'],['ford','River ford'],['hill','Take the hill'],['attack','Storm a town'],['defend','Defend the walls'],['land','Village raid'],['beach','Beach landing'],['desert','Desert wagons'],['street','Village streets'],['night','Night rescue'],['sea','Open sea']];
 type Count=Partial<Record<FieldKind,number>>;
-type SideNow={time:number;n:Count;skill:number};
+type SideNow={time:number;n:Count;skill:number;/** goes in the armour of its time */armor?:boolean};
 type Pick={place:Place;sides:[SideNow,SideNow]};
 const KEEP='hearthwild:battle-sides',ready=(time:number,skill=2):SideNow=>({time,n:readyOf(time),skill}),plain=():Pick=>({place:'field',sides:[ready(0),ready(0)]});
 const ALL=[...new Set(TIMES.flatMap(t=>[...t.kinds,...t.ships]))],atSea=(p:Pick)=>p.place==='sea',kindsIn=(t:typeof TIMES[number],sea:boolean)=>sea?t.ships:t.kinds;
@@ -22,7 +22,7 @@ function last():Pick{
  try{const p=JSON.parse(localStorage.getItem(KEEP)??'null') as Pick|null;if(p&&GROUNDS.some(g=>g[0]===p.place)&&p.sides?.length===2&&p.sides.every(s=>TIMES[s.time]&&s.n&&Object.entries(s.n).every(([k,n])=>ALL.includes(k as FieldKind)&&Number.isFinite(n))&&Object.values(s.n).some(n=>n!>0)&&COMBAT_RANKS[s.skill]))return p;}catch{/* a page that keeps nothing */}
  return plain();
 }
-const settingsOf=(p:Pick):FieldSettings=>{const armies=p.sides.map(s=>armyOf(s.n,s.skill)) as FieldSettings['armies'];return{...fieldSettings(),place:p.place,enemy:usualEnemy(p.place),armies,age:Math.max(ageOfArmies(armies),...p.sides.map(s=>TIMES[s.time].age??0)),tune:plainTune()};};
+const settingsOf=(p:Pick):FieldSettings=>{const armies=p.sides.map(s=>armyOf(s.n,s.skill,s.armor===false?undefined:s.time)) as FieldSettings['armies'];return{...fieldSettings(),place:p.place,enemy:usualEnemy(p.place),armies,age:Math.max(ageOfArmies(armies),...p.sides.map(s=>TIMES[s.time].age??0)),tune:plainTune()};};
 const kindsOf=(s:SideNow,sea=false)=>[...new Set([...kindsIn(TIMES[s.time],sea),...(Object.keys(s.n) as FieldKind[]).filter(k=>s.n[k]!>0)])];
 /** Where fresh people come up: behind their own side. */
 function behind(engine:Engine,side:0|1){
@@ -66,6 +66,7 @@ export default function BattleSetup({engine}:{engine:Engine}){
   <h2>{i?raiders?'Raiders':'Enemy':'You'}</h2>
   <div className="bs-two"><label>Era<select value={s.time} onChange={e=>anew(sideOf(now.current,i,{time:Number(e.target.value),n:readyOf(Number(e.target.value),atSea(now.current))}))}>{TIMES.map((t,k)=><option key={t.name} value={k}>{t.name}</option>)}</select></label>
    <label>Skill<select value={s.skill} onChange={e=>{const next=sideOf(now.current,i,{skill:Number(e.target.value)});if(begun){keep(next);Object.assign(fieldSettings(),{armies:settingsOf(next).armies});}else anew(next,false);}}>{COMBAT_RANKS.map((r,k)=><option key={r} value={k}>{r}</option>)}</select></label></div>
+  {!atSea(pick)&&!(i&&raiders)&&<label className="bs-check"><input type="checkbox" checked={s.armor!==false} disabled={begun} onChange={e=>anew(sideOf(now.current,i,{armor:e.target.checked}),false)}/>Armor</label>}
   {view?.tiles[i]?.map(t=><label key={t.kind} className="bs-kind"><span>{kindName(t.kind)}</span><Count label={`${i?'Enemy':'You'}: ${kindName(t.kind)}`} n={t.n} set={n=>exact(i)(t.kind,n)}/></label>)}
   <select aria-label="Add another troop" value="" onChange={e=>{if(e.target.value)change(i)(e.target.value as FieldKind,1);}}><option value="">Add troops…</option>{TIMES.map(t=><optgroup key={t.name} label={t.name}>{kindsIn(t,atSea(pick)).map(k=><option key={k} value={k}>{kindName(k)}</option>)}</optgroup>)}</select>
  </aside>;};

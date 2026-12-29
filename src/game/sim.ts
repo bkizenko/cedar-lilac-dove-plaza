@@ -6198,7 +6198,7 @@ export class Game {
     if(target.kind==='unit'&&bow&&this.state.combatDoctrine?.counters)dmg*=Math.hypot(bow.x-target.x,bow.z-target.z)>BATTLE_RULES.armsLength?BATTLE_RULES.arrowPace:BATTLE_RULES.fightPace;
     else if(target.kind==='unit'&&source&&this.state.combatDoctrine?.counters)dmg*=source.range<8?(target.rout&&!target.prisoner?BATTLE_RULES.chasePace:BATTLE_RULES.fightPace):['gun','artillery'].includes(unitCombatRole(source))?BATTLE_RULES.shotPace:Math.hypot(source.x-target.x,source.z-target.z)>BATTLE_RULES.armsLength?BATTLE_RULES.arrowPace:BATTLE_RULES.fightPace;
     if(target.kind==='unit'&&(bow||source&&source.range>=8)&&this.state.siege?.devices.length)dmg*=1-coverOf(this,target);
-    if(target.kind==='unit')dmg=throughSteel(this,source,target,source&&sunBladeOf(this,source)?dmg:armorCombatDamage(this,target,dmg));
+    if(target.kind==='unit')dmg=throughSteel(this,source,target,source&&sunBladeOf(this,source)?dmg:armorCombatDamage(this,target,dmg,!!source?.firearm&&!source.bowAside));
     if(target.kind==='unit'&&target.team!==3){dmg/=combatDefence(target);}
     // what each of them happens to carry (arms/quality.ts)
     if(target.kind==='unit'){

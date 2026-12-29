@@ -23,6 +23,7 @@ import {HORSES,HORSE_KINDS,isHorseKind,type HorseFieldKind} from './horseKinds';
 import {AIRCRAFT,AIR_KINDS,craftOf,isAirKind,launchCraft,type AirKind,type Craft} from './air';
 import {GUNS,GUN_KINDS,isGunKind,placeGun,type Gun,type GunKind} from './guns';
 import {manWall} from './wallTop';
+import {armFor} from './battleArmour';
 import {ensureFireState} from './forces/fire';
 import {FIREARMS,FIREARM_KINDS,gunOfAge,isFirearm,takeGun,type FirearmKind} from './arms/firearms';
 import {PROVINCE_KINDS,type ProvinceKind} from './ecologicalProvinces';
@@ -40,7 +41,7 @@ export type FieldKind=typeof FIELD_KINDS[number]|GunKind|AirKind|ShipKind;
 /** From stone to the age of rifles and tanks; later ones bring no new arms for people on foot. */
 export const FIELD_AGES=9;
 export type Group={type:FieldKind;count:number};
-export type Army={groups:Group[];/** 0 green to 5 hardened */skill:number};
+export type Army={groups:Group[];/** goes in armour, as of this one of the seven times (battleTimes.ts) */armour?:number;/** 0 green to 5 hardened */skill:number};
 /** What decides how a fight feels. 1 is the game as it is; company is people. Both sides alike. */
 export const TUNES=[['walk','Walking speed',.5,2],['run','Running speed',.5,2],['reach','Spear and blade reach',.6,2],['bowRange','Bow and gun range',.5,2.5],['reload','Time between shots',.4,2.5],
  ['damage','Damage',.25,3],['health','Health',.25,3],['nerve','Courage',.25,4],['chase','Length of a chase',.25,4],['charge','Weight of a horse charge',.25,4]] as const;
@@ -171,13 +172,13 @@ export function applyTune(g:Game,tune:Tune){
   const top=Math.max(1,Math.round(b.maxHp*tune.health));if(top!==u.maxHp){u.maxHp=top;u.hp=Math.max(1,top*share);}
  }
 }
-function raise(g:Game,kind:Exclude<FieldKind,GunKind|AirKind|ShipKind>|'gunner',team:number,x:number,z:number,skill:number,age:number){
+function raise(g:Game,kind:Exclude<FieldKind,GunKind|AirKind|ShipKind>|'gunner',team:number,x:number,z:number,skill:number,age:number,wear?:number){
  const type:UnitType=kind==='gunner'?kind:bodyOf(kind),u=g.spawnUnit(type,x,z,team),ride=isHorseKind(kind)?HORSES[kind]:undefined,d=ride??UNITS[type];if(ride)u.horse=ride.horse;if(isMeleeKind(kind))u.make=MELEE[kind].make;
  // The peoples of a village game start with small gifts of their own. Here the same arms are worth the same on both sides.
  u.hp=u.maxHp=Math.round(d.hp*AGE_STAT[age]);u.dmg=d.dmg*AGE_STAT[age];u.range=d.range;u.speed=d.speed;u.rof=d.rof;
  if(type==='arquebusier'||type==='rifleman')takeGun(u,isFirearm(kind)?kind:gunOfAge(type,age),age);
  u.combatXP=skill?6*Math.min(5,skill)**2:0;if(skill)u.discipline=Math.min(1,skill*.18);u.militia=true;u.garment={item:'lightClothes',condition:1} as Unit['garment'];
- bases.set(u,{speed:u.speed,range:u.range,dmg:u.dmg,rof:u.rof,maxHp:u.maxHp});return u;
+ bases.set(u,{speed:u.speed,range:u.range,dmg:u.dmg,rof:u.rof,maxHp:u.maxHp});if(wear!==undefined)armFor(g,u,wear);return u;
 }
 /** Everyone who took the field on each side, the fallen too. Read by the result. */
 export type Roster={/** villagers who do not fight, and the houses that stood */folk:Unit[];houses:number;/** since when the storming side has held the town */heldAt?:number;mine:Unit[];theirs:Unit[];startedAt:number|null;/** what this ground is fought for: how far it has come, 0..1, and how it ended */goal?:{share:number;clock:number;lostFor:number;at:number;help?:true;end?:'won'|'lost'};/** a wagon's driver, or captives: they do not fight and do not count as fallen */guests?:Unit[];/** those who lay in wait have come out */sprung?:true;/** where his people stood when the field was laid out */spots:Map<number,Stand>};
@@ -186,7 +187,7 @@ export const rosterOf=(g:Game)=>rosters.get(g)!;
 /** Put both armies in their places. Before the fight this can be done again and again on the same ground. */
 export function deployArmies(g:Game,set:FieldSettings){
  const s=g.state,at=STANDS[set.place],foe=enemyTeam(set.place);
- s.units=[];s.formations=[];s.commanders=undefined;s.guns=undefined;s.piles=undefined;s.air=undefined;s.ladders=undefined;s.projectiles=[];s.particles=[];s.floaters=[];g.clearSelect();watchBlows(g);
+ s.units=[];s.formations=[];delete (s as {armor?:unknown}).armor;s.commanders=undefined;s.guns=undefined;s.piles=undefined;s.air=undefined;s.ladders=undefined;s.projectiles=[];s.particles=[];s.floaters=[];g.clearSelect();watchBlows(g);
  // Strength and nerve belong to the person (people.ts reads them from the number they were born with): new people every time, so no fight is a copy of the last.
  for(let i=Math.floor(Math.random()*97);i>0;i--)g.id();
  const roster:Roster={folk:[],houses:s.buildings.filter(b=>['house','townhall','warehouse'].includes(b.type)).length,mine:[],theirs:[],startedAt:null,spots:new Map()};rosters.set(g,roster);clearFled(g);
@@ -216,7 +217,7 @@ export function deployArmies(g:Game,set:FieldSettings){
 function muster(g:Game,army:Army,team:number,at:Stand,toward:Stand,set:FieldSettings):Unit[]{
  const units:Unit[]=[];
  const flies=army.groups.flatMap(p=>{const k=p.type;return isAirKind(k)?Array.from({length:p.count},()=>k):[];}).slice(0,mostCraft);flies.forEach((k,i)=>bringCraft(g,k,team,at,toward,i));
- for(const gr of army.groups)if(!isGunKind(gr.type)&&!isAirKind(gr.type)&&!isShipKind(gr.type))for(let i=0;i<gr.count&&units.length<FIELD.most;i++)units.push(raise(g,gr.type,team,at.x,at.z,army.skill,set.age));
+ for(const gr of army.groups)if(!isGunKind(gr.type)&&!isAirKind(gr.type)&&!isShipKind(gr.type))for(let i=0;i<gr.count&&units.length<FIELD.most;i++)units.push(raise(g,gr.type,team,at.x,at.z,army.skill,set.age,army.armour));
  applyTune(g,set.tune);place(g,units,at,Math.atan2(toward.x-at.x,toward.z-at.z));head(g,units,army.skill);place(g,units,at,Math.atan2(toward.x-at.x,toward.z-at.z));/* again, with the leaders before their people */units.push(...bringGuns(g,army,units,team,at,toward,set));return units;
 }
 /** One more quiver for every bowman and gunner, on a cart behind the middle. */
@@ -245,14 +246,14 @@ function bringGuns(g:Game,army:Army,foot:readonly Unit[],team:number,at:Stand,to
  const along=(u:Unit)=>(u.x-at.x)*fz-(u.z-at.z)*fx,back=(u:Unit)=>-((u.x-at.x)*fx+(u.z-at.z)*fz),half=foot.reduce((n,u)=>Math.max(n,Math.abs(along(u))),0),rear=foot.reduce((n,u)=>Math.max(n,back(u)),0);
  for(const high of [false,true]){const row=kinds.filter(k=>(GUNS[k].lay==='high')===high);
   row.forEach((k,i)=>{if(foot.length+out.length+GUNS[k].crew>FIELD.most)return;const mid=(i-(row.length-1)/2)*7,across=high||walled||!foot.length?mid:(i%2?1:-1)*(half+5+Math.floor(i/2)*7),behind=!foot.length?0:walled?(high?14:3):high?rear+9:3;
-   const crew=Array.from({length:GUNS[k].crew},()=>raise(g,'gunner',team,at.x,at.z,army.skill,set.age)),p=g.nearestWalk(crew[0],at.x-fx*behind+fz*across,at.z-fz*behind-fx*across)??at;placeGun(g,k,team,p,f,crew);out.push(...crew);});}
+   const crew=Array.from({length:GUNS[k].crew},()=>raise(g,'gunner',team,at.x,at.z,army.skill,set.age,army.armour)),p=g.nearestWalk(crew[0],at.x-fx*behind+fz*across,at.z-fz*behind-fx*across)??at;placeGun(g,k,team,p,f,crew);out.push(...crew);});}
  applyTune(g,set.tune);return out;
 }
 const pieces=(g:Game,team:number):Gun[]=>(g.state.guns?.list??[]).filter(q=>q.team===team&&q.phase!=='wreck');
 /** A piece for one side at a clicked place. */
 function bringGun(g:Game,set:FieldSettings,side:0|1,kind:GunKind,at:Stand):boolean{
  const team=side?enemyTeam(set.place):0,r=rosterOf(g),list=side?r.theirs:r.mine;if(!g.walkable(at.x,at.z)||pieces(g,team).length>=mostGuns||list.filter(u=>u.hp>0).length+GUNS[kind].crew>FIELD.most)return false;
- const near=g.state.units.filter(u=>u.team!==team&&fighter(u)).sort((a,b)=>Math.hypot(a.x-at.x,a.z-at.z)-Math.hypot(b.x-at.x,b.z-at.z))[0],crew=Array.from({length:GUNS[kind].crew},()=>raise(g,'gunner',team,at.x,at.z,set.armies[side].skill,set.age));
+ const near=g.state.units.filter(u=>u.team!==team&&fighter(u)).sort((a,b)=>Math.hypot(a.x-at.x,a.z-at.z)-Math.hypot(b.x-at.x,b.z-at.z))[0],crew=Array.from({length:GUNS[kind].crew},()=>raise(g,'gunner',team,at.x,at.z,set.armies[side].skill,set.age,set.armies[side].armour));
  applyTune(g,set.tune);const q=placeGun(g,kind,team,at,near?Math.atan2(near.x-at.x,near.z-at.z):side?0:Math.PI,crew);list.push(...crew);if(!side&&r.startedAt===null)q.quiet=true;if(side)tellGuns(g,set,[q],r.startedAt===null?'still':set.enemy);return true;
 }
 function tellGuns(g:Game,set:FieldSettings,list:readonly Gun[],to:Enemy){for(const q of list){q.want=undefined;delete q.quiet;delete q.advance;if(to==='still')q.quiet=true;else if(to==='attack'&&(set.place!=='defend'||q.kind==='ram'))q.advance=true;}}
@@ -355,7 +356,7 @@ export function reinforce(g:Game,set:FieldSettings,side:0|1,type:FieldKind,count
 export function kindOfUnit(g:Game,u:Unit):FieldKind|undefined{
  if(g.fieldSea)return shipKindOf(g,u);
  if(u.gunId!==undefined)return g.state.guns?.list.find(q=>q.id===u.gunId)?.kind;
- if(u.type==='cavalry')return u.horse==='light'?'lightHorse':u.horse==='lancer'?'lancer':'cavalry';
+ if(u.type==='cavalry')return u.horse==='light'?'lightHorse':u.horse==='lancer'?'lancer':u.horse==='chariot'?'chariot':'cavalry';
  if(u.make&&(u.type==='spearman'||u.type==='swordsman'))return u.make==='long'?'longSpear':'curvedSword';
  return u.firearm??((FIELD_KINDS as readonly string[]).includes(u.type)?u.type as FieldKind:undefined);
 }

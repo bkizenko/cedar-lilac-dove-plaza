@@ -4,7 +4,7 @@ const {bunkerIssue,enginePace}=await import('../src/game/sea/bunkers.ts');const 
 const {PLAN_TEMPLATES}=await import('../src/game/ships/sections.ts');const {HULL_RECIPES,shipHullGeometry}=await import('../src/scene/shipHulls.ts');
 const {channel}=await import('./helpers/channel-villages.mjs');const sea=()=>{const g=channel();g.waterAt=()=>0;g.visibleAt=()=>true;g.onSfx=()=>{};g.banner=()=>{};g.state.units=[];g.state.boats=[];g.state.buildings=[];for(const t of g.state.tribes){t.items??={};Object.assign(t.items,{shell:200,gunpowder:200,motorFuel:100,coal:100});}return g;};
 test('every steel fighting ship has arms, a fuel and a hull of its own',()=>{
- for(const id of ['ironclad','destroyer','battleship','submarine']){const p=PLAN_TEMPLATES[id];assert.ok(p.war&&p.fuel>0,id);assert.ok(armsOf({planId:id}),id+' shoots');assert.ok(Object.hasOwn(HULL_RECIPES,p.art),id);const n=shipHullGeometry(p.art).getAttribute('position').count;assert.ok(n>300&&n<9000,`${id} ${n}`);}
+ for(const id of ['ironclad','destroyer','battleship','submarine']){const p=PLAN_TEMPLATES[id];assert.ok(p.war&&p.fuel>0,id);assert.ok(armsOf({planId:id}),id+' shoots');assert.ok(Object.hasOwn(HULL_RECIPES,p.art),id);const n=shipHullGeometry(p.art).getAttribute('position').count;assert.ok(n>300&&n<96000,`${id} ${n}`);}
  for(const id of ['steamer','freighter','oceanShip','gunShip'])assert.ok(Object.hasOwn(HULL_RECIPES,PLAN_TEMPLATES[id].art),id);
 });
 test('a fighting ship burns fuel as she goes and crawls when it is gone',()=>{

@@ -140,7 +140,7 @@ function walkTop(g:Game,u:Unit,s:WallStand,dt:number):boolean{
  const o=wallOf(g,s.path![0]);if(!o){s.path=[];return true;}if(u.order!=='hold'&&!s.off&&!s.foe){goDown(g,u,s);return true;}
  const lane=o.type==='palisade'?.95:.42,at=place(o,inward(g,o),0,lane),d=dist(u,at),y=topOf(o),step=g.travelSpeed(u)*.75*dt;let foe=false;eachNear(g,u.x,u.z,1.6,q=>{if(q!==u&&onTop(q)&&canStrike(g,u,q))foe=true;});if(foe){fight(g,u,dt);return true;}
  // one behind the other, not through each other
- let held=false;const hx=(at.x-u.x)/(d||1),hz=(at.z-u.z)/(d||1);eachNear(g,u.x,u.z,.85,q=>{const w=q.wallStand;if(held||q===u||!w?.top||q.hp<=0||!!w.off!==!!s.off||!w.path?.length&&!w.off||w.rise!==undefined)return;const f=(q.x-u.x)*hx+(q.z-u.z)*hz;if(f>.08||Math.abs(f)<=.08&&q.id<u.id)held=true;});
+ let held=false;const hx=(at.x-u.x)/(d||1),hz=(at.z-u.z)/(d||1);eachNear(g,u.x,u.z,.85,q=>{const w=q.wallStand;if(held||q===u||!w?.top||q.hp<=0||!!w.off!==!!s.off||!w.path?.length&&!w.off||w.rise!==undefined)return;if((q.x-u.x)*hx+(q.z-u.z)*hz<-.05)return;/* who has less way to go goes first */const mine=s.path!.length,his=w.path?.length??0,left=(o:Unit)=>dist(o,at);if(his<mine||his===mine&&(left(q)<left(u)-.01||Math.abs(left(q)-left(u))<=.01&&q.id<u.id))held=true;});
  u.workReason=s.off?'Coming down':'Along the wall';u.target=null;if(held)return true;if(d<=step+.05){s.path!.shift();return true;}const k=step/d;u.facing=Math.atan2(at.x-u.x,at.z-u.z);u.stride+=step*3.6;set(g,u,{x:u.x+(at.x-u.x)*k,z:u.z+(at.z-u.z)*k},u.y+(y-u.y)*Math.min(1,k*1.6));return true;
 }
 /** Leave the post: along the top to the nearest flight and down it. A wall without steps is left by a rope or a jump. */
@@ -206,7 +206,7 @@ export function tickLadders(g:Game,dt:number){
 /** A man on a wall and one on the ground cannot touch each other hand to hand. */
 export const outOfHand=(a:Unit,b:Unit)=>a.range<8&&onTop(a)!==onTop(b);
 /** What of a shot from below gets through to somebody up there. */
-export const wallCover=(source:Unit|undefined,t:Unit,bow?:{onWall:boolean})=>onTop(t)&&(bow?!bow.onWall:source&&!onTop(source)&&source.range>=8)?R.cover*(t.range>=8&&t.cd>.45?.35:1):1; // behind the raised stones while loading
+export const wallCover=(source:Unit|undefined,t:Unit,bow?:{onWall:boolean})=>onTop(t)&&(bow?!bow.onWall:source&&!onTop(source)&&source.range>=8)?R.cover*(t.range>=8&&t.cd>.45?.65:1):1; // behind the raised stones while loading
 export const hacking=(g:Game,source:Unit|undefined,t:Unit|Building)=>g.state.ladders&&t.kind==='building'&&TOPS.has(t.type)&&source&&source.range<8?R.hack:1;
 registerStateSanitizer('walls:top',s=>{for(const u of s.units??[])delete u.storm;for(const u of s.units??[]){const w=u.wallStand as unknown;if(w===undefined)continue;const q=w as WallStand,b=s.buildings?.find(b=>b.id===q?.b&&TOPS.has(b.type)&&b.hp>0);if(!b||q.side!==1&&q.side!==-1||q.foe||q.climb!==undefined||q.down!==undefined){delete u.wallStand;if(b){u.x=b.x;u.z=b.z;}}else u.wallStand={b:q.b,side:q.side,...(q.top?{top:true as const}:{})};}
  const L=s.ladders as unknown;if(L!==undefined)delete s.ladders;});

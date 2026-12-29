@@ -552,3 +552,40 @@ Done:
 Tests changed on purpose: hull budget 6000 to 24000 corners, galleys carry square sails (as the trireme had), no voices in fight-sounds, a lost tank leaves a wreck (future-world).
 
 Rule from him: no Wikipedia or Wikimedia. Pictures and facts from navies, museums, archives, universities.
+
+## 35th update, 28 December 2026, night
+What Boris wrote:
+- 20:19 "yes u test them and see if its realistic for the sounds. also how come there is no armor in the sim? that should be  checkbox. is the armor different every age?"
+- 20:20 (picture) "the ancient ships are sea through on the bottom / also in fleet sthere should be a flagship. in game and in sim do ships actually use sails and each civ's sails depend on the logo for its civ?"
+- 20:22 "also need some morea realistic ship physics they cant turn as fast as tehy fo. and all their ors collide / taking control of helm also is very buggy and doesnt really work."
+- 20:23 "the planes should actually take off of aircraft carriers so their decks shouldnt be covered w people. all the features need to be completely realistic"
+- 20:24 "you shuold be able to go below deck on any ship / and solar era has no new ships?"
+- 20:25 "the below decks on any ship should be unique to the class of ship. / ppl's legs be clipping through floors of ships. / for everything in the sim all the vehicles there should be a way to make them and build them right? each age should probably introduce some new simplifiers and new bthings that bring complexity"
+- 20:26 "the graphics for the water and sailing need to be a bit better especially on a baot"
+- 20:29 "the bridges destruction animations are very bad. / people shuold not be able to click into teach other. / want to set minimum frame rate to 60 how do we do that"
+- 20:33 "walls should be upgraded so that you can have a platform but rn it doesnt make sense who to get up or down so there also needs to be a way for them to do that. and some cover on the walls. / want you to research more each era's combat from grand strategy to tactical strategy to how close combat felt to make it realistic. and fun."
+- 20:35 "also doesnt make sens for people t be shooting through th ewalls"
+- 20:36 "whatever your level of detail is need sto be much higher. the new solar ships suck ass / how do i prompt you bnetter"
+- 20:46 "feel like enemeis should try to encircle no? / there shuold be proportiaonlly larger anount of scaling ladders / we are missing alot of stuff from ancienthistoru like siege engines, chariots, etc. knights!!!! what other stuff are we missing. / what else would you say this game is missing … do an in depth analysis after you finish everything in the game. are all the buildings and ships enterable?"
+- 20:57 "ppl still tryna scale walls when the gate is broken down"
+
+Done:
+- `sea/helm.ts`: ships gather way, turn on a circle, wide for long ones; W/S is a telegraph that stays, A/D the rudder. Rowed ships leave room for oars; ships held by grapnels are not pushed apart.
+- `painterWater.ts`: swell, bow wave, wake. Galley closed below. People move with the deck.
+- `solarShips.ts`, `shipFine.ts`: beam frigate, rail cruiser, deep hunter. Reactors (fuel rods), beams and rail guns (batteries). Buildable from the methods of robots, joined computers and reactors.
+- `air/work.ts` onDeck: planes run down the deck, land from astern, are stowed. The deck is clear.
+- `wallStairs.ts`, `wallFace.ts`, `build3d/early/lines.ts`: every wall has a walk, a parapet as tall as a man with gaps, and steps every fourth piece. People walk to the steps, up, along the top and down, one behind the other. Bows load behind the stones.
+- No straight shot goes through a wall or house, own or theirs; arrows from the ground go over or strike it.
+- One ladder to six men, two to a piece. When a gate or a piece is down all go in there, bows too.
+- Bug, old: the besiegers of a town heard its alarm and ran for shelter or went home. Fixed (`fieldStep.ts`, `defense.ts`).
+- `fieldCommand.ts`: when the lines meet, those at the back run round both ends (up to four in ten).
+- `battleArmour.ts`: "Armor" box for each side; by time bronze scale, mail and plate, breastplates, cuirassiers, vests. New vest (tailor, cloth and steel, age 8). Metal does little against bullets. Helmets are shown.
+- Chariots (age 1, stables) and knights (the old lancers: closed helm, plate, horse in cloth). Bolt throwers stand ready in the Ancient army.
+- Voices: real recordings (CC0, HaelDB). Measured, not heard.
+
+Tests changed on purpose: wall-top (the way down takes longer), storm-in-game (one ladder to six), on-deck (a ship loses her way slowly), sea-war (archers get arrows and an armed enemy; the pirate waits on the course), late-ships budget.
+
+- Workplace buttons show how far the work has come, on the button itself (his 21:59).
+- Far ships are drawn with a tenth of the parts, rowers under a deck only from near by (his 21:59, for the frame rate).
+
+Still to do from him: below decks for every class, flagship, emblems on sails, bridges falling, people not through each other, 60 pictures a second with many ships, every sim vehicle makeable, the analysis of what is missing.
