@@ -33,6 +33,7 @@ function recordContacts(g,spears,riders,start){
   const eligible=()=>spears.filter(u=>formationOf(g,u)&&u.hp>u.maxHp*.2&&!u.rout&&!u.withdraw&&!u.prisoner&&
     ['hold','move','attack','attackmove'].includes(u.order)).length;
   const slots=()=>spears.filter(u=>placeOf(g,u)).length;
+  const flooredInRank=()=>spears.filter(u=>u.floored&&placeOf(g,u)).map(u=>u.id);
   const sample=(spear,rider)=>{
     const line=formationOf(g,spear),bearing=Math.atan2(rider.x-spear.x,rider.z-spear.z);
     return {
@@ -40,7 +41,7 @@ function recordContacts(g,spears,riders,start){
       unitBearing:round(degrees(relative(bearing,spear.facing))),side:strikeSide(spear,rider),
       groupBearing:line?round(degrees(relative(bearing,line.facing))):null,groupSize:line?.memberIds.length??0,
       cohesion:line?round(line.cohesion):null,effectiveCohesion:round(factsFor(g,spear,false).cohesion),held:heldBrace(g,spear),regularBrace:bracedFront(g,spear,rider),
-      floored:!!spear.floored,
+      floored:!!spear.floored,flooredInRank:flooredInRank(),
     };
   };
   const seen={strike:null,trample:null,recoil:null};
@@ -97,7 +98,7 @@ function trial(bearing,withdraw,contactType='strike',late){
     flankStart(g,mine,theirs,bearing*Math.PI/180);
     beginFight(g,settings);
     assert.ok(applyEngineCommand(g,{kind:'hold-selected',unitIds:mine.map(u=>u.id)}).accepted);
-    const contact=recordContacts(g,mine,theirs,g.state.time);
+    const start=g.state.time,contact=recordContacts(g,mine,theirs,start);
     for(let i=0;i<20;i++)g.step(dt);
     assert.equal(contact.slots(),4,'the actual company forms with four spears');
     if(withdraw){
@@ -109,18 +110,35 @@ function trial(bearing,withdraw,contactType='strike',late){
     for(let i=0;i<5;i++)g.step(dt);
     assert.equal(contact.slots(),withdraw?0:4);
     assert.equal(contact.eligible(),withdraw?3:4);
-    let attackTicks=0,withdrawal;
+    let attackTicks=0,withdrawal,flooring,trackedSpear;
+    const cohesionChanges=[];
     if(contactType==='strike'){
       setEnemy(g,settings,'attack');
       for(;attackTicks<20/dt&&!contact.seen.strike;attackTicks++){
         if(late&&attackTicks===late.tick){
           assert.equal(contact.slots(),4,'the four places remain held just before withdrawal');
           const reserve=mine.find(u=>u.id!==late.target);
-          assert.ok(reserve&&applyEngineCommand(g,{kind:'fall-back',unitIds:[reserve.id]}).accepted);
-          assert.equal(reserve.withdraw?.by,'order');
-          withdrawal={id:reserve.id,tick:attackTicks};
+          assert.ok(reserve);
+          trackedSpear=mine.find(u=>u.id===late.target);
+          assert.ok(trackedSpear);
+          cohesionChanges.push({time:round(g.state.time-start),raw:formationOf(g,trackedSpear).cohesion,slots:contact.slots()});
+          if(late.floor){
+            // Preset a separate member's prone state. The strike still comes
+            // from native movement and contact in the next simulation ticks.
+            reserve.floored={at:g.state.time,until:g.state.time+2};
+            flooring={id:reserve.id,tick:attackTicks};
+          }else{
+            assert.ok(applyEngineCommand(g,{kind:'fall-back',unitIds:[reserve.id]}).accepted);
+            assert.equal(reserve.withdraw?.by,'order');
+            withdrawal={id:reserve.id,tick:attackTicks};
+          }
         }
         g.step(dt);
+        if(trackedSpear){
+          const raw=formationOf(g,trackedSpear).cohesion;
+          if(raw!==cohesionChanges.at(-1).raw)
+            cohesionChanges.push({time:round(g.state.time-start),raw,slots:contact.slots()});
+        }
       }
     }else{
       // Put one rider at the same collision distance and pace for each row.
@@ -138,7 +156,7 @@ function trial(bearing,withdraw,contactType='strike',late){
       assert.equal(contact.seen.trample?.spear,spear.id);
     }
     assert.deepEqual(g.simulationErrors,[]);
-    return {startBearing:bearing,withdraw,attackTicks,withdrawal,...contact.seen};
+    return {startBearing:bearing,withdraw,attackTicks,withdrawal,flooring,cohesionChanges,...contact.seen};
   } finally {
     Math.random=prior;
   }
@@ -203,4 +221,42 @@ test('the first native rider blow measures a late Fall back while group cohesion
   assert.equal(late.strike.recovery,2);
   assert.ok(late.strike.reasons.some(reason=>reason.startsWith('Formed spears break the charge')));
   assert.ok(late.strike.damage>intact.strike.damage);
+});
+
+
+test('rider recovery follows refreshed group cohesion while the same frontage is empty',()=>{
+  const intact=trial(0,false);
+  assert.ok(intact.strike);
+  const matched=lead=>trial(0,false,'strike',{tick:intact.attackTicks-lead,target:intact.strike.spear});
+  const afterFirstUpdate=matched(15);
+  const stillBraced=matched(63),belowThreshold=matched(64);
+  console.log('updated spear cohesion',JSON.stringify({afterFirstUpdate,stillBraced,belowThreshold}));
+  for(const row of [afterFirstUpdate,stillBraced,belowThreshold]){
+    assert.ok(row.strike&&row.withdrawal);
+    assert.deepEqual([row.strike.spear,row.strike.rider],[intact.strike.spear,intact.strike.rider]);
+    assert.deepEqual([row.strike.eligible,row.strike.slots],[3,0]);
+    assert.ok(Math.abs(row.strike.groupBearing)<60&&Math.abs(row.strike.time-intact.strike.time)<=.15);
+    assert.ok(row.cohesionChanges.some(change=>change.time<row.strike.time&&change.slots===0));
+  }
+  assert.equal(stillBraced.strike.time,belowThreshold.strike.time);
+  assert.equal(stillBraced.withdrawal.tick-belowThreshold.withdrawal.tick,1);
+  assert.ok(afterFirstUpdate.strike.cohesion>intact.strike.cohesion);
+  assert.deepEqual([afterFirstUpdate.strike.recovery,stillBraced.strike.recovery,belowThreshold.strike.recovery],[2,2,1]);
+  assert.ok(stillBraced.strike.effectiveCohesion>=.5&&belowThreshold.strike.effectiveCohesion<.5);
+  const brokeCharge=row=>row.strike.reasons.some(reason=>reason.startsWith('Formed spears break the charge'));
+  assert.deepEqual([afterFirstUpdate,stillBraced,belowThreshold].map(brokeCharge),[true,true,false]);
+  assert.ok(belowThreshold.strike.damage>stillBraced.strike.damage);
+});
+
+test('a different floored spear keeps its held place at the first native rider hit',()=>{
+  const intact=trial(0,false);
+  assert.ok(intact.strike);
+  const floor=trial(0,false,'strike',{tick:intact.attackTicks-5,target:intact.strike.spear,floor:true});
+  console.log('floored member at contact',JSON.stringify(floor));
+  assert.ok(floor.strike&&floor.flooring);
+  assert.deepEqual([floor.strike.spear,floor.strike.rider,floor.strike.time],[intact.strike.spear,intact.strike.rider,intact.strike.time]);
+  assert.deepEqual(floor.strike.flooredInRank,[floor.flooring.id]);
+  assert.equal(floor.strike.floored,false);
+  assert.deepEqual([floor.strike.eligible,floor.strike.slots,floor.strike.recovery],[4,4,2]);
+  assert.equal(floor.strike.damage,intact.strike.damage);
 });

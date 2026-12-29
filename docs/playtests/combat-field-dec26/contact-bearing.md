@@ -60,3 +60,18 @@ The late strike retained the displayed “Formed spears break the charge” modi
 On this parent, the old 90° flank start turned in to 46.04° at first damage, so the unchanged test failed its actual-flank assertion. Starting the riders at 120° on the same radius restores an actual 88.52° group-flank hit against four held spears and preserves the 1× recovery requirement. The controlled 90° trample cases keep their original geometry. No combat values or movement rules change.
 
 Next measure a matched first strike immediately after group cohesion updates, then a native strike with the fourth spear floored but still occupying a place. The wider counter matrix and original C00 two-town checkpoint remain open. No frozen gate closes.
+
+## The rider recovery threshold after cohesion refreshes
+
+The native seed-1 age-4 frontal match was repeated on `ce5d97eb2c1cd65704bae341fe5fdcd1ebee0dd0`. The late withdrawal now has three controls: a strike after the first cohesion update, a matched pair across the 0.5 threshold, and a different spear preset as floored. Every row used rider 1041 and struck spear 1035. The floor-only control stages the prone state and lets the native movement and first strike run.
+
+| Intervention | First strike | Eligible / held | Group cohesion at damage | Damage | Rider recovery |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Fall back at 5.95 s | 6.80 s | 3 / 0 | 0.97658 | 5.93 HP | 2× |
+| Fall back at 3.55 s | 6.65 s | 3 / 0 | 0.50085 | 7.62 HP | 2× |
+| Fall back at 3.50 s | 6.65 s | 3 / 0 | 0.49437 | 15.90 HP | 1× |
+| Spear 1033 floored at 6.45 s | 6.70 s | 4 / 4 | 0.92 | 5.15 HP | 2× |
+
+In the first row, the group reached 0.97658 at the 6.00-second update with no physical places. In the threshold pair, the 4.00-, 5.00- and 6.00-second updates brought the two groups to either side of 0.5. Both hits had a −5.70° group bearing. “Formed spears break the charge” was recorded above the threshold. “Charge at a run” appeared below it. The floored resident still held a place, and the same standing target took the intact first-hit damage. The separate controlled trample still covers recoil when the struck spear itself is floored.
+
+No combat logic changed. The next C01 witness is to compare the live group-flank recovery and individual-facing damage explanation in an unequal force, alongside the wider matrix. Separately, a read-only C09/V01 review found that an unfinished well draw may keep using its source after a hostile capture. The prior captured-warehouse test covers a delivery destination. The obstructed-bank test covers geometry. The next compatible save witness uses a real well ownership transfer, strict Continue with the vessel still empty, and a physical 24-litre receipt after rerouting. The loaded-return control should still deposit once. The original two-town C00 checkpoint remains unavailable and no frozen gate closes.

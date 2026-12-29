@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 28 · Measured the rider recovery threshold after spear frontage emptied.** Two Fall back orders one tick apart produced the same first frontal hit and zero held places. Refreshed cohesion of 0.50085 gave 2× recovery and 7.62 HP lost. At 0.49437, recovery was 1× and damage was 15.90 HP. A separate floored spear retained its place. C01 remains open. [Cohesion replay](docs/playtests/combat-field-dec26/contact-bearing.md#the-rider-recovery-threshold-after-cohesion-refreshes)
+
 **Dec 28 · Measured the first rider hit a quarter-second after Fall back.** The same frontal hit kept 2× rider recovery across a drop from four held spear places to zero. Group cohesion was still 0.92. C01 remains open. A separate market-loot C00 failure reproduced, but publishing the local fix was blocked on source ownership. [First-contact evidence](docs/playtests/combat-field-dec26/contact-bearing.md#first-contact-immediately-after-fall-back)
 
 **Dec 28 · A returning raid keeps mixed food and a writable save.** A real captured load of 7.25 fish and 12.75 grain survived Continue in transit. The original carrier delivered both lots once at an owned cache and passed another strict Continue. Original two-town C00, V01 and C05 remain open. [Mixed raid food evidence](docs/playtests/first-sighting-continue-dec28.md#a-rival-raid-returns-mixed-food-to-its-cache)
