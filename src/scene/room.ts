@@ -1,4 +1,5 @@
 /** The inside of one house: its own small scene, drawn alone while the player is in there. Made from src/game/roomPlan.ts; nothing of the world outside is drawn, so it is light on any machine. */
+import {furnishShip,hullShell} from './shipRoom';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type {Game} from '../game/sim';
@@ -16,7 +17,7 @@ type G=THREE.BufferGeometry;
 const col=new THREE.Color();
 function paint(g:G,c:string,shade=.12){const q=g.index?g.toNonIndexed():g;for(const k of Object.keys(q.attributes))if(!['position','normal'].includes(k))q.deleteAttribute(k);const n=q.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i+=3){col.set(c);const f=1-shade*((Math.imul(i+7,2654435761)>>>0)/4294967296);for(let j=0;j<3;j++){a[(i+j)*3]=col.r*f;a[(i+j)*3+1]=col.g*f;a[(i+j)*3+2]=col.b*f;}}q.setAttribute('color',new THREE.BufferAttribute(a,3));return q;}
 const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),S=new THREE.Vector3(1,1,1),T=new THREE.Vector3();
-class Pile{list:G[]=[];private base=new THREE.Matrix4();
+export class Pile{list:G[]=[];private base=new THREE.Matrix4();
  at(x:number,z:number,r=0){this.base.makeRotationY(r).setPosition(x,0,z);return this;}
  add(g:G,c:string,x:number,y:number,z:number,rx=0,ry=0,rz=0,shade?:number){const p=paint(g,c,shade);M.compose(T.set(x,y,z),Q.setFromEuler(E.set(rx,ry,rz)),S);p.applyMatrix4(M).applyMatrix4(this.base);this.list.push(p);return this;}
  box(c:string,w:number,h:number,d:number,x:number,y:number,z:number,rx=0,ry=0,rz=0){return this.add(new THREE.BoxGeometry(w,h,d),c,x,y,z,rx,ry,rz);}
@@ -75,7 +76,8 @@ export class Room{
   const p=plan,L=LOOK(p.age,p.kind),pile=new Pile(),lights:{x:number;y:number;z:number;big:boolean;steady?:boolean}[]=[],X=p.w/2,Z=p.d/2,H=p.h,tint=TEAM_STYLE[team]?.unit??'#a04030',day=!g.isNight();
   this.scene.background=new THREE.Color('#120d09');
   const mat=(k:Parameters<typeof surface>[0],c:string,u:number,v:number,side:THREE.Side=THREE.FrontSide)=>{const t=surface(k,c);t.repeat.set(u,v);this.textures.push(t);const m=new THREE.MeshLambertMaterial({map:t,side});this.trash.push(m);return m;},mesh=(geo:G,m:THREE.Material,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);this.trash.push(geo);this.scene.add(o);return o;};
-  if(p.round){
+  if(p.hull)hullShell(p,pile,(geo,m)=>{mesh(geo,m);},(k,c)=>mat(k,c,1,1,THREE.DoubleSide),c=>{const m=new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide});this.trash.push(m);return m;},day);
+  else if(p.round){
    mesh(new THREE.CircleGeometry(X,28),mat(L.floor,L.fc,2,2),0,0,0,-Math.PI/2);mesh(new THREE.CylinderGeometry(X,X,1.75,28,1,true),mat(L.wall,L.wc,7,1,THREE.BackSide),0,.87);mesh(new THREE.ConeGeometry(X+.02,1.75,28,1,true),mat('thatch',L.roof,8,2,THREE.BackSide),0,1.75+.87);
    pile.at(0,0);for(let i=0;i<9;i++){const a=(i+.5)/9*TAU;pile.rod(L.beam,.05,.05,1.75,Math.cos(a)*(X-.06),.87,Math.sin(a)*(X-.06));const l=Math.hypot(X,1.75);pile.at(0,0,a);pile.rod(L.beam,.045,.035,l,X/2,1.75+.85,0,0,0,Math.atan2(X,1.75));pile.at(0,0);}
    pile.ball('#a9753f',.05,0,2.3,.35);for(let i=0;i<5;i++){const a=i*1.3+.6;pile.ball(i%2?'#7d8a45':'#9a6a3d',.09,Math.cos(a)*X*.55,2.05,Math.sin(a)*X*.55,1.6,6);}
@@ -91,15 +93,17 @@ export class Room{
    const light=new THREE.MeshBasicMaterial({color:day?'#dfeaf0':'#1d2a44'});this.trash.push(light);if(p.age>=1)for(const s of[-1,1])for(let i=0,n=Math.max(1,Math.floor(p.d/4));i<n;i++){const z=-Z+(i+.5)*p.d/n+.55;mesh(new THREE.PlaneGeometry(.62,.6),light,s*(X-.02),1.65,z,0,-s*Math.PI/2);for(const[y,h]of[[1.32,.08],[1.98,.08]])pile.box(L.beam,.1,h,.8,s*(X-.05),y,z);for(const q of[-.36,.36,0])pile.box(L.beam,.08,.66,q?.09:.03,s*(X-.05),1.65,z+q);}
   }
   // the door, with a line of the light outside round it
-  const dz=Z-(p.round?.12:.03),glare=new THREE.MeshBasicMaterial({color:day?'#fff3d6':'#33456b'});this.trash.push(glare);mesh(new THREE.PlaneGeometry(1.16,1.98),glare,0,.99,dz,0,Math.PI);pile.at(0,dz-.05);
-  for(let i=0;i<5;i++)pile.box(i%2?'#6d4a2a':'#77522f',.2,1.9,.05,-.42+i*.21,.95,0);for(const y of[.4,1.5])pile.box(DARK,1.05,.12,.04,0,y,-.04);for(const s of[-1,1])pile.box(L.beam,.14,2.1,.16,s*.63,1.05,0);pile.box(L.beam,1.42,.16,.18,0,2.08,0);pile.ball('#b89a55',.05,.36,1,-.06);
-  for(const t of p.things)furnish(pile,t,p.age,tint,lights,H);
+  if(!p.hull){const dz=Z-(p.round?.12:.03),glare=new THREE.MeshBasicMaterial({color:day?'#fff3d6':'#33456b'});this.trash.push(glare);mesh(new THREE.PlaneGeometry(1.16,1.98),glare,0,.99,dz,0,Math.PI);pile.at(0,dz-.05);
+  for(let i=0;i<5;i++)pile.box(i%2?'#6d4a2a':'#77522f',.2,1.9,.05,-.42+i*.21,.95,0);for(const y of[.4,1.5])pile.box(DARK,1.05,.12,.04,0,y,-.04);for(const s of[-1,1])pile.box(L.beam,.14,2.1,.16,s*.63,1.05,0);pile.box(L.beam,1.42,.16,.18,0,2.08,0);pile.ball('#b89a55',.05,.36,1,-.06);}
+if(p.hull&&!p.hull.lamps){const bulb=new THREE.MeshBasicMaterial({color:'#ffd58a'}),n=Math.max(2,Math.min(5,Math.round(p.d/5)));this.trash.push(bulb);for(let i=0;i<n;i++){const z=-Z+(i+.5)*p.d/n,x=(i%2?1:-1)*.42;pile.at(0,0).rod('#2e2a24',.008,.008,.24,x,H-.3,z,0,0,0,4);pile.rod('#3a3128',.085,.085,.03,x,H-.42,z,0,0,0,8);pile.rod('#3a3128',.09,.09,.03,x,H-.64,z,0,0,0,8);for(let k=0;k<4;k++)pile.rod('#3a3128',.008,.008,.22,x+Math.cos(k*1.57)*.075,H-.53,z+Math.sin(k*1.57)*.075,0,0,0,4);mesh(new THREE.CylinderGeometry(.05,.05,.15,8),bulb,x,H-.53,z);if(i%Math.ceil(n/3)===0){const q=new THREE.PointLight('#ffc98a',11,10,1.5);q.position.set(x,H-.6,z);q.userData={at:11};this.glow.push(q);this.scene.add(q);}}}
+  for(const t of p.things){pile.at(t.x,t.z,(t.r??0)*Math.PI/2);if(!p.hull||!furnishShip(pile,t,p,lights,tint))furnish(pile,t,p.age,tint,lights,H);}
   const all=mergeGeometries(pile.list,false);for(const q of pile.list)q.dispose();if(all){const m=new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true});this.trash.push(m);mesh(all,m);}
   const flame=[new THREE.MeshBasicMaterial({color:'#ff8a2a',transparent:true,opacity:.85}),new THREE.MeshBasicMaterial({color:'#ffd873',transparent:true,opacity:.95})];this.trash.push(...flame);
   for(const l of lights){const k=l.steady?.18:l.big?1.5:1;for(let i=0;i<(l.steady?1:5);i++){const f=mesh(new THREE.ConeGeometry(.13*k,.5*k,6),flame[i%2],l.x+(l.steady?0:Math.cos(i*2.5)*.12*k),l.steady?l.y-.08:.34*k,l.z+(l.steady?0:Math.sin(i*2.5)*.12*k));f.userData.k=i;this.flames.push(f);}
    if(this.glow.length<4){const q=new THREE.PointLight('#ffc08a',l.steady?3:l.big?17:8.5,l.steady?6:15,1.7);q.position.set(l.x,l.steady?l.y:l.y+.65,l.z);q.userData={at:q.intensity};this.glow.push(q);this.scene.add(q);}}
+  if(p.hull?.lamps){const c=p.hull.lamps,bulb=new THREE.MeshBasicMaterial({color:c}),n=Math.max(2,Math.round(p.d/4.5));this.trash.push(bulb);for(let i=0;i<n;i++){const z=-Z+(i+.5)*p.d/n;mesh(new THREE.BoxGeometry(.7,.05,.16),bulb,0,H-.2,z);if(i%Math.ceil(n/3)===0){const q=new THREE.PointLight(c,13,11,1.5);q.position.set(0,H-.45,z);q.userData={at:13,steady:1};this.glow.push(q);this.scene.add(q);}}}
   if(p.things.some(t=>t.k==='lamp')){const q=new THREE.PointLight('#fff0cf',26,16,1.5);q.position.set(0,H-.7,0);q.userData={at:26,steady:1};this.glow.push(q);this.scene.add(q);}
-  this.scene.add(new THREE.HemisphereLight(day?'#e6e8ea':'#7d86a5','#6b5a48',day?1.75:.7));const out=new THREE.PointLight(day?'#ffe9c2':'#6e83b8',day?7:2,7,1.6);out.position.set(0,1.6,Z-.7);this.scene.add(out);
+  this.scene.add(new THREE.HemisphereLight(day?'#e6e8ea':'#7d86a5','#6b5a48',(day?1.75:.7)*(p.hull?.shape==='wood'?1.35:1)));const out=new THREE.PointLight(day?'#ffe9c2':'#6e83b8',day?7:2,7,1.6);out.position.set(0,p.hull?H-.4:1.6,Z-.7);this.scene.add(out);
   this.scene.add(this.people.root);this.dress(g);
  }
  private dress(g:Game){

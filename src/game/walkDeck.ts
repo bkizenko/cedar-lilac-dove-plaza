@@ -2,7 +2,8 @@
  *  Only the eye and the wish are here: the ship moves, shoots and boards by the rules every ship has (boats.ts, sea/war.ts, navalFleet.ts). */
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
-import type {RoomPlan,Thing} from './roomPlan';
+import type {RoomPlan} from './roomPlan';
+import {belowOf,belowPlan} from './ships/below';
 import {boatCrew,canRowRiverboat,commandRiverboat,type Riverboat} from './boats';
 import {boatClass} from './boatClasses';
 import {deckRise,helmOf} from './ships/decks';
@@ -20,8 +21,8 @@ export function stepOn(g:Game,u:Unit):Deck|null{const b=shipOf(g,u);if(!b)return
  return{id:b.id,side:clamp(dx*c-dz*s,h.w),along:u.id===b.captain?helmOf(b).along:clamp(dx*s+dz*c,h.l),facing:b.facing,helm:false,head:b.facing,way:false,told:-9};}
 /** Where the feet are in the world. */
 export function deckPlace(b:Riverboat,d:Deck){const rise=d.helm?helmOf(b).rise:deckRise(b,d.along),s=Math.sin(b.facing),c=Math.cos(b.facing);return{x:b.x+c*d.side+s*d.along,y:b.y+rise,z:b.z-s*d.side+c*d.along};}
-/** Is there a hold or a cabin to go down into? Open boats have none. */
-export const hasBelow=(b:Riverboat)=>{const c=boatClass(b);return c.beam>=3.6&&c.length>=11;};
+/** Is there anything below the deck to go down into? A canoe has none. */
+export const hasBelow=(b:Riverboat)=>!!belowOf(b);
 /** One picture's worth of walking or steering. Returns how far the bow has turned, so that the eye turns with her. */
 export function deckStep(g:Game,u:Unit,b:Riverboat,d:Deck,yaw:number,forward:number,strafe:number,run:boolean,t:number):number{
  const turned=b.facing-d.facing;d.facing=b.facing;const h=half(b);
@@ -59,16 +60,7 @@ export function goAshore(g:Game,u:Unit,b:Riverboat,d:Deck):boolean{const p=shore
 /** One of our ships within a step or a wade, with a place free. */
 export function shipBeside(g:Game,u:Unit):Riverboat|undefined{if(u.boat||u.carry>0&&false)return undefined;let best:Riverboat|undefined,low=LAND;for(const b of g.state.boats??[]){if(b.hp<=0||b.team!==u.team)continue;const k=Math.hypot(b.x-u.x,b.z-u.z)-boatClass(b).beam*.5;if(k<low&&boatCrew(g,b.id).length<b.capacity){low=k;best=b;}}return best;}
 export function goAboard(g:Game,u:Unit,b:Riverboat){g.interruptMission(u);u.boat={id:b.id,phase:'aboard'};u.haulage='canoe';u.order='hold';u.node=null;u.target=null;u.vx=u.vz=0;u.x=b.x;u.z=b.z;u.y=b.y;if(b.captain===undefined&&canRowRiverboat(g,u))b.captain=u.id;g.invalidateRoute(u);}
-/** Below: hammocks for the crew that is not on deck, what she carries, the powder and the galley fire; read from the ship as she is. */
-export function holdPlan(g:Game,b:Riverboat):RoomPlan{
- const c=boatClass(b),age=g.tribe(b.team)?.age??0,w=Math.max(3.6,Math.min(6.4,c.beam*.95)),d=Math.max(7,Math.min(17,c.length*.62)),X=w/2,Z=d/2,things:Thing[]=[],put=(k:Thing['k'],x:number,z:number,o:Partial<Thing>={})=>{things.push({k,x,z,...o});};
- const crew=boatCrew(g,b.id),guns=!!armsOf(b),it=(g.tribe(b.team)?.items??{}) as Record<string,number>;
- const rows=Math.min(Math.floor((d-4.2)/2.15),Math.ceil(crew.length/4));for(let i=0;i<rows;i++)for(const s of [-1,1])put('bed',s*(X-.62),-Z+1.3+i*2.15);
- const from=-Z+1.3+rows*2.15;for(const s of [-1,1])for(let i=0,z=from;z<Z-2.2;z+=.95,i++)put(i%3===0?'crate':i%3===1?'sack':'jar',s*(X-.62),z);
- put('table',0,-Z+2.6);if(d>10)put('bench',0,-Z+3.6);put('chest',0,-Z+.5);
- const arms=crew.filter(u=>u.type!=='worker'||u.militia).length;put('rack',-X+.42,Z-1.5,{r:1,n:Math.min(8,arms),word:guns?`${Math.floor(it.gunpowder??0)} powder, ${Math.floor(it.shell??0)} shells`:`Arms for ${arms}`});
- if(age>=8)put('lamp',0,0);else for(const z of [-Z+.4,Z*.45])put('candle',X*.38,z);
- return{kind:'cabin',round:false,w,d,h:2.25,age:Math.max(5,age),name:planTemplate(b.planId??'')?.name??'Ship',things,people:crew.filter((u,i)=>u.id!==b.captain&&i%5===1).slice(0,3).map((u,i)=>({id:u.id,x:i===1?-.75:.75,z:-Z+3.4+i*.5,yaw:i===1?1.2:-1.2,does:'sitTalk' as const}))};
-}
+/** Below: each class of ship is another place (ships/below.ts). */
+export const holdPlan=(g:Game,b:Riverboat):RoomPlan=>belowPlan(g,b)!;
 /** The room below wants a house to belong to. */
 export const asHouse=(b:Riverboat)=>({id:-b.id,team:b.team,type:'warehouse',x:b.x,z:b.z,w:6,d:6,hp:b.hp} as unknown as Building);
