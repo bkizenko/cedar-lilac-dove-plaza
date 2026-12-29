@@ -880,3 +880,5 @@ span[data-mood=bad]{background-image:repeating-linear-gradient(135deg,rgba(0,0,0
 .hw .hw-face b{font-size:var(--hw-fs-s);text-align:center;overflow-wrap:break-word}
 .hw .hw-moreabout{margin-top:8px}
 .hw .hw-moreabout>summary{cursor:pointer;min-height:32px;color:var(--hw-gold)}
+
+.hw-before{display:grid;gap:8px;margin:0;padding:0;list-style:none;line-height:1.4}.hw-civic-why{flex-basis:100%;margin:0}.hw-civic .hw-chip{white-space:normal}

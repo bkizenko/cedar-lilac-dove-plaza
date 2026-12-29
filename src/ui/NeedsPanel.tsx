@@ -7,7 +7,7 @@ import {healthRisk} from '../game/healthRisk';
 import {survivalStatus,beginWaterCollections,waterCollectionIssue} from '../game/survivalNeeds';
 
 export function reserveLabel(seconds:number){
- if(!Number.isFinite(seconds))return 'No current demand';
+ if(!Number.isFinite(seconds))return 'none needed now';
  if(seconds<=0)return 'Empty';
  if(seconds<60)return `${Math.max(1,Math.floor(seconds))}s left`;
  return `${Math.floor(seconds/60)}m ${Math.floor(seconds%60)}s left`;
@@ -20,7 +20,7 @@ export function NeedsPanel({engine,expanded=false}:{engine:Engine;expanded?:bool
  const g=engine.game,status=survivalStatus(g);
  if(!status.enabled)return null;
  const clothing=clothingNeed(g,0),health=healthRisk(g,0);
- const residue=status.residueFuel,hasResidue=residue.availableWoodEquivalent>0,quantity=(n:number)=>Number(n.toFixed(1)),fuelLabel=`${Math.floor(status.fuel)} logs${hasResidue?' + residues':''}`;
+ const residue=status.residueFuel,hasResidue=residue.availableWoodEquivalent>0,quantity=(n:number)=>Number(n.toFixed(1)),fuelLabel=`${Math.floor(status.fuel)} logs${hasResidue?' + straw and chaff':''}`;
  const blocked=g.state.ended?'The chapter has ended':null;
  const waterIssue=blocked||((expanded||open)?waterCollectionIssue(g):null);
  const fuelIssue=blocked||(!g.state.units.some(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!isDependent(g,u))?'No adult gatherers available':null);
@@ -37,7 +37,7 @@ export function NeedsPanel({engine,expanded=false}:{engine:Engine;expanded?:bool
  const content=<div className="space-y-3 px-3 pb-3 text-xs text-parchment">
   <dl className="grid grid-cols-2 gap-3">
    <div><dt className="text-parchment-dim">Drinking water</dt><dd className="font-medium">{Math.floor(status.water)} L · {reserveLabel(status.waterSeconds)}</dd><dd>{status.waterWorkers} collecting</dd></div>
-   <div><dt className="text-parchment-dim">Fuel in stores</dt><dd className="font-medium">{fuelLabel} · {reserveLabel(status.fuelSeconds)}</dd><dd>{status.fuelWorkers} gathering timber</dd>{(hasResidue||residue.strawReserved>0)&&<dd className="text-parchment-dim">{quantity(residue.chaff)} chaff · {quantity(residue.straw)} straw · {quantity(residue.strawReserved)} straw reserved</dd>}</div>
+   <div><dt className="text-parchment-dim">Fuel in stores</dt><dd className="font-medium">{fuelLabel} · {reserveLabel(status.fuelSeconds)}</dd><dd>{status.fuelWorkers} cutting logs</dd>{(hasResidue||residue.strawReserved>0)&&<dd className="text-parchment-dim">{quantity(residue.chaff)} chaff · {quantity(residue.straw)} straw · {quantity(residue.strawReserved)} straw kept for the animals</dd>}</div>
   </dl>
   <p className="text-parchment-dim" title="Shelter and fuel help recovery">{status.temp}°C · {status.coldResidents?`${status.coldResidents} cold`:'warm'} · {status.sheltered} sheltered</p>
   {clothing.residents>0&&<p className={clothing.without&&clothing.season==='cold'?'text-blood':'text-parchment-dim'} aria-label="Clothing" title={`Made from: ${clothing.chain.join(' → ')}`}>{clothing.summary}{clothing.without>0&&clothing.inStock>0?` · ${clothing.inStock} sewn and waiting`:''}</p>}

@@ -1,3 +1,4 @@
+import {shapeBuilding,shapeUnit} from './shapes';
 import {handlingOf,loseWay,shipStep} from './sea/helm';
 import {edge} from './eras/society/living';
 import {sunBladeOf,tankShot,throughSteel} from './arms/heavy';
@@ -1245,7 +1246,7 @@ export class Game {
     const bridge=type==="bridge"?attachBridgeTechnique(this,team,span??planTeamBridge(this,team,x,z)):null;
     const hp = bridge?Math.round(d.hp*bridgeHpMultiplier(bridge)):d.hp;
     if(bridge){x=(bridge.ax+bridge.bx)/2;z=(bridge.az+bridge.bz)/2;}
-    return {
+    return shapeBuilding({
       id: this.id(),
       kind: "building",
       type,
@@ -1266,7 +1267,7 @@ export class Game {
       build: 1,
       reclaimed: false,
       ...(type==="farm"?{cerealProcessingVersion:1 as const}:{}),
-    };
+    });
   }
 
   finished(b: Building) {
@@ -1303,7 +1304,7 @@ export class Game {
     }
     const tribe = this.state.tribes[team];
     const mul = AGE_STAT[tribe?.age ?? 0];
-    const u: Unit = {
+    const u: Unit = shapeUnit({
       id: this.id(),
       kind: "unit",
       type,
@@ -1345,7 +1346,7 @@ export class Game {
       stature: 0.86 + Math.random() * 0.3,
       tint: Math.random(),
       militia: false,
-    };
+    });
     u.stature = predisposition(u).size;
     if (team === 1 && type !== "worker") {
       u.hp = Math.round(u.hp * 1.15);

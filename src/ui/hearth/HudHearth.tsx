@@ -180,7 +180,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
      :engine?.roadMode?<RoadCard engine={engine}/>
      :tray&&<BuildTray hud={hud} engine={engine} tab={tab} focusBuild={typeof trayRequest==='string'?trayRequest:undefined} setTab={t=>{setTray(true);setTab(t);}} onPick={()=>{setTray(false);backToFeet(engine);}} onClose={()=>{setTray(false);backToFeet(engine);}}/>}
     {engine&&<MomentCard key={engine.sessionEpoch+'-'+engine.game.state.seed} engine={engine}
-      blocked={!!(criticalVisible||warVisible||screen||test||trade!==null||hud.placing||tray||realmMenu||realm.open||hud.ended||hud.pendingAge||engine.firstPerson.active)}
+      blocked={!!(engine.game.state.tutorial?.active||criticalVisible||warVisible||screen||test||trade!==null||hud.placing||tray||realmMenu||realm.open||hud.ended||hud.pendingAge||engine.firstPerson.active)}
       openPanel={id=>id==='food'?setScreen({k:'village',tab:'food'}):requestPanel({id,n:Date.now()})} craft={()=>setScreen({k:'village',tab:'craft'})}/>}
     {!hud.placing&&!tray&&<div ref={setRealmHost} className="hw-realm-host"/>}
     {/* The reserved status line above the bar: the undo chip, and one line (first-run tip, else the idle village line). Nothing else sits here. */}

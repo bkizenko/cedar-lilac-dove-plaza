@@ -31,5 +31,5 @@ test('compact survival warning is visible without opening or scanning freshwater
 test('legacy villages remain on their existing survival rules and reserve labels do not invent deadlines',()=>{
  const engine=fixture();engine.game.state.survivalVersion=undefined;
  assert.equal(renderToStaticMarkup(React.createElement(NeedsPanel,{engine})), '');
- assert.equal(reserveLabel(Infinity),'No current demand');assert.equal(reserveLabel(0),'Empty');assert.equal(reserveLabel(65),'1m 5s left');
+ assert.equal(reserveLabel(Infinity),'none needed now');assert.equal(reserveLabel(0),'Empty');assert.equal(reserveLabel(65),'1m 5s left');
 });

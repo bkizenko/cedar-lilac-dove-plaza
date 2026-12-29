@@ -6,7 +6,7 @@ import {growthTips} from './growthTip';
 import {releaseTreeWorker} from './workAllocation';
 import {releaseConstructionWorker} from './constructionOwnership';
 import {FAM5_SAFEGUARDS} from './foodSafeguards';
-import {fuelStarved,FUEL_STARVED_RULES} from './autoLabour';
+import {fuelStarved,FUEL_STARVED_RULES,timberFirst} from './autoLabour';
 import {cookingWoodShort} from './foodPlan';
 import {hasTaskCommitment} from './workCommitments';
 import {onGuardDuty} from './guardDuty';
@@ -51,7 +51,7 @@ function compute(g:Game,team:number):Cache{
     residents++;if((u.hunger??0)>=60)starving++;
   }
   const widespread=starving>0&&starving>=residents*FOOD_GUARD_RULES.starvingShare;
-  const rule=governsItself(g.state,team)&&sharedAuto(g,team)&&g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&b.hp>0&&g.finished(b)).length*5<residents?FOOD_GUARD_RULES.wild:FOOD_GUARD_RULES;
+  const rule=governsItself(g.state,team)&&sharedAuto(g,team)&&!timberFirst(g,team)&&g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&b.hp>0&&g.finished(b)).length*5<residents?FOOD_GUARD_RULES.wild:FOOD_GUARD_RULES;
   const active=enabled&&(widespread||(wasActive?reserve<rule.releaseSeconds:reserve<rule.engageSeconds));
   const held=new Set<number>(),fuel=new Set<number>();
   const focus=team===0&&g.state.laborPolicy==='food';

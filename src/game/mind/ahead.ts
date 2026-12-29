@@ -154,7 +154,9 @@ export const judged=(g:Game,team:number,k:Kind):Judged|null=>{const f=foresightO
 export const placeInPlan=(g:Game,team:number,k:Kind)=>foresightOf(g,team)?.plan.findIndex(p=>p.work.kind===k)??-1;
 /** Goods the first works of the plan still lack: what cutters and miners fetch, and what lesser things leave alone. */
 export function layingBy(g:Game,team:number):{as:string;kind:Kind;wood:number;stone:number}|null{
- const f=foresightOf(g,team),p=f?.plan.find(p=>p.work.wood>0||p.work.stone>0);if(!p)return null;
+ const f=foresightOf(g,team);let p=f?.plan.find(p=>p.work.wood>0||p.work.stone>0);if(!p)return null;
+ // A wall is the work of years. With every bed taken the next roof goes in between, or a village stands still behind half a wall (host at the gates: mind/runtime.ts canPay pays the wall all the same).
+ if(p.work.kind==='wall'&&g.popCap(team)-g.popNow(team)<1){const home=f!.plan.find(p=>p.work.kind==='home'&&p.work.wood>0&&!p.work.shut);if(home)p=home;}
  const part=p.work.kind==='wall'?Math.min(1,60/Math.max(1,p.work.wood)):1; // a wall is paid section by section
  return{as:p.work.as??p.work.kind,kind:p.work.kind,wood:Math.ceil(p.work.wood*part),stone:Math.ceil(p.work.stone*part)};
 }

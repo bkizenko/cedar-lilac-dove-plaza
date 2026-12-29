@@ -413,7 +413,7 @@ export class WorldView {
   /** Map look (2026-11 overhaul). 'painterly' is the default; 'classic' is the archived Codex-era map look. Changing it needs a rebuild(game). */
   mapStyle:MapStyle=loadMapStyle();
   private classicSky:THREE.Material|null=null;
-  private painterSky:THREE.ShaderMaterial|null=null;
+  private painterSky:THREE.ShaderMaterial|null=null;private mistSky={value:1};
   private gradePass:FinishPass|null=null;
   setMapStyle(style:MapStyle,remember=true){if(style!==this.mapStyle){this.mapStyle=style;if(remember)rememberMapStyle(style);this.applyMapStyleScene();this.setupComposer();}}
   getMapStyle(){return this.mapStyle;}
@@ -2027,6 +2027,7 @@ export class WorldView {
       (wx === "golden" ? 0.55 : 0.38) * vis;
     this.sky.position.copy(this.camera.position);
     if(this.awayDome){const u=this.awayDome.uniforms;if(this.sky.material!==this.awayDome)this.sky.material=this.awayDome;u.uSunDir.value.copy(sunDir);u.uTime.value=game.state.time;u.uDay.value=night?0:Math.min(1,this.litSun/1.5);u.uStorm.value=blow;}
+    this.mistSky.value=painter&&!this.awayDome?1:0;
     if(painter&&this.painterSky){
       const u=this.painterSky.uniforms;
       u.uZenith.value.set(painter.skyZenith);u.uMid.value.set(painter.skyMid);u.uHorizon.value.set(painter.skyHorizon);u.uGround.value.set(painter.skyGround);u.uSun.value.set(painter.sun);
@@ -3347,6 +3348,7 @@ export class WorldView {
     this.terrTex.magFilter = THREE.LinearFilter;
     this.terrTex.minFilter = THREE.LinearFilter;
     this.terrTex.needsUpdate = true;
+    const air=(this.painterSky??=makePainterSky()).uniforms; // the same values the sky is drawn with, so the two cannot drift apart
     const mat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
@@ -3360,15 +3362,18 @@ export class WorldView {
         uHalf: { value: (this.mapSize/2) },
         uSize: { value: this.mapSize },
         uTexel: { value: 1 / FOW },
+        uSkyHorizon: air.uHorizon, uSkyGround: air.uGround, uSkySun: air.uSun, uSkySunDir: air.uSunDir, uSkyNight: air.uNight, uSkyOn: this.mistSky,
       },
       vertexShader: `
         uniform float uHalf;
         uniform float uSize;
         varying vec2 vUv;
+        varying vec3 vWay;
         #include <fog_pars_vertex>
         void main() {
           vec4 w = modelMatrix * vec4(position, 1.0);
           vUv = (w.xz + vec2(uHalf)) / uSize;
+          vWay = w.xyz - cameraPosition;
           vec4 mvPosition = viewMatrix * w;
           gl_Position = projectionMatrix * mvPosition;
           #include <fog_vertex>
@@ -3378,6 +3383,8 @@ export class WorldView {
         uniform sampler2D uMap;
         uniform sampler2D uTerr;
         varying vec2 vUv;
+        varying vec3 vWay;
+        uniform vec3 uSkyHorizon; uniform vec3 uSkyGround; uniform vec3 uSkySun; uniform vec3 uSkySunDir; uniform float uSkyNight; uniform float uSkyOn;
         #include <fog_pars_fragment>
         uniform float uTexel;
         uniform float uSize;
@@ -3411,6 +3418,14 @@ export class WorldView {
           vec3 col = mix(mist, terr.rgb, wash / max(a, 0.001));
           gl_FragColor = vec4(col, a);
           #include <fog_fragment>
+          // and at the very rim it is the sky behind it, glow of the low sun and all (the same sum as in painterAtmosphere.ts)
+          vec3 way = normalize(vWay);
+          float sunward = max(dot(way, normalize(uSkySunDir)), 0.0);
+          vec3 skyThere = mix(uSkyHorizon, uSkyGround, smoothstep(0.0, -0.35, way.y) * step(way.y, 0.0)) + uSkySun * (pow(sunward, 6.0) * 0.34 + pow(sunward, 48.0) * 0.42) * (1.0 - uSkyNight * 0.8);
+          float brink = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
+          // seen from low down the last hundred metres are a few pixels high: far mist near the skyline goes over by the angle it is seen at
+          float skyline = smoothstep(-0.2, -0.035, way.y) * smoothstep(60.0, 260.0, length(vWay));
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, skyThere, max(1.0 - smoothstep(0.0, 0.14, brink), skyline) * uSkyOn);
         }`,
     });
     this.mist = new MistSheet(mat);

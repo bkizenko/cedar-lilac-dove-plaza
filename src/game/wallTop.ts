@@ -20,7 +20,9 @@ export const onTop=(u:Unit)=>!!u.wallStand?.top;
 const wallOf=(g:Game,id:number)=>g.state.buildings.find(b=>b.id===id&&b.hp>0);
 const own=(g:Game,b:Building)=>g.state.buildings.filter(o=>o.team===b.team&&o.hp>0&&o.type==='townhall').sort((p,q)=>dist(p,b)-dist(q,b))[0]??g.campOf(b.team);
 /** Which way is in: along one axis, as walls run. */
-export function inward(g:Game,b:Building):P{const row=(dx:number,dz:number)=>g.state.buildings.some(o=>o!==b&&o.hp>0&&TOPS.has(o.type)&&Math.abs(o.x-b.x-dx)<1&&Math.abs(o.z-b.z-dz)<1),c=own(g,b),alongX=row(4,0)||row(-4,0),alongZ=row(0,4)||row(0,-4),x=c.x-b.x,z=c.z-b.z;if(alongX&&!alongZ||alongX===alongZ&&Math.abs(z)>=Math.abs(x))return{x:0,z:Math.sign(z)||1};return{x:Math.sign(x)||1,z:0};}
+const ins=new WeakMap<Building,{at:number;n:number;p:P}>();
+export function inward(g:Game,b:Building):P{const had=ins.get(b),now=g.state.time,n=g.state.buildings.length;if(had&&had.n===n&&now>=had.at&&now-had.at<1)return had.p;const p=whichWay(g,b);ins.set(b,{at:now,n,p});return p;}
+function whichWay(g:Game,b:Building):P{const row=(dx:number,dz:number)=>g.state.buildings.some(o=>o!==b&&o.hp>0&&TOPS.has(o.type)&&Math.abs(o.x-b.x-dx)<1&&Math.abs(o.z-b.z-dz)<1),c=own(g,b),alongX=row(4,0)||row(-4,0),alongZ=row(0,4)||row(0,-4),x=c.x-b.x,z=c.z-b.z;if(alongX&&!alongZ||alongX===alongZ&&Math.abs(z)>=Math.abs(x))return{x:0,z:Math.sign(z)||1};return{x:Math.sign(x)||1,z:0};}
 /** Behind the raised part of the parapet while the bow is drawn or the gun loaded, at the gap to shoot. */
 const HIDE=.5;
 const place=(b:Building,i:P,side:number,k:number):P=>({x:b.x+i.x*k+i.z*side,z:b.z+i.z*k+i.x*side});

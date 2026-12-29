@@ -60,7 +60,7 @@ test('autosave repair retains healthy bridge and stock across strict reopen',()=
  const save=copy(snapshot);
  const repairs=validateGameSnapshotForWriteRepairing(save);
  assert.equal(repairs.flatMap(repair=>repair.targets).length,2);
- assert.deepEqual(save.state.buildings,snapshot.state.buildings.slice(0,-2));
+ assert.deepEqual(save.state.buildings,copy(snapshot.state.buildings.slice(0,-2)));
  assert.deepEqual(save.state.tribes,snapshot.state.tribes);
  const restored=decodeGame(save);
  assert.deepEqual(restored.state.buildings.find(b=>b.id===bridge.id)?.bridge,bridge.bridge);

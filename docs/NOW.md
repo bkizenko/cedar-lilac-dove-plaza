@@ -632,6 +632,23 @@ Done:
 
 Still to do from him: plain words in the deep screens, light animation at the work buttons, 60 pictures a second measured on his Mac.
 
+## 40th update, 29 Dec 2026
+
+**In short:** the simulation runs about a third faster, a self-governed village no longer stands still for want of logs, the tutorial has been played to its last card, and the council, food and work pages use plain words.
+
+- `game/shapes.ts`: one object layout for every person and one for every building (230 people had 230 layouts). Step at 227 people: 62 ms -> 39 ms in the same place. Saves leave empty fields out (`lean`). Test: one-shape.
+- `autoLabour.ts` timberFirst: with a season of food in the house and next to no logs, a small self-governed village sends nobody to season camps or for ore; a working camp comes home. `foodGuard.ts` lets hands go in that state.
+- `methods/tinker.ts`: an ore errand is not saved; after a load the person stood locked to copper for good. Released now.
+- `mind/ahead.ts` layingBy: with every bed taken the next home goes before the next piece of wall.
+- Small speed-ups: `running.ts` armedNow, `wallTop.ts` inward kept a second, `foragers/camps.ts` campers.
+- Sky: the unseen land takes the colour of the sky behind it (`world.ts` setupFow, uSky*), by the edge of the map and by the angle it is seen at. No hard line at dawn.
+- Tutorial: strangers are greeted without a window and news cards wait until it is over.
+- Words: `civicPanel.tsx`, `WorkloadPanel.tsx`, `NeedsPanel.tsx`, `foodLimit.ts`, `dynasty.ts` (plainDynastyLine turns old lines too). Repeated promises are one line with a count.
+- Tests changed on purpose: needs-panel 3 and society-civic 3 (new words), save-always-opens 12 (both sides compared as saved).
+- Checked: 113 test files chosen across the game against the code before: the same old failures and no new one.
+- Speed-test battles: 320 people draw about 0.5 million triangles, most of it ground; far soldiers are already redone less often. Next step there needs the numbers from the Mac.
+- Open: autopilot still in the Stone Age at year 4.75 (seed 3901): 34 people, logs near 0, 2 of 3 crafts, no forge.
+
 ## 39th update, 29 December 2026
 Unbroken games from the first camp, the Council in charge (`/tmp/lead/long.mjs`, saves kept and gone on with). What they showed:
 - One of five people was sent to explore at once and died: fixed (`scouting.ts`: six grown people at least; `journeys.ts`, `explorationParties.ts`: who governs himself turns round when hurt or short of food).

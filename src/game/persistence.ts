@@ -1,3 +1,4 @@
+import {lean,shapeBuilding,shapeUnit} from './shapes';
 import {validFormationKind} from './formations';
 import {mendPenWater} from './penWater';
 import {validCalledUp} from './calledUp';
@@ -252,12 +253,12 @@ export function gameSnapshot(g:Game,typedFog=false){
       particles: [],
       floaters: [],
       units: s.units.map((u0) => { const u = scrubStaleBuildOrder(s.buildings, u0); return {
-        ...u,
+        ...lean(u),
         selected: false,
         node: key(u.node),
         target: key(u.target),
       }; }),
-      buildings: s.buildings.map((b) => ({ ...b, selected: false })),
+      buildings: s.buildings.map((b) => ({ ...lean(b), selected: false })),
       projectiles: s.projectiles.map((p) => ({ ...p, target: key(p.target) })),
     },
     // typedFog (autosave transport only) passes the live typed views; the declared type stays number[] for every other caller.
@@ -1352,7 +1353,7 @@ export function openGame(raw:unknown):Game{const g=restore(readPayload(raw)),lin
 function restore({d,s}:ReturnType<typeof validateGamePayload>):Game {
   const g=new Game();
   // SAVE1: an old or hand-edited file whose non-player unit carries a build order no renovation explains still loads; the order is simply dropped.
-  s.units=s.units.map((u:any)=>scrubStaleBuildOrder(s.buildings,u));
+  s.units=s.units.map((u:any)=>shapeUnit(scrubStaleBuildOrder(s.buildings,u)));s.buildings=s.buildings.map((b:any)=>shapeBuilding(b));
   migrateCoastalSettlementEndpoints(s);
   // Missing opening hints belong to the original V14 campsite algorithm.
   // Keep the internal legacy request out of saved options.

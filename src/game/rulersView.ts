@@ -1,4 +1,4 @@
-import {regencyOf} from './dynasty';
+import {regencyOf,plainDynastyLine} from './dynasty';
 import {rulerMind} from './strategy/view';
 import {knownDiplomaticRelation} from './diplomaticKnowledge';
 import {knownSettlement} from './barter';
@@ -129,7 +129,7 @@ export function councilModel(g:Game,team=0):CouncilModel{
   polity:{form:me.civ.polity.form,law:me.civ.polity.succession,tier:me.civ.polity.tier},
   factions:factions.map(x=>({kind:x.kind,power:Math.round(x.power*100),loyalty:x.loyalty,demand:x.demand})),coalitionLoss:coalitionLoss(factions),
   glory:STREAMS.map(s=>({stream:s,value:Math.round(me.ledger[s])})),gloryScore:Math.round(score(me.ledger)),
-  expansion:exp?{mode:exp.mode,drive:exp.drive,why:exp.why}:undefined,parties:expansionParties(g,team),neighbours,log:d.log.slice(-6),refugees:refugeesWaiting(g),news:neighbourNews(g,0,6).map(n=>({time:n.time,kind:n.kind,with:n.a===0?n.b:n.a,text:n.text})),
+  expansion:exp?{mode:exp.mode,drive:exp.drive,why:exp.why}:undefined,parties:expansionParties(g,team),neighbours,log:d.log.slice(-6).map(plainDynastyLine),refugees:refugeesWaiting(g),news:neighbourNews(g,0,6).map(n=>({time:n.time,kind:n.kind,with:n.a===0?n.b:n.a,text:n.text})),
  };
 }
 void traitWord;void dominantTraits;

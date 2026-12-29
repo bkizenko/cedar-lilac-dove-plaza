@@ -30,7 +30,7 @@ test('M2-14 prehistory is bounded, seeded, discloses asymmetry and never touches
  const a=C.runPrehistory(5,soc),b=C.runPrehistory(5,soc),c=C.runPrehistory(6,soc);
  assert.deepEqual(a,b);assert.notDeepEqual(a.ties,c.ties);assert.equal(a.steps,C.PREHISTORY_RULES.steps);
  assert.deepEqual(a.societies.map(s=>s.size),[12,40,18,25]);assert.ok(a.societies.every(s=>s.events.length<=C.PREHISTORY_RULES.maxEventsPerSociety+1&&s.events[0].kind==='founding'));
- assert.equal(a.ties.length,6);assert.ok(a.disclosure.length>=3&&a.disclosure.length<=5);assert.match(a.disclosure[0],/Redcliff.*40.*You.*12/);assert.match(a.disclosure.at(-1),/no society is handed goods/);
+ assert.equal(a.ties.length,6);assert.ok(a.disclosure.length>=3&&a.disclosure.length<=5);assert.match(a.disclosure[0],/Redcliff.*40.*You.*12/);assert.match(a.disclosure.at(-1),/Nobody is given extra goods/);
  assert.ok(C.validPrehistory(a));assert.ok(a.societies.some(s=>s.pride!==a.societies[0].pride));
 });
 test('CAT-117 regional logistics: floors, distance, loyalty and need decide, goods are in transit',()=>{

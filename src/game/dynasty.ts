@@ -4,6 +4,10 @@
 import {clamp,hash32,makeRng,pick,type Rng} from './rulerCore';
 import {generateRuler,type Ruler} from './rulerGenome';
 import {features,type Polity,type SuccessionLaw} from './polityModel';
+/** How a new ruler came to the seat, as people would say it. */
+export const LAW_WORDS:Record<string,string>={primogenitureMale:'eldest son',primogenitureAny:'eldest child',ultimogeniture:'youngest child',partible:'eldest, the lands were shared',agnaticSeniority:'eldest of the house',tanistry:'chosen as the ablest of the family',electiveAssembly:'chosen by the assembly',councilElders:'chosen by the elders',designated:'named by the last ruler'};
+/** Lines written by an older version of the game, in the same words. */
+export const plainDynastyLine=(l:string)=>l.replace(/succeeds \((\w+)\)/,(_,k)=>`rules now (${LAW_WORDS[k]??'by custom'})`).replace(/the line failed; (.+) is raised as claimant/,'the family line ended; $1 took the seat');
 
 export type Person={id:string;name:string;age:number;sex:'f'|'m';alive:boolean;parent?:string;spouse?:string;houseOf:string;ruler?:Ruler;legit:boolean;claimStrength:number};
 export type Dynasty={id:string;house:string;people:Record<string,Person>;rulerId:string;regent?:string;generation:number;log:string[]};
@@ -75,9 +79,9 @@ export function stepYear(d0:Dynasty,seed:number,tier:'band'|'chiefdom'|'state',l
   let next=heir(d,law,r);
   if(!next){ // line extinct: a distant claimant is raised by the court; weaker claim, flagged illegitimate
    const cl=generateRuler(hash32('claimant',seed,year,d.house),{age:22+Math.floor(r()*20),id:`${d.house}-cl-${year}`});
-   next={...personFrom(cl,d.house,r()<.6?'m':'f',undefined,false)};d.people[next.id]=next;d.log.push(`${year}: the line failed; ${next.name} is raised as claimant`);
+   next={...personFrom(cl,d.house,r()<.6?'m':'f',undefined,false)};d.people[next.id]=next;d.log.push(`${year}: the family line ended; ${next.name} took the seat`);
   }
-  if(next){d.rulerId=next.id;d.generation++;d.regent=next.age<ADULT&&f.regency?regentFor(d,next):undefined;d.log.push(`${year}: ${next.name} succeeds (${law})`);}
+  if(next){d.rulerId=next.id;d.generation++;d.regent=next.age<ADULT&&f.regency?regentFor(d,next):undefined;d.log.push(`${year}: ${next.name} rules now (${LAW_WORDS[law]??'by custom'})`);}
  }
  return d;
 }

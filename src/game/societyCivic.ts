@@ -127,9 +127,9 @@ export function disclose(s:PrehistorySociety[],ties:PrehistoryTie[],names:{team:
  lines.push(`The world did not start even: ${nm(big.team)} begins with ${big.size} people, ${nm(small.team)} with ${small.size}.`);
  const oldest=[...s].sort((a,b)=>b.ageYears-a.ageYears||a.team-b.team)[0];lines.push(`${nm(oldest.team)} is the oldest settlement, about ${oldest.ageYears} years.`);
  const bad=ties.filter(t=>t.tie==='rivals').length,good=ties.filter(t=>t.tie==='kin'||t.tie==='trade-partners').length;
- lines.push(`${good} pairs start friendly (kin or trading) and ${bad} start as rivals; the rest are strangers.`);
+ lines.push(`${good} ${good===1?'pair of peoples starts':'pairs of peoples start'} as friends (kin or trading) and ${bad} as rivals. The rest are strangers.`);
  const hard=s.filter(x=>x.events.some(e=>e.kind==='famine'||e.kind==='plague')).length;if(hard)lines.push(`${hard} societies carry the memory of famine or sickness.`);
- lines.push('These are recorded starting conditions, not bonuses: no society is handed goods because of them.');return lines.slice(0,5);
+ lines.push('Nobody is given extra goods for any of this.');return lines.slice(0,5);
 }
 export function validPrehistory(x:unknown):x is Prehistory{
  const p=x as Prehistory;return rec(p)&&p.version===1&&Number.isInteger(p.steps)&&Array.isArray(p.societies)&&p.societies.length<=16&&p.societies.every(s=>rec(s)&&Number.isInteger(s.team)&&num(s.size)&&num(s.ageYears)&&num(s.pride)&&Array.isArray(s.events)&&s.events.length<=PREHISTORY_RULES.maxEventsPerSociety+1)&&Array.isArray(p.ties)&&p.ties.length<=PREHISTORY_RULES.maxTies&&p.ties.every(t=>rec(t)&&Number.isInteger(t.a)&&Number.isInteger(t.b)&&['kin','rivals','trade-partners','strangers'].includes(t.tie)&&num(t.trust)&&num(t.grievance))&&Array.isArray(p.disclosure)&&p.disclosure.length<=6;

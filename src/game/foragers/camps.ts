@@ -23,6 +23,7 @@ import {strikeAnimal,carcassAvailable,CARCASS_PROCESSING_RULES,type HuntableCrit
 import {courageOf,MEGAFAUNA_RULES} from '../megafauna';
 import {faunaSpec} from '../fauna';
 import {hasTaskCommitment} from '../workCommitments';
+import {timberFirst} from '../autoLabour';
 import {isRivalTeam} from '../factions';
 import {lifeEvent} from '../communities';
 import {noteWildlifeLoss} from '../population';
@@ -99,7 +100,9 @@ export function breakCamp(g:Game,c:SeasonCamp){
  if(brought>0)lifeEvent(g,c.team,`${people.length} people come home from ${NAME[c.kind]} with ${brought} food.`,c.cx,c.cz);
  return brought;
 }
-const people=(g:Game,c:SeasonCamp)=>g.state.units.filter(u=>u.seasonCampId===c.id&&u.hp>0);
+/** Who is at this camp, looked up in the whole people once a step; leaving and dying in between are seen at once. */
+const campers=new WeakMap<SeasonCamp,{at:number;n:number;list:Unit[]}>();
+const people=(g:Game,c:SeasonCamp)=>{let had=campers.get(c);if(!had||had.at!==g.state.time||had.n!==g.state.units.length)campers.set(c,had={at:g.state.time,n:g.state.units.length,list:g.state.units.filter(u=>u.seasonCampId===c.id&&u.hp>0)});return had.list.filter(u=>u.seasonCampId===c.id&&u.hp>0);};
 const foodLeft=(g:Game,c:SeasonCamp)=>c.kind==='drive'?carcassesOf(g,c).reduce((a,k)=>a+(k.carcass?.meat||0),0):nodesOf(g,c).reduce((a,n)=>a+(c.kind==='run'?fishThere(g,n):plantsThere(n)),0);
 const carcassesOf=(g:Game,c:SeasonCamp)=>g.state.wildlife.filter(k=>k.hp<=0&&c.herd?.includes(k.id)&&dist(k,c)<GROUNDS.spread*2&&carcassAvailable(g,k)) as HuntableCritter[];
 /** The people are round the herd: some animals are killed at once, the rest break out. */
@@ -134,7 +137,7 @@ export function tickCamps(g:Game,dt:number){
   if(people.some(u=>(u.coldSeconds??0)>CAMP_RULES.cold)){breakCamp(g,c);continue;}
   const room=people.reduce((a,u)=>a+Math.floor(carryingCapacity(u,'food')),0),have=total(c.dried)+(c.fresh.grain||0)+(c.fresh.pulses||0)+(c.fresh.tubers||0),wet=Object.keys(c.fresh).reduce((a,k)=>a+(DRIED[k as FoodKind]?c.fresh[k as FoodKind]!:0),0),inHand=people.some(u=>(hands.get(u)?.load||0)>0);
   const early=c.kind==='run'&&phase===1,full=have+wet*CAMP_RULES.keeps/10>=room&&!inHand,over=!early&&(full||foodLeft(g,c)<1)&&!inHand,season=c.kind==='run'?phase!==2&&!early:phase===3,hungry=reserveSeconds(g,c.team)<25&&have+wet>10,long=wait>seasonSecondsOf(g.state);
-  if(have>=room||(over||season||long)&&(wet<2||w.rate<=0&&c.wood<=0||long)||hungry)breakCamp(g,c);
+  if(have>=room||(over||season||long)&&(wet<2||w.rate<=0&&c.wood<=0||long)||hungry||wait>60&&timberFirst(g,c.team)/* the store at home is full and there are no logs: come back and cut */)breakCamp(g,c);
  }
 }
 /** One person of a camp, for one step. Returns true while the camp has them. */
@@ -192,7 +195,7 @@ export function planCamp(g:Game,team:number):boolean{
  if(team===0?!(g.state.autoWorkEnabled&&g.state.fullAutonomy):!isRivalTeam(team))return false;
  const t=g.tribe(team),people=grown(g,team),phase=calendar(g).phase;if(!t?.alive||t.age>1||people.length<8/* two or three away from a band of five leaves nobody to feed the fire or the children */||phase===3||g.state.weather==='storm')return false;
  if(!g.state.buildings.some(b=>b.team===team&&b.type==='hearth'&&b.hp>0&&g.finished(b))&&!g.state.buildings.some(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b)))return false;
- if(people.some(u=>u.emergency))return false;const camps=campsOf(g,team);if(camps.length>=1+Math.floor(people.length/14))return false;
+ if(people.some(u=>u.emergency)||timberFirst(g,team))return false;const camps=campsOf(g,team);if(camps.length>=1+Math.floor(people.length/14))return false;
  // the harvest holds farmers at home just when the fish run
  const fields=g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&b.hp>0&&g.finished(b)).length;if(fields>0&&(phase===2&&fields*1.5>people.length-3||phase===0&&fields>=people.length*.5))return false;
  // short of winter food, or short of what lets a people raise children

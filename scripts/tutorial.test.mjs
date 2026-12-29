@@ -85,3 +85,9 @@ test('old saves without tutorial load; malformed tutorial is dropped not fatal',
  assert.equal(validTutorial({...ok,stepSeason:'Spring',cam:{x:1,z:2,yaw:0,dist:50}}),true);
  assert.equal(validTutorial({...ok,cam:{x:'a'}}),false);
 });
+test('strangers who come by during the tutorial are greeted, and no window opens or stops the clock',async()=>{
+ const {tickEncounters}=await import('../src/game/encounters.ts');
+ for(const learning of [true,false]){const g=fresh();g.started=true;g.awaitingStart=false;g.state.contacts=[];if(learning)startTutorial(g.state);
+  const u=player(g)[0],team=g.state.tribes.find(t=>t.id!==0&&t.id!==3&&!g.isFoe(0,t.id)).id,s=g.spawnUnit('worker',u.x+2,u.z,team);g.visibleAt=()=>true;s.x=u.x+2;s.z=u.z;g.state.paused=false;
+  tickEncounters(g);assert.ok(g.state.contacts.includes(team),'they have met');assert.equal(!!g.state.encounter,!learning);assert.equal(g.state.paused,!learning);}
+});

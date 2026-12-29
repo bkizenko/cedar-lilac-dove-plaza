@@ -3,7 +3,7 @@ import {wishOf} from './ages/metalWork';
 // and in winter 15 of 37 were cold. The work board scores timber at 95 - 0.35 x stock and stone at 65 - 0.4 x stock against forage at 80+, so a village with a hundred logs and a few
 // stone never sends anyone. Here the player society's Auto work names a stock floor for each (a few logs per head, more as the cold season nears; a little stone) and, while the stock is
 // under its floor and food is safe, lends a bounded crew a priority bonus above routine food work. Shared-routes worlds with Auto work on only (default/hash worlds are untouched).
-import {spares,savingFor} from './autoWorth';
+import {spares,savingFor,cookingOnly} from './autoWorth';
 import type {Game} from './sim';
 import type {Unit} from './types';
 import {calendar,isDependent,reserveSeconds,foodDemand} from './settlement';
@@ -133,3 +133,15 @@ function crewBoosts(g:Game,u:Unit,reserve:number,waits:{wood:boolean;stone:boole
 }
 /** Auto work on a shared-routes world with the stone stock under its floor: the trigger for an anchor miner and a quarry plan when no outcrop is worked. */
 export const stoneShort=(g:Game,team=0)=>sharedAuto(g,team)&&(g.tribe(team)?.stone||0)<labourFloors(g,g.popNow(team),team).stone;
+
+/** Logs before anything that can wait. A village with a season's food in the house and next to no timber sends nobody on long trips for more food or for ore: every free hand is needed at the trees,
+ *  or no storehouse and no home is ever raised. It holds from a quarter of the wanted stock until half of it is there. Small villages only: a large one can do both. */
+export const TIMBER_FIRST={from:.25,until:.5,smallerThan:30,food:450} as const;
+const timberCall=new WeakMap<object,Map<number,{at:number;on:boolean}>>();
+export function timberFirst(g:Game,team:number):boolean{
+ if(!sharedAuto(g,team)||team===0&&!g.state.fullAutonomy)return false;
+ let m=timberCall.get(g.state);if(!m)timberCall.set(g.state,m=new Map());const was=m.get(team),now=g.state.time;if(was&&now>=was.at&&now-was.at<5)return was.on;
+ const t=g.tribe(team),pop=g.popNow(team),floor=t?labourFloors(g,pop,team).wood:0;
+ const on=!!t&&pop<TIMBER_FIRST.smallerThan&&(t.wood||0)<floor*(was?.on?TIMBER_FIRST.until:TIMBER_FIRST.from)&&(reserveSeconds(g,team)>=TIMBER_FIRST.food||cookingOnly(g,team));
+ m.set(team,{at:now,on});return on;
+}

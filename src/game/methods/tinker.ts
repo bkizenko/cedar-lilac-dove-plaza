@@ -18,7 +18,7 @@ import {readCounter,evidenceNeed,evidenceOf,methodForRecipe,paysHere} from './in
 import {beginMethodTrial,methodTrialIssue,resumeMethodTrials,trialCost,trialMaker} from './trial';
 import {canLend} from '../lend';
 import {releaseHusbandryKeeper} from '../penWater';
-import {craftAim,craftStuff} from '../autoLabour';
+import {craftAim,craftStuff,timberFirst} from '../autoLabour';
 import {sendToTry,TRY} from './tries';
 import {bestHand,circleFactor,contactsOf,craftMastery,craftPeople,spareHands,teachersOf} from './minds';
 import {pullContext,pullOf,isAsked,methodGoods,held,lodeHeld,type Pull} from './pull';
@@ -144,8 +144,10 @@ function digRaw(g:Game,team:number,k:string):boolean{
 /** Ore is a long walk: whoever is sent keeps to it until there is enough, instead of being called to the next field on the way. */
 const errands=new WeakMap<Unit,{kind:'copper'|'iron';until:number;node:ResourceNode}>();
 export function tendErrands(g:Game){
- for(const u of g.state.units){const e=errands.get(u),team=u.team;if(!e)continue;
-  if(u.hp>0&&u.jobLock&&u.job===e.kind&&g.state.time<e.until&&held(g,team,e.kind==='copper'?'copperOre':'ironOre')<TINKER.oreStock){
+ for(const u of g.state.units){const e=errands.get(u),team=u.team;
+  // the errand itself is not saved: after a load the one who was on it would wait at a spent rock for good
+  if(!e){if(u.jobLock&&(u.job==='copper'||u.job==='iron')&&u.order==='idle'&&!u.node&&!u.carry&&(team!==0||g.state.fullAutonomy))u.jobLock=false;continue;}
+  if(u.hp>0&&u.jobLock&&u.job===e.kind&&g.state.time<e.until&&!timberFirst(g,team)&&held(g,team,e.kind==='copper'?'copperOre':'ironOre')<TINKER.oreStock){
    // a bear, a storm or a cold night only interrupts the trip
    if(u.order==='idle'&&!u.node&&!u.carry&&e.node.amount>0&&!u.productionProjectId&&!hasTaskCommitment(u)){u.node=e.node;u.order='gather';u.tx=e.node.x;u.tz=e.node.z;u.workReason=`Back to digging ${e.kind} ore`;}
    continue;}
@@ -153,6 +155,7 @@ export function tendErrands(g:Game){
 }
 /** Ore from open ground that this people knows and may mine: a hand goes and digs it. */
 function mineOre(g:Game,team:number,kind:'copper'|'iron'):boolean{
+ if(timberFirst(g,team))return false;
  if(g.state.units.filter(u=>u.team===team&&u.hp>0&&(errands.get(u)?.kind===kind||u.job===kind&&u.order==='gather'||(u.itemCargo?.[kind==='copper'?'copperOre':'ironOre']??0)>0)).length>=Math.min(3,lanesOf(g,team)))return true;
  const homes=g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b)),knows=rivalKnowsFn(g,team),from=homes.length?homes:[g.campOf(team)];
  const ore=(kind==='copper'?g.state.copper:g.state.iron).filter(n=>n.amount>0&&(team===0?g.exploredAt(n.x,n.z):knows(n.x,n.z))).map(n=>({n,d:Math.min(...from.map(h=>Math.hypot(h.x-n.x,h.z-n.z)))})).filter(q=>q.d<=TINKER.ore).sort((a,b)=>a.d-b.d).slice(0,4);

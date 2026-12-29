@@ -49,7 +49,8 @@ export function tickEncounters(g:Game){
   g.state.encounter={team:stranger.team,person:person.id,stranger:stranger.id,resume:!g.state.paused};
   g.state.paused=true;g.banner(`Your people encounter ${g.tribe(stranger.team).name}`,5);
   // AUTO3 (BT6-3): nobody is at the screen with Auto work on, so a routine first meeting is answered with the safe default (greet, then go on working) instead of freezing the game.
-  if(g.state.autoWorkEnabled===true)answerEncounter(g,(g.tribe(stranger.team).tension||0)<.3?'greet':'observe');
+  // And in the tutorial one thing is learnt at a time: the visitors are greeted, and can be spoken to afterwards under Council, Neighbours.
+  if(g.state.autoWorkEnabled===true||g.state.tutorial?.active)answerEncounter(g,(g.tribe(stranger.team).tension||0)<.3?'greet':'observe');
   return;
  }
 }

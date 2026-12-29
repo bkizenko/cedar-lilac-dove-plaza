@@ -32,9 +32,12 @@ export function urge(g:Game,u:Unit):boolean{
 }
 const near=new WeakMap<Unit,{at:number;d:number}>();
 /** How far the nearest armed foe is that this one can know of; looked up twice a second. */
+/** Everybody under arms, listed once a step: most of a town never is, and each of them used to look through the whole of it. */
+const underArms=new WeakMap<object,{at:number;n:number;list:Unit[]}>();
+function armedNow(g:Game):Unit[]{const s=g.state,had=underArms.get(s);if(had&&had.at===s.time&&had.n===s.units.length)return had.list;const list=s.units.filter(e=>e.hp>0&&!(e.type==='worker'&&!e.militia)&&!e.prisoner);underArms.set(s,{at:s.time,n:s.units.length,list});return list;}
 function foeMeters(g:Game,u:Unit):number{
  const now=g.state.time,had=near.get(u);if(had&&now>=had.at&&now-had.at<.5)return had.d;let best:number=R.nearMeters**2;
- for(const e of g.state.units){if(e.team===u.team||e.hp<=0||e.type==='worker'&&!e.militia||e.rout||e.prisoner||e.shelterId)continue;const d=(e.x-u.x)**2+(e.z-u.z)**2;if(d<best&&g.isFoe(u.team,e.team)&&(u.team!==0||g.visibleAt(e.x,e.z)))best=d;}
+ for(const e of armedNow(g)){if(e.team===u.team||e.hp<=0||e.type==='worker'&&!e.militia||e.rout||e.prisoner||e.shelterId)continue;const d=(e.x-u.x)**2+(e.z-u.z)**2;if(d<best&&g.isFoe(u.team,e.team)&&(u.team!==0||g.visibleAt(e.x,e.z)))best=d;}
  const d=best<R.nearMeters**2?Math.sqrt(best):Infinity;near.set(u,{at:now,d});return d;
 }
 function wants(g:Game,u:Unit):boolean{
