@@ -119,6 +119,7 @@ import { WorldView } from "@/scene/world";
 import { bindMapPinch, cameraFrameSeconds, cameraOwnsWheel, mapKeyMotion, wheelZoomFactor } from "./cameraInput";
 import {beginMeeting,meetableIssue,questHudLine} from "./firstPersonInteract";
 import {WalkMode} from "./walkMode";
+import {trainHeard as railsHeard} from './trainSound';
 import type {CompanyOrder} from "./fighterHands";
 import {windOf} from "./running";
 import {newPossession,chooseVillager,liveUnit,followOrder,followSent,taskGiven,takeOver,eyeTowardUnit,handBack,isArmed,meleeTarget,heldLabel,crosshairVerb,type Possession} from "./firstPersonActions";
@@ -2261,6 +2262,7 @@ export class Engine {
         this.audioProbeAt = now;
         this.audioWorld = probeWorld(this.game, { x: this.view.look.x, z: this.view.look.z, yaw: this.view.yaw, dist: this.view.dist }, this.game.state.seed, paused, this.scoreContext?.mood??'peace', false);
       }
+      this.audio.proc.trainNear(railsHeard(this.game,{x:this.view.look.x,z:this.view.look.z,yaw:this.view.yaw,dist:this.view.dist},this.walk.band?.leader.ride?.train),paused);
       this.audio.updateWorld(dt, { ...this.audioWorld, paused, listener:{x:this.view.look.x,z:this.view.look.z,yaw:this.view.yaw,dist:this.view.dist} });
     } catch {
       /* audio must never break the frame */
@@ -2412,7 +2414,7 @@ export class Engine {
     const at={x:unit?.x??v.look.x,z:unit?.z??v.look.z,yaw:v.yaw};
     try{
       const prefs=parseFirstPersonPrefs(localStorage.getItem(FIRST_PERSON_PREF_KEY));
-      const next=enterFirstPersonMode({...this.firstPerson,bobEnabled:prefs.bob},(b=>b?{...this.firstPersonWorld(),height:()=>b.y,water:()=>b.y-1,walkable:()=>true}:this.firstPersonWorld())(unit&&shipOf(g,unit as unknown as Parameters<typeof shipOf>[1])),at,{lookX:v.look.x,lookY:v.look.y,lookZ:v.look.z,yaw:v.yaw,pitch:v.pitch,dist:v.dist,drawLevel:v.getEffectiveDrawDistance()});
+      const next=enterFirstPersonMode({...this.firstPerson,bobEnabled:prefs.bob},(b=>b?{...this.firstPersonWorld(),height:()=>b.y,water:()=>b.y-1,walkable:()=>true}:this.firstPersonWorld())(unit&&(shipOf(g,unit as unknown as Parameters<typeof shipOf>[1])??((unit as unknown as {ride?:object}).ride?unit as unknown as {y:number}:undefined))),at,{lookX:v.look.x,lookY:v.look.y,lookZ:v.look.z,yaw:v.yaw,pitch:v.pitch,dist:v.dist,drawLevel:v.getEffectiveDrawDistance()});
       if(!next){g.banner("No open ground to walk on here",3);return false;}
       this.firstPerson=next;
     }catch(error){console.error(error);return false;}

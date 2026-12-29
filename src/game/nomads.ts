@@ -115,10 +115,10 @@ function deal(g:Game,c:Clan,hall:Building){
  if(hall.team===0)g.banner(`${name} herders traded ${meat} meat, wool and hides for ${price} ${good}`,7);
 }
 function caravan(g:Game,c:Clan){
- const v=c.caravan;if(!v)return;const l=folk(g,c.team).filter(u=>v.ids.includes(u.id)),hall=g.state.buildings.find(b=>b.id===v.to&&b.hp>0),here=c.round[c.at],end=()=>{for(const u of l){u.carry=0;u.carryType=null;u.order='idle';}c.traded=seasonNo(g);delete c.caravan;};
+ const v=c.caravan;if(!v)return;const l=folk(g,c.team).filter(u=>v.ids.includes(u.id)),hall=g.state.buildings.find(b=>b.id===v.to&&b.hp>0),here=c.round[c.at],end=()=>{for(const u of l){u.carry=0;u.carryType=null;delete u.carryFood;delete u.carryFoodLots;u.order='idle';}c.traded=seasonNo(g);delete c.caravan;};
  if(!l.length||g.state.time>v.until){end();for(const u of l)send(g,u,here,'Going back to the tents');return;}
  if(!v.back){if(!hall||g.isFoe(hall.team,c.team)){v.back=1;for(const u of l)send(g,u,here,'Going back to the tents');return;}
-  if(l.some(u=>dist(u,hall)<13)){deal(g,c,hall);v.back=1;for(const u of l){u.carry=0;u.carryType=null;send(g,u,here,'Going back to the tents');}}else for(const u of l)if(u.order!=='move')send(g,u,{x:hall.x,z:hall.z+hall.d/2+4},'Bringing meat and wool to trade',2.5);
+  if(l.some(u=>dist(u,hall)<13)){deal(g,c,hall);v.back=1;for(const u of l){u.carry=0;u.carryType=null;delete u.carryFood;delete u.carryFoodLots;send(g,u,here,'Going back to the tents');}}else for(const u of l)if(u.order!=='move')send(g,u,{x:hall.x,z:hall.z+hall.d/2+4},'Bringing meat and wool to trade',2.5);
  }else if(l.every(u=>dist(u,here)<16))end();else for(const u of l)if(u.order!=='move')send(g,u,here,'Going back to the tents');
 }
 /** A clan with few beasts sends its riders at night to the fold of a village it owes nothing. The robbed may take it back: they are enemies until the clan moves on. */

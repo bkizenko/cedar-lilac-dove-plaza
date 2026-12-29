@@ -632,6 +632,19 @@ Done:
 
 Still to do from him: plain words in the deep screens, light animation at the work buttons, 60 pictures a second measured on his Mac.
 
+## 43rd update, 29 Dec 2026
+
+**In short:** drive or ride the trains yourself, with sound; two bugs in saves that threw away work or refused the save; ships and herds no longer hop.
+
+- **Trains in person** (`trains.ts` board/drive/walkAboard/stepDown, `walkMode.ts` onRails): by the engine E is "Drive the train" (W go, S brake, Space whistle; at the end of the line she stops by herself), by a carriage "Board the train", walk the aisle, "Step off" when she stands. Leaving first person makes him a passenger like the others.
+- **Even motion** (`scene/trainPace.ts`): the picture of a train, of its riders and of the eye in it comes from one clock. Ships and herds were told to the page only three times a second when the world runs in the worker (`worldFeed.ts`): now with every step.
+- The line is kept clear of trees within 6.2 m, every minute; the wood goes to the stores (`tidy`).
+- **Sound** (`trainSound.ts`): exhaust beats that quicken with the wheels, rolling, rail joints, a motor or hum in later ages, one call before leaving. Only the nearest train, gone at 160 m. All made up, no recordings; measured, not judged by a human ear.
+- **Saves:** (1) whoever was called to arms with more sheaves than bare arms hold made a reopened game lose ALL production in hand; the surplus now goes to the stores (`mendMaterialCargo`). (2) Emptied hands with a list of food left in them made the whole save refused (`mendCarriedFood`); nomad caravans did it. Test: overfull-load.
+- **Wood** (`logsGone`): a self-run town with bread for a third of a year and hardly a log lets the held hands go to the trees. Same world, 240 s: 216 logs instead of 102, food and people no worse.
+- Unbroken game 3901 reached the Iron Age at year 6.74.
+- Changed on purpose: audio-sfx-bus lists trainSound.ts among the files that may make sound.
+
 ## 42nd update, 29 Dec 2026
 
 **In short:** trains. Until now a line of rail only made carts faster and was not even drawn.
@@ -641,7 +654,7 @@ Still to do from him: plain words in the deep screens, light animation at the wo
 - `scene/trainModels.ts`, `scene/trainLayer.ts`: steam engine and tender, diesel (Electric, Atomic), high-speed set (from the Information Age); coaches with open windows, goods wagon that shows the load carried, track, buffer stops, stations, turning wheels and rods, soft steam. Built only when the first rail is laid.
 - Saves: optional `state.trains` and `unit.ride`; `sanitizeTrains` drops what does not fit.
 - Tests: trains (5). 35 files run around it: four old failures (forces-bridges 3, forces-core 6, forces-pace 3, haulage 4), no new one.
-- Not yet: riding in first person, sound of the train, raids on trains, freight without a carrier.
+- Not yet: raids on trains, freight without a carrier.
 
 ## 41st update, 29 Dec 2026
 

@@ -15,6 +15,14 @@ export function validFoodLots(v:unknown,amount:number,maximum:number=TRADE_FOOD_
  return Math.abs(sum(lots)-amount)<=TRADE_FOOD_RULES.tolerance;
 }
 export function validCarriedFood(u:Unit){return u.carryFoodLots===undefined||u.carryType==='food'&&u.carry>0&&validFoodLots(u.carryFoodLots,u.carry)&&(u.carryFood===undefined||Object.keys(u.carryFoodLots).length===1&&(u.carryFoodLots[u.carryFood]||0)>0);}
+/** Hands that were emptied somewhere may keep the list of what was in them, and one such list made the whole save unreadable. What is in the hands counts: the list follows it or goes. */
+export function mendCarriedFood(u:Unit):boolean{
+ if(!u||u.carryFoodLots===undefined||validCarriedFood(u))return false;
+ const lots=u.carryFoodLots,food=u.carryType==='food'&&u.carry>0;delete u.carryFoodLots;if(!food){if(!(u.carry>0))delete u.carryFood;return true;}
+ const good:CarriedFoodLots={};for(const k of FOOD_KINDS){const n=(lots as CarriedFoodLots|null)?.[k];if(typeof n==='number'&&Number.isFinite(n)&&n>0)good[k]=n;}
+ const all=sum(good);if(all>0&&u.carry<=TRADE_FOOD_RULES.maximumUnits){const f=u.carry/all;for(const k of Object.keys(good) as FoodKind[])good[k]!*=f;u.carryFoodLots=good;const kinds=Object.keys(good) as FoodKind[];u.carryFood=kinds.length===1?kinds[0]:undefined;if(!validCarriedFood(u))delete u.carryFoodLots;}
+ return true;
+}
 export function planFoodWithdrawal(g:Game,team:number,amount:number,/** this first */dish?:FoodKind):CarriedFoodLots|null{
  return planFoodLots(g,team,amount,TRADE_FOOD_RULES.maximumUnits,dish);
 }

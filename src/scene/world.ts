@@ -125,6 +125,7 @@ import {earnSkin} from './eraPalette';
 import {WonderLayer} from './wonderLayer';
 import {EngineLayer,enginesAbout} from './engineLayer';
 import {TrainLayer,railsAbout} from './trainLayer';
+import {trainPace} from './trainPace';
 import {WreckFires} from './wreckFires';
 import {CHIEF,StandardLayer} from './standardLayer';
 import {FallenArmsLayer} from './fallenArmsLayer';
@@ -1823,6 +1824,7 @@ export class WorldView {
 
   sync(game: Game, dt: number) {
     if (this.lost || this.disposed) return;
+    if(this.trainLayer)trainPace.seat(game,performance.now());
     this.showWalkerHands(game,dt);
     // A worker presentation packet replaces game.state, not the world. Only
     // prime vegetation on a new/rebuilt game, never on its periodic snapshots.

@@ -6,6 +6,7 @@ import {railLaid} from '../game/ladder/rail';
 import {TRAINS,railY,lineOf,onTrack,stationsOf,trackOf,trainKind,trainLength,trainsOf,coachesOf,type Track} from '../game/trains';
 import {TEAM_STYLE} from '../game/constants';
 import {trainShapes,type TrainShape} from './trainModels';
+import {trainPace} from './trainPace';
 const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),P=new THREE.Vector3(),S=new THREE.Vector3(),C=new THREE.Color(),FAR=420;
 const FIXED:ReadonlySet<string>=new Set(['track','bent','stop','halt','haltPaint']);
 export const railsAbout=(g:Game)=>g.state.ladderE===1&&routeCorridors(g).some(railLaid);
@@ -36,8 +37,8 @@ export class TrainLayer{
  private paint(g:Game,team:number){return (g.tribe(team) as {color?:string}|undefined)?.color??TEAM_STYLE[team]?.unit??'#7a4a3a';}
  private done(k:string){const m=this.meshes.get(k);if(!m)return;m.count=this.counts.get(k)??0;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
  sync(g:Game,eye:THREE.Camera,seen:(x:number,z:number)=>boolean){
-  const camera=eye.position;this.lay(g);for(const k of this.meshes.keys())if(!FIXED.has(k))this.counts.set(k,0);const now=g.state.time;
-  for(const t of trainsOf(g)){const c=lineOf(g,t);if(!c)continue;const track=trackOf(g,c),L=trainLength(t),mid=onTrack(track,t.at+L/2);if(Math.hypot(mid.x-camera.x,mid.z-camera.z)>FAR||t.team!==0&&!seen(mid.x,mid.z))continue;
+  const camera=eye.position;this.lay(g);for(const k of this.meshes.keys())if(!FIXED.has(k))this.counts.set(k,0);const now=g.state.time,real=performance.now();
+  for(const told of trainsOf(g)){const c=lineOf(g,told);if(!c)continue;const t={...told,at:trainPace.where(g,told,real)};const track=trackOf(g,c),L=trainLength(t),mid=onTrack(track,t.at+L/2);if(Math.hypot(mid.x-camera.x,mid.z-camera.z)>FAR||t.team!==0&&!seen(mid.x,mid.z))continue;
    const kind=trainKind(t.age),color=this.paint(g,t.team),dist=t.at,wheel=(q:ReturnType<TrainLayer['on']>,z:number,r:number,k:TrainShape)=>{const w=this.local(q,0,r,z);this.pose(w.x,w.y,w.z,q.yaw,q.pitch+dist/r);this.put(k);};
    const bogies=(q:ReturnType<TrainLayer['on']>,at:readonly number[])=>{for(const z of at)for(const o of [-.68,.68])wheel(q,z+o,.4,kind?'steelWheel':'wheel');};
    const front=t.at+t.cars*TRAINS.car,coaches=coachesOf(t.cars);
