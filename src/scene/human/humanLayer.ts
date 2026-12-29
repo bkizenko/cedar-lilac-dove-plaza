@@ -89,7 +89,7 @@ export class HumanLayer{
  private emblem(id:ItemId,u:UnitLike,w:PeopleWorld,gear:RigGear):Held{const who=w.identity(u.team);return emblem(id,who.culture,who.teamColor,who.look??LOOKS.aureline,w.era,gear);}
  write(u:UnitLike,scale:readonly [number,number,number],bob:number,_brightness:number,_tint:number):boolean{
   const w=this.world;if(this.disposed||!w)return false;if(u.type==='tank')return true; /* inside the steel: engineLayer.ts draws it */const cls=bodyClassFor(u,w.time),p=this.person(u,w),dist=Math.hypot(u.x-this.camera.x,u.y-this.camera.y,u.z-this.camera.z),q=this.detail(dist),now=this.lastReal,every=q<=1?0:q===2?1/HUMAN_LOD.midHz:1/HUMAN_LOD.farHz,due=!p.show||p.posed<0||now-p.posed>=every*(.85+.3*p.r)||p.show.q!==q;
-  if(!due){const s=p.show!,m=w.mountOf?.(u);s.x=u.x+(m?Math.sin(u.facing)*m.z:0);s.y=u.y+bob+(m?m.y-(p.block?.27:.5*UNIT)*s.scale[1]:0);s.z=u.z+(m?Math.cos(u.facing)*m.z:0);s.yaw=this.turned(u,p,!!m);s.hold=true;this.stage.person(s);this.stats.people++;this.stats.tiers[Math.min(2,Math.max(0,q-1))]++;return true;}
+  if(!due){const s=p.show!,m=w.mountOf?.(u);s.x=u.x+(m?Math.sin(u.facing)*m.z:0);s.y=u.y+bob+(m?m.y-(p.block?.27:.5*UNIT)*s.scale[1]:0);s.z=u.z+(m?Math.cos(u.facing)*m.z:0);{const sea=w.aboardOf?.(u);if(sea){s.x+=sea.x;s.y+=sea.y;s.z+=sea.z;}}s.yaw=this.turned(u,p,!!m);s.hold=true;this.stage.person(s);this.stats.people++;this.stats.tiers[Math.min(2,Math.max(0,q-1))]++;return true;}
   const tier=this.blocks?dist>=this.midLimit?2:dist<this.nearLimit?personTierAt(dist):Math.max(1,personTierAt(dist)):-1;
   if(!p.outfit||now-p.dressed>.4||tier!==p.tier||p.block&&p.block.sets.epoch!==this.blocks!.epoch){p.tier=tier;p.dressed=now;this.wear(u,p,cls,w);}
   const o=p.outfit!,id=w.identity(u.team),look=id.look??LOOKS.aureline,gear=w.gearOf(u);
@@ -101,9 +101,10 @@ export class HumanLayer{
   const dt=Math.max(0,Math.min(2,w.time-p.time)),moved=Math.min(6,Math.hypot(u.x-p.x,u.z-p.z)),speedUp=Math.max(1,w.timeScale??1);
   if(dt>1e-3){const v=moved/dt;p.speed+=(v-p.speed)*Math.min(1,dt/speedUp*9);}else if(this.real>0&&w.time===p.time)p.speed+=(0-p.speed)*0;
   p.x=u.x;p.z=u.z;p.time=w.time;
-  const seat=w.mountOf?.(u)??null,sx=seat?u.x+Math.sin(u.facing)*seat.z:u.x,sz=seat?u.z+Math.cos(u.facing)*seat.z:u.z,lift=seat?seat.y-(p.block?.27*sc[1]:.5*sc[1]*UNIT):0;
+  const seat=w.mountOf?.(u)??null,sea=w.aboardOf?.(u)??null,sx=(seat?u.x+Math.sin(u.facing)*seat.z:u.x)+(sea?.x??0),sz=(seat?u.z+Math.cos(u.facing)*seat.z:u.z)+(sea?.z??0),lift=(seat?seat.y-(p.block?.27*sc[1]:.5*sc[1]*UNIT):0)+(sea?.y??0);
   const load=w.loadOf(u),project=w.projectFor(u),carry=this.carryOf(u,p,w,look.id,!u.haulage&&!u.boat),act=activityFor(u,{time:w.time,load,project,farm:w.farmFor(u),fireLit:w.fireLitNear(u),workClip:w.workClipOf?.(u)});
   if(act.moving&&p.speed<.12&&act.order!=='attack'&&act.order!=='attackmove'&&!act.rowing&&!act.hauling)act.moving=false;
+  if(sea){act.rowing=sea.row&&!((u.cd??0)>0);act.moving=false;if(act.rowing){act.order='hold';act.weapon=undefined;}}
   const swing=u.type==='worker'&&(act.order==='attack'||act.order==='attackmove')?toolSwing(u):null;if(swing)act.weapon=swing.weapon;
   const sel=clipForActivity(act),shield=!!gear.shield&&gear.shield.condition>0,plain=workFor(sel.clip,{u,act,age:w.ageOf?.(u.team)??w.era,shield,swing:swing?.item,r:p.r,child:cls==='child',woman:o.female>.5,time:w.time,moving:p.speed>.2});
   let choice=seat?mounted(plain,u,p.speed>3.2):plain;
@@ -119,7 +120,7 @@ export class HumanLayer{
   const mv=p.speed/Math.max(.2,bodyM),stride=strideAt(mv,carry?.mass??0)*bodyM;let phase=0;
   if(key==='go'){const real=Math.max(dt/speedUp,1e-3);p.gait+=Math.min(moved/stride,MAX_VISUAL_CYCLES_PER_SECOND*real);phase=p.gait;}
   else if(choice.motion){const m=MOTIONS[choice.motion];if(p.swap>0)phase=Math.min(.999,Math.max(0,1-(u.cd??0)/p.swap));else if(choice.fight&&(u.rof??0)>0&&(u.cd??-1)>=0){const c=1-Math.min(1,Math.max(0,(u.cd??0)/(u.rof as number)));phase=((c+(m.hit??.5))%1+1)%1;}
-   else{p.work+=dt/Math.max(1,speedUp*.5);phase=(act.productionPhase==='working'&&project?project.progress/Math.max(1,speedUp*.5):p.work)/m.period*p.variation.speed+p.variation.phaseOffset;}
+   else{if(!(sea&&act.rowing&&!sea.go))p.work+=dt/Math.max(1,speedUp*.5);phase=(act.productionPhase==='working'&&project?project.progress/Math.max(1,speedUp*.5):p.work)/m.period*p.variation.speed+p.variation.phaseOffset;}
    phase-=Math.floor(phase);if((sel.clip==='chop'||sel.clip==='quarry')&&dt>0&&crossedImpact(p.last,phase))queueWorkImpact(sel.clip==='chop'?'axe':'pick',u.x,u.z,u.id);p.last=phase;}
   p.phase=phase;p.choice=choice;
   const lit=torchBearers.has(u.id)&&!carry&&!seat&&choice.motion===null&&choice.left==null&&!u.haulage&&!(shield&&(u.order==='attack'||u.order==='attackmove'));

@@ -1,4 +1,4 @@
-import {deckRise} from './ships/decks';
+import {crewPlaces,deckRise} from './ships/decks';
 import {handAI,handOf} from './fighterHands';
 import {enginePace} from './sea/bunkers';
 import {stayedFor,openLine} from './strayPeople';
@@ -241,9 +241,10 @@ export function syncRiverboats(g:Game,dt=0){
   applyBoatDrift(g,b,dt,captain);
   if(captain){captain.x=b.x;captain.z=b.z;}
   b.y=g.waterAt(b.x,b.z)+.16;if(captain&&b.planId&&planTemplate(b.planId)?.medium!=='underwater')captain.y=b.y+deckRise(b,0);
-  let seat=0;const under=planTemplate(b.planId??'')?.medium==='underwater'/* below, in the hull */,plan=b.planId?boatClass(b):undefined,across=plan&&plan.beam>=4?3:2,rows=Math.max(1,Math.ceil((aboard.length-1)/across)),step=plan?Math.min(1.2,plan.length*.7/rows):0;
+  let seat=0;const at=crewPlaces(b),under=planTemplate(b.planId??'')?.medium==='underwater'/* below, in the hull */,plan=b.planId?boatClass(b):undefined,across=plan&&plan.beam>=4?3:2,rows=Math.max(1,Math.ceil((aboard.length-1)/across)),step=plan?Math.min(1.2,plan.length*.7/rows):0;
   for(let i=0;i<aboard.length;i++){
    const u=aboard[i];if(u===captain)continue;
+   if(at&&!under&&seat<at.length){const p=at[seat++],s=Math.sin(b.facing),c=Math.cos(b.facing);u.x=b.x+c*p.side+s*p.along;u.z=b.z-s*p.side+c*p.along;u.y=b.y+p.rise;u.facing=p.row?b.facing+Math.PI:b.facing;u.vx=0;u.vz=0;continue;}
    if(plan){const k=seat++,row=Math.floor(k/across),side=(k%across-(across-1)/2)*Math.min(1.1,plan.beam*.55/(across-1)),z=(row-(rows-1)/2)*step;u.x=b.x+Math.cos(b.facing)*side+Math.sin(b.facing)*z;u.z=b.z-Math.sin(b.facing)*side+Math.cos(b.facing)*z;u.y=under?b.y-2.6:b.y+deckRise(b,z);u.facing=b.facing;u.vx=0;u.vz=0;continue;}
    const offset=(i-2)*.8;if(b.hullClass){const k=seat++,side=b.hullClass==='scoutCanoe'?0:(k%2?1:-1)*.8,z=b.hullClass==='scoutCanoe'?-1.2:(Math.floor(k/2)-1.5)*1.2;u.x=b.x+Math.cos(b.facing)*side+Math.sin(b.facing)*z;u.z=b.z-Math.sin(b.facing)*side+Math.cos(b.facing)*z;}else{u.x=b.x+Math.sin(b.facing)*offset;u.z=b.z+Math.cos(b.facing)*offset;}u.y=b.y;u.facing=b.facing;u.vx=0;u.vz=0;
   }

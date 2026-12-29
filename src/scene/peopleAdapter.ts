@@ -7,6 +7,7 @@
  *
  * Gear shown is the gear a unit really owns: Unit.garment, the armor asset it holds (wornArmor); helmets and shields are drawn
  * only if a future simulation owns them (RigGear). A team dresses in its society's CivSkin (state.skins); `civForTeam` remains the fallback for games without skins. */
+import {atOar,helmOf} from '../game/ships/decks';
 import {rosterOf} from '../game/battleField';
 import {CORPSE_RULES} from './characterAnim';
 import {looksOf} from '../game/arms/quality';
@@ -71,7 +72,7 @@ export class PeopleAdapter{
  }
  private build(game:Game):PeopleWorld{
   const g=game,identities=new Map<number,PeopleIdentity>();
-  return {time:g.state.time,airless:!!g.state.away,timeScale:g.state.paused?1:Math.max(1,g.state.speed||1),mountOf:u=>this.seats?.get(u.id)??null,ageOf:team=>g.tribe(team)?.age??g.state.age??0,season:SEASONS[calendar(g).phase]??'summer',era:g.state.age||1,
+  return {time:g.state.time,airless:!!g.state.away,timeScale:g.state.paused?1:Math.max(1,g.state.speed||1),mountOf:u=>this.seats?.get(u.id)??null,aboardOf:u=>{const n=(u as unknown as Unit).boat;if(n?.phase!=='aboard')return null;const b=g.state.boats?.find(o=>o.id===n.id);if(!b?.planId)return null;const cap=g.state.units.find(o=>o.id===b.captain),go=!!cap&&Math.hypot(cap.vx,cap.vz)>.2;if(b.captain===u.id){const h=helmOf(b),s=Math.sin(b.facing),c=Math.cos(b.facing);return{x:c*h.side+s*h.along,y:b.y+h.rise-u.y,z:-s*h.side+c*h.along,row:false,go};}return{x:0,y:0,z:0,row:atOar(b,u.y-b.y,u.facing-b.facing),go};},ageOf:team=>g.tribe(team)?.age??g.state.age??0,season:SEASONS[calendar(g).phase]??'summer',era:g.state.age||1,
    identity:team=>{let id=identities.get(team);if(id)return id;const earned=societyPaletteCached(g,team),uniform=battleColours.get(g)?.[team];id={culture:this.culture(g,team),teamColor:uniform??earnedHex((TEAM_STYLE[team]||TEAM_STYLE[0]).unit,'cloth',earned),affiliation:uniform??armorAffiliationColor(g,team),...(uniform?{uniform}:{}),...(this.v1?{}:{look:earnLook(lookOfPeople(earnSkin(skinOfTeam(g.state,team),earned),civForTeam(g.state.seed,team)),earned)})};identities.set(team,id);return id;},
    roleOf:u=>{const unit=u as unknown as Unit;const recipe=this.projects.get(u.id)?.recipe;
     return roleOf({type:unit.type,bodyClass:bodyClassFor(u as unknown as UnitLike,g.state.time),farming:!!unit.farmTool,hunting:unit.searchJob==='hunt',recipe,scouting:!!unit.scoutProvisions,trading:unit.caravanRoute!==undefined||!!unit.tradeCargoPending});},

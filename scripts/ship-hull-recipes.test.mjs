@@ -17,7 +17,7 @@ test('every dock ship design has its own distinct hull recipe inside the vertex 
  assert.equal(sigs.size,DESIGN_IDS.length,'all recipes differ');assert.equal(counts.size,DESIGN_IDS.length,'all geometries differ in size');
  const len=id=>SHIP_DESIGNS[id].length;assert.ok(len('greatGalley')>len('galley')&&len('sunCog')>len('knarr'));
  assert.ok(HULL_RECIPES.sunCog.freeboard>1.2&&HULL_RECIPES.sunCog.strakes>=6&&HULL_RECIPES.sunCog.lap>0,'cog is tall with clinker rows');
- assert.ok(HULL_RECIPES.galley.features.some(f=>f.k==='ram')&&HULL_RECIPES.greatGalley.features.filter(f=>f.k==='mast').length===2&&HULL_RECIPES.galley.features.some(f=>f.k==='yard'&&f.pitch!==undefined),'galleys have ram, oars and lateen/masts');
+ assert.ok(HULL_RECIPES.galley.features.some(f=>f.k==='ram')&&HULL_RECIPES.greatGalley.features.filter(f=>f.k==='mast').length===2&&HULL_RECIPES.galley.features.some(f=>f.k==='yard'&&f.pitch===undefined),'galleys have ram, oars and square sails, as the trireme had');
 });
 test('fleet draws each commissioned design with its own instanced mesh, keeps base classes, and the legacy ferry stays with the old mesh',()=>{
  const scene=new THREE.Scene(),fleet=new HullFleet(scene,new THREE.MeshStandardMaterial());

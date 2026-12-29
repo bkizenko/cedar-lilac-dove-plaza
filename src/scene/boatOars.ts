@@ -8,6 +8,8 @@ import {driveOf} from '../game/boats';
 import {sailInSight} from '../game/sea/sight';
 import {shipDesign} from '../game/navalClasses';
 import {sailingWind} from '../game/boatSailing';
+import {planTemplate} from '../game/ships/sections';
+import {DECKS} from '../game/ships/decks';
 import {HULL_OAR_PAIRS} from './shipHulls';
 import {oarLayout,oarPose,rowerLean,sailTrim,strokePhase,bob} from './boatMotion';
 
@@ -40,6 +42,8 @@ export function visibleBoats(g:Game,out:Riverboat[]=[],view?:SceneResidency) {
   return out;
 }
 
+/** height over the water and distance from the middle where the oar rests, in metres of the recipe */
+const ROWLOCK:Readonly<Record<string,readonly [number,number]>>={warCanoe:[.42,.74],longship:[.62,.95],galley:[.63,.9],greatGalley:[.75,1.3]};
 export class BoatOars{
  readonly oars:THREE.InstancedMesh;readonly rowers:THREE.InstancedMesh;private scene:THREE.Scene;private nOars=0;private nRowers=0;
  private last=new Map<number,{x:number;z:number;t:number;pace:number}>();
@@ -55,6 +59,10 @@ export class BoatOars{
     _e.set(0,side>0?pose.sweep:Math.PI-pose.sweep,-(BOAT_ANIM_ART.droop-pose.lift),'YXZ');_q.setFromEuler(_e);_p.set(side*L.half*.92,deckY,z);_s.set(len,1,1);_l.compose(_p,_q,_s);
     _m.multiplyMatrices(hull,_l);this.oars.setMatrixAt(this.nOars++,_m);}}
  }
+ /** Oars of a ship with benches: each goes from its rower's hands over the rail, or through its port, down to the water. */
+ addRowed(hull:THREE.Matrix4,art:string,k:number,seats:readonly [number,number,number,number],phase:number,moving:boolean){const [z0,z1,x,n]=seats,[y,out]=ROWLOCK[art]??[.55,.9],pose=oarPose(phase,moving),len=(y*k+.35)/Math.sin(BOAT_ANIM_ART.droop)+.2;
+  for(let i=0;i<n;i++){const z=(n>1?z1+(z0-z1)*i/(n-1):z0)*k-.35;for(const side of[1,-1]){if(this.nOars>=BOAT_ANIM_ART.maximumOars)return;_e.set(0,side>0?pose.sweep:Math.PI-pose.sweep,-(BOAT_ANIM_ART.droop-pose.lift),'YXZ');_q.setFromEuler(_e);_s.set(len,1,1);const back=(out-x)*k*.8;_p.set(side*(out*k-back*Math.cos(pose.sweep)),y*k+back*Math.sin(BOAT_ANIM_ART.droop-pose.lift),z+back*Math.sin(pose.sweep)*side);_s.x=len+back;_l.compose(_p,_q,_s);_m.multiplyMatrices(hull,_l);this.oars.setMatrixAt(this.nOars++,_m);}}
+ }
  /** One seated figure at a hull-local seat, leaning fore-aft with the stroke. */
  addRower(hull:THREE.Matrix4,x:number,y:number,z:number,lean:number,facingAft=true){if(this.nRowers>=BOAT_ANIM_ART.maximumRowers)return;_e.set(-lean,facingAft?Math.PI:0,0,'YXZ');_q.setFromEuler(_e);_p.set(x,y,z);_s.set(1,1,1);_l.compose(_p,_q,_s);_m.multiplyMatrices(hull,_l);this.rowers.setMatrixAt(this.nRowers++,_m);}
  /** Live boats: oars out and pulling while the hull moves without a drawing sail; shipped (blades up) when it lies still. */
@@ -64,6 +72,7 @@ export class BoatOars{
    const prev=this.last.get(b.id),dt=prev?t-prev.t:0,speed=prev&&dt>1e-3?Math.hypot(b.x-prev.x,b.z-prev.z)/dt:prev?.pace??0,pace=Math.min(1,speed/3);
    if(!prev||dt>1e-3)this.last.set(b.id,{x:b.x,z:b.z,t,pace});
    const crewed=b.captain!==undefined,pose=liveBoatPose(g,b),moving=crewed&&pace>.05&&!pose.draws,env=hullEnvelope(g,b);
+   const pl=planTemplate(b.planId??''),seats=pl?.art?DECKS[pl.art]?.row:undefined;if(seats){if(driveOf(b.planId)?.oars!==false)this.addRowed(hull,pl!.art!,pl!.scale??1,seats,strokePhase(t,b.id,pace),moving);continue;}if(pl?.art&&!driveOf(b.planId)?.oars)continue;
    if(env.pairs!==0)this.addOars(hull,env.length,env.beam,strokePhase(t,b.id,pace),moving,.45,env.pairs);}
   for(const id of this.last.keys())if(!seen.has(id))this.last.delete(id);}
  end(shadows=false){this.oars.count=this.nOars;this.rowers.count=this.nRowers;for(const m of[this.oars,this.rowers]){m.castShadow=shadows;m.instanceMatrix.needsUpdate=true;m.visible=m.count>0;}}
