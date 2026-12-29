@@ -42,6 +42,10 @@ export const bulkOf=(b:{planId?:string}):number=>BULK[planTemplate(b.planId??'')
 /** What is left of a ram's blow, or of a ball, against a hull so much stouter. */
 export const ramAgainst=(a:{planId?:string},t:{planId?:string}):number=>{const d=bulkOf(t)-bulkOf(a);return d<=0?Math.min(1.7,1-d*.25):d===1?.6:d===2?.18:0;};
 export const shotAgainst=(a:{planId?:string},t:{planId?:string}):number=>{const d=bulkOf(t)-bulkOf(a);return d<=0?1:d===1?.7:d===2?.25:.03;};
+/** What an arrow or a bullet still does to somebody aboard: from the iron ships on the crew fights inside the plates, and under water nobody stands on deck. */
+export const behindPlates=(b:{planId?:string}):number=>planTemplate(b.planId??'')?.art==='submarine'?.004:[1,1,.85,.6,.12,.004,.002][bulkOf(b)]??1;
+/** A ship's own guns reach inside; set while their harm is dealt out. */
+export const heavyShot={on:false};
 /** Boarders climb no higher than this from their own deck. */
 export const CLIMB=1.9;
 export const tooHighToBoard=(a:B,t:B):boolean=>bulkOf(t)-bulkOf(a)>=3||Math.min(deckRise(t,0),deckRise(t,-boatClass(t as Parameters<typeof boatClass>[0]).length*.2))-Math.max(deckRise(a,0),helmOf(a).rise)>CLIMB;

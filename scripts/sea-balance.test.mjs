@@ -12,3 +12,6 @@ test('a galley draws off, runs in, backs out and comes round again; hulls fill w
 });
 test('a holed ship goes down by herself, a small leak is stopped',()=>{Math.random=mulberry32(3);const g=fight({warGalley:1},{warGalley:1},1);const [a,b]=g.state.boats;F.springLeak(a,.05);F.springLeak(b,.004);for(let i=0;i<200&&a.hp>0;i++){F.takeWater(g,a,.5);F.takeWater(g,b,.5);}assert.equal(a.hp,0);assert(b.hp>0);assert(!b.leak);assert(!a.burning);});
 test('a ship steered from a high bridge still moves',()=>{const g=fight({battleship:1},{battleship:1},3);const b=g.state.boats.find(b=>b.team===0),c=g.state.units.find(u=>u.id===b.captain);c.y=b.y+8;assert(g.canStep(c,c.x+1,c.z));});
+test('eight war canoes or longships cannot beat a single ship of iron, steel or the Solar age, whichever side she is on',()=>{
+ for(const [old,big] of [['longCanoe','beamFrigate'],['longship','beamFrigate'],['warGalley','destroyer'],['longCanoe','deepHunter'],['longCanoe','submarine'],['longship','ironclad'],['longCanoe','railCruiser']]){const g=fight({[old]:8},{[big]:1},150),b=g.state.boats.find(b=>b.planId===big&&b.hp>0),men=g.state.units.filter(u=>u.hp>0&&u.boat?.id===b?.id);assert(b,big+' is afloat');assert(men.length>=5,big+' keeps her crew: '+men.length);assert.notEqual(m.resultOf(g)?.won,true,old+' beat '+big);}
+});

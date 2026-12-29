@@ -33,9 +33,9 @@ export const HULL_SECTIONS:Readonly<Record<string,SectionDef>>=Object.freeze({
  'rig.threeMasts':S({id:'rig.threeMasts',slot:'rig',name:'Three masts',method:'hull.galleon',crew:3,speed:1.42,seaworthiness:1.1,cost:pay(34,8,{items:{sailcloth:7,heavyRope:6}}),workSeconds:140}),
  'fighting.guns':S({id:'fighting.guns',slot:'fighting',name:'Gun deck',method:'arms.powder',hp:80,seats:8,crew:3,draftM:.1,speed:.96,missiles:2.6,armour:.95,role:'patrol',cost:pay(30,6,{iron:26}),workSeconds:180}),
  // Industrial and after
- 'shell.steamer':S({id:'shell.steamer',slot:'shell',name:'Iron-strapped hull',method:'hull.steamPacket',lengthM:20,beamM:6,draftM:1.45,hp:1250,seats:10,crew:2,cargo:760,speed:1,seaworthiness:1.45,wear:.0006,armour:.6,role:'hauler',cost:pay(150,10,{iron:40,items:{pitch:4}}),workSeconds:520}),
+ 'shell.steamer':S({id:'shell.steamer',slot:'shell',name:'Iron-strapped hull',method:'hull.steamPacket',lengthM:20,beamM:6,draftM:1.45,hp:1600,seats:10,crew:2,cargo:760,speed:1,seaworthiness:1.45,wear:.0006,armour:.6,role:'hauler',cost:pay(150,10,{iron:40,items:{pitch:4}}),workSeconds:520}),
  'propulsion.steam':S({id:'propulsion.steam',slot:'propulsion',name:'Steam engine and paddles',method:'hull.steamPacket',crew:2,draftM:.2,hp:60,speed:1.75,cost:pay(10,0,{iron:10,items:{steamEngine:1}}),workSeconds:200}),
- 'shell.steel':S({id:'shell.steel',slot:'shell',name:'Riveted steel hull',method:'hull.steelFreighter',lengthM:24,beamM:7,draftM:1.8,hp:2100,seats:10,crew:2,cargo:1700,speed:1,seaworthiness:1.6,wear:.0004,armour:.45,role:'hauler',cost:pay(40,6,{items:{steel:26}}),workSeconds:620}),
+ 'shell.steel':S({id:'shell.steel',slot:'shell',name:'Riveted steel hull',method:'hull.steelFreighter',lengthM:24,beamM:7,draftM:1.8,hp:4200,seats:10,crew:2,cargo:1700,speed:1,seaworthiness:1.6,wear:.0004,armour:.45,role:'hauler',cost:pay(40,6,{items:{steel:26}}),workSeconds:620}),
  'propulsion.screw':S({id:'propulsion.screw',slot:'propulsion',name:'Engine and screw',method:'hull.steelFreighter',crew:2,draftM:.15,hp:80,speed:2.1,cost:pay(6,0,{items:{steamEngine:1,steel:6}}),workSeconds:240}),
 });
 export const SHIP_PLANS:Readonly<Record<string,PlanTemplate>>=Object.freeze({

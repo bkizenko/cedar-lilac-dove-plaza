@@ -1568,7 +1568,7 @@ export class WorldView {
     const dress=this.people?.dressOf(game,this.walker.unit.team);(this.walkerHands??=new WalkerHands(this.scene)).show(game,this.camera,this.walker,dt,dress?.look,dress?.uniform);
   }
   /** The inside of a house, drawn alone while the player is in it. */
-  room:{scene:THREE.Scene;camera:THREE.PerspectiveCamera}|null=null;
+  room:{scene:THREE.Scene;camera:THREE.PerspectiveCamera;render(r:THREE.WebGLRenderer):void}|null=null;
   setEyePose(p:{x:number;y:number;z:number;yaw:number;pitch:number;roll?:number;fov?:number}|null){
     const wasFp=this.eyePose!==null;this.eyePose=p;
     if(!!p!==wasFp){
@@ -3269,7 +3269,7 @@ export class WorldView {
     this.warmth?.begin();
     try {
     try {
-      if (this.room) {this.renderer.setRenderTarget(null);this.renderer.render(this.room.scene,this.room.camera);}
+      if (this.room) {this.renderer.setRenderTarget(null);this.room.render(this.renderer);}
       else if (this.composer && this.quality !== "low") this.composer.render();
       else this.renderer.render(this.scene, this.camera);
     } catch {

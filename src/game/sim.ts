@@ -1,5 +1,6 @@
 import {shapeBuilding,shapeUnit} from './shapes';
 import {trainAI} from './trains';
+import {behindPlates,heavyShot} from './ships/decks';
 import {handlingOf,loseWay,shipStep} from './sea/helm';
 import {edge} from './eras/society/living';
 import {sunBladeOf,tankShot,throughSteel} from './arms/heavy';
@@ -6193,6 +6194,7 @@ export class Game {
     if(source&&target.kind==='unit'&&!missionMayTargetCivilian(this,source,target))return;
     if(bow&&target.kind==='unit')dmg*=wallCover(source,target,bow)*roofed(this,bow,target);
     else if(source&&target.kind==='unit'){if(target.wallStand?.climb===undefined&&source.id!==target.id&&outOfHand(source,target))return;dmg*=wallCover(source,target)*roofed(this,source,target);}
+    if(target.kind==='unit'&&target.boat?.phase==='aboard'&&!heavyShot.on&&(bow||source&&source.range>5)){const ship=this.state.boats?.find(b=>b.id===target.boat!.id);if(ship&&source?.boat?.id!==ship.id)dmg*=behindPlates(ship);}
     // Sent for prisoners: unarmed people are seized, never cut down.
     if(source?.townGoal==='prisoners'&&target.kind==='unit'&&target.type==='worker'&&!target.militia){acceptPrisonerSurrender(this,target,attackerTeam,true);return;}
     struckAtHome(this,target,attackerTeam);if(target.kind==='unit')dmg*=1+RAID_MEMORY.blow*wrath(this,attackerTeam,target.team);

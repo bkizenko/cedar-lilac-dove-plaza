@@ -5,7 +5,6 @@ import type {Building,GameState,Unit} from '../types';
 import {registerStateSanitizer,registerTickHook} from '../extensions';
 import {fighter,isLeaving,orderAssault,strength,withdrawFighters} from '../battle';
 import {isDependent,reserveSeconds} from '../settlement';
-import {hasTaskCommitment} from '../workCommitments';
 import {commandsInField,governsItself} from '../warLead';
 import {activePact,alliesOf} from '../alliances';
 import {declareSocietyHostility} from '../societyRelations';
@@ -32,7 +31,7 @@ export function wouldJoin(g:Game,team:number,target:number):number[]{
 }
 /** What allies add to the reckoning of a ruler who thinks of war. */
 export function alliedHope(g:Game,team:number,target:number,power:(team:number)=>number):number{let n=0;for(const t of wouldJoin(g,team,target))if(g.isFoe(t,target))n+=power(t)*R.hope;return n;}
-const free=(g:Game,u:Unit)=>u.hp>=u.maxHp*.6&&!u.boat&&u.host===undefined&&!isLeaving(u)&&!u.standingGuard&&!u.selected&&!u.playerTactical&&u.escortId===undefined&&!u.societyMissionId&&!u.emergency&&!u.conflictIntent&&!u.expedition&&!u.envoy&&!u.visit&&!u.trade&&!u.foundingJourney&&u.carry===0&&!hasTaskCommitment(u);
+const free=(g:Game,u:Unit)=>u.hp>=u.maxHp*.6&&!u.boat&&u.host===undefined&&!isLeaving(u)&&!u.standingGuard&&!u.selected&&!u.playerTactical&&u.escortId===undefined&&!u.societyMissionId&&!u.emergency&&!u.conflictIntent&&!u.expedition&&!u.envoy&&!u.visit&&!u.trade&&!u.foundingJourney&&!u.tributeJourney&&u.carry===0; // as for the first host: work in hand waits when a people goes to war
 export function musterAllied(g:Game,team:number,c:InvasionCampaign,hall:Building):AlliedHost|null{
  const folk=grown(g,team),homes=g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));if(!homes.length)return null;const home=homes.sort((a,b)=>dist(a,hall)-dist(b,hall))[0];
  const door=g.nearestWalk(folk[0]??hall as unknown as Unit,hall.x,hall.z+hall.d*.5+6),able=folk.filter(u=>free(g,u)&&dist(u,home)<=110&&(!door||g.workBoard.connected(g,u.x,u.z,door.x,door.z)));

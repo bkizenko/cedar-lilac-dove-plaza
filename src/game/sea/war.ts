@@ -4,7 +4,7 @@
 import {gunOf} from '../arms/firearms';
 import {shoot as shootGun} from '../arms/gunfire';
 import {arrowsOf} from '../arms/quiver';
-import {bulkOf,ramAgainst,shotAgainst} from '../ships/decks';
+import {bulkOf,heavyShot,ramAgainst,shotAgainst} from '../ships/decks';
 import {swing} from './helm';
 import {FLOOD,strikesOf,springLeak,takeWater} from './flood';
 import type {Game} from '../sim';
@@ -164,7 +164,7 @@ hidden.under=underWater;
 atSea.hit=(g,team,x,z,r,harm,by)=>{for(const b of g.state.boats??[]){if(b.hp<=0||b.team===team||!foes(g,team,b.team))continue;const d=dist(b,{x,z}),reach=r*.55+boatClass(b).length*.3;if(d>reach||underWater(g,b,d+4))continue;
  hitHull(g,team,b,harm*.55*designOfBoat(g,b.id).armour*(1-.6*d/reach),g.state.units.filter(u=>u.boat?.id===b.id&&u.hp>0),by);}};
 function hitHull(g:Game,team:number,t:Riverboat,harm:number,men:readonly Unit[],by:number){
- t.hp=Math.max(0,t.hp-harm);if(harm>18)springLeak(t,harm/boatClass(t).maxHp/90);markAt(g,t.x+(roll(g,by)-.5)*4,g.world.waterY+2,t.z+(roll(g,by+3)-.5)*4,harm>60?6:3.4,'shell');const worst=Math.min(.45,.1+harm/320);for(const u of men)if(roll(g,u.id+7)<worst)g.applyCombatDamage(team,u,24+harm*.35,by);
+ t.hp=Math.max(0,t.hp-harm);if(harm>18)springLeak(t,harm/boatClass(t).maxHp/90);markAt(g,t.x+(roll(g,by)-.5)*4,g.world.waterY+2,t.z+(roll(g,by+3)-.5)*4,harm>60?6:3.4,'shell');const worst=Math.min(.45,.1+harm/320)*Math.min(1,.12+7*harm/boatClass(t).maxHp);/* in a great ship one hit reaches one compartment */heavyShot.on=true;try{for(const u of men)if(roll(g,u.id+7)<worst)g.applyCombatDamage(team,u,24+harm*.35,by);}finally{heavyShot.on=false;}
 }
 /** A torpedo runs for some seconds just under the water and leaves a white track, so a quick ship may be out of its way. */
 type Fish={x:number;z:number;dx:number;dz:number;at:number;last:number;far:number;to:number;team:number;harm:number;by:number};
