@@ -40,6 +40,7 @@ import {SailRigs} from './sailRigs';
 import {InstanceCameraCull} from './instanceCameraCull';
 import {HousingPacketLayer} from './housingPackets';
 import {BridgePierLayer} from './bridgePierLayer';
+import {BridgeFallLayer} from './bridgeFallLayer';
 import {ForcesScene,buildingLean} from './forces';
 import {queueSceneSfx} from './characterAnim';
 import{civicPartColor}from'./classicalBuildings';
@@ -491,7 +492,7 @@ export class WorldView {
   private waterVessels:WaterVesselLayer|null=null;
   private baskets:BasketLayer|null=null;
   private housingPackets:HousingPacketLayer|null=null;
-  private bridgePiers:BridgePierLayer|null=null;
+  private bridgePiers:BridgePierLayer|null=null;private bridgeFall:BridgeFallLayer|null=null;
   /** F8 forces scene: created on first sync of a game with state.forces; absent otherwise. */
   private forcesScene:ForcesScene|null=null;
   private methodRecordMarkers:MethodRecordLayer|null=null;
@@ -1404,7 +1405,7 @@ export class WorldView {
     this.waterVessels=new WaterVesselLayer(this.scene);
     this.baskets=new BasketLayer(this.scene);
     this.housingPackets=new HousingPacketLayer(this.scene);
-    this.bridgePiers=new BridgePierLayer(this.scene);
+    this.bridgePiers=new BridgePierLayer(this.scene);this.bridgeFall=new BridgeFallLayer(this.scene);
     this.fibreWork=new FibreWorkLayer(this.scene);
     for (const t of UNIT_TYPES) {
       const geo = unitGeo(t);
@@ -2350,7 +2351,7 @@ export class WorldView {
           _s.set(scalable?sx:fort||type==='pen'?1:st.sx,ys*(scalable||fort||type==='pen'?1:st.sy),scalable?sz:fort||type==='pen'?1:st.sz);
           if(!scalable&&!fort&&type!=='pen'){const turn=buildingQuarterTurns(b)%2;_s.x*=(turn?b.d:b.w)/BUILDINGS[type].w;_s.z*=(turn?b.w:b.d)/BUILDINGS[type].d;if(b.tier)_s.y*=SIZE_TIERS[b.tier].footprint;}
           if(pg!==1){_s.x*=pg;_s.y*=pg;_s.z*=pg;}
-          if(b.bridge){const pose=bridgeDeckPose(game,b.bridge);_p.y=pose.y;_bridgeEuler.set(pose.pitch,pose.yaw,0);_s.set(1,ys,pose.scaleZ);}
+          if(b.bridge){const pose=bridgeDeckPose(game,b.bridge);_p.y=pose.y;_bridgeEuler.set(pose.pitch,pose.yaw,0);if(b.bridge.kind==='arch')_s.set(1e-4,1e-4,1e-4);/* stone: bridgePierLayer.ts lays the whole of it */else _s.set(1,ys,pose.scaleZ);}
           if(part!=="timber"){
             if(b.build<.55||(type==="gate"&&b.gateOpen))_s.set(.001,.001,.001);
             else if(type!=="farm"&&type!=="pen"&&!["market","temple","university","house"].includes(type))_s.y*=identity.roofHeight*(fort?1:character.roofHeight);
@@ -2566,7 +2567,7 @@ export class WorldView {
 
   private syncCargo(game: Game) {
     this.housingPackets?.sync(game);
-    this.bridgePiers?.sync(game);
+    this.bridgePiers?.sync(game);this.bridgeFall?.sync(game,this.shadowsEnabled);
     if(game.state.forces!==undefined){this.forcesScene??=new ForcesScene(this.scene,queueSceneSfx);this.forcesScene.sync(game,this.look);}else if(this.forcesScene){this.forcesScene.dispose();this.forcesScene=null;}
     this.draftCarts?.sync(game,this.quality,this.shadowsEnabled);
     try{this.tradeVisuals?.sync(game,this.shadowsEnabled&&this.quality!=='low');}catch(e){console.error('trade visuals disabled:',e);this.tradeVisuals?.dispose();this.tradeVisuals=null;}
@@ -3781,7 +3782,7 @@ export class WorldView {
     this.animals?.dispose();this.animals=null;this.fishAdapter?.dispose();this.fishAdapter=null;
     this.siegeRamLayer?.dispose();this.siegeRamLayer=null;this.siegeEngines?.dispose();this.siegeEngines=null;this.volcanoLayer?.dispose();this.volcanoLayer=null;this.gunLayer?.dispose();this.gunLayer=null;this.airLayer?.dispose();this.airLayer=null;
     this.housingPackets?.dispose();this.housingPackets=null;
-    this.bridgePiers?.dispose();this.bridgePiers=null;this.forcesScene?.dispose();this.forcesScene=null;
+    this.bridgePiers?.dispose();this.bridgePiers=null;this.bridgeFall?.dispose();this.bridgeFall=null;this.forcesScene?.dispose();this.forcesScene=null;
     this.draftCarts?.dispose();this.draftCarts=null;
     this.tradeVisuals?.dispose();this.tradeVisuals=null;
     this.methodRecordMarkers?.dispose();this.methodRecordMarkers=null;

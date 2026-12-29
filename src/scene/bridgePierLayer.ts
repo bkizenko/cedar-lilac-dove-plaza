@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type {Game} from "../game/sim";
-import {BRIDGE_WIDTH,bridgeDeckTop,type BridgeSpan} from "../game/transport";
+import {BRIDGE_WIDTH,bridgeDeckTop,bridgeHeight,type BridgeSpan} from "../game/transport";
 import {bridgeKindOf} from "../game/bridgeSpans";
 /** Piers under trestle and stone-arch bridges (B3). The deck stays a stretched box at deck-top height; this layer adds
  * instanced timber legs (trestle), stone pier blocks and arch voussoirs (arch) that run down to the riverbed.
@@ -54,6 +54,12 @@ export class BridgePierLayer{
     if(ns<BRIDGE_PIER_ART.capacity)put(this.stone,ns++,a.x,lo-.1+hh/2,a.z,BRIDGE_WIDTH-.4,hh,1.8,yaw,0,.92+((ns*29)%10)/100);
    }
    if(build<1||kind!=='arch')continue; // a truss needs its piers, not a ring of stone (its frame: build3d/late/ways.ts)
+   // the roadway: paving in courses, a parapet on both sides with a coping, a pillar at each corner
+   const ya=bridgeHeight(g,span,span.ax,span.az),yb=bridgeHeight(g,span,span.bx,span.bz),slope=-Math.atan2(yb-ya,L),lay=(t:number,side:number,up:number,sx:number,sy:number,sz:number,shade:number)=>{if(ns>=BRIDGE_PIER_ART.capacity)return;const a=at(t);put(this.stone,ns++,a.x+uz*side,ya+(yb-ya)*t/L+up,a.z-ux*side,sx,sy,sz,yaw,slope,shade);};
+   {const rows=Math.max(1,Math.round(L/1.32)),d=L/rows;for(let i=0;i<rows;i++){for(let k=0;k<4;k++)lay((i+.5)*d,(k-1.5)*BRIDGE_WIDTH/4,-.24,BRIDGE_WIDTH/4-.03,.5+((i*7+k*5)%4)*.012,d-.03,.86+((i*31+k*17)%11)/55);}
+    const m=Math.max(1,Math.round(L/1.6)),w=L/m;for(const q of [-1,1]){for(let i=0;i<m;i++){lay((i+.5)*w,q*(BRIDGE_WIDTH/2-.18),.36,.32,.72,w-.02,.84+((i*13+(q+1)*7)%9)/50);lay((i+.5)*w,q*(BRIDGE_WIDTH/2-.18),.78,.44,.14,w-.02,1.04);}for(const t of [.3,L-.3]){lay(t,q*(BRIDGE_WIDTH/2-.18),.55,.62,1.25,.62,.95);lay(t,q*(BRIDGE_WIDTH/2-.18),1.24,.74,.16,.74,1.06);}
+     for(const t of span.piers){lay(t,q*(BRIDGE_WIDTH/2-.02),.42,.5,.92,1.1,.93);}
+     lay(L/2,q*(BRIDGE_WIDTH/2-.05),-.62,.16,.3,L*.985,.8);}}
    for(let i=0;i<stations.length-1;i++){
     const t0=stations[i]+(i>0?.9:0),t1=stations[i+1]-(i<stations.length-2?.9:0),w=t1-t0;if(w<3)continue;
     const rise=Math.min(BRIDGE_PIER_ART.maxRise,w*.3),mid=(t0+t1)/2,crown=under;

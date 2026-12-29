@@ -1,3 +1,4 @@
+import {hullLossRecoveryAI} from './hullLossRecovery';
 import {handOf} from './fighterHands';
 import {backToHeights,betterHere,onHeed,toldToFight} from './heed';
 import type {Game} from './sim';
@@ -89,7 +90,7 @@ if(s.walkDirty)g.rebuildWalk();
  const home=new Set(town?s.buildings.filter(b=>b.type==='townhall'&&b.hp>0).map(b=>b.team):[]);if(town)for(const u of s.units)if(u.emergency&&(!home.has(u.team)||u.type!=='worker'&&!u.emergency.defending))delete u.emergency;
  tickAir(g,dt);tickGuns(g,dt);tickLadders(g,dt);if(s.fires)tickFire(g,dt);
  g.eachFieldActor((u:Unit)=>{
-  if(u.boat){riverboatAI(g,u,dt);return;}if(g.fieldSea)return;
+  if(u.boat){riverboatAI(g,u,dt);return;}if(g.fieldSea)return;if(u.hullRecovery&&hullLossRecoveryAI(g,u,dt))return;
   if(raiderRetaliationAI(g,u,dt))return;
   if(u.frontierArrival&&u.seaRaid&&!u.prisoner&&(frontierArrivalAI(g,u,dt)||seaRaidAI(g,u,dt)))return;
   if(prisonerAI(g,u,dt)||battleAI(g,u,dt)||town&&home.has(u.team)&&emergencyResponse(g,u,dt)||siegeRamAI(g,u,dt)||captureIntentAI(g,u,dt)||massRaidAI(g,u,dt))return;

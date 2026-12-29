@@ -3,10 +3,12 @@ import type {GameState,Unit} from './types';
 import {requestWaterNavigation,type WaterNavigation} from './waterTravel';
 import {supplyDrops,supplyApproach} from './campAnchor';
 
-export const HULL_RECOVERY_RULES={version:1,swimMetresPerSecond:.85,wadeMetresPerSecond:1.1,swimFeetDepthMetres:1.1,verticalMetresPerSecond:1.5,probeMetres:.35,maximumPathPoints:1024,maximumCells:65536,maximumSearches:8,nodesPerCall:32,nodesPerStep:128,retrySeconds:3} as const;
+export const HULL_RECOVERY_RULES={version:1,swimMetresPerSecond:.85,wadeMetresPerSecond:1.1,swimFeetDepthMetres:1.1,verticalMetresPerSecond:1.5,/** from a deck or a broken bridge */fallMetresPerSecond:6.5,probeMetres:.35,maximumPathPoints:1024,maximumCells:65536,maximumSearches:8,nodesPerCall:32,nodesPerStep:128,retrySeconds:3} as const;
 type Point={x:number;z:number};
 export type HullLossRecovery={version:1;hullId?:number;startedAt:number;nextSearchAt:number;revision:number;path:Point[]};
 const R=HULL_RECOVERY_RULES;
+/** Those who dropped with a broken bridge come down as fast as anything falls. */
+export const falling=new WeakSet<Unit>();
 /** Unit y is its feet, not its head or a hull surface. Deep swimmers keep their
  * torso submerged; a shallow wader's feet stay on actual ground/deck. */
 export function recoverySurfaceHeight(g:Game,x:number,z:number){return Math.max(g.travelHeight(x,z),g.waterAt(x,z)-R.swimFeetDepthMetres);}
@@ -64,16 +66,16 @@ function plan(g:Game,u:Unit):Point[]|undefined{
 export function steerHullRecovery(g:Game,u:Unit,dt:number){
  const r=u.hullRecovery;if(!r||!(dt>0)||!Number.isFinite(dt))return false;
  const seconds=Math.min(dt,.34),vertical=R.verticalMetresPerSecond*seconds;
- const settle=(target=recoverySurfaceHeight(g,u.x,u.z))=>{u.y+=Math.max(-vertical,Math.min(vertical,target-u.y));};
+ const settle=(target=recoverySurfaceHeight(g,u.x,u.z))=>{u.y+=Math.max(falling.has(u)&&u.y-target>.6?-R.fallMetresPerSecond*seconds:-vertical,Math.min(vertical,target-u.y));};
  const landed=()=>{if(!recoveryAshore(g,u)||Math.abs(u.y-g.travelHeight(u.x,u.z))>1e-6)return false;delete u.hullRecovery;u.order='hold';u.vx=0;u.vz=0;g.invalidateRoute(u);return true;};
  if(recoveryAshore(g,u)){settle(g.travelHeight(u.x,u.z));return landed();}
- const revision=g.navigationRevision();if(r.revision!==revision){r.path=[];r.nextSearchAt=g.state.time;r.revision=revision;}
- if(!r.path.length){if(g.state.time<r.nextSearchAt){settle();return false;}const path=plan(g,u);if(path===undefined){settle();u.workReason='Hull lost — preparing a connected shore route';return false;}r.path=path;r.nextSearchAt=g.state.time+R.retrySeconds;if(!path.length){settle();u.workReason='Hull lost — no physically reachable shore yet; cargo remains with survivor';return false;}}
+ const revision=g.navigationRevision();if(r.revision!==revision&&!(r.revision===-1&&g.state.time<r.nextSearchAt)){r.path=[];r.nextSearchAt=g.state.time;r.revision=revision;}
+ if(!r.path.length){if(g.state.time<r.nextSearchAt){if(r.revision!==-1||u.y-recoverySurfaceHeight(g,u.x,u.z)<=.6)settle();return false;}const path=plan(g,u);if(path===undefined){settle();u.workReason='Hull lost — preparing a connected shore route';return false;}r.path=path;r.nextSearchAt=g.state.time+R.retrySeconds;if(!path.length){settle();u.workReason='Hull lost — no physically reachable shore yet; cargo remains with survivor';return false;}}
  const p=r.path[0],distance=Math.hypot(p.x-u.x,p.z-u.z);if(distance<1e-8){settle();r.path.shift();return false;}
  const depth=g.waterAt(u.x,u.z)-g.height(u.x,u.z),swimming=depth>R.swimFeetDepthMetres,speed=swimming?R.swimMetresPerSecond:R.wadeMetresPerSecond;
  const step=Math.min(distance,speed*seconds),x=u.x+(p.x-u.x)/distance*step,z=u.z+(p.z-u.z)/distance*step;
  if(!g.canStep(u,x,z)||!segmentClear(g,u,u,{x,z})){settle();r.path=[];r.nextSearchAt=g.state.time+R.retrySeconds;u.workReason='Hull lost — shore approach blocked; retaining body and cargo';return false;}
- const ground=g.travelHeight(x,z),target=recoverySurfaceHeight(g,x,z),nextY=u.y+Math.max(-vertical,Math.min(vertical,target-u.y));
+ const ground=g.travelHeight(x,z),target=recoverySurfaceHeight(g,x,z),nextY=u.y+Math.max(falling.has(u)&&u.y-target>.6?-R.fallMetresPerSecond*seconds:-vertical,Math.min(vertical,target-u.y));
  // A valid shore step can rise faster than bounded vertical settling. Clamber
  // at the actual shore edge before advancing, never place feet under its ground.
  if(ground>nextY+1e-6){settle(target);u.vx=0;u.vz=0;u.workReason='Climbing out at the connected shore';return false;}

@@ -1,3 +1,5 @@
+import {layoutPiers} from './bridgeSpans';
+import type {BridgeSpan} from './transport';
 import {Game} from './sim';
 import {AGE_STAT,UNITS} from './constants';
 import {ensureForcesState} from './forces/index';
@@ -33,6 +35,8 @@ import type {BldType,ResourceNode,Unit,UnitType} from './types';
 /** The ground and the two armies behind /?sandbox=battle. Everything after that is the game itself: its engine, orders, rules and rival commanders.
  * North is -z. The player is team 0; the other side is a rival people, or raiders. */
 export const FIELD={size:1040,segs:512,land:150,water:.42,/** most on one side */most:500,rival:1,raiders:3} as const;
+/** Timber on legs first, stone arches from the Classical age, a truss once there is iron enough. */
+const bridgeOfAge=(g:Game,span:BridgeSpan,age:number):BridgeSpan=>{const kind=age<3?'trestle' as const:age<7?'arch' as const:'truss' as const,l=Math.hypot(span.bx-span.ax,span.bz-span.az),p=layoutPiers(g,span,kind);return{...span,kind,piers:p.ok?p.piers:[l/3,l*2/3]};};
 export const PLACES=[['field','Open field'],['ford','River ford'],['hill','Take the hill'],['attack','Attack the walls'],['defend','Hold the walls'],['land','Raiders by land'],['boat','Raiders by boat'],['forest','Forest ambush'],['pass','Mountain pass'],['bridge','The bridges'],['beach','Beach landing'],['desert','Escort in the desert'],['street','Village streets'],['night','Night rescue'],['sea','Open sea']] as const;
 export type Place=typeof PLACES[number][0];
 export const FIELD_KINDS=['spearman','archer','swordsman',...MELEE_KINDS,...HORSE_KINDS,'cavalry','hoplite','pikeman','arquebusier','rifleman','tank',...FIREARM_KINDS] as const satisfies readonly (UnitType|FirearmKind|HorseFieldKind|MeleeFieldKind)[];
@@ -135,7 +139,7 @@ export function buildField(set:FieldSettings):Game{
  let seed=11;const rand=()=>(seed=(seed*16807)%2147483647)/2147483647;
  const tree=(x:number,z:number)=>{if(g.height(x,z)<FIELD.water+1.2)return;s.trees.push({kind:'tree',id:s.nextId++,x,z,y:g.height(x,z),amount:32,maxAmt:32,regenT:0,scale:.85+rand()*.4,rich:1} as ResourceNode);};
  if(land){for(const p of land.woods(rand))tree(p.x,p.z);for(const p of land.rocks??[])s.stones.push({kind:'stone',id:s.nextId++,x:p.x,z:p.z,y:g.height(p.x,p.z),amount:200,maxAmt:200,regenT:0,scale:1.5,rich:1} as ResourceNode);
-  for(const span of land.bridges??[]){const b=g.makeBld('bridge',(span.ax+span.bx)/2,(span.az+span.bz)/2,0,undefined,{...span,kind:'beam'});b.build=1;b.hp=b.maxHp;s.buildings.push(b);}
+  for(const span of land.bridges??[]){const b=g.makeBld('bridge',(span.ax+span.bx)/2,(span.az+span.bz)/2,0,undefined,bridgeOfAge(g,span,set.age));b.build=1;b.hp=b.maxHp;s.buildings.push(b);}
   if(land.snow)s.snow=land.snow;}
  // The wood on the right of the open field, and scattered trees well off the fighting ground.
  else{for(let i=0;i<120;i++){const a=rand()*Math.PI*2,r=Math.sqrt(rand());tree(-20+Math.cos(a)*r*17,18+Math.sin(a)*r*38);}

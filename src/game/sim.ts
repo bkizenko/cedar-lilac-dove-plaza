@@ -317,6 +317,7 @@ import {tickIrrigation,effectiveDroughtWater} from "./irrigation";
 import {millSummary} from "./millPower";
 import {planAqueductWorks,executeAqueductWorks,planCanalWorks,executeCanalWorks} from "./waterLineWorks";
 import {waterWorksPlacementIssue,waterWorksLabour,isWaterWorksType} from "./waterWorksBuildings";
+import {dropBridge} from './bridgeFall';
 import {onBridge,bridgeHeight,bridgeApproach,BRIDGE_WIDTH,type BridgeSpan} from './transport';
 import {attachBridgeTechnique,planTeamBridge,bridgeSpanIssue,bridgeRefusal,bridgeHpMultiplier,payBridgeItems,bridgeWorkSeconds} from './bridgeSpans';
 import {resourceCaps,isCappedResource,resourceFull,RESOURCE_CAP_RULES} from "./storageCaps";
@@ -1564,7 +1565,7 @@ export class Game {
     bindLocalWaterChanges(this);
     const before=this.paths.size?this.walk.slice():null,wasRevision=this.navRevision,decks=this.bridges.length;
     this.navRevision++;
-    this.bridges=this.state.buildings.filter(b=>b.type==="bridge"&&this.finished(b)&&b.bridge);
+    const stood=this.bridges;this.bridges=this.state.buildings.filter(b=>b.type==="bridge"&&this.finished(b)&&b.bridge);
     const WALK = walkCells(this.world.size);
     if (this.walk.length !== WALK * WALK) this.walk = new Uint8Array(walkCells(this.world.size) ** 2);
     const cell = ((this.world.size/2) * 2) / WALK;
@@ -1587,6 +1588,7 @@ export class Game {
     }
     if(this.state.away)closeStrangeGround(this,this.walk,WALK);
     this.state.walkDirty = false;
+    for(const b of stood)if(b.hp<=0&&!this.bridges.includes(b))dropBridge(this,b);
     if(before&&before.length===this.walk.length&&decks===this.bridges.length)this.keepUntouchedRoutes(before,wasRevision,WALK,cell);
   }
 
