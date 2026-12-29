@@ -12,7 +12,7 @@ import {tickWinterTraining} from './arms/winterTraining';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {counterMatchup,roleOfType,type CombatFacts} from './combatCounters';
-import {eachNear,fallen,noteFallen,hot,inReach,moment,moments,pastHelp} from './strike';
+import {eachNear,eachOther,fallen,noteFallen,hot,inReach,moment,moments,pastHelp} from './strike';
 import {assignFormation,formationOf,leaveRanks,suitedFormation,unitCombatRole} from './combatDoctrine';
 import {auraOver,commanderAuraFor,commanderByUnit,commandersState} from './commanders';
 import {combatLevel} from './warfare';
@@ -204,7 +204,7 @@ function groupMorale(g:Game){
 }
 
 // -- breaking, running, rallying -------------------------------------------------------------------------------------
-function foesAround(g:Game,u:Unit,r:number){const out:Unit[]=[];eachNear(g,u.x,u.z,r,o=>{if(fighter(o)&&!isLeaving(o)&&o.team!==u.team&&g.isFoe(u.team,o.team))out.push(o);});return out;}
+function foesAround(g:Game,u:Unit,r:number){const out:Unit[]=[];eachOther(g,u.team,u.x,u.z,r,o=>{if(fighter(o)&&!isLeaving(o)&&o.team!==u.team&&g.isFoe(u.team,o.team))out.push(o);});return out;}
 /** A runner with foes ahead swings past them on the emptier side. He does not turn on his heel towards those behind him. */
 export function veer(g:Game,u:Unit,run:Point,foes:readonly Point[]):Point|undefined{
  if(!foes.length||g.walkable(u.x,u.z)===false)return undefined;

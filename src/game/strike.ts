@@ -13,7 +13,7 @@ type Point={x:number;z:number};
 const dist=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 
 // -- who stands near whom, one shared index per tick ---------------------------------------------------------------
-type Grid={time:number;units:Unit[];cells:Map<number,Unit[]>};
+type Grid={time:number;units:Unit[];cells:Map<number,Unit[]>;/** the same, each people by itself */teams?:Map<number,Map<number,Unit[]>>};
 const CELL=6,grids=new WeakMap<Game,Grid>(),key=(x:number,z:number)=>(Math.floor(x/CELL)+4096)*8192+Math.floor(z/CELL)+4096;
 function grid(g:Game):Grid{
  let ix=grids.get(g);if(ix&&ix.time===g.state.time&&ix.units===g.state.units)return ix;
@@ -25,6 +25,18 @@ export function eachNear(g:Game,x:number,z:number,r:number,f:(u:Unit,d:number)=>
  const cells=grid(g).cells,far=r*r*1.000001,x0=Math.floor((x-r)/CELL),x1=Math.floor((x+r)/CELL),z0=Math.floor((z-r)/CELL),z1=Math.floor((z+r)/CELL);
  for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const c=cells.get((i+4096)*8192+j+4096);if(c)for(const u of c){if(u.hp<=0)continue;const dx=u.x-x,dz=u.z-z;if(dx*dx+dz*dz>far)continue;const d=Math.hypot(dx,dz);if(d<=r)f(u,d);}}
 }
+
+const others=new WeakMap<Game,{time:number;units:Unit[];n:number;by:Map<number,Unit[]>}>();
+/** Everyone alive who is not of this team, in the order of the list; gathered once a step. */
+export function othersThan(g:Game,team:number):readonly Unit[]{const all=g.state.units;let o=others.get(g);if(!o||o.time!==g.state.time||o.units!==all||o.n!==all.length)others.set(g,o={time:g.state.time,units:all,n:all.length,by:new Map()});let l=o.by.get(team);if(!l)o.by.set(team,l=all.filter(u=>u.team!==team&&u.hp>0));return l;}
+/** Everyone near who is not of this team. In a melee half of those about are friends: they are not looked at at all. */
+export function eachOther(g:Game,team:number,x:number,z:number,r:number,f:(u:Unit,d:number)=>void){
+ const ix=grid(g);if(!ix.teams){ix.teams=new Map();for(const [k,c] of ix.cells)for(const u of c){let m=ix.teams.get(u.team);if(!m)ix.teams.set(u.team,m=new Map());const l=m.get(k);if(l)l.push(u);else m.set(k,[u]);}}
+ const far=r*r*1.000001,x0=Math.floor((x-r)/CELL),x1=Math.floor((x+r)/CELL),z0=Math.floor((z-r)/CELL),z1=Math.floor((z+r)/CELL);
+ for(const [t,cells] of ix.teams){if(t===team)continue;
+  for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const c=cells.get((i+4096)*8192+j+4096);if(c)near(c,x,z,r,far,f);}}
+}
+function near(c:readonly Unit[],x:number,z:number,r:number,far:number,f:(u:Unit,d:number)=>void){for(const u of c){if(u.hp<=0)continue;const dx=u.x-x,dz=u.z-z;if(dx*dx+dz*dz>far)continue;const d=Math.hypot(dx,dz);if(d<=r)f(u,d);}}
 
 // -- the moment of a blow -------------------------------------------------------------------------------------------
 export type Moment={bornAt:number;blowAt:number;hurtAt:number;hurtBy?:number;/** shot at, hit or not */shotAt?:number;shotBy?:number;run:number;px:number;pz:number;sideHits:number;rearHits:number;chargeHits:number;chargeWeight?:number;retargetAt:number};

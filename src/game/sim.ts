@@ -374,7 +374,7 @@ import {runPace,windedBlow} from './running';
 import {fightInRanks,guidePace,marchInRanks,standInRanks} from './heldRanks';
 import {crowdSlots,keepLanes,ownWay,tellTwice} from './looseBody';
 import {blowCue,downCue,swingCue,tickFightCues} from './fightCues';
-import {bowStrikeFacts,strikeSide,noteShotAt} from './strike';
+import {bowStrikeFacts,strikeSide,noteShotAt,othersThan} from './strike';
 import {coverOf} from './siege/devices';
 import {mobAim,mobPace} from './raiderMob';
 import {inBand,noticeMeters,strikesPast,waitsBehind,RANK_RULES} from './ranks';
@@ -6115,7 +6115,7 @@ export class Game {
     let bd = radius * radius;
     // Among those who may be struck, pick by nearness, weapon and who is already on them.
     const found:{unit:Unit;d:number}[]=[],pick=fighter(u);
-    for (const o of this.state.units) {
+    for (const o of othersThan(this,u.team)) {
       // Cheap range/liveness rejects first: nearly every unit is out of range, and the predicates below are pure.
       const d = (o.x - u.x) ** 2 + (o.z - u.z) ** 2;
       if (!(d < bd) || o.hp <= 0 || o.team === u.team || o.id===ignoredTarget) continue;
