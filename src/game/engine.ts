@@ -1564,6 +1564,16 @@ export class Engine {
   }
   pickCraft(kind:string){const l=craftOf(this.game,0).filter(c=>c.kind===kind),all=l.length>0&&l.every(c=>c.picked);if(all){this.lookAt(l[0].x,l[0].z);return;}this.game.clearSelect();for(const c of l)c.picked=true;this.pushHud();}
   tellCraft(o:'free'|'stop'){airOrder(this.game,pickedCraft(this.game),o==='free'?{free:true}:{stop:true});this.pushHud();}
+  /** In first person: what is to be built stands where one looks; the left button sets it down, the right one lets it be. True when the press was for that. */
+  placeOnFoot(button:number):boolean{
+    const t=this.game.state.placing;if(!t||!this.walk.band)return false;if(button===2){this.setPlacing(null);this.pushHud();return true;}if(button!==0)return true;
+    this.aimPlacement();const at=this.footAim();if(!at){this.game.banner('Look at the ground nearer by',1.5);return true;}
+    if((linearStructure(t)||t==='bridge')&&!this.plotStart){this.plotStart=at;this.presentationNotice('Now look where it ends and click',3);this.pushHud();return true;}
+    this.leftClick(this.pointer.x,this.pointer.y,false);this.plotStart=null;return true;
+  }
+  private footGhostAt=0;
+  private footAim(){const g=this.view.groundAt(this.pointer.x,this.pointer.y),b=this.firstPerson.body;return g&&Math.hypot(g.x-b.x,g.z-b.z)<70?g:null;}
+  private aimPlacement(){this.pointer.x=this.canvas.clientWidth/2;this.pointer.y=this.canvas.clientHeight/2;}
   leftClick(cx: number, cy: number, additive: boolean) {
     this.clickMark?.(cx,cy,false);
     if(this.sandbox&&this.fieldClick){const p=this.view.groundAt(cx,cy);if(p&&this.fieldClick(p)){this.pushHud();return;}}
@@ -2476,7 +2486,7 @@ export class Engine {
       if(this.firstPersonCursorFree){input.forward=input.strafe=input.turn=0;}
       const body=this.walk.frame({...fp.body,yaw:fp.body.yaw-input.turn*FIRST_PERSON_RULES.turnRate*dt},input,dt);
       if(!body){this.exitFirstPerson();this.pushHud();return;}
-      this.firstPerson={...this.firstPerson,body};this.easeWalkingView();return;
+      this.firstPerson={...this.firstPerson,body};this.easeWalkingView();if(this.game.state.placing){this.aimPlacement();const n=performance.now();if(n-this.footGhostAt>90){this.footGhostAt=n;this.updateGhost(true);}}return;
     }
     const unit=liveUnit(this.possession,this.game.state.units);
     if(this.possession.unitId!==null&&!unit){this.possession=newPossession();this.view.hiddenUnitId=null;this.firstPersonHeld="";this.game.banner("Your villager is gone. You walk on as a witness.",4);}

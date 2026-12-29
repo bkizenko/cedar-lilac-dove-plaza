@@ -78,6 +78,8 @@ import './docks.css';
 import {followWindow} from './hudSize';
 
 /** The Hearth interface: calm parchment-and-wood chrome, big icons and numbers, a contextual command card and a small number of full screens. */
+/** The mouse goes back to the eyes of whoever is walked. */
+const backToFeet=(e:Engine|null)=>{if(e?.firstPerson.active&&e.firstPersonCursorFree)e.toggleFirstPersonCursor();};
 export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|null}){
  const world=engine?.game,epoch=engine?.sessionEpoch,frame=Math.floor(performance.now()/750);
  const halls=useMemo(()=>world?settlementOptions(world):[],[world,world?.state,frame]);
@@ -98,7 +100,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
  const lifecycle=useLifecycleAction(engine);
  const engineNow=useRef(engine);engineNow.current=engine;
  const [screen,setScreen]=useState<null|{k:'village'|'council'|'ages'|'wonders'|'menu'|'trade'|'help'|'troubles';tab?:string}>(null);
- useEffect(()=>{const on=(e:Event)=>{if(engineNow.current?.firstPerson.active)setScreen({k:(e as CustomEvent<'village'|'council'|'ages'|'wonders'>).detail});};window.addEventListener(WALK_PANEL_EVENT,on);return()=>window.removeEventListener(WALK_PANEL_EVENT,on);},[]);
+ useEffect(()=>{const on=(e:Event)=>{if(!engineNow.current?.firstPerson.active)return;const k=(e as CustomEvent<'build'|'village'|'council'|'ages'|'wonders'>).detail;if(k==='build')setTray(true);else setScreen({k});};window.addEventListener(WALK_PANEL_EVENT,on);return()=>window.removeEventListener(WALK_PANEL_EVENT,on);},[]);
  const [trayRequest,setTray]=useState<boolean|FirstBuild>(false),tray=!!trayRequest;
  const [criticalVisible,setCriticalVisible]=useState(false),[warVisible,setWarVisible]=useState(false);
  const [tab,setTab]=useState('Village'),[map,setMap]=useState(false),[test,setTest]=useState(false),[hidden,setHidden]=useState(false),[trade,setTrade]=useState<number|null>(null);
@@ -176,7 +178,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
       {hud.placing==='gate'&&engine&&<GateRotationControl facing={engine.gateFacing} onChange={f=>engine.setGateFacing(f)}/>}
       {engine?.canRotateAnyPlacement()&&<RotateButtons engine={engine} gate={hud.placing==='gate'}/>}{engine&&<SizeTierButtons engine={engine}/>}<PlacementForces engine={engine} type={hud.placing}/></>}/>
      :engine?.roadMode?<RoadCard engine={engine}/>
-     :tray&&<BuildTray hud={hud} engine={engine} tab={tab} focusBuild={typeof trayRequest==='string'?trayRequest:undefined} setTab={t=>{setTray(true);setTab(t);}} onPick={()=>setTray(false)} onClose={()=>setTray(false)}/>}
+     :tray&&<BuildTray hud={hud} engine={engine} tab={tab} focusBuild={typeof trayRequest==='string'?trayRequest:undefined} setTab={t=>{setTray(true);setTab(t);}} onPick={()=>{setTray(false);backToFeet(engine);}} onClose={()=>{setTray(false);backToFeet(engine);}}/>}
     {engine&&<MomentCard key={engine.sessionEpoch+'-'+engine.game.state.seed} engine={engine}
       blocked={!!(criticalVisible||warVisible||screen||test||trade!==null||hud.placing||tray||realmMenu||realm.open||hud.ended||hud.pendingAge||engine.firstPerson.active)}
       openPanel={id=>id==='food'?setScreen({k:'village',tab:'food'}):requestPanel({id,n:Date.now()})} craft={()=>setScreen({k:'village',tab:'craft'})}/>}

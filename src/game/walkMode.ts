@@ -21,7 +21,7 @@ import {shoulderEye,stride,trunksNear,type Trunk} from './walkMove';
 import {questsView} from './quests/index';
 import {asHouse,canFire,deckPlace,deckSeen,deckStep,fire,goAboard,goAshore,grapple,holdPlan,letGo,shipBeside,shipOf,stepOn,takeHelm,type Deck,type DeckSeen} from './walkDeck';
 import {workShown,type WorkShown} from './workShown';
-import {doDeed,lookedAt,type Seen} from './walkTarget';
+import {callHands,canCall,doDeed,lookedAt,type Seen} from './walkTarget';
 import {canEnter,roomPlan,roomSeen,roomStep,type RoomPlan} from './roomPlan';
 import {isBurning} from './forces/fire';
 import {armOnRack,rackTakeWords,takeFromRack} from './arms/spoils';
@@ -30,14 +30,14 @@ import type {Room} from '../scene/room';
 
 /** The player in the body of one of the people: keys, mouse, eye and what the picture over the view shows. The rules are elsewhere: blows in fighterHands, walking in walkMove, deeds in walkTarget.
  * The same in a village and on a battle field, for fighters and for everybody else. Nothing here is saved. */
-export const WALK_KEYS={jump:'Space',crouch:'KeyC',shoulder:'KeyF',deed:'KeyE',/** a fresh magazine; with anything but a gun, the weapon away */reload:'KeyR',sheathe:'KeyX',torch:'KeyT',/** a volley at the word; wait for it, or shoot freely again */fire:'KeyV',holdFire:'KeyZ',orders:'KeyQ',leave:['KeyY','Escape'],/** still for the game itself */free:['KeyP','KeyM','KeyO','KeyU','Backquote','Tab','Equal','Minus','NumpadAdd','NumpadSubtract'] as readonly string[]} as const;
+export const WALK_KEYS={jump:'Space',crouch:'KeyC',shoulder:'KeyF',deed:'KeyE',/** a fresh magazine; with anything but a gun, the weapon away */reload:'KeyR',sheathe:'KeyX',torch:'KeyT',/** villagers near by come and do what one looks at */call:'KeyG',/** a volley at the word; wait for it, or shoot freely again */fire:'KeyV',holdFire:'KeyZ',orders:'KeyQ',leave:['KeyY','Escape'],/** still for the game itself */free:['KeyP','KeyM','KeyO','KeyU','Backquote','Tab','Equal','Minus','NumpadAdd','NumpadSubtract'] as readonly string[]} as const;
 /** Run the realm on foot: the same pages as from above. */
-export const WALK_PANELS:readonly [string,'village'|'council'|'ages'|'wonders',string][]=[['KeyI','village','Village'],['KeyK','council','Council'],['KeyJ','ages','Ages']];
+export const WALK_PANELS:readonly [string,'build'|'village'|'council'|'ages'|'wonders',string][]=[['KeyB','build','Build'],['KeyI','village','Village'],['KeyK','council','Council'],['KeyJ','ages','Ages']];
 export const WALK_PANEL_EVENT='hearthwild:walk-panel';
 const WALKS=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'];
 export type Place={x:number;z:number;name:string;kind:'home'|'town'|'foe'|'quest'};
 export type WalkView={name:string;type:Unit['type'];health:number;breath:number;run:boolean;guard:boolean;shield:boolean;far:boolean;ready:boolean;/** how far the bow is drawn or the heavy blow is wound up */drawn:number;swing:number;heavy:boolean;hit:string;order:CompanyOrder;company:number;leads:boolean;mark:boolean;/** whoever was struck last, or stands in reach: name, health, seconds since the blow */foe:{name:string;health:number;since:number;down:boolean}|null;
- seen:Seen|null;working:boolean;/** how far the work in hand has come */task:WorkShown|null;out:boolean;things:Held[];arrows:number|null;/** magazine, spare rounds and loading */gun:GunCount|null;scope:boolean;crouch:boolean;shoulder:boolean;hurt:number;/** -1 left, 1 right: where it came from */side:number;yaw:number;x:number;z:number;places:readonly Place[];wheel:{x:number;y:number;pick:number}|null;paused:boolean;torch:boolean;load:string;moved:number};
+ seen:Seen|null;/** others could be called to it */call:boolean;working:boolean;/** how far the work in hand has come */task:WorkShown|null;out:boolean;things:Held[];arrows:number|null;/** magazine, spare rounds and loading */gun:GunCount|null;scope:boolean;crouch:boolean;shoulder:boolean;hurt:number;/** -1 left, 1 right: where it came from */side:number;yaw:number;x:number;z:number;places:readonly Place[];wheel:{x:number;y:number;pick:number}|null;paused:boolean;torch:boolean;load:string;moved:number};
 type Host={/** the world as it stands, for looking and walking */world():Game;/** the same with no step left open, for orders */whole():Game;crossed:()=>void};
 /** What is seen in the hands during a piece of work. */
 const TOOL_FOR:Record<string,string>={chop:'axe',quarry:'pick',mine:'pick',work:'hoe',build:'hammer',butcher:'knife'};
@@ -74,7 +74,7 @@ export class WalkMode{
   this.e.audio.play(o==='charge'?'horn':'move');if(n)this.e.audio.play(o==='charge'?'fight:roar':'fight:cry',{x:b.leader.x,z:b.leader.z});if(!n)this.e.presentationNotice('Nobody is near to hear you',2);this.host.crossed();
  }
  /** Buttons of the mouse. */
- press(button:number){const u=this.band?.leader;if(!u||this.inside)return;const g=this.host.whole();if(button===0&&this.deck?.helm){const s=shipOf(g,u);if(s&&canFire(s)&&!fire(g,s))this.e.presentationNotice('Loading',1);return;}if(button===0){if(this.guardKey&&handRange(u)>=8)this.bothButtons=true;if(handOf(u)?.work)this.takeBack(g,u);if(pressStrike(g,u)==='drawn')this.host.crossed();}else if(button===2){if(handOf(u)?.work)this.takeBack(g,u);this.guardKey=true;this.downAt=performance.now();this.aimWas=this.aimKept;const h=handOf(u);if(h)h.out=true;}}
+ press(button:number){const u=this.band?.leader;if(!u||this.inside)return;if(this.e.placeOnFoot(button))return;const g=this.host.whole();if(button===0&&this.deck?.helm){const s=shipOf(g,u);if(s&&canFire(s)&&!fire(g,s))this.e.presentationNotice('Loading',1);return;}if(button===0){if(this.guardKey&&handRange(u)>=8)this.bothButtons=true;if(handOf(u)?.work)this.takeBack(g,u);if(pressStrike(g,u)==='drawn')this.host.crossed();}else if(button===2){if(handOf(u)?.work)this.takeBack(g,u);this.guardKey=true;this.downAt=performance.now();this.aimWas=this.aimKept;const h=handOf(u);if(h)h.out=true;}}
  release(button:number){const u=this.band?.leader;if(!u)return;if(button===0){if(releaseStrike(this.host.whole(),u))this.kick=Math.min(this.kick,-.012);}else if(button===2){this.guardKey=false;if(handRange(u)>=8)this.aimKept=!this.aimWas&&(!this.bothButtons||performance.now()-this.downAt<280);}}
  /** What the ears hear the body feels too. */
  heard(name:string,at?:{x:number;z:number}){const u=this.band?.leader;if(u&&at&&this.e.firstPerson.active)this.feel.bang(name,Math.hypot(at.x-u.x,at.z-u.z));}
@@ -103,6 +103,7 @@ export class WalkMode{
   if(c===K.jump){if(h.work)this.takeBack(g,u);leap(g,u);}
   else if(c===K.crouch){if(h.lift<=0)h.crouch=!h.crouch;}
   else if(c===K.sheathe)sheathe(u);
+  else if(c===K.call){const s=h.work?this.deed:lookedAt(g,u,this.eye(u,h),this.e.firstPerson.body.yaw,this.e.firstPerson.body.pitch);if(s&&canCall(s)){const n=callHands(g,u,s);this.e.presentationNotice(n?n===1?'One comes to help':`${n} come to help`:'Nobody is free',2);}}
   else if(c===K.torch){if(TORCH.has(u))TORCH.delete(u);else TORCH.add(u);}
   else if(c===K.reload){if(holdsGun(g,u)&&h.out){if(reloadGun(g,u)){h.aim=false;this.e.audio.play('fight:misfire',{x:u.x,z:u.z});}}else sheathe(u);}
   else if(c===K.deed)this.use(g,u,h);
@@ -211,7 +212,7 @@ export class WalkMode{
  view():WalkView|null{
   const b=this.band;if(!b||!this.e.firstPerson.active)return null;const g=this.host.world(),u=b.leader,h=handOf(u),t=g.state.time,far=handRange(u)>=8;
   return{name:u.name||'You',type:u.type,health:Math.max(0,u.hp/u.maxHp),breath:windOf(g,u),run:!!h?.run,guard:guarding(g,u),shield:hasShield(u),far,ready:u.cd<=0,drawn:drawnOf(g,u),swing:h?t-h.swungAt:9,heavy:!!h?.heavy,hit:h&&t-h.hitAt<.9&&(h.said==='No arrows'||h.said==='It did not go off')?h.said:'',order:b.order,company:companyOf(g,b).length,leads:this.leads(u),
-   foe:foeOf(g,u,h,this.e.firstPerson.body.yaw),mark:!!h&&h.out&&!h.work&&!!markOf(g,u,this.e.firstPerson.body.yaw),seen:this.seen,working:!!h?.work,task:h?.work?workShown(g,u,this.deed?.deed,this.deed?.id):null,out:!!h?.out,things:allThings(g,u),arrows:drawsBow(u)||u.bowAside&&!u.firearm?arrowsOf(u):null,gun:h?.out&&!h.work&&holdsGun(g,u)?gunCount(g,u):null,scope:!!h?.aim&&!h.work&&this.zoom<30&&!!firearmOf(g,u)?.scope,crouch:!!h?.crouch,shoulder:this.shoulder,hurt:Math.max(0,1-(performance.now()-this.hurtAt)/900),side:this.feel.side,yaw:this.e.firstPerson.body.yaw,x:u.x,z:u.z,places:this.places,wheel:this.wheel,paused:g.state.paused,torch:TORCH.has(u),load:u.carry>0&&u.carryType?`${Math.round(u.carry)} ${u.carryType}`:'',moved:h?.moved??0};
+   foe:this.inside?null:foeOf(g,u,h,this.e.firstPerson.body.yaw),mark:!!h&&h.out&&!h.work&&!!markOf(g,u,this.e.firstPerson.body.yaw),seen:this.seen,call:canCall(h?.work?this.deed:this.seen),working:!!h?.work,task:h?.work?workShown(g,u,this.deed?.deed,this.deed?.id):null,out:!!h?.out,things:allThings(g,u),arrows:drawsBow(u)||u.bowAside&&!u.firearm?arrowsOf(u):null,gun:h?.out&&!h.work&&holdsGun(g,u)?gunCount(g,u):null,scope:!!h?.aim&&!h.work&&this.zoom<30&&!!firearmOf(g,u)?.scope,crouch:!!h?.crouch,shoulder:this.shoulder,hurt:Math.max(0,1-(performance.now()-this.hurtAt)/900),side:this.feel.side,yaw:this.e.firstPerson.body.yaw,x:u.x,z:u.z,places:this.places,wheel:this.wheel,paused:g.state.paused,torch:TORCH.has(u),load:u.carry>0&&u.carryType?`${Math.round(u.carry)} ${u.carryType}`:'',moved:h?.moved??0};
  }
 }
 /** Nobody wears his name: a stranger is what he looks to be. Of one's own, the name. */

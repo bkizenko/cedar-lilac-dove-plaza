@@ -91,6 +91,15 @@ function torchWork(g:Game,u:Unit,b:Building):NonNullable<Seen['offer']>{
   const reach=Math.max(b.w,b.d)/2+7;for(const o of g.state.units)if(o!==u&&o.team===u.team&&o.hp>0&&!o.prisoner&&!o.boat&&!o.rout&&!o.withdraw&&(!o.target||o.target.kind==='building')&&!isDependent(g,o)&&(o.militia||o.type!=='worker')&&Math.hypot(o.x-b.x,o.z-b.z)<reach&&Math.hypot(o.vx,o.vz)<.6){o.facing=Math.atan2(b.x-o.x,b.z-o.z);o.workReason=KINDLE_WORDS;kindle(g,o.id,b,dt);if(isBurning(g,b.id))break;}
   if(isBurning(g,b.id)||kindle(g,u.id,b,dt)){if(b.team!==0){u.prowl={deed:'burn',building:b.id,owner:b.team,phase:'home',t:0};lookRound(g,u,b.team,'burn',4);}return false;}return !willNotBurn(g,b);}};
 }
+const CALL:ReadonlySet<Deed>=new Set<Deed>(['chop','quarry','mine','gather','fish','build','work','butcher']);
+export const canCall=(s:Seen|null)=>!!s?.node&&s.can&&!s.offer&&CALL.has(s.deed);
+/** "Over here!" The nearest villagers with nothing better to do come and work on what one looks at. Returns how many. */
+export function callHands(g:Game,u:Unit,seen:Seen,most=3):number{
+ if(!canCall(seen))return 0;const free=g.state.units.filter(o=>o!==u&&o.team===u.team&&o.hp>0&&o.type==='worker'&&!o.prisoner&&!o.boat&&!o.militia&&!o.jobLock&&!isDependent(g,o)&&!o.emergency&&(o.order==='idle'||o.order==='gather'&&o.carry<=0||o.order==='hold'&&!o.stationOnArrival)&&Math.hypot(o.x-u.x,o.z-u.z)<70);
+ const l=free.sort((a,b)=>Number(a.order!=='idle')-Number(b.order!=='idle')||Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z)).slice(0,most);if(!l.length)return 0;
+ const picked=g.state.units.filter(o=>o.selected);for(const o of picked)o.selected=false;for(const o of l)o.selected=true;
+ try{if(seen.deed==='build')g.orderConstruction(seen.node as Building);else g.issueGather(seen.node as ResourceNode|Building|Critter);}finally{for(const o of l)o.selected=false;for(const o of picked)o.selected=true;}return l.length;
+}
 /** Set the hands to it. True when the person has begun (or is done at once). `begin` gives the ordinary rules their turn. */
 export function doDeed(g:Game,u:Unit,seen:Seen,begin:()=>void):boolean{
  if(!seen.can)return false;

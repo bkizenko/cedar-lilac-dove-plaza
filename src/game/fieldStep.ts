@@ -56,6 +56,9 @@ function letGo(g:Game){
 /** Nobody on a battlefield stands about while there is a battle. Whoever was sent to attack and has got his breath goes in again; the other side goes for whoever shoots at it, comes near or simply waits too long. */
 const nextLook=new WeakMap<Game,number>();
 export const KEEP_AT_IT={every:1,/** an enemy this near is met */meet:34,/** and this near when they are being shot at */shotAt:75,/** seconds a side that holds its ground will wait */patience:40,/** the enemy so near, a line without orders goes to meet him */near:26} as const;
+const nearestOf=(u:Unit,l:readonly Unit[])=>l.reduce((a,b)=>(b.x-u.x)**2+(b.z-u.z)**2<(a.x-u.x)**2+(a.z-u.z)**2?b:a,l[0]??u);
+/** Nobody storms a hill without being told to. */
+const uphill=(g:Game,u:Unit,f:Unit)=>g.height(f.x,f.z)-g.height(u.x,u.z)>=2.5;
 const waitsHere=(u:Unit)=>!!u.holdFire||!!u.wallStand;
 function keepAtIt(g:Game){
  const s=g.state,due=nextLook.get(g)??0;if(s.time<due&&due-s.time<=KEEP_AT_IT.every)return;nextLook.set(g,s.time+KEEP_AT_IT.every);const started=g.fieldStarted?.();if(!started)return;
@@ -65,7 +68,7 @@ function keepAtIt(g:Game){
  if(started.enemy==='hold')backToHeights(g,up.filter(u=>u.team!==0));
  for(const u of up){
   if(u.team===3||u.gunId!==undefined||u.wallStand||u.boat||handOf(u)||u.assault||u.emergency||u.drill!=null||doneFighting(u)&&!up.some(f=>f.team!==u.team&&(f.x-u.x)**2+(f.z-u.z)**2<144)||!['hold','idle'].includes(u.order)||u.target&&u.target.hp>0)continue;const mine=u.team===0;
-  if(mine&&!wasSent(u)&&!(pressed&&!told.has(u)&&!waitsHere(u)))continue;if(!mine&&!started.enemy)continue;
+  if(mine&&!wasSent(u)&&!(pressed&&!told.has(u)&&!waitsHere(u)&&!betterHere(g,u,nearestOf(u,foesUp))&&!uphill(g,u,nearestOf(u,foesUp))))continue;if(!mine&&!started.enemy)continue;
   let near:Unit|undefined,d=Infinity;for(const f of up)if(f.team!==u.team&&g.isFoe(u.team,f.team)){const k=(f.x-u.x)**2+(f.z-u.z)**2;if(k<d){d=k;near=f;}}if(!near)continue;d=Math.sqrt(d);
   if(!mine&&started.enemy==='hold'&&betterHere(g,u,near))continue;
   if(!mine&&started.enemy==='hold'&&d>KEEP_AT_IT.meet&&!(d<KEEP_AT_IT.shotAt&&up.some(o=>o.team===u.team&&o.hp<o.maxHp&&(o.x-u.x)**2+(o.z-u.z)**2<400))&&s.time-started.at<KEEP_AT_IT.patience)continue;
