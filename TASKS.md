@@ -4,6 +4,10 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 28 · An empty water trip waits for the only well to return.** The same collector kept four seconds of filling through strict Continue and delivered 24 L once after the low-stock review resumed the trip. C09 and V01 remain open. Next reproduce loss of a paid kitchen carrier’s destination under C00/C09. [Only-well evidence](docs/playtests/defense-water-cache-dec25/README.md#an-empty-vessel-waits-for-the-villages-only-well)
+
+**Dec 28 · A former defender completes the long water trip after Continue.** The earlier 300-second check ended while the worker was still walking home. The same resident returned one spear, resumed the partial fill, carried 24 L through a second Continue and deposited it once. The original two-town C00 remains open. [Long water replay](docs/playtests/defense-water-cache-dec25/README.md#the-long-water-trip-after-borrowed-spear-return)
+
 **Dec 28 · An unfinished water draw reroutes after its well changes hands.** Through Continue, the same carrier keeps four seconds of work, fills at an owned alternate, and delivers exactly 24 L. A vessel filled before capture also delivers once. C09 and V01 remain open. [Captured well replay](docs/playtests/defense-water-cache-dec25/README.md#an-unfinished-draw-after-a-well-changes-hands)
 
 **Dec 28 · Measured the rider recovery threshold after spear frontage emptied.** Two Fall back orders one tick apart produced the same first frontal hit and zero held places. Refreshed cohesion of 0.50085 gave 2× recovery and 7.62 HP lost. At 0.49437, recovery was 1× and damage was 15.90 HP. A separate floored spear retained its place. C01 remains open. [Cohesion replay](docs/playtests/combat-field-dec26/contact-bearing.md#the-rider-recovery-threshold-after-cohesion-refreshes)

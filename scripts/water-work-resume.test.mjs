@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {writeFileSync} from 'node:fs';
 import {Game} from '../src/game/sim.ts';
 import {beginWaterCollection,initializeSurvival,SURVIVAL_RULES,waterCollectionAI} from '../src/game/survivalNeeds.ts';
 import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
-import {supplyApproach} from '../src/game/campAnchor.ts';
+import {mulberry32} from '../src/game/rng.ts';
+import {serializeStoredSave} from '../src/game/storageCodec.ts';
+import {supplyApproach,supplyReached} from '../src/game/campAnchor.ts';
 import {raiseAttackAlarm,emergencyResponse} from '../src/game/defense.ts';
 import {demobilizationAI} from '../src/game/demobilization.ts';
 
@@ -105,30 +108,75 @@ function alarmAtStore(g,u){
 }
 
 test('a borrowed spear returns before the same unfinished water trip resumes after reload',()=>{
- const {g,u}=setup(),w=u.waterWork;
- u.x=w.bankX;u.z=w.bankZ;
- waterCollectionAI(g,u,1);
- assert.equal(w.progressSeconds,1);
- alarmAtStore(g,u);
- const raw=JSON.parse(JSON.stringify(encodeGame(g)));
- validateGameSnapshotForWrite(structuredClone(raw));
- const game=decodeGame(raw),v=game.state.units.find(p=>p.id===u.id);
- assert.equal(v.demobilizing,true);
- assert.equal(game.tribe(0).spears,0);
- demobilizationAI(game,v,.1);
- assert.equal(v.militia,false);
- assert.equal(game.tribe(0).spears,1);
- assert.equal(v.order,'idle');
- game.workerAI(v,.1);
- assert.equal(v.order,'hold',v.workReason);
- assert.equal(v.waterWork.bankX,w.bankX);
- assert.equal(v.waterWork.bankZ,w.bankZ);
- assert.equal(v.waterWork.progressSeconds,1);
- const stock=game.tribe(0).survival,before=stock.waterDeliveredLiters;
- for(let i=0;i<3000&&v.waterWork;i++){game.state.time+=.1;game.navBudget=20;game.workerAI(v,.1);}
- assert.equal(v.waterWork,undefined,v.workReason);
- assert.equal(stock.waterDeliveredLiters,before+SURVIVAL_RULES.waterTripLiters);
- assert.equal(game.tribe(0).spears,1);
+ const random=Math.random;
+ Math.random=mulberry32(42);
+ try{
+  const {g,u}=setup(),w=u.waterWork;
+  u.x=w.bankX;u.z=w.bankZ;
+  waterCollectionAI(g,u,1);
+  assert.equal(w.progressSeconds,1);
+  alarmAtStore(g,u);
+  const continueSnapshot=game=>{
+   const raw=JSON.parse(JSON.stringify(encodeGame(game)));
+   validateGameSnapshotForWrite(raw);
+   return raw;
+  };
+  let game=decodeGame(continueSnapshot(g)),v=game.state.units.find(p=>p.id===u.id);
+  const start=game.state.time,deliveryBefore=game.tribe(0).survival.waterDeliveredLiters;
+  const step=()=>{
+   game.state.raidT=10000;
+   game.state.autoWorkEnabled=false;
+   game.state.paused=false;
+   const x=v.x,z=v.z;
+   game.step(.1);
+   assert.ok(Math.hypot(v.x-x,v.z-z)<1,'the carrier walks throughout the replay');
+  };
+  assert.equal(v.demobilizing,true);
+  assert.equal(game.tribe(0).spears,0);
+  demobilizationAI(game,v,.1);
+  assert.equal(v.militia,false);
+  assert.equal(game.tribe(0).spears,1);
+  assert.equal(v.order,'idle');
+  game.workerAI(v,.1);
+  assert.equal(v.order,'hold',v.workReason);
+  assert.deepEqual([v.waterWork.bankX,v.waterWork.bankZ,v.waterWork.progressSeconds],[w.bankX,w.bankZ,1]);
+
+  // The generated freshwater bank is roughly 250 metres from the camp across a ridge.
+  // Capture both stretches and the loaded Continue instead of capping the whole
+  // round trip at a time when the worker is still physically walking home.
+  for(let i=0;i<2600&&v.waterWork?.phase!=='returning';i++)step();
+  assert.equal(v.waterWork?.liters,SURVIVAL_RULES.waterTripLiters);
+  assert.equal(game.tribe(0).survival.waterDeliveredLiters,deliveryBefore);
+  const drawn={x:v.x,z:v.z,at:game.state.time};
+  assert.ok(Math.hypot(drawn.x-w.bankX,drawn.z-w.bankZ)<=1.5);
+  for(let i=0;i<900&&Math.hypot(v.x-drawn.x,v.z-drawn.z)<20;i++)step();
+  const loadedTravel=Math.hypot(v.x-drawn.x,v.z-drawn.z);
+  assert.ok(loadedTravel>=20);
+  const loaded=continueSnapshot(game);
+  game=decodeGame(loaded);v=game.state.units.find(p=>p.id===u.id);
+  assert.equal(v.waterWork?.liters,24);
+  assert.equal(v.waterWork.phase,'returning');
+  assert.equal(game.tribe(0).spears,1);
+  assert.equal(game.tribe(0).survival.waterDeliveredLiters,deliveryBefore);
+  if(process.env.HW_C00_WATER_FIXTURE)writeFileSync(process.env.HW_C00_WATER_FIXTURE,JSON.stringify({
+   payload:serializeStoredSave(loaded),actor:v.id,time:game.state.time,deliveryBefore,
+  }));
+  while(v.waterWork&&game.state.time<start+520)step();
+  assert.equal(v.waterWork,undefined,v.workReason);
+  const drop=game.nearestDrop(v.x,v.z,v.team),spot=drop&&supplyApproach(game,v,drop);
+  assert.ok(spot&&drop.team===v.team&&supplyReached(game,v,drop,spot));
+  assert.equal(game.tribe(0).survival.waterDeliveredLiters,deliveryBefore+24);
+  assert.equal(game.tribe(0).spears,1);
+  assert.deepEqual(game.simulationErrors,[]);
+  console.log('borrowed spear water receipt',JSON.stringify({actor:v.id,start,drawn,loadedTravel,drop:[drop.x,drop.z],deliveredAt:game.state.time}));
+  const checked=decodeGame(continueSnapshot(game)),carrier=checked.state.units.find(p=>p.id===u.id);
+  assert.equal(carrier.waterWork,undefined);
+  assert.equal(waterCollectionAI(checked,carrier,.1),false);
+  assert.equal(checked.tribe(0).survival.waterDeliveredLiters,deliveryBefore+24);
+  assert.equal(checked.tribe(0).spears,1);
+ }finally{
+  Math.random=random;
+ }
 });
 
 test('returning a borrowed spear leaves a previously paused trip paused',()=>{
