@@ -10,3 +10,10 @@ test('people and buildings share one layout, or every read of a field is a searc
  const back=decodeGame(JSON.parse(JSON.stringify(save)));assert.ok(layouts(back.state.units)<=3,'opened '+layouts(back.state.units));assert.ok(layouts(back.state.buildings)<=2);
  assert.deepEqual(JSON.parse(JSON.stringify(encodeGame(back).state.units)),JSON.parse(JSON.stringify(save.state.units)));
 });
+test('a trader does not leave promised goods in the grass to fight, and an old save where he did keeps every other bargain',async()=>{
+ const {mendTradeLoads}=await import('../src/game/tradeNeeds.ts');const fs=await import('node:fs');
+ const rule=fs.readFileSync(new URL('../src/game/arms/setDown.ts',import.meta.url),'utf8');assert.match(rule,/!promised\(u\)/);
+ const offer=(id,unit,kind,amount)=>({id,phase:'outbound',lines:[{unitId:unit,kind,amount}],lostAmount:0});
+ const s={units:[{id:1,hp:10,carry:0},{id:2,hp:10,carry:8,carryType:'wood'}],tradeNeeds:{offers:[offer(5,1,'stone',11),offer(6,2,'wood',8)]}};
+ assert.equal(mendTradeLoads(s),1);assert.equal(s.tradeNeeds.offers[0].lines.length,0);assert.equal(s.tradeNeeds.offers[0].lostAmount,11);assert.equal(s.tradeNeeds.offers[1].lines.length,1);
+});

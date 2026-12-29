@@ -41,9 +41,9 @@ function Detail({row,model,onFound,onGoTo,styles,onSaveStyle,onRemoveStyle,busy}
   {(row.state==='available'||row.state==='suggested')&&row.sites.length>0&&<>
    <section aria-label="Choose the ground"><h4>Choose the ground</h4><div className="hw-w-sites" role="radiogroup" aria-label="Sites">{row.sites.map((s,i)=><button key={i} type="button" role="radio" aria-checked={site===i} className={cx('hw-w-site',site===i&&'is-on')} onClick={()=>setSite(i)}><MapPin size={24} aria-hidden/>Site {i+1}: {s.words}</button>)}</div></section>
    <section aria-label="Style"><h4>Style</h4><p className="hw-w-dim">Left open, your people decide how it looks.</p>
-    <div className="hw-w-fields"><label>Layout<select value={look.axis??''} onChange={e=>set('axis',e.target.value)}><option value="">Chosen by the seed</option>{AXES.map(a=><option key={a} value={a}>{a}</option>)}</select></label>
-     <label>Enclosure<select value={look.enclosure??''} onChange={e=>set('enclosure',e.target.value)}><option value="">Chosen by the seed</option>{ENCLOSURES.map(a=><option key={a} value={a}>{a}</option>)}</select></label>
-     <label>Water feature<select value={look.water===undefined?'':look.water?'yes':'no'} onChange={e=>set('water',e.target.value===''?undefined:e.target.value==='yes')}><option value="">Chosen by the seed</option><option value="yes">With water</option><option value="no">Without</option></select></label></div>
+    <div className="hw-w-fields"><label>Layout<select value={look.axis??''} onChange={e=>set('axis',e.target.value)}><option value="">Your people choose</option>{AXES.map(a=><option key={a} value={a}>{a}</option>)}</select></label>
+     <label>Enclosure<select value={look.enclosure??''} onChange={e=>set('enclosure',e.target.value)}><option value="">Your people choose</option>{ENCLOSURES.map(a=><option key={a} value={a}>{a}</option>)}</select></label>
+     <label>Water feature<select value={look.water===undefined?'':look.water?'yes':'no'} onChange={e=>set('water',e.target.value===''?undefined:e.target.value==='yes')}><option value="">Your people choose</option><option value="yes">With water</option><option value="no">Without</option></select></label></div>
     <div className="hw-w-row">{onSaveStyle&&<button type="button" className="hw-btn-wide" onClick={()=>onSaveStyle(row.id,look)}><Save size={24} aria-hidden/>Save this style</button>}</div>
     {mine.length>0&&<ul className="hw-w-saved" aria-label="Saved styles">{mine.map(s=><li key={s.id}><button type="button" className="hw-btn-wide" onClick={()=>setLook(s.look)}>{s.label}</button>{onRemoveStyle&&<button type="button" className="hw-btn" aria-label={`Remove ${s.label}`} onClick={()=>onRemoveStyle(s.id)}><Trash2 size={24} aria-hidden/></button>}</li>)}</ul>}</section>
    <button type="button" className="hw-primary hw-w-found" disabled={!row.ready||busy} title={row.blocker} onClick={()=>onFound(row.id,chosen?{x:chosen.x,z:chosen.z}:undefined,Object.keys(look).length?look:undefined)}><Hammer size={24} aria-hidden/>Begin raising it</button>
@@ -51,9 +51,11 @@ function Detail({row,model,onFound,onGoTo,styles,onSaveStyle,onRemoveStyle,busy}
   {row.state==='locked'&&!row.earthworks&&<p className="hw-w-dim">Needs the {['Stone','Bronze','Iron','Classical','Medieval','Late'][row.minAge]??'later'} era or better ground. {model.reserve?`A reserve of ${model.reserve.wood} wood, ${model.reserve.stone} stone and ${model.reserve.food} food is always kept.`:''}</p>}
  </div>;
 }
+/** What can be done now stands first; what waits for a later age comes last, the nearest age first. */
+const RANK:Partial<Record<WonderRowState,number>>={rising:0,suggested:1,available:2,finished:3,fallen:4,locked:5},rank=(r:WonderRow)=>RANK[r.state]??5;
 export function WondersPanel(p:WondersPanelProps){
  const {model,focus,setFocus}=p,[filter,setFilter]=useState<'all'|WonderRowState>('all'),[suggest,setSuggest]=useState(!!p.initialSuggest),[tab,setTab]=useState<'wonders'|'ruins'>(p.initialTab??'wonders');
- const rows=useMemo(()=>model.rows.filter(r=>filter==='all'||r.state===filter),[model,filter]),top=model.rows.filter(r=>model.suggested.includes(r.id)).sort((a,b)=>b.score-a.score);
+ const rows=useMemo(()=>model.rows.filter(r=>filter==='all'||r.state===filter).sort((a,b)=>rank(a)-rank(b)||a.minAge-b.minAge),[model,filter]),top=model.rows.filter(r=>model.suggested.includes(r.id)).sort((a,b)=>b.score-a.score);
  if(!model.enabled)return <p className="hw-empty">Great works are not part of this save.</p>;
  return <div className="hw-wonders">
   <div className="hw-w-tabs" role="tablist"><button role="tab" type="button" aria-selected={tab==='wonders'} onClick={()=>setTab('wonders')}><Landmark size={24} aria-hidden/>Wonders</button><button role="tab" type="button" aria-selected={tab==='ruins'} onClick={()=>setTab('ruins')}><Scroll size={24} aria-hidden/>Ruins{model.ruins.length>0&&<b>{model.ruins.length}</b>}</button></div>

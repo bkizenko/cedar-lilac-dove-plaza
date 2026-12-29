@@ -4,6 +4,7 @@
  * from real stock, judged by placementIssue like any hand-placed building. No goods, people, sight or knowledge are created here.
  * Slice 1 acts on two projects (the town wall ring, contiguous field blocks); the others are measured, ranked and explained while the
  * planners that already own them (autoGrowth, autoDefence, rivalTick, societyRuntime) keep carrying them out. */
+import {craftAim} from '../autoLabour';
 import {VOLCANO,ashSoil} from '../volcano';
 import {savingFor,seasonSafe} from '../autoWorth';
 import type {Game} from '../sim';
@@ -179,6 +180,8 @@ function wallType(g:Game,team:number):BldType{
 const canPay=(g:Game,team:number,type:BldType,/** the line this is for: a wall half up is worth nothing until it is closed, so it is finished before the timber goes to anything new */plan?:RingPlan)=>{const c=buildingCost(type,g,team),t=g.tribe(team),half=!!plan?.started&&ringStatus(g,team,plan).closed>=R.finishFrom,aim=half?null:savingFor(g,team);
  // a village in want that is saving for a store or a roof builds its wall from what is left over, unless raiders have been at the door or a host is coming
  if(aim&&!WALL_TYPES.has(aim.type)&&!alarmed(g,team)&&((t.wood||0)-(c.wood||0)<aim.wood||(t.stone||0)-(c.stone||0)<aim.stone))return false;
+ // the workshop the next age is named for (the first forge) is one bill of seventy logs, and a wall eats them twelve at a time for years: in quiet times it waits, unless it is all but closed
+ const craft=craftAim(g,team);if(craft&&!alarmed(g,team)&&((t.wood||0)-(c.wood||0)<craft.wood||!!c.stone&&(t.stone||0)-c.stone<craft.stone)&&!(plan?.started&&ringStatus(g,team,plan).closed>=.85))return false;
  return g.canAfford(team,c)&&(t.wood||0)>=(c.wood||0)+(half?0:R.woodSlack)&&(team===0||!!plan?.started||dangerOf(g,team,null,teamState(g,team)).level>=DANGER_RULES.urgent||societyMaySpend(g,team,type));};
 /** A host on the way, or raiders lately at the doors of any of its towns. */
 const alarmed=(g:Game,team:number)=>{const ts=teamState(g,team);return dangerOf(g,team,hallOf(g,team),ts).level>=DANGER_RULES.urgent||Object.values(ts?.towns??{}).some(w=>w.alarmAt!==undefined&&g.state.time-w.alarmAt<yearSecondsOf(g.state)/6);};

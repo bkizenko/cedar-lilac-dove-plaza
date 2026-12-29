@@ -24,7 +24,9 @@ import {bestHand,circleFactor,contactsOf,craftMastery,craftPeople,spareHands,tea
 import {pullContext,pullOf,isAsked,methodGoods,held,lodeHeld,type Pull} from './pull';
 import {PRODUCTION_RECIPES,productionIssue,beginProduction,unloadProductionProject,type ProductionRecipe} from '../production';
 import {buildingEraIssue} from '../methodGates';
-import {buildingCost} from '../construction';
+import {buildingCost,orderConstruction} from '../construction';
+import {governsItself} from '../warLead';
+import {mayLeave} from '../autoWorth';
 import {matchesWorkplace} from '../workplaceTypes';
 import {recordPractice,skillsEnabled} from '../skillRuntime';
 import {surveyClayForTeam,beginClayGatherForTeam,clayIssueForTeam,POTTERY_RULES} from '../pottery';
@@ -89,9 +91,10 @@ function aimAt(g:Game,team:number,type:BldType,c:{wood?:number;stone?:number}){
  const all=craftStuff.get(g)??new Map();craftStuff.set(g,all);const own=all.get(team)??{wood:0,stone:0},now=craftAim(g,team);if(now&&now.type!==type)return;
  own.aim={type,wood:(c.wood||0)+TINKER.woodSlack,stone:(c.stone||0)+TINKER.stoneSlack,until:g.state.time+simulationDaySeconds*4};own.wood=Math.max(own.wood,own.aim.wood);own.stone=Math.max(own.stone,own.aim.stone);all.set(team,own);
 }
+const fetching=new WeakSet<Game>();
 function place(g:Game,team:number,type:BldType):boolean{
  if(NO_SITE.has(type)||buildingEraIssue(g,type,team)||g.state.buildings.filter(b=>b.team===team&&b.hp>0&&!g.finished(b)&&(b.type===type||!['hut','house','farm','palisade','stonewall','gate'].includes(b.type))).length>=(g.state.buildings.some(b=>b.team===team&&b.hp>0&&!g.finished(b)&&b.type===type)?1:Math.max(1,Math.ceil(g.popNow(team)/40))))return false;
- const t=g.tribe(team),c=buildingCost(type,g,team);if(!g.canAfford(team,c)||t.wood-(c.wood||0)<TINKER.woodSlack){aimAt(g,team,type,c);return false;}
+ const t=g.tribe(team),c=buildingCost(type,g,team);if(!g.canAfford(team,c)||t.wood-(c.wood||0)<TINKER.woodSlack){aimAt(g,team,type,c);/* its metal too: a village once saved logs and stone for a forge for years beside a copper lode nobody was sent to */if(!fetching.has(g)){fetching.add(g);try{for(const[k,n]of[['ironMetal',c.iron||0],['copperMetal',c.copper||0]] as const)if(held(g,team,k)<n&&!obtain(g,team,k,TINKER.deep)){const d=methodForRecipe(k==='copperMetal'?'smeltCopper':'smeltIron');/* a people that builds a forge before it can smelt learns to smelt next */if(d&&!methodWorking(g,team,d.id)&&methodAdjacent(g,team,d.id))stepToward(g,team,d);}}finally{fetching.delete(g);}}return false;}
  const h=g.campOf(team),p=g.findOpenSpot(h.x,h.z,type,team);const done=!!p&&!!g.placeBuilding(type,p.x,p.z,team),own=craftStuff.get(g)?.get(team);if(done&&own?.aim?.type===type)delete own.aim;return done;
 }
 const hasSite=(g:Game,team:number,type:string)=>g.state.buildings.some(b=>b.team===team&&b.hp>0&&matchesWorkplace(b.type,type)&&g.finished(b));
@@ -177,6 +180,17 @@ function liveTheAge(g:Game,team:number):boolean{
  for(const m of row.marks)if(m.use&&methodWorking(g,team,m.id)&&readCounter(g,team,m.use[0])<m.use[1]){const i=m.use[0].indexOf(':'),kind=m.use[0].slice(0,i),key=m.use[0].slice(i+1);
   if(kind==='practice'?workToward(g,team,key as ProductionRecipe):kind==='built'&&(place(g,team,key as BldType)||saveUp(g,team,key as BldType)))return true;}
  return false;
+}
+/** The workshops the next age is named for. */
+function ageWorks(g:Game,team:number):Set<string>{const out=new Set<string>();for(const m of AGE_MARKS[(g.tribe(team)?.age??0)+1]?.marks??[]){const[kind,key]=(m.use?.[0]??'').split(':');if(kind==='built')out.add(key);else if(kind==='practice'){const q=PRODUCTION_RECIPES[key as ProductionRecipe];if(q)out.add(q.workplace);}}return out;}
+/** The first forge of a people stood at a sixth for a whole autumn while everybody carried grain. Two people are put to such a work and stay at it, as long as there is bread. */
+export function raiseForAge(g:Game,team:number){
+ if(!governsItself(g.state,team)||g.isNight()||g.state.weather==='storm')return;const wanted=ageWorks(g,team);if(!wanted.size)return;
+ const b=g.state.buildings.find(b=>b.team===team&&b.hp>0&&!g.finished(b)&&!b.plannedCost&&!b.planPaused&&wanted.has(b.type));
+ if(!b||g.state.units.some(u=>u.team===team&&u.hp>0&&(u.buildOrder===b.id||u.order==='build'&&u.node===b))||!mayLeave(g,team,240,2,60))return;
+ const crew=methodPeople(g,team).filter(u=>!u.jobLock&&!u.carry&&!u.militia&&!u.emergency&&!u.resting&&!u.productionProjectId&&!u.buildOrder&&['idle','gather'].includes(u.order)&&!hasTaskCommitment(u)&&(g.buildingWorkReached(u,b)||!!g.interactionSpot(u,b))).sort((p,q)=>Math.hypot(p.x-b.x,p.z-b.z)-Math.hypot(q.x-b.x,q.z-b.z)||p.id-q.id).slice(0,2);
+ if(!crew.length)return;if(team===0){orderConstruction(g,b,crew);return;}
+ for(const u of crew){u.order='build';u.node=b;u.tx=b.x;u.tz=b.z;u.target=null;g.invalidateRoute(u);}
 }
 /** Current is made where a station has an engine, a dynamo, wire and coal: whichever is lacking is seen to first. */
 function raisePower(g:Game,team:number):boolean{

@@ -14,6 +14,7 @@ export type WonderRow={id:WonderId;label:string;blurb:string;state:WonderRowStat
  project?:{x:number;z:number;progress:number;stage:string;level:number;crew:number;waiting?:string;nextGoods?:string};earthworks?:boolean};
 export type WondersModel={enabled:boolean;rows:WonderRow[];suggested:WonderId[];ruins:RuinView[];lore:number;ruinsFound:number;reserve:{wood:number;stone:number;food:number}};
 const goodsWords=(g:{wood:number;stone:number;food:number;copper?:number;iron?:number})=>[g.wood&&`${g.wood} wood`,g.stone&&`${g.stone} stone`,g.food&&`${g.food} food`,g.copper&&`${g.copper} copper`,g.iron&&`${g.iron} iron`].filter(Boolean).join(', ');
+const WONDER_AGES=['Stone','Bronze','Iron','Classical','Medieval','Renaissance','Industrial','Electric','Atomic','Information','Solar'];
 export function wondersModel(g:Game,focus?:string):WondersModel{
  const enabled=(g.state as {wonderFounding?:{enabled?:boolean}}).wonderFounding?.enabled===true,sugg=new Map<string,Suggestion>(suggestWonders(g,0,{siteChecks:8,focus}).map(s=>[s.id,s]));
  const mine=liveWonders(g).filter(r=>r.team===0),top=[...sugg.values()].filter(s=>s.feasible).slice(0,3).map(s=>s.id);
@@ -22,7 +23,7 @@ export function wondersModel(g:Game,focus?:string):WondersModel{
   const state:WonderRowState=rec?(rec.project?'rising':'finished'):fallen?'fallen':s?.ready&&top.includes(d.id)?'suggested':s?.feasible?'available':'locked';
   const effects=d.effects.filter(e=>e.id!=='prestige').map(e=>e.words);
   const lv=rec?.project?stageOfLabour(rec.project.labour,rec.project.need):STAGE_COUNT,next=rec?.project&&(rec.project.delivered??STAGE_COUNT)<STAGE_COUNT?WONDER_STAGES[rec.project.delivered??0].label:undefined;
-  return{id:d.id,label:d.label,blurb:d.blurb,state,stateWords:state==='rising'?'Being raised':state==='finished'?'Standing':state==='fallen'?'Fallen to ruin':state==='suggested'?'Suggested':state==='available'?(s?.ready?'You can begin it':'Ground found'):(d.earthworks?'Needs earthworks':'Not possible yet'),
+  return{id:d.id,label:d.label,blurb:d.blurb,state,stateWords:state==='rising'?'Being raised':state==='finished'?'Standing':state==='fallen'?'Fallen to ruin':state==='suggested'?'Suggested':state==='available'?(s?.ready?'You can begin it':'Ground found'):(d.earthworks?'Needs earthworks':(g.tribe(0)?.age??0)<d.minAge&&WONDER_AGES[d.minAge]?`From the ${WONDER_AGES[d.minAge]} Age`:'No good ground near'),
    analogue:d.inspiration.name,analogueSourced:d.inspiration.verified,cost:{wood:d.cost.wood,stone:d.cost.stone,food:d.cost.food,copper:d.cost.copper??0,iron:d.cost.iron??0,labourSeconds:d.cost.labour,crew:`${d.crew.min} to ${d.crew.max} workers`},
    effects:[...(d.effects.some(e=>e.id==='prestige')?['Renown for your people']:[]),...effects],hooks:d.hooks,blocker:rec||!s?(d.earthworks?'Needs earthworks that are not yet commissioned':undefined):s.blocker,reasons:s?.reasons??[],score:s?.score??0,ready:!!s?.ready,
    sites:(s?.sites??[]).map(x=>({x:x.x,z:x.z,words:`${x.distance} m from the hall${typeof x.facts.rock==='string'?`, ${x.facts.rock}`:''}`})),minAge:d.minAge,

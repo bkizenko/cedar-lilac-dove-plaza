@@ -601,6 +601,12 @@ export function validTradeQuote(o:TradeOffer){
  return o.phase!=='proposed'||(q.giveAmount===o.give.amount&&q.getAmount===o.get.amount);
 }
 
+/** Saves from before the rule in arms/setDown.ts: a trader who put his load down to fight. That load is written off as lost on the road and the journey goes on; every other bargain stays as it is. */
+export function mendTradeLoads(s:GameState):number{
+ let n=0;for(const o of s.tradeNeeds?.offers??[]){if(!['outbound','returning','aborting'].includes(o?.phase)||!Array.isArray(o.lines))continue;
+  o.lines=o.lines.filter((l:TradeLine)=>{if(TRADE_GOODS[l?.kind]?.cat!=='resource'||l.kind==='food')return true;const u=s.units.find(u=>u.id===l.unitId);if(!u||u.hp<=0||u.carry>0)return true;o.lostAmount=(o.lostAmount||0)+l.amount;n++;return false;});}
+ return n;
+}
 export function validTradeNeedsState(s:GameState){
  const t=s.tradeNeeds;const refs=s.units.filter(u=>u.tradeNeedsId!==undefined);
  if(t===undefined)return refs.length===0;

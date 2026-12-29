@@ -12,6 +12,8 @@
  * - When the last section is done the hull is launched with planId set and the ship record (its sections) kept in
  *   state.ships.hulls. SHP2: it sails on its derived stats (profile.ts); the plan's base class only picks art and practice.
  */
+import {heldForCraft} from '../autoLabour';
+import {governsItself} from '../warLead';
 import type {Game} from '../sim';
 import type {Unit} from '../types';
 import {dockOf,hasWork,navalState,navalBuilderAvailable,NAVAL_RULES} from '../navalPorts';
@@ -159,6 +161,8 @@ export function shipsTick(g:Game,dt:number){
   if(!b.sectionPaid){
    const why=sectionMethodIssue(g,b.team,d)??sectionYardIssue(g,b.dockId,d)??sectionGoodsIssue(g,b.team,d);
    if(why){b.waiting=why;continue;}
+   // a people that governs itself keeps its logs for the workshop the next age needs, and lays the next strake afterwards
+   if(governsItself(g.state,b.team)&&heldForCraft(g,b.team,'ship',costHere(g,d))){b.waiting='The logs are kept for a new workshop';continue;}
    paySection(g,b,d);delete b.waiting;
   }
   let work=0;

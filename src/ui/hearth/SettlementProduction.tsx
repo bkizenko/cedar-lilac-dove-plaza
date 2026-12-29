@@ -25,6 +25,10 @@ function TownSkills({engine,hallId}:{engine:Engine;hallId:number}){
    <progress aria-label={r.label+' practice'} value={r.pct} max={100}/>{r.bonus>0&&<strong>+{r.bonus}% speed</strong>}</div>)}
  </details>;
 }
+/** Nobody knows a hearth by its number in the books: they are counted by kind, and only where there is more than one. */
+function siteNames(rows:readonly Worksite[]){const of=new Map<string,Worksite[]>();for(const r of rows){const k=r.district+'|'+r.name;of.set(k,[...of.get(k)??[],r]);}const out=new Map<number,string>();for(const list of of.values())list.sort((a,b)=>a.b.id-b.b.id).forEach((r,i)=>out.set(r.b.id,list.length>1?`${r.name} ${i+1}`:r.name));return out;}
+/** Why an order cannot be given: a craft still to be learnt is another matter than a missing log. */
+const unlearnt=(why:string|null|undefined)=>!!why&&/must be learned|learned and proven|nobody here can do|not known|Age/.test(why);
 type Send=(command:EngineDispatchCommand)=>void;
 function Schedule({command,busy,save,reserve}:{command:Extract<EngineDispatchCommand,{kind:'begin-production'}>;busy:boolean;save:Send;reserve:boolean}){
  const [mode,setMode]=useState<Plan['mode']>('batches'),[amount,setAmount]=useState('5'),[priority,setPriority]=useState(1);
@@ -48,16 +52,19 @@ function Schedule({command,busy,save,reserve}:{command:Extract<EngineDispatchCom
 function SiteWork({engine,site,send,busy}:{engine:Engine;site:Worksite;send:Send;busy:boolean}){
  const g=engine.game,b=site.b,report=craftSiteReport(g,b);
  const [key,choose]=useState('');
- const choices=siteChoices(g,b),pick=choices.find(r=>r.key===key)??choices.find(r=>!r.issue)??choices[0];
- const query=pick?.recipe?{kind:'recipe-issues' as const,workplaceId:b.id}:null;
+ const choices=siteChoices(g,b);
+ const query=choices.some(r=>r.recipe)?{kind:'recipe-issues' as const,workplaceId:b.id}:null;
  const read=useOwnerReadModels(engine,query?[query]:[]),check=read(query);
+ const whyNot=(r:(typeof choices)[number])=>r.recipe?check.model?.issues.find(row=>row.recipe===r.recipe)?.issue??null:r.issue;
+ const now=choices.filter(r=>!whyNot(r)),later=choices.filter(r=>whyNot(r)&&!unlearnt(whyNot(r))),unknown=choices.filter(r=>unlearnt(whyNot(r)));
+ const pick=choices.find(r=>r.key===key)??now[0]??later[0]??choices[0];
  const admission=check.model?.issues.find(row=>row.recipe===pick?.recipe);
  const issue=pick?.recipe?(admission?admission.issue:check.issue||'This recipe is unavailable.'):pick?.issue;
  const wait=!!pick?.recipe&&canWaitForBatch(issue);
  const locked=busy||!!issue&&!wait;
  const storage=report?.localStore;
- const capacity=report&&[report.benches&&`${report.benchesReserved}/${report.benches} benches`,report.slots&&`${report.slotsReserved}/${report.slots} slots`,
-  storage?.outputsWaiting&&`${storage.outputsWaiting} awaiting pickup`].filter(Boolean).join(' · ');
+ const capacity=report&&[report.benches&&`${report.benchesReserved} of ${report.benches} benches taken`,report.slots&&`${report.slotsReserved} of ${report.slots} places taken`,
+  storage?.outputsWaiting&&`${storage.outputsWaiting} to be carried away`].filter(Boolean).join(' · ');
  return <>
   {!!capacity&&<p>{capacity}</p>}
   {b.type==='butcher'&&<PrepareHides engine={engine} yard={b}/>}
@@ -66,7 +73,7 @@ function SiteWork({engine,site,send,busy}:{engine:Engine;site:Worksite;send:Send
    return <div className="hw-production-task" key={j.id}>
     <div><b>{j.label}</b> · {j.phase} · {percent}%
      <progress value={percent} max={100} aria-label={j.label+' progress'}/>
-     <p>{j.actor}</p>{j.reason&&<p>{j.reason}</p>}
+     <p>{j.actor}</p>{j.reason&&!j.reason.startsWith(j.label)&&<p>{j.reason}</p>}
     </div>
     {command&&<button disabled={busy} type="button" aria-label={(j.paused?'Resume ':'Pause ')+j.label} onClick={()=>send(command)}>{j.paused?'Resume':'Pause'}</button>}
    </div>;
@@ -84,7 +91,7 @@ function SiteWork({engine,site,send,busy}:{engine:Engine;site:Worksite;send:Send
   })}
   {pick&&<div className="hw-production-order">
    <label>New order<select disabled={busy} value={pick.key} onChange={e=>choose(e.target.value)}>
-    {choices.map(row=><option key={row.key} value={row.key}>{row.name}</option>)}
+    {([['Can be made now',now],['Something is missing',later],['Not learnt yet',unknown]] as const).map(([label,rows])=>rows.length>0&&<optgroup key={label} label={label}>{rows.map(row=><option key={row.key} value={row.key}>{row.name}</option>)}</optgroup>)}
    </select></label>
    <button className="hw-production-go" type="button" disabled={locked} onClick={()=>send(pick.command)}>{wait?'Queue':'Order'}</button>
    <p>{pick.cost}{pick.result&&<> → {pick.result}</>}{pick.benefit&&<strong> · {pick.benefit}</strong>}</p>
@@ -95,7 +102,7 @@ function SiteWork({engine,site,send,busy}:{engine:Engine;site:Worksite;send:Send
  </>;
 }
 
-function Workplace({engine,site,onChooseSite,refresh}:{engine:Engine;site:Worksite;onChooseSite:()=>void;refresh:()=>void}){
+function Workplace({engine,site,name,onChooseSite,refresh}:{engine:Engine;site:Worksite;name:string;onChooseSite:()=>void;refresh:()=>void}){
  const [feedback,say]=useState(''),[rejected,markRejected]=useState(false),[busy,setBusy]=useState(false),pending=useRef(false),mounted=useRef(true);
  const b=site.b,epoch=engine.dispatchEpoch;
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
@@ -111,7 +118,7 @@ function Workplace({engine,site,onChooseSite,refresh}:{engine:Engine;site:Worksi
  }
  return <div className="hw-production-site">
   <div className="hw-production-head">
-   <div><h4>{site.name} · #{b.id}</h4><p>{site.district}</p></div>
+   <div><h4>{name}</h4><p>{site.district}</p></div>
    {!engine.firstPerson?.active&&<button type="button" onClick={()=>{if(current()){onChooseSite();engine.focusMinimap(b.x,b.z);engine.pushHud();}}}><LocateFixed size={20} aria-hidden="true"/> Locate</button>}
   </div>
   {b.type==='farm'?<p>{fieldProductionSummary(engine.game,b)}</p>:<SiteWork engine={engine} site={site} send={send} busy={busy||!!engine.game.state.ended}/>}
@@ -126,6 +133,12 @@ export function SettlementProduction({engine,onChooseSite,children,initialHallId
  const district=view.districts.find(d=>d.id===hallId);
  useEffect(()=>{if(hallId!==null&&!district){setHallId(null);setSiteId(null);}},[district,hallId]);
  const site=view.rows.find(r=>r.b.id===siteId)??view.rows[0];
+ const names=useMemo(()=>siteNames(view.rows),[view]),busySites=view.rows.filter(s=>s.active||s.paused||s.gear.length||s.batches.length),quiet=view.rows.filter(s=>!busySites.includes(s));
+ const button=(s:Worksite)=><button key={s.b.id} type="button" aria-pressed={site?.b.id===s.b.id} onClick={()=>setSiteId(s.b.id)}>
+  {bldIcon(s.b.type,24)}<span>{names.get(s.b.id)}
+   <small>{hallId===null&&view.districts.length>1?s.district+' · ':''}{[s.active&&s.active+' at work',s.paused&&s.paused+' stopped',(s.gear.length+s.batches.length)&&s.gear.length+s.batches.length+' waiting'].filter(Boolean).join(' · ')||'Nothing to do'}</small>
+  </span>
+ </button>;
  // Keep the open workshop stable when a job starts, pauses or finishes.
  const selected=site?.b.id;
  useEffect(()=>{if(selected!==undefined&&selected!==siteId)setSiteId(selected);},[selected,siteId]);
@@ -143,19 +156,16 @@ export function SettlementProduction({engine,onChooseSite,children,initialHallId
    </div>}
    {site?<div className="hw-production-layout">
     <div className="hw-production-sites" role="group" aria-label="Workplaces">
-     {view.rows.map(s=><button key={s.b.id} type="button" aria-pressed={site.b.id===s.b.id} onClick={()=>setSiteId(s.b.id)}>
-      {bldIcon(s.b.type,24)}<span>{s.name} · #{s.b.id}
-       <small>{hallId===null?s.district+' · ':''}{[s.active&&s.active+' at work',s.paused&&s.paused+' stopped',(s.gear.length+s.batches.length)&&s.gear.length+s.batches.length+' waiting'].filter(Boolean).join(' · ')||'Nothing to do'}</small>
-      </span>
-     </button>)}
+     {busySites.map(button)}
+     {busySites.length&&quiet.length>3?<details open={quiet.some(s=>s.b.id===siteId)||undefined}><summary>Nothing to do · {quiet.length}</summary>{quiet.map(button)}</details>:quiet.map(button)}
     </div>
-    <Workplace key={`${epoch}-${site.b.id}`} engine={engine} site={site} onChooseSite={onChooseSite} refresh={()=>bump(r=>r+1)}/>
+    <Workplace key={`${epoch}-${site.b.id}`} engine={engine} site={site} name={names.get(site.b.id)??site.name} onChooseSite={onChooseSite} refresh={()=>bump(r=>r+1)}/>
    </div>:<p>Finish a hearth, workshop or field to begin production here.</p>}
    {view.history.length>0&&<details>
     <summary>Made lately · {view.history.length}</summary>
     <ol>{view.history.map(({site:s,project:p})=><li key={p.id}>
      {p.finished!==undefined&&<b>Y{Math.floor(p.finished/yearSecondsOf(g.state))+1} · </b>}
-     {productionRecovery(p)?'Recovered tools after spoilage':PRODUCTION_RECIPES[p.recipe].name} · {s.name} #{s.b.id}{hallId===null?' · '+s.district:''}
+     {productionRecovery(p)?'Recovered tools after spoilage':PRODUCTION_RECIPES[p.recipe].name} · {names.get(s.b.id)??s.name}{hallId===null?' · '+s.district:''}
     </li>)}</ol>
    </details>}
    {district&&<TownSkills engine={engine} hallId={district.id}/>}

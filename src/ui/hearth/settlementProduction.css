@@ -50,3 +50,4 @@
  .hw .hw-production-order,.hw .hw-production-task{grid-template-columns:minmax(0,1fr)}
  .hw .hw-production-site{padding:8px}
 }
+.hw .hw-production-sites details{display:grid;gap:5px}.hw .hw-production-sites details button{width:100%;margin-top:5px}.hw .hw-production-sites summary{cursor:pointer;padding:9px 10px;color:var(--hw-text-dim,inherit)}

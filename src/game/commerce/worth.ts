@@ -20,7 +20,9 @@ import {PRODUCTION_RECIPES} from '../production';
 import {matchesWorkplace} from '../workplaceTypes';
 import {knownSettlementSite} from '../barter';
 import {villagePersonality} from '../villagePersonality';
-import {mayLeave,mealsFor} from '../autoWorth';
+import {mayLeave,mealsFor,savingFor} from '../autoWorth';
+import {craftAim,siteNeeds} from '../autoLabour';
+import {sharedAuto} from '../autoScope';
 import {yearSecondsOf} from '../calendarPacing';
 import {soughtAmount} from '../strategy/sought';
 import {VOYAGES_MOST,loadOf,holdLoads} from '../shipHold';
@@ -74,8 +76,10 @@ export function keeps(g:Game,team:number,k:GoodKind):number{
 /** Below this nothing is given away at any price: the food of the next weeks, a quarter of the stuff that is needed, whatever is being gathered for a work in hand. */
 export function floorOf(g:Game,team:number,k:GoodKind):number{
  if(k==='food')return foodDemand(g,team)*Math.max(COMMERCE.larder,yearSecondsOf(g.state)*.2);
- return Math.max(keeps(g,team,k)*(TRADE_GOODS[k].cat==='resource'?.25:.5),team===0?0:soughtAmount(g.state,team,k));
+ return Math.max(keeps(g,team,k)*(TRADE_GOODS[k].cat==='resource'?.25:.5),team===0?0:soughtAmount(g.state,team,k),k==='wood'||k==='stone'?inHand(g,team,k):0);
 }
+/** Logs and stone for the workshop being saved for, the building that comes next and the sites that wait: a village on Auto once sold the stone of its first forge three times over. */
+const inHand=(g:Game,team:number,k:'wood'|'stone')=>sharedAuto(g,team)?Math.max(craftAim(g,team)?.[k]??0,savingFor(g,team)?.[k]??0,siteNeeds(g,team)[k]):0;
 /** What may leave the store, at a price. Goods already promised are not offered twice. */
 export const mayGive=(g:Game,team:number,k:GoodKind)=>Math.max(0,Math.floor(tradeStock(g,team,k)-floorOf(g,team,k)-promisedStock(g,team,k)));
 export function sheetOf(g:Game,team:number):Sheet{

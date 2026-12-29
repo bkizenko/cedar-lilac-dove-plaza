@@ -100,7 +100,7 @@ import {EXCAVATION_RULES,validExcavations,migratePaidTrenches} from './excavatio
 import {validWaterEngineering} from './waterEngineering';
 import {validIrrigation} from './irrigation';
 import {validCoastalTradeState,migrateCoastalSettlementEndpoints} from './coastalTrade';
-import {retireFractionalFoodOffers} from './tradeNeeds';
+import {mendTradeLoads,retireFractionalFoodOffers} from './tradeNeeds';
 import {scrubTradeState} from './tradeStateScrub';
 import {validSocietyRelations} from './societyRelations';
 import {validCombatDoctrine} from './combatDoctrine';
@@ -565,7 +565,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
   if(!strict){
     if(!reconcileLoadedCargo(s))fail("validDroppedCargoState");
     retireFractionalFoodOffers(s);
-    scrubTradeState(s);
+    scrubTradeState(s);mendTradeLoads(s);
   }
   if(!validCoastalTradeState(s))fail("validCoastalTradeState");
   if(!validCommunityHandovers(s))fail("validCommunityHandovers");

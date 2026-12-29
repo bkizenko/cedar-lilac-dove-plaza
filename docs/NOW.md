@@ -632,6 +632,22 @@ Done:
 
 Still to do from him: plain words in the deep screens, light animation at the work buttons, 60 pictures a second measured on his Mac.
 
+## 41st update, 29 Dec 2026
+
+**In short:** left to itself, a village now reaches the Bronze Age (seed 3901, year 5.74; it had stood in the Stone Age for good). A save no longer loses its trades over one trader who put down his load. Craft and Wonders pages are readable.
+
+What kept the village out of the Bronze Age, one after another:
+- Walls and a ship took the logs twelve at a time: `mind/runtime.ts` canPay and `ships/yard.ts` wait while the workshop the next age is named for is being saved for (not when raiders are near, nor for a ring 85% closed).
+- The trader sold 184 stone meant for the forge: `commerce/worth.ts` floorOf keeps what the craft aim, the savings and the open sites need.
+- Nobody built the forge during harvest: `methods/tinker.ts` raiseForAge puts two people to it.
+- Seed 3911 knew the forge but not smelting: place() now also goes after the metal, and after the method for it.
+
+Saves: `arms/setDown.ts` no longer lets traders, envoys and tribute bearers put promised goods down to fight; `mendTradeLoads` writes off such a load in an old save. Before, the loader dropped every trade and voyage in the world for it.
+
+Pages: `SettlementProduction.tsx` (names instead of numbers, idle workplaces folded, orders in three groups: can be made now, something is missing, not learnt yet), `wondersPanel.tsx` (possible first, then by age; "From the Iron Age").
+
+Tests: one-shape has a new case for the load rule. 33 files around these systems run: six old failures, the same as before; no new one.
+
 ## 40th update, 29 Dec 2026
 
 **In short:** the simulation runs about a third faster, a self-governed village no longer stands still for want of logs, the tutorial has been played to its last card, and the council, food and work pages use plain words.
