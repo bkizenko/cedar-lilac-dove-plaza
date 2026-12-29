@@ -9,7 +9,7 @@ const UNIT_FIELDS=('ageT aggroT carry carryType cd dmg facing gatherT hp huntOnl
  'parents blockedTask retryWorkAt craftingPractice equipmentPractice farmTool farmToolCondition farmToolQuality haulage carryFood stationOnArrival packFrame shield waterWork sitePreparationId farmToolWork '+
  'structureReportCargo bladeMaterial productionProjectId husbandryWork domesticationPractice boat workTools cartIdentity haulageWork campObserveAt homeCamp emergency spareGarment standingGuard itemCargo resting '+
  'maturesAt nerve seasonCampId constructionQueue ranks discipline huntTrail make bidden playerTactical weaponWork arrows wallStand housingSkill seedSamples horse scoutProvisions scout returnAfterCombat drill '+
- 'drillHall settlementJourney rawHuntMeat recalled host townGoal frontierArrival raiderBand seaRaid buildOrder rout firearm shelterId tamingWork lame tryWork tradeNeedsId carryFoodLots ration buildingRepairId '+
+ 'drillHall settlementJourney rawHuntMeat recalled host townGoal frontierArrival raiderBand seaRaid buildOrder rout firearm shelterId tamingWork lame tryWork tradeNeedsId ride carryFoodLots ration buildingRepairId '+
  'safe packAnimal societyMissionId bowAside caravanArmed fibreWork refugee copperStudy autoDefenseHunt foundingJourney portWorkId sheaf sickUntil withdraw demobilizing pregnantUntil gunId pursuit assault fetchFor '+
  'housingWorkId visit camper envoy waterCargoEvidence prowl cargoRecoveryId clayWork expedition searchJob townResourceDelivery fullWeaponKit plunder roadWorkId rustling seaExplorationId tributeJourney called '+
  'housingUse prisoner raidLevy reserve escortId housingCargo procurement shipSectionId studyCrop').split(' ');

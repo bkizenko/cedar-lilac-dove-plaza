@@ -1,4 +1,5 @@
 import {lean,shapeBuilding,shapeUnit} from './shapes';
+import {sanitizeTrains} from './trains';
 import {validFormationKind} from './formations';
 import {mendPenWater} from './penWater';
 import {validCalledUp} from './calledUp';
@@ -1353,6 +1354,7 @@ export function openGame(raw:unknown):Game{const g=restore(readPayload(raw)),lin
 function restore({d,s}:ReturnType<typeof validateGamePayload>):Game {
   const g=new Game();
   // SAVE1: an old or hand-edited file whose non-player unit carries a build order no renovation explains still loads; the order is simply dropped.
+  sanitizeTrains(s);
   s.units=s.units.map((u:any)=>shapeUnit(scrubStaleBuildOrder(s.buildings,u)));s.buildings=s.buildings.map((b:any)=>shapeBuilding(b));
   migrateCoastalSettlementEndpoints(s);
   // Missing opening hints belong to the original V14 campsite algorithm.

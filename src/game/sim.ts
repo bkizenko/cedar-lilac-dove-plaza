@@ -1,4 +1,5 @@
 import {shapeBuilding,shapeUnit} from './shapes';
+import {trainAI} from './trains';
 import {handlingOf,loseWay,shipStep} from './sea/helm';
 import {edge} from './eras/society/living';
 import {sunBladeOf,tankShot,throughSteel} from './arms/heavy';
@@ -5533,7 +5534,7 @@ export class Game {
     const buckets = new Map<number, number[]>();
     for (let i = 0; i < us.length; i++) {
       const u = us[i];
-      if (u.hp <= 0||u.boat?.phase==='aboard'||u.wallStand&&(onTop(u)||u.wallStand.climb!==undefined||u.wallStand.down!==undefined||u.wallStand.rise!==undefined)) continue;
+      if (u.hp <= 0||u.ride||u.boat?.phase==='aboard'||u.wallStand&&(onTop(u)||u.wallStand.climb!==undefined||u.wallStand.down!==undefined||u.wallStand.rise!==undefined)) continue;
       const key = cellKey(Math.floor(u.x / cell), Math.floor(u.z / cell));
       const bucket = buckets.get(key) || [];
       bucket.push(i);
@@ -5543,7 +5544,7 @@ export class Game {
     const stood=new Float64Array(us.length*2);for(let i=0;i<us.length;i++){stood[i*2]=us[i].x;stood[i*2+1]=us[i].z;}
     for (let i = 0; i < us.length; i++) {
       const a = us[i];
-      if (a.hp <= 0||a.boat?.phase==='aboard'||a.wallStand&&(onTop(a)||a.wallStand.climb!==undefined||a.wallStand.down!==undefined||a.wallStand.rise!==undefined)) continue;
+      if (a.hp <= 0||a.ride||a.boat?.phase==='aboard'||a.wallStand&&(onTop(a)||a.wallStand.climb!==undefined||a.wallStand.down!==undefined||a.wallStand.rise!==undefined)) continue;
       const cx = Math.floor(a.x / cell),
         cz = Math.floor(a.z / cell);
       for (let z = cz - 1; z <= cz + 1; z++)
@@ -7503,6 +7504,7 @@ export class Game {
             if(hullLossRecoveryAI(this,u,sdt))continue;
             if(u.stuckT>=5||Math.floor(this.state.time+u.id%5)!==Math.floor(this.state.time-sdt+u.id%5))recoverGroundedActor(this,u);
             if(prisonerAI(this,u,sdt))continue;
+            if(trainAI(this,u,sdt))continue;
             const told=u.team===0&&!this.fieldOnly?keepToOrder(this,u):null;
             if(battleAI(this,u,sdt))continue;
             if(told==='stay'){this.combatAI(u,sdt);continue;}

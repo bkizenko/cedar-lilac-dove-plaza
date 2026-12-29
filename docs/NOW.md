@@ -632,6 +632,17 @@ Done:
 
 Still to do from him: plain words in the deep screens, light animation at the work buttons, 60 pictures a second measured on his Mac.
 
+## 42nd update, 29 Dec 2026
+
+**In short:** trains. Until now a line of rail only made carts faster and was not even drawn.
+
+- `game/trains.ts`: a finished line of 80 m or more gets a train (1 steam engine, 8 pig iron, 24 logs, once). It runs between two stations, burns 1 coal for 260 m or 1 log for 70 m, or draws current from the Electric Age on where a power station stands. It waits when there is no fuel, or when the town at the other end is an enemy's. One rule for every people.
+- People are the freight: whoever walks that way and saves 8 seconds goes to the platform, waits, rides with his load and gets off at the other end (traders of friendly peoples too). The guard holds the door for late comers. Nobody is run over: people and animals jump aside. Trees and rocks on the line are cleared into the stores. Over water the line stands on a trestle (`railY`).
+- `scene/trainModels.ts`, `scene/trainLayer.ts`: steam engine and tender, diesel (Electric, Atomic), high-speed set (from the Information Age); coaches with open windows, goods wagon that shows the load carried, track, buffer stops, stations, turning wheels and rods, soft steam. Built only when the first rail is laid.
+- Saves: optional `state.trains` and `unit.ride`; `sanitizeTrains` drops what does not fit.
+- Tests: trains (5). 35 files run around it: four old failures (forces-bridges 3, forces-core 6, forces-pace 3, haulage 4), no new one.
+- Not yet: riding in first person, sound of the train, raids on trains, freight without a carrier.
+
 ## 41st update, 29 Dec 2026
 
 **In short:** left to itself, a village now reaches the Bronze Age (seed 3901, year 5.74; it had stood in the Stone Age for good). A save no longer loses its trades over one trader who put down his load. Craft and Wonders pages are readable.

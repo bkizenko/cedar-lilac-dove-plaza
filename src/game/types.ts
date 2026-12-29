@@ -178,6 +178,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   coastalVoyageId?:number;
   coastalCommissionId?:number;
   seaExplorationId?:number;
+  /** on a train (trains.ts) */
+  ride?:{train:number;seat:number};
   tradeNeedsId?:number;
   cargoRecoveryId?:number;
   portWorkId?:number;
