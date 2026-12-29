@@ -68,7 +68,7 @@ test('persistence: switches reload; broken storage never throws and keeps the se
 test('audit: no audio output exists outside GameAudio, ProceduralAudio, the scores and the battle sandbox',()=>{
  const hits=[];const walk=d=>{for(const e of fs.readdirSync(d,{withFileTypes:true})){const f=d+'/'+e.name;if(e.isDirectory())walk(f);else if(/\.(ts|tsx)$/.test(e.name)&&/new (?:webkit)?AudioContext|createOscillator|new Audio\(|\.play\(\)/.test(fs.readFileSync(f,'utf8')))hits.push(f.replace(/.*\/src\//,'src/'));}};
  walk(new URL('../src',import.meta.url).pathname);
- assert.deepEqual(hits.sort(),['src/game/audio.ts','src/game/music.ts','src/game/proceduralAudio.ts','src/game/recordedScore.ts']);
+ assert.deepEqual(hits.sort(),['src/game/audio.ts','src/game/music.ts','src/game/proceduralAudio.ts','src/game/recordedScore.ts',/* the voice ProceduralAudio lends to the nearest train, on its own effects bus */'src/game/trainSound.ts']);
 });
 test('silence cuts the final output immediately, survives O, follows other tabs and clears on focus only when allowed',()=>{
  const before=globalThis.window,doc=globalThis.document,listeners={};

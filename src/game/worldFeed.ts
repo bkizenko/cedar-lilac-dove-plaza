@@ -4,12 +4,14 @@ import type {Game} from './sim';
 export const FEED_RULES=Object.freeze({/** numbers that creep all the time and are read by nobody at a glance; sent every so many passes, or at once when they jump */driftPasses:8,driftJump:.02,
  drift:{units:['ageT','fatigue','coldSeconds','thirstSeconds','gatherT','hunger'],buildings:['maintenance','hp'],wildlife:['wanderT','hunger'],trees:['regenT','pressure','rich'],forage:['pressure','amount'],fish:['pressure','amount']} as Record<string,readonly string[]>,
  /** x, y, z, facing, stride, vx, vz */poseStride:7});
-const POSED:Record<string,ReadonlySet<string>>={units:new Set(['x','y','z','facing','stride','vx','vz']),wildlife:new Set(['x','y','z','facing','stride','vx','vz'])};
+const POSED:Record<string,ReadonlySet<string>>={units:new Set(['x','y','z','facing','stride','vx','vz']),wildlife:new Set(['x','y','z','facing','stride','vx','vz']),livestock:new Set(['x','y','z','facing','stride','vx','vz']),boats:new Set(['x','y','z','facing','stride','vx','vz'])};
+/** Fewer of them, but they move as well: herds and ships. */
+const MORE=['livestock','boats'] as const;
 const FIELDS=['x','y','z','facing','stride','vx','vz'] as const;
 type Thing=Record<string,unknown>&{id:number};
 /** What travels. A reference is {$r:[list,id]}; a value that is itself an object with $-keys never occurs in the state. */
 type Sent=unknown;
-export type WorldPoses={people:Float64Array;animals:Float64Array;peopleAt:Float32Array;animalsAt:Float32Array;/** which kinds of numbers an entity really has, as bits */peopleHas:Uint8Array;animalsHas:Uint8Array};
+export type WorldPoses={people:Float64Array;animals:Float64Array;peopleAt:Float32Array;animalsAt:Float32Array;/** which kinds of numbers an entity really has, as bits */peopleHas:Uint8Array;animalsHas:Uint8Array;more:{list:string;ids:Float64Array;at:Float32Array;has:Uint8Array}[]};
 export type ListChange={/** ids in order, when somebody came, went or moved in the list */order?:Float64Array;/** [id, new values, names of fields that are gone] */things?:[number,Record<string,Sent>,string[]?][]};
 export type WorldChange={lists:Record<string,ListChange>;/** single values */values:Record<string,Sent>;/** objects, by field */parts:Record<string,Record<string,Sent>>;goneParts?:[string,string][];goneValues?:string[];
  /** nothing was left for a later pass */full?:boolean;
@@ -127,7 +129,7 @@ export class WorldFeed{
  /** Where everybody is after this step. */
  poses():WorldPoses{
   const S=this.g.state,at=(list:readonly unknown[])=>{const n=list.length,ids=new Float64Array(n),p=new Float32Array(n*FEED_RULES.poseStride),has=new Uint8Array(n);for(let i=0;i<n;i++){const e=list[i] as Thing,o=i*FEED_RULES.poseStride;ids[i]=e.id;let bits=0;for(let f=0;f<FIELDS.length;f++){const v=e[FIELDS[f]];if(typeof v==='number'){p[o+f]=v;bits|=1<<f;}}has[i]=bits;}return{ids,p,has};};
-  const u=at(S.units),w=at(S.wildlife??[]);return{people:u.ids,peopleAt:u.p,peopleHas:u.has,animals:w.ids,animalsAt:w.p,animalsHas:w.has};
+  const u=at(S.units),w=at(S.wildlife??[]);return{people:u.ids,peopleAt:u.p,peopleHas:u.has,animals:w.ids,animalsAt:w.p,animalsHas:w.has,more:MORE.flatMap(k=>{const l=(S as unknown as Record<string,unknown[]|undefined>)[k];if(!l?.length)return[];const q=at(l);return[{list:k,ids:q.ids,at:q.p,has:q.has}];})};
  }
 }
 /** The page's side: a real Game, opened from the same save, whose state is written over and never stepped. Its things keep their identity from one message to the next. */
@@ -182,6 +184,6 @@ export class WorldMirror{
  }
  place(p:WorldPoses){
   const put=(k:string,ids:Float64Array,at:Float32Array,has:Uint8Array)=>{const map=this.byId.get(k);if(!map)return;for(let i=0;i<ids.length;i++){const e=map.get(ids[i]);if(!e)continue;const o=i*FEED_RULES.poseStride;for(let f=0;f<FIELDS.length;f++)if(has[i]&1<<f)e[FIELDS[f]]=at[o+f];}};
-  put('units',p.people,p.peopleAt,p.peopleHas);put('wildlife',p.animals,p.animalsAt,p.animalsHas);
+  put('units',p.people,p.peopleAt,p.peopleHas);put('wildlife',p.animals,p.animalsAt,p.animalsHas);for(const m of p.more)put(m.list,m.ids,m.at,m.has);
  }
 }

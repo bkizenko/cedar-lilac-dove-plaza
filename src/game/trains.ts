@@ -57,7 +57,7 @@ function fit(g:Game){
   it.steamEngine=(it.steamEngine||0)-C.steamEngine;it.pigIron=(it.pigIron||0)-C.pigIron;g.spend(team,{wood:C.wood});
   const cars=Math.max(1,Math.min(TRAINS.most,Math.floor((c.len-TRAINS.engine-34)/18)));
   // the way is cleared: what stands between the rails or on the platforms is felled or broken up, and goes to the stores
-  {const k=trackOf(g,c),st=stationsOf(g,c,cars);let logs=0,rock=0;for(const n of [...g.state.trees,...g.state.stones]){if(!(n.amount>0))continue;let hit=[st.a,st.b].some(e=>{const dx=n.x-e.x,dz=n.z-e.z;return Math.abs(dx*Math.sin(e.yaw)+dz*Math.cos(e.yaw))<10&&Math.abs(dx*Math.cos(e.yaw)-dz*Math.sin(e.yaw))<4.4;});for(let i=0;!hit&&i<k.x.length;i++)hit=(k.x[i]-n.x)**2+(k.z[i]-n.z)**2<8.4;if(hit){if(n.kind==='tree')logs+=n.amount;else rock+=n.amount;n.amount=0;}}if(logs||rock){t.wood+=logs;t.stone+=rock;g.state.walkDirty=true;}}
+  {const k=trackOf(g,c),st=stationsOf(g,c,cars);let logs=0,rock=0;for(const n of [...g.state.trees,...g.state.stones]){if(!(n.amount>0))continue;let hit=[st.a,st.b].some(e=>{const dx=n.x-e.x,dz=n.z-e.z;return Math.abs(dx*Math.sin(e.yaw)+dz*Math.cos(e.yaw))<10&&Math.abs(dx*Math.cos(e.yaw)-dz*Math.sin(e.yaw))<4.4;});for(let i=0;!hit&&i<k.x.length;i++)hit=(k.x[i]-n.x)**2+(k.z[i]-n.z)**2<20;if(hit){if(n.kind==='tree')logs+=n.amount;else rock+=n.amount;n.amount=0;}}if(logs||rock){t.wood+=logs;t.stone+=rock;g.state.walkDirty=true;}}
   (s.trains??={version:1,list:[]}).list.push({id:g.id(),line:c.id,team,at:TRAINS.inset,way:1,v:0,wait:TRAINS.stand,cars,age:t.age,run:0,fire:0});
   if(team===0)g.banner('The train stands at the platform. Whoever goes that way rides along',6);}
 }
@@ -101,11 +101,56 @@ export function trainAI(g:Game,u:Unit,dt:number):boolean{
 /** With two carriages or more the one behind the engine is for goods. */
 export const coachesOf=(cars:number)=>cars>1?cars-1:1;
 export const seatAt=(n:number,cars:number)=>{const c=coachesOf(cars),car=n%c,row=Math.floor(n/c);return{back:car*TRAINS.car+1.9+Math.floor(row/2)*1.3,across:row%2?.5:-.5};};
-function seat(g:Game,u:Unit,t:Train,c:Corridor){const q=seatAt(u.ride!.seat,t.cars),k=trackOf(g,c),p=onTrack(k,t.at+q.back);u.x=p.x+Math.cos(p.yaw)*q.across;u.z=p.z-Math.sin(p.yaw)*q.across;u.y=railY(g,k,t.at+q.back)+1.1;u.vx=u.vz=0;u.facing=t.way>0?p.yaw:p.yaw+Math.PI;u.stuckT=0;}
-function alight(g:Game,u:Unit,p:(P&{yaw:number;side:1|-1})|null){
- const n=u.ride?.seat??0;delete u.ride;const k=(n%8-3.5)*1.5,at=p?{x:p.x+Math.sin(p.yaw)*k+Math.cos(p.yaw)*p.side*1.2,z:p.z+Math.cos(p.yaw)*k-Math.sin(p.yaw)*p.side*1.2}:u,s=g.nearestWalk(u,at.x,at.z)??at;
+/** back: metres from the end towards `a`; across: to the side; up: the floor over the rails. */
+export type Aboard={back:number;across:number;up?:number};
+export function spotOn(g:Game,c:Corridor,at:number,q:Aboard){const k=trackOf(g,c),p=onTrack(k,at+q.back);return{x:p.x+Math.cos(p.yaw)*q.across,z:p.z-Math.sin(p.yaw)*q.across,y:railY(g,k,at+q.back)+(q.up??1.1),yaw:p.yaw};}
+/** The player walks about in the carriage; everybody else keeps his seat. */
+const about=new WeakMap<Unit,Aboard>();
+export const placeAboard=(u:Unit)=>u.ride?about.get(u):undefined;
+function seat(g:Game,u:Unit,t:Train,c:Corridor){const room=coachesOf(t.cars)*TRAINS.seats;if(u.ride!.seat>=room&&!about.has(u)){const taken=new Set(riders(g,t.id).map(o=>o.ride!.seat));let n=0;while(taken.has(n)&&n<room-1)n++;u.ride!.seat=n;}const q=about.get(u)??seatAt(u.ride!.seat,t.cars),p=spotOn(g,c,t.at,q);u.x=p.x;u.z=p.z;u.y=p.y;u.vx=u.vz=0;u.facing=t.way>0?p.yaw:p.yaw+Math.PI;u.stuckT=0;}
+function alight(g:Game,u:Unit,p:(P&{yaw:number;side:1|-1})|null,place?:number){
+ const n=u.ride?.seat??0;delete u.ride;about.delete(u);const k=place??(n%8-3.5)*1.5,at=p?{x:p.x+Math.sin(p.yaw)*k+Math.cos(p.yaw)*p.side*1.2,z:p.z+Math.cos(p.yaw)*k-Math.sin(p.yaw)*p.side*1.2}:u,s=g.nearestWalk(u,at.x,at.z)??at;
  u.x=s.x;u.z=s.z;u.y=g.travelHeight(s.x,s.z);u.workReason='';notNow.set(u,g.state.time+25);g.invalidateRoute(u);
 }
+/* ---------- in person ---------- */
+/** Who drives: power 1 steam on, 0 let her roll, -1 brake. At the end of the line the lever has to be let go once. */
+type Driver={u:Unit;power:number;latch:boolean};const drivers=new WeakMap<Train,Driver>();
+const driverOf=(t:Train)=>{const d=drivers.get(t);if(d&&(d.u.hp<=0||d.u.ride?.train!==t.id||!about.has(d.u))){drivers.delete(t);return undefined;}return d;};
+/** The floor of the cab, and where one stands in it. */
+export const cabOf=(t:Pick<Train,'cars'|'age'>):Aboard=>{const f=t.cars*TRAINS.car,k=trainKind(t.age);return k===0?{back:f+9.75-3.3,across:1.45,up:1.4}:k===1?{back:f+7.2+3.3,across:.45,up:1.15}:{back:f+7.2+2.2,across:0,up:1.1};};
+const still=(t:Train)=>t.v<.6;
+/** A train that stands within a step, with room, and whether one would get into the cab or a carriage. */
+export function trainBeside(g:Game,u:Unit):{train:Train;cab:boolean}|null{
+ if(u.ride||u.boat||u.prisoner||u.type==='tank'||u.type==='cavalry')return null;
+ for(const t of trainsOf(g)){if(!still(t)||g.isFoe(u.team,t.team))continue;const c=lineOf(g,t);if(!c)continue;const near=(back:number)=>{const p=onTrack(trackOf(g,c),t.at+back);return Math.hypot(p.x-u.x,p.z-u.z);};
+  if(t.team===u.team&&!driverOf(t)&&near(cabOf(t).back)<4.4)return{train:t,cab:true};
+  for(let b=1;b<coachesOf(t.cars)*TRAINS.car;b+=2)if(near(b)<4.2)return{train:t,cab:false};}
+ return null;
+}
+export function board(g:Game,u:Unit,t:Train,cab:boolean):boolean{
+ const c=lineOf(g,t);if(!c||!still(t))return false;const taken=new Set(riders(g,t.id).map(o=>o.ride!.seat));let n=cab?999:0;while(taken.has(n))n++;if(!cab&&n>=coachesOf(t.cars)*TRAINS.seats)return false;
+ g.interruptMission(u);u.ride={train:t.id,seat:n};u.order='hold';u.node=null;u.target=null;waiting.delete(u);g.invalidateRoute(u);
+ if(cab){about.set(u,cabOf(t));drivers.set(t,{u,power:0,latch:false});}else{const q=seatAt(n,t.cars);about.set(u,{back:q.back,across:0});}seat(g,u,t,c);return true;
+}
+/** Whoever is taken in hand in the middle of a ride gets up from his seat. */
+export function standUp(u:Unit,t:Train){if(u.ride&&!about.has(u))about.set(u,{back:seatAt(u.ride.seat,t.cars).back,across:0});}
+export const rideOf=(g:Pick<Game,'state'>,u:Unit)=>u.ride?trainsOf(g).find(t=>t.id===u.ride!.train):undefined;
+export const drives=(u:Unit,t:Train)=>driverOf(t)?.u===u;
+export function drive(u:Unit,t:Train,power:number){const d=driverOf(t);if(!d||d.u!==u)return;if(d.latch){if(power<=0)d.latch=false;d.power=Math.min(0,power);}else d.power=power;}
+/** Steps along the aisle: metres towards `b`, and to the side. */
+export function walkAboard(u:Unit,t:Train,along:number,side:number){const q=about.get(u);if(!q||drives(u,t))return;const all=coachesOf(t.cars)*TRAINS.car,b=Math.max(.6,Math.min(all-.6,q.back+along)),in_=((b%TRAINS.car)+TRAINS.car)%TRAINS.car,open=in_<1.05||in_>TRAINS.car-1.05,w=open?.7:.24;if(Math.abs(q.across)>w&&!open&&Math.abs(q.across)>.3)return;q.back=b;q.across=Math.max(-w,Math.min(w,q.across+side));}
+/** Down to the platform, or beside the line where she was stopped. */
+export function stepDown(g:Game,u:Unit):boolean{
+ const t=rideOf(g,u),c=t&&lineOf(g,t);if(!t||!c){delete u.ride;about.delete(u);return true;}if(!still(t))return false;
+ const st=stationsOf(g,c,t.cars),e=[st.a,st.b].find(e=>Math.hypot(e.x-u.x,e.z-u.z)<30&&Math.abs(t.at-(e===st.a?TRAINS.inset:trackOf(g,c).len-TRAINS.inset-trainLength(t)))<2),q=about.get(u),p=onTrack(trackOf(g,c),t.at+(q?.back??0));
+ if(e){const k=Math.max(-7,Math.min(7,(u.x-e.x)*Math.sin(e.yaw)+(u.z-e.z)*Math.cos(e.yaw)));alight(g,u,{...e,x:e.x+Math.sin(e.yaw)*k,z:e.z+Math.cos(e.yaw)*k},0);}
+ else{u.x=p.x+Math.cos(p.yaw)*2.6;u.z=p.z-Math.sin(p.yaw)*2.6;alight(g,u,null);}
+ return true;
+}
+/** Back above: he is a traveller like the others and gets off at the next stop. */
+export function sitDown(u:Unit){about.delete(u);}
+/** Metres to the end of the line she runs to. */
+export const toGo=(g:Pick<Game,'state'>,t:Train)=>{const c=lineOf(g,t);return c?t.way>0?Math.max(0,trackOf(g,c).len-TRAINS.inset-trainLength(t)-t.at):Math.max(0,t.at-TRAINS.inset):0;};
 /* ---------- the run ---------- */
 const patient=new WeakMap<Train,number>();
 /** Nobody is run over: who stands on the rails jumps aside. */
@@ -116,17 +161,18 @@ function clear(g:Game,t:Train,c:Corridor){
  for(const list of [g.state.wildlife,g.state.livestock??[]])for(const a of list)if(a.hp>0&&Math.abs(a.x-p.x)<7&&Math.abs(a.z-p.z)<7){const q=push(a);if(q&&g.walkable(q.x,q.z)){a.x=q.x;a.z=q.z;}}
 }
 function run(g:Game,t:Train,c:Corridor,dt:number){
- const track=trackOf(g,c),L=trainLength(t),lo=TRAINS.inset,hi=Math.max(lo,track.len-TRAINS.inset-L),goalAt=t.way>0?hi:lo;
- if(t.wait>0){t.wait=Math.max(0,t.wait-dt);if(t.wait>0)return;
+ const track=trackOf(g,c),L=trainLength(t),lo=TRAINS.inset,hi=Math.max(lo,track.len-TRAINS.inset-L),goalAt=t.way>0?hi:lo,d=driverOf(t);
+ if(d&&t.v<=0){if(d.power<=0){t.wait=Math.max(t.wait,.5);return;}if(!stoke(g,t)){t.held='fuel';return;}delete t.held;t.wait=0;}
+ else if(t.wait>0){t.wait=Math.max(0,t.wait-dt);if(t.wait>0)return;
   // the guard holds the door for whoever is running up
   if(!t.held&&(patient.get(t)??0)<8){const st=stationsOf(g,c,t.cars),e=t.way>0?st.a:st.b;let late=false;eachNear(g,e.x,e.z,20,u=>{if(waiting.get(u)?.train===t.id)late=true;});if(late){patient.set(t,(patient.get(t)??0)+1);t.wait=1;return;}}patient.delete(t);
   const there=hallAt(g,onTrack(track,t.way>0?track.len:0)),here=hallAt(g,onTrack(track,t.way>0?0:track.len));
   if([there,here].some(h=>h&&h.team!==t.team&&g.isFoe(t.team,h.team))){t.held='war';t.wait=8;return;}
   if(!stoke(g,t)){t.held='fuel';t.wait=8;return;}delete t.held;t.age=Math.max(t.age,g.tribe(t.team).age);return;}
  const top=TRAINS.top[Math.min(10,t.age)],left=Math.abs(goalAt-t.at);
- t.v=left<=t.v*t.v/(2*TRAINS.brake)?Math.max(.5,t.v-TRAINS.brake*dt):Math.min(top,t.v+TRAINS.pull*dt);if(t.fire<=0&&!stoke(g,t))t.v=Math.max(1.2,Math.min(t.v,2)); // the last of the fire still brings it home
+ t.v=left<=t.v*t.v/(2*TRAINS.brake)?Math.max(.5,t.v-TRAINS.brake*dt):d&&d.power<=0?Math.max(0,t.v-(d.power<0?TRAINS.brake:.3)*dt):Math.min(top,t.v+TRAINS.pull*dt);if(d&&t.v<=0){t.v=0;t.wait=.5;return;}if(t.fire<=0&&!stoke(g,t))t.v=Math.max(1.2,Math.min(t.v,2)); // the last of the fire still brings it home
  const step=Math.min(left,t.v*dt);t.at+=t.way*step;t.run+=step;t.fire-=step;
- if(left-step<.05){t.at=goalAt;t.v=0;const st=stationsOf(g,c,t.cars),e=t.way>0?st.b:st.a;for(const u of riders(g,t.id))alight(g,u,e);t.way=t.way>0?-1:1;t.wait=TRAINS.stand;return;}
+ if(left-step<.05){t.at=goalAt;t.v=0;const st=stationsOf(g,c,t.cars),e=t.way>0?st.b:st.a;for(const u of riders(g,t.id))if(!about.has(u))alight(g,u,e);if(d){d.latch=true;d.power=0;}t.way=t.way>0?-1:1;t.wait=TRAINS.stand;return;}
  if(t.v>2)clear(g,t,c);
 }
 const slow=new WeakMap<Game,number>();

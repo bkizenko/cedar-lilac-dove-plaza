@@ -24,7 +24,7 @@ import {restoreFrontier,restoreLabCrop} from './frontier';
 import {FAUNA_IDS} from './fauna';
 import {validAnimalBeh} from './animalBehaviour';
 import {validLadderCWorks,validLadderDWorks} from './ladder/adorn';
-import {validCarriedFood,validFoodLots} from './tradeFood';
+import {validCarriedFood,validFoodLots,mendCarriedFood} from './tradeFood';
 import {validSiteRecord,slopeClassOf} from './slopeTiers';
 import {validDomesticationState} from './domestication';
 import {validCropTrialAnchor} from './cultivation';
@@ -131,7 +131,7 @@ import {validRivalCompetence} from './rivalCompetence';
 import {validRivalInvasion} from './rivalInvasion';
 import {validWildPlantState,repairWildPlantSnapshot} from "./ecology";
 import {validTowerPlatformState} from './towerPlatforms';
-import {validProductionState,PRODUCTION_RECIPES,type ProductionProject} from './production';
+import {validProductionState,mendMaterialCargo,PRODUCTION_RECIPES,type ProductionProject} from './production';
 import {validBuildingStores} from './buildingStores';
 import {validWildCraftState,dropLostWildWork} from './wildCraft';
 import {discountQuarryPlans} from "./mining";
@@ -201,6 +201,8 @@ function scrubStaleBuildOrder<T extends {id:number;team:number;buildOrder?:numbe
   if(buildOrderMeansSomething(buildings,u))return u;
   const c={...u};c.buildOrder=undefined;if(c.order==="build"){c.order="idle";c.node=null;}return c;
 }
+/** The same for food: a snapshot never carries a list of food nobody holds. */
+const scrubEmptyHands=(u:Unit):Unit=>{if(u.carryFoodLots===undefined||validCarriedFood(u))return u;const c={...u};mendCarriedFood(c);return c;};
 export function reconcileStaleBuildOrders(g:Game){
   for(const u of g.state.units){
     const id=u.buildOrder;if(id===undefined)continue;
@@ -209,7 +211,7 @@ export function reconcileStaleBuildOrders(g:Game){
     if(u.order==="build"){u.order=u.carry>0?"return":"idle";u.node=null;}
   }
 }
-function reconcileForSave(g: Game) {
+function reconcileForSave(g: Game) {mendMaterialCargo(g.state);
   leaveStrangeBoats(g);mendPenWater(g);
   // Called away to a fire on the way to load for a trade: nothing was paid yet, so the errand is simply dropped.
   for(const u of g.state.units)if(u.tradeLoading&&!validTradeLoadingUnit(u)){delete u.tradeLoading;u.trade=null;u.tradeTeam=0;u.caravanRoute=undefined;u.procurement=undefined;u.customOffer=undefined;}
@@ -253,7 +255,7 @@ export function gameSnapshot(g:Game,typedFog=false){
       pendingAge: false,
       particles: [],
       floaters: [],
-      units: s.units.map((u0) => { const u = scrubStaleBuildOrder(s.buildings, u0); return {
+      units: s.units.map((u0) => { const u = scrubEmptyHands(scrubStaleBuildOrder(s.buildings, u0)); return {
         ...lean(u),
         selected: false,
         node: key(u.node),
@@ -575,10 +577,10 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
   if(!validPracticalHelpers(s))fail("validPracticalHelpers");
   if(!validTradeIntelState(s))fail("validTradeIntelState");
   if(Array.isArray(s.tribes))trimOrigins(s.tribes);
-  if(Array.isArray(s.units)){dropStaleJourneys(s.units,s);dropLostWildWork(s);if(!strict)mendReports(s);}
+  if(Array.isArray(s.units)){dropStaleJourneys(s.units,s);dropLostWildWork(s);if(!strict){mendReports(s);for(const u of s.units)if(u&&!(u.carry>0)&&!(u.carry<0))mendCarriedFood(u);/* a forged list in full hands is still refused */}}
   if(!strict)restoreOrphanFibreWork(s);
   if(!validFibreState(s))fail("validFibreState");
-  if(!strict)restoreProductionLinks(s);
+  if(!strict){restoreProductionLinks(s);mendMaterialCargo(s);}
   if(!validProductionState(s))fail("validProductionState");
   if(!validBuildingStores(s))fail("validBuildingStores");
   if(!validWildCraftState(s))fail("validWildCraftState");

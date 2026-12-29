@@ -145,3 +145,12 @@ export function timberFirst(g:Game,team:number):boolean{
  const on=!!t&&pop<TIMBER_FIRST.smallerThan&&(t.wood||0)<floor*(was?.on?TIMBER_FIRST.until:TIMBER_FIRST.from)&&(reserveSeconds(g,team)>=TIMBER_FIRST.food||cookingOnly(g,team));
  m.set(team,{at:now,on});return on;
 }
+
+/** A larger town as well can sit on a third of a year of bread without a log to build, burn or smelt with (a hundred people, 4600 meals, 60 logs of the 800 they wanted, for a whole year). Then the hands the larder holds back are let go. */
+export const LOGS_GONE={below:.15,until:.4,food:420} as const;
+const logsCall=new WeakMap<object,Map<number,{at:number;on:boolean}>>();
+export function logsGone(g:Game,team:number):boolean{
+ if(timberFirst(g,team))return true;if(!sharedAuto(g,team)||team===0&&!g.state.fullAutonomy)return false;
+ let m=logsCall.get(g.state);if(!m)logsCall.set(g.state,m=new Map());const was=m.get(team),now=g.state.time;if(was&&now>=was.at&&now-was.at<5)return was.on;
+ const t=g.tribe(team),on=!!t&&(t.wood||0)<labourFloors(g,g.popNow(team),team).wood*(was?.on?LOGS_GONE.until:LOGS_GONE.below)&&reserveSeconds(g,team)>=LOGS_GONE.food;m.set(team,{at:now,on});return on;
+}

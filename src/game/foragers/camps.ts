@@ -23,7 +23,7 @@ import {strikeAnimal,carcassAvailable,CARCASS_PROCESSING_RULES,type HuntableCrit
 import {courageOf,MEGAFAUNA_RULES} from '../megafauna';
 import {faunaSpec} from '../fauna';
 import {hasTaskCommitment} from '../workCommitments';
-import {timberFirst} from '../autoLabour';
+import {logsGone} from '../autoLabour';
 import {isRivalTeam} from '../factions';
 import {lifeEvent} from '../communities';
 import {noteWildlifeLoss} from '../population';
@@ -137,7 +137,7 @@ export function tickCamps(g:Game,dt:number){
   if(people.some(u=>(u.coldSeconds??0)>CAMP_RULES.cold)){breakCamp(g,c);continue;}
   const room=people.reduce((a,u)=>a+Math.floor(carryingCapacity(u,'food')),0),have=total(c.dried)+(c.fresh.grain||0)+(c.fresh.pulses||0)+(c.fresh.tubers||0),wet=Object.keys(c.fresh).reduce((a,k)=>a+(DRIED[k as FoodKind]?c.fresh[k as FoodKind]!:0),0),inHand=people.some(u=>(hands.get(u)?.load||0)>0);
   const early=c.kind==='run'&&phase===1,full=have+wet*CAMP_RULES.keeps/10>=room&&!inHand,over=!early&&(full||foodLeft(g,c)<1)&&!inHand,season=c.kind==='run'?phase!==2&&!early:phase===3,hungry=reserveSeconds(g,c.team)<25&&have+wet>10,long=wait>seasonSecondsOf(g.state);
-  if(have>=room||(over||season||long)&&(wet<2||w.rate<=0&&c.wood<=0||long)||hungry||wait>60&&timberFirst(g,c.team)/* the store at home is full and there are no logs: come back and cut */)breakCamp(g,c);
+  if(have>=room||(over||season||long)&&(wet<2||w.rate<=0&&c.wood<=0||long)||hungry||wait>60&&logsGone(g,c.team)/* the store at home is full and there are no logs: come back and cut */)breakCamp(g,c);
  }
 }
 /** One person of a camp, for one step. Returns true while the camp has them. */
@@ -195,7 +195,7 @@ export function planCamp(g:Game,team:number):boolean{
  if(team===0?!(g.state.autoWorkEnabled&&g.state.fullAutonomy):!isRivalTeam(team))return false;
  const t=g.tribe(team),people=grown(g,team),phase=calendar(g).phase;if(!t?.alive||t.age>1||people.length<8/* two or three away from a band of five leaves nobody to feed the fire or the children */||phase===3||g.state.weather==='storm')return false;
  if(!g.state.buildings.some(b=>b.team===team&&b.type==='hearth'&&b.hp>0&&g.finished(b))&&!g.state.buildings.some(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b)))return false;
- if(people.some(u=>u.emergency)||timberFirst(g,team))return false;const camps=campsOf(g,team);if(camps.length>=1+Math.floor(people.length/14))return false;
+ if(people.some(u=>u.emergency)||logsGone(g,team))return false;const camps=campsOf(g,team);if(camps.length>=1+Math.floor(people.length/14))return false;
  // the harvest holds farmers at home just when the fish run
  const fields=g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&b.hp>0&&g.finished(b)).length;if(fields>0&&(phase===2&&fields*1.5>people.length-3||phase===0&&fields>=people.length*.5))return false;
  // short of winter food, or short of what lets a people raise children

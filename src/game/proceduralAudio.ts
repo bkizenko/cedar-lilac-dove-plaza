@@ -5,6 +5,7 @@ import {MomentGate,momentRecipe,type MomentKind} from './momentAudio';
 import {FightMixer,FIGHT_MIX,fightEvent,type FightDetail,type FightEvent} from './fightSounds';
 import {FIGHT_FILE,FIGHT_TYPES,FIGHT_SCALE} from './fightClips';
 import {WORLD_FILE,WORLD_TYPES,WORLD_SCALE,WORLD_CLIPS,type WorldClip} from './worldClips';
+import {TrainVoice,type TrainHeard} from './trainSound';
 import type {GatheringSite} from '../scene/gatheringMusic';
 import {ENV_LAYERS,BED_PARAMS,SFX_SPECS,VoiceBudget,envMix,envEvents,envRecipe,sfxRecipe,atEar,BANGS,bangRecipe,type BangKind,smoothEnv,emitterGain,busGain,DuckFollower,sfxDuckLoad,
  DEFAULT_AUDIO_SETTINGS,busOff,type AudioSettings,type ScoreInput,type EnvInput,type EnvLayer,type SfxKind,type Recipe} from '../scene/audioMix';
@@ -183,6 +184,11 @@ export class ProceduralAudio{
   return end>now;
  }
 
+ private train:TrainVoice|null=null;
+ /** The nearest train, once a picture; nothing is made until there is one. */
+ trainNear(h:TrainHeard|null,paused:boolean){const ctx=this.ctx,b=this.buses;if(!ctx||!b||!this.noise||!this.active||ctx.state!=='running'||!h&&!this.train)return;(this.train??=new TrainVoice(ctx,b.sfx,this.noise)).update(h,paused);}
+ /** The hand on the cord. */
+ trainCall(kind:0|1|2){this.train?.call(kind,true);}
  // ---- ambience beds
  private updateBeds(t:number){
   for(const l of ENV_LAYERS){
@@ -259,7 +265,7 @@ export class ProceduralAudio{
   return end;
  }
  dispose(){
-  this.active=false;
+  this.active=false;this.train?.dispose();this.train=null;
   for(const stop of this.stopSounds)stop();this.axeBuffers=[];this.axeNext=0;this.fightReel.drop();this.worldReel.drop();this.waiting=[];
   this.buses?.master.disconnect();
   for(const b of this.beds.values())b.stop();

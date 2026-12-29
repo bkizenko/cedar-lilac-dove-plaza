@@ -20,3 +20,8 @@ test('a copy that is only told what changed holds the same world',()=>{
  assert.equal(mirror.game.state.units.find(u=>u.id===first.id)??first,first,'the same person is the same object');
  console.log('pass '+JSON.stringify({kb:Math.max(...size.slice(1)).toFixed(0),ms:Math.max(...ms.slice(1)).toFixed(1),whole:(v8.serialize(g.state).length/1024).toFixed(0)}));
 });
+
+test('ships and herds move with every step, not only when everything is looked at',()=>{
+ const g=speedWorld(1040,24);g.state.boats=[{id:g.id(),team:0,x:1,y:2,z:3,facing:.5,hp:50}];const feed=new WorldFeed(g),mirror=new WorldMirror(openGame(JSON.parse(JSON.stringify(encodeGame(speedWorld(1040,24))))));mirror.apply(post(feed.changes()));mirror.place(post(feed.poses()));
+ const b=g.state.boats[0],c=mirror.game.state.boats[0];assert.equal(c.x,1);b.x=7;b.facing=1;mirror.place(post(feed.poses()));assert.equal(c.x,7);assert.equal(c.facing,1);assert.equal(feed.changes().lists.boats,undefined,'a place is not told twice');
+});
