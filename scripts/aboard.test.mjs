@@ -3,6 +3,31 @@ import test from 'node:test';import assert from 'node:assert/strict';
 const R='../src/game/';const {buildField,plainField,rosterOf,beginFight}=await import(R+'battleField.ts'),{ageOfArmies,armyOf}=await import(R+'battleTimes.ts'),D=await import(R+'walkDeck.ts'),S=await import(R+'ships/stations.ts'),A=await import(R+'ships/aboard.ts'),{sizeOf,roomStep}=await import(R+'roomPlan.ts'),{SEA_SHIPS}=await import(R+'sea/sandbox.ts'),{ensureNaval}=await import(R+'navalPorts.ts');
 const sea=(kind,n=1,enemy='still')=>{const s=plainField();s.place='sea';s.enemy=enemy;s.armies=[armyOf({[kind]:n},2),armyOf({[kind]:n},2)];s.age=ageOfArmies(s.armies);const g=buildField(s),r=rosterOf(g);beginFight(g,s);return{g,r};};
 const DEEP=SEA_SHIPS.filter(k=>k!=='longCanoe');
+test('the Longship and War galley block their masts without cutting off the helm or bow',()=>{
+ for(const [kind,masts] of [['longship',[.32]],['warGalley',[.6975,3.565]]]){
+  const {g,r}=sea(kind),b=g.state.boats.find(boat=>boat.team===0);
+  const u=r.mine.find(person=>person.boat?.id===b.id&&person.id!==b.captain),d=D.stepOn(g,u);
+  for(const other of g.state.boats)if(other!==b)other.hp=0;
+  const walk=(mast,relativeYaw,frames)=>{
+   let closest=Infinity;
+   for(let i=0;i<frames;i++){
+    D.deckStep(g,u,b,d,b.facing+relativeYaw,1,0,false,.05);
+    closest=Math.min(closest,Math.hypot(d.along-mast,d.side));
+   }
+   return closest;
+  };
+  for(const mast of masts)for(const side of [-1,1]){
+   Object.assign(d,{along:mast-.6,side:0});
+   assert.ok(walk(mast,Math.PI,12)>.5,kind+' walked through a mast at '+mast);
+   walk(mast,-side*Math.PI/2,8);
+   assert.ok(d.side*side>.56,kind+' cannot step around the mast');
+   assert.ok(walk(mast,Math.PI,13)>.5,kind+' mast detour crossed the obstacle');
+   assert.ok(d.along>mast+.55,kind+' cannot reach the far side of the mast');
+   walk(mast,0,80);
+   assert.equal(D.deckSeen(g,u,b,d)?.what,'helm',kind+' helm is no longer reachable from the bow');
+  }
+ }
+});
 test('one goes below on every ship, wherever one stands on her deck but at the helm; walking never leaves the clear planks',()=>{for(const k of DEEP){const {g,r}=sea(k),b=g.state.boats.find(b=>b.team===0);for(const o of g.state.boats)if(o!==b)o.hp=0;const u=r.mine.find(u=>u.boat.id===b.id&&u.id!==b.captain),d=D.stepOn(g,u);let seen=0,n=0,went=0;const kinds=new Set();
  for(let i=0;i<1500;i++){const a=i*.013+Math.floor(i/90)*2.3,x=d.along,y=d.side;D.deckStep(g,u,b,d,a,1,0,true,.05);went+=Math.hypot(d.along-x,d.side-y);const h=S.planks(b,d.along,d.side);assert.notEqual(h,null,k+' stands in something at '+d.along.toFixed(2)+' '+d.side.toFixed(2));const w=D.deckSeen(g,u,b,d);n++;kinds.add(w?.what);if(w?.what==='below')seen++;}assert(went>18,k+' is a cage: '+went);assert(seen>n*.3,k+' '+seen+' of '+n+' '+[...kinds]);}});
 test('every ship has a berth, food and arms below, each within reach of the feet',()=>{for(const k of DEEP){const {g,r}=sea(k),b=g.state.boats.find(b=>b.team===0),p=D.holdPlan(g,b),u=r.mine.find(u=>u.boat.id===b.id);Object.assign(g.tribe(0),{food:50,blades:5,spears:5});const found=new Set();b.leak=.004;

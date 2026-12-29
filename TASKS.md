@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 29 · Longship and War galley masts block first-person walking.** In the Open sea battle on `331c906`, a straight walk crossed the Longship mast and the War galley's first mast, coming within 8 cm of each center. The patched browser replay stopped 62 cm and 55 cm away. Native tests cover both sides of every mast on these vessels and the return to the helm. The whole ship-walk request remains open. Prioritize the Cog ladder transition, then premature firing feedback. C00 and C01 remain open.
+
 **Dec 29 · A farmer recovers a dropped basket and returns to the same field.** On `c97174e`, native Continue detached the staffed plot. With the save link repaired in isolation, recovering the two-pulse basket still erased the assignment, so Release could not find the farmer. After both repairs the original resident delivered two recovered pulses and harvested the remaining 38, including through a second raid during basket recovery. Release and Move supersede the field assignment while preserving the carried food. C00 remains open for the mature two-town and rival market cases. See `scripts/post-defense-field.test.mjs` and `scripts/restored-entity-links.test.mjs`.
 
 **Dec 29 · A renewed horn reaches a returning cook at the village edge.** A visible raider directly attacked the cook beyond the usual horn radius. After Continue, the cook repelled the attacker, returned one spear and delivered the original four-meat batch. C00 remains open. [Renewed horn replay](docs/playtests/defense-hearth-relief-dec25/README.md#renewed-horn-outside-the-village-radius)
