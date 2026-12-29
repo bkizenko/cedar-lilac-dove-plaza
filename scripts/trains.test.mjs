@@ -56,3 +56,7 @@ test('the picture runs evenly between two tidings, and catches up without a jump
 test('it is heard near by, more beats the faster it goes but never a rattle, and not at all far off',()=>{
  const g=world();run(g,18);g.vision.fill(2);const near=trainHeard(g,{x:-120,z:10,yaw:0,dist:2}),far=trainHeard(g,{x:-120,z:400,yaw:0,dist:2});assert.ok(near&&near.near<22,JSON.stringify(near));assert.equal(far,null);assert.ok(Math.abs(trainLoud(8)-1)<.01&&trainLoud(80)<.2);assert.ok(trainBeat(4)>trainBeat(2));for(let v=0;v<40;v++)assert.ok(trainBeat(v)<=17);
 });
+
+test('trees that come back beside the line are felled into the stores, those farther off stay',()=>{
+ const g=world();run(g,11);assert.equal(trainsOf(g).length,1);const tree=(z)=>({id:g.id(),kind:'tree',x:20,z,y:4,amount:30,max:30,r:1});const near=tree(4),far=tree(12);g.state.trees=[near,far];const w=g.tribe(0).wood;run(g,65);assert.equal(near.amount,0);assert.ok(far.amount>=30);assert.ok(g.tribe(0).wood>w+10);assert.deepEqual(g.simulationErrors,[]);
+});

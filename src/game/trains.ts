@@ -12,7 +12,7 @@ export type Train={id:number;line:number;team:number;/** metres along the line o
 export type TrainState={version:1;list:Train[]};
 export const TRAINS={/** shortest line worth a train */least:80,engine:14.5,car:9.2,most:4,/** station to the end of the line */inset:5,stand:11,top:[15,15,15,15,15,15,15,18,22,32,40] as readonly number[],pull:1.8,brake:2.4,seats:10,
  /** who sees the station from here goes there */call:30,/** seconds one waits at most */patience:80,/** rides must save this many seconds */saves:8,cost:{steamEngine:1,pigIron:8,wood:24},
- /** metres on one coal, on one log */coal:260,log:70,side:3.1} as const;
+ /** metres on one coal, on one log */coal:260,log:70,side:3.1,/** no tree nearer to the middle of the line */branches:6.2,/** seconds between two looks along the line */tidy:60} as const;
 type P={x:number;z:number};
 export const trainsOf=(g:Pick<Game,'state'>):readonly Train[]=>(g.state as {trains?:TrainState}).trains?.list??[];
 export const trainLength=(t:Pick<Train,'cars'>)=>TRAINS.engine+t.cars*TRAINS.car;
@@ -50,14 +50,21 @@ const hallAt=(g:Game,p:P)=>{let best,d=110;for(const b of g.state.buildings){if(
 const items=(g:Game,team:number)=>((g.tribe(team).items??={}) as Record<string,number|undefined>);
 const current=(g:Game,team:number)=>g.tribe(team).age>=7&&g.state.buildings.some(b=>b.team===team&&b.hp>0&&b.type==='powerStation'&&g.finished(b));
 export const trainKind=(age:number):0|1|2=>age>=9?2:age>=7?1:0;
+/** The way is kept clear: what stands between the rails or on the platforms, and trees whose branches would brush the carriages, are felled or broken up and go to the stores. Young trees come back, so it is looked at again. */
+function tidy(g:Game,c:Corridor,cars:number,team:number){
+ const k=trackOf(g,c),st=stationsOf(g,c,cars),t=g.tribe(team);let logs=0,rock=0,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<k.x.length;i++){x0=Math.min(x0,k.x[i]);x1=Math.max(x1,k.x[i]);z0=Math.min(z0,k.z[i]);z1=Math.max(z1,k.z[i]);}
+ for(const list of [g.state.trees,g.state.stones])for(const n of list){if(!(n.amount>0)||n.x<x0-14||n.x>x1+14||n.z<z0-14||n.z>z1+14)continue;const reach=n.kind==='tree'?TRAINS.branches**2:8.4;
+  let hit=[st.a,st.b].some(e=>{const dx=n.x-e.x,dz=n.z-e.z;return Math.abs(dx*Math.sin(e.yaw)+dz*Math.cos(e.yaw))<10&&Math.abs(dx*Math.cos(e.yaw)-dz*Math.sin(e.yaw))<4.4;});for(let i=0;!hit&&i<k.x.length;i++)hit=(k.x[i]-n.x)**2+(k.z[i]-n.z)**2<reach;
+  if(hit){if(n.kind==='tree')logs+=n.amount;else rock+=n.amount;n.amount=0;}}
+ if(logs||rock){t.wood+=logs;t.stone+=rock;g.state.walkDirty=true;}
+}
 function fit(g:Game){
  const s=g.state as GameState&{trains?:TrainState};
  for(const c of routeCorridors(g)){if(!railLaid(c)||c.len<TRAINS.least||s.trains?.list.some(t=>t.line===c.id))continue;
   const team=c.surface!.rail!.team,t=g.tribe(team),it=items(g,team),C=TRAINS.cost;if(!t?.alive||(it.steamEngine||0)<C.steamEngine||(it.pigIron||0)<C.pigIron||(t.wood||0)<C.wood)continue;
   it.steamEngine=(it.steamEngine||0)-C.steamEngine;it.pigIron=(it.pigIron||0)-C.pigIron;g.spend(team,{wood:C.wood});
   const cars=Math.max(1,Math.min(TRAINS.most,Math.floor((c.len-TRAINS.engine-34)/18)));
-  // the way is cleared: what stands between the rails or on the platforms is felled or broken up, and goes to the stores
-  {const k=trackOf(g,c),st=stationsOf(g,c,cars);let logs=0,rock=0;for(const n of [...g.state.trees,...g.state.stones]){if(!(n.amount>0))continue;let hit=[st.a,st.b].some(e=>{const dx=n.x-e.x,dz=n.z-e.z;return Math.abs(dx*Math.sin(e.yaw)+dz*Math.cos(e.yaw))<10&&Math.abs(dx*Math.cos(e.yaw)-dz*Math.sin(e.yaw))<4.4;});for(let i=0;!hit&&i<k.x.length;i++)hit=(k.x[i]-n.x)**2+(k.z[i]-n.z)**2<20;if(hit){if(n.kind==='tree')logs+=n.amount;else rock+=n.amount;n.amount=0;}}if(logs||rock){t.wood+=logs;t.stone+=rock;g.state.walkDirty=true;}}
+  tidy(g,c,cars,team);
   (s.trains??={version:1,list:[]}).list.push({id:g.id(),line:c.id,team,at:TRAINS.inset,way:1,v:0,wait:TRAINS.stand,cars,age:t.age,run:0,fire:0});
   if(team===0)g.banner('The train stands at the platform. Whoever goes that way rides along',6);}
 }
@@ -178,7 +185,7 @@ function run(g:Game,t:Train,c:Corridor,dt:number){
 const slow=new WeakMap<Game,number>();
 registerTickHook('trains',(g,dt)=>{
  if(g.state.ladderE!==1||!(dt>0))return;const s=(g.state as {trains?:TrainState}).trains,now=g.state.time,sec=Math.floor(now),every=slow.get(g)!==sec;
- if(every){slow.set(g,sec);if(sec%10===0)fit(g);}
+ if(every){slow.set(g,sec);if(sec%10===0)fit(g);if(sec%TRAINS.tidy===0&&s)for(const t of s.list){const c=lineOf(g,t);if(c)tidy(g,c,t.cars,t.team);}}
  if(!s)return;
  for(const t of [...s.list]){const c=lineOf(g,t);if(!c||!railLaid(c)||!g.tribe(t.team)?.alive){for(const u of riders(g,t.id))alight(g,u,null);s.list.splice(s.list.indexOf(t),1);continue;}run(g,t,c,dt);if(every&&!t.held)call(g,t,c);}
 });
