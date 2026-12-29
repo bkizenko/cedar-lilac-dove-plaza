@@ -148,7 +148,7 @@ export function stillAsleep(g:Game,u:Unit):boolean{
 export function mobilize(g:Game,u:Unit){
   if(u.emergency){u.emergency.defending=!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction;return;}
   const work=workOf(u);
-  const field=u.order==='gather'||u.order==='return'||u.demobilizing?assignedField(u):null;
+  const field=u.order==='gather'||u.order==='return'||u.demobilizing||u.cargoRecoveryId===u.id?assignedField(u):null;
   u.emergency = { until: g.state.time + 10, job: work.job, jobLock: work.jobLock, autoArmed: false, defending: !isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction,
     ...(field?{fieldId:field.id}:{}),
     // someone standing at a post keeps it, also when they were already striking back or had only just got there

@@ -3,7 +3,7 @@ import type {Game} from './sim';
 import {onGuardDuty,occupiesGathererSlot} from './guardDuty';
 import {acceptWorkerCommand} from './commandGateway';
 import {availableToPlanner} from './workCommitments';
-import {fieldCrewMember,fieldLoad,pendingDefenseField} from './fieldTransit';
+import {fieldCrewMember,fieldLoad,pendingDefenseField,pendingFieldRecovery} from './fieldTransit';
 import {territoryHall} from './settlements/hearthCap';
 import type {Building,Unit} from './types';
 import {calendar,farmAvailable,farmWork,isDependent} from './settlement';
@@ -90,14 +90,14 @@ export function staffField(g:Game,b:Building){
 
 /** Rejoin the actual field only after the resident is free and a row still exists. */
 export function resumeFieldAfterDefense(g:Game,u:Unit,b:Building|null){
- if(!b||u.type!=='worker'||u.militia||u.emergency||u.stationOnArrival||u.exploreAfterDelivery||u.prisoner||u.job!=='food'||
+ if(!b||b.hp<=0||u.type!=='worker'||u.militia||u.emergency||u.stationOnArrival||u.exploreAfterDelivery||u.prisoner||u.job!=='food'||
     u.jobLock||u.huntOnly||onGuardDuty(g,u)||isDependent(g,u)||b.team!==u.team||!g.state.buildings.includes(b)||
     !g.finished(b)||!farmAvailable(g,b)||!g.interactionSpot(u,b))return false;
  if(g.state.units.filter(other=>other!==u&&occupiesGathererSlot(g,other,b)).length>=handsOn(g,b))return false;
  u.node=b;
  u.order=fieldLoad(u)>0||u.carry>0?'return':'gather';
  u.gatherT=0;
- u.workReason=u.order==='return'?'Delivering the harvest before returning to the field':'Danger passed — returning to the assigned field';
+ u.workReason=u.order==='return'?'Delivering the harvest before returning to the field':'Returning to the assigned field';
  g.invalidateRoute(u);
  g.workBoard.reset();
  return true;
@@ -108,8 +108,8 @@ export function resumeFieldAfterDefense(g:Game,u:Unit,b:Building|null){
 export function directFieldCrew(g:Game,b:Building,release:boolean){
  let carriers=0,released=0;
  for(const u of g.state.units){
-  if(release&&pendingDefenseField(g,u,b)){
-   // Release the next job without interrupting the fight or kit return.
+  if(release&&(pendingDefenseField(g,u,b)||pendingFieldRecovery(g,u,b))){
+   // Release the next job without interrupting the fight, kit return or cargo recovery.
    u.node=null;u.job=null;u.jobLock=false;u.blockedTask=b.id;u.retryWorkAt=g.state.time+30;released++;
    if(u.emergency){delete u.emergency.fieldId;u.emergency.job=null;u.emergency.jobLock=false;}
    continue;

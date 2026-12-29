@@ -23,6 +23,11 @@ export function pendingDefenseField(g:Game,u:Unit,b:Building){
  return u.hp>0&&!u.prisoner&&b.team===u.team&&!onGuardDuty(g,u)&&
   (u.emergency?.fieldId===b.id||!!u.demobilizing&&assignedField(u)===b);
 }
+/** A parcel recovery trip owns the walk but can leave the farmer's next assignment attached. */
+export function pendingFieldRecovery(g:Game,u:Unit,b:Building){
+ return u.cargoRecoveryId===u.id&&u.type==='worker'&&u.hp>0&&!u.militia&&!u.prisoner&&
+  assignedField(u)===b&&!onGuardDuty(g,u);
+}
 /** A returning farmer keeps the current field until unloading. Their next
  * assignment can be released independently of the basket still in transit. */
 export function fieldCrewMember(g:Game,u:Unit,b:Building){
@@ -48,7 +53,7 @@ export function fieldTransit(g:Game,sites:readonly Building[]){
   const id=u.emergency?.fieldId??u.node?.id;
   const row=id===undefined?undefined:rows.get(id);
   if(!row||row.field.team!==u.team)continue;
-  if(pendingDefenseField(g,u,row.field)){row.releasable++;continue;}
+  if(pendingDefenseField(g,u,row.field)||pendingFieldRecovery(g,u,row.field)){row.releasable++;continue;}
   if(row.field!==u.node)continue;
   if(!(u.order==='gather'||u.order==='return')||onGuardDuty(g,u))continue;
   if(fieldCrewMember(g,u,row.field))row.releasable++;

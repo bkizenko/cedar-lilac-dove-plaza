@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 29 · A farmer recovers a dropped basket and returns to the same field.** On `c97174e`, native Continue detached the staffed plot. With the save link repaired in isolation, recovering the two-pulse basket still erased the assignment, so Release could not find the farmer. After both repairs the original resident delivered two recovered pulses and harvested the remaining 38, including through a second raid during basket recovery. Release and Move supersede the field assignment while preserving the carried food. C00 remains open for the mature two-town and rival market cases. See `scripts/post-defense-field.test.mjs` and `scripts/restored-entity-links.test.mjs`.
+
 **Dec 29 · A renewed horn reaches a returning cook at the village edge.** A visible raider directly attacked the cook beyond the usual horn radius. After Continue, the cook repelled the attacker, returned one spear and delivered the original four-meat batch. C00 remains open. [Renewed horn replay](docs/playtests/defense-hearth-relief-dec25/README.md#renewed-horn-outside-the-village-radius)
 
 **Dec 29 · A farmer returns to the staffed field after a raid.** With Auto off, the original farmer returned one spear and physically delivered the 38 pulses left in the field after Continue. Release and capture prevent a return to that field. C00 and C09 remain open. [Field replay](docs/playtests/defense-work-trace-dec24/README.md#a-manually-staffed-field-after-a-raid)

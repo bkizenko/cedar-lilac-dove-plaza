@@ -1358,7 +1358,36 @@ function restore({d,s}:ReturnType<typeof validateGamePayload>):Game {
   const g=new Game();
   // SAVE1: an old or hand-edited file whose non-player unit carries a build order no renovation explains still loads; the order is simply dropped.
   sanitizeTrains(s);
-  s.units=s.units.map((u:any)=>shapeUnit(scrubStaleBuildOrder(s.buildings,u)));s.buildings=s.buildings.map((b:any)=>shapeBuilding(b));
+  const unitCopies = new Map<Unit, Unit>();
+  const buildingCopies = new Map<Building, Building>();
+  const units: Unit[] = s.units.map((record: Unit) => {
+    const unit = shapeUnit(scrubStaleBuildOrder(s.buildings, record));
+    unitCopies.set(record, unit);
+    return unit;
+  });
+  const buildings: Building[] = s.buildings.map((record: Building) => {
+    const building = shapeBuilding(record);
+    buildingCopies.set(record, building);
+    return building;
+  });
+  // Validation resolved links to the saved records. Gameplay needs the same
+  // objects in those links and the world arrays, including for farm work and damage.
+  const restoredTarget = (target: Unit["target"]): Unit["target"] => {
+    if (target?.kind === "unit") return unitCopies.get(target) ?? target;
+    if (target?.kind === "building") return buildingCopies.get(target) ?? target;
+    return target;
+  };
+  for (const unit of units) {
+    if (unit.node && "kind" in unit.node && unit.node.kind === "building") {
+      unit.node = buildingCopies.get(unit.node) ?? unit.node;
+    }
+    unit.target = restoredTarget(unit.target);
+  }
+  for (const projectile of s.projectiles as GameState["projectiles"]) {
+    projectile.target = restoredTarget(projectile.target);
+  }
+  s.units = units;
+  s.buildings = buildings;
   migrateCoastalSettlementEndpoints(s);
   // Missing opening hints belong to the original V14 campsite algorithm.
   // Keep the internal legacy request out of saved options.
