@@ -73,6 +73,8 @@ export function nextParents(g:Game,team:number,at?:(u:Unit)=>boolean):{mother:Un
  const kids=new Map<number,number>();for(const u of g.state.units)if(u.hp>0)for(const p of u.parents??[])kids.set(p,(kids.get(p)??0)+1);
  return l.sort((a,b)=>Number(b.mother.pregnantUntil!==undefined)-Number(a.mother.pregnantUntil!==undefined)||(kids.get(a.mother.id)??0)-(kids.get(b.mother.id)??0)||a.mother.id-b.mother.id)[0];
 }
+/** The sex a people has nobody of who could have children, while the other is there: without a newcomer it dies out. */
+export function lacksSex(g:Game,team:number):'f'|'m'|undefined{let f=0,m=0;for(const u of g.state.units)if(u.team===team&&fertile(g,u)){if(sexOf(u)==='f')f++;else m++;}return f&&!m?'m':m&&!f?'f':undefined;}
 /** Why this people has no children, in a few words; nothing when some couple could. */
 export function noCouple(g:Game,team:number):string|undefined{
  if(couplesReady(g,team).length)return;const f=g.state.units.filter(u=>u.team===team&&fertile(g,u)),w=f.filter(u=>sexOf(u)==='f').length,m=f.length-w;

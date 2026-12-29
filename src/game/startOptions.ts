@@ -99,7 +99,7 @@ export function startSummary(mode:StartMode,o:StartOptions,mapName?:(p:MapPreset
  return [mode==='tutorial'?'Tutorial':'New game',`${size} world`,map,diff,`${year} year`].join(' · ');
 }
 /** Which top-level choices the start screen offers. Continue needs a village that is actually loaded. */
-export function startChoices(hasSave:boolean):StartMode[]{return hasSave?['continue','new','tutorial']:['new','tutorial'];}
+export function startChoices(hasSave:boolean):StartMode[]{/* who has never played learns first */return hasSave?['continue','new','tutorial']:['tutorial','new'];}
 
 export const START_OPTIONS_KEY='hw-start-options-v1';
 /** Records written before the people choice existed stored the old default look (Random) without choosing it; they carry no `peopleV` marker, so their skin is ignored and the European default people applies. A record with the marker is the player's own choice and is kept. */

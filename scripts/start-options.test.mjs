@@ -33,7 +33,7 @@ test('options persist through storage and survive corrupt records',()=>{
  assert.deepEqual(loadStartOptions(null),DEFAULT_START_OPTIONS);
 });
 test('choices, summary and when the start screen opens',()=>{
- assert.deepEqual(startChoices(true),['continue','new','tutorial']);assert.deepEqual(startChoices(false),['new','tutorial']);
+ assert.deepEqual(startChoices(true),['continue','new','tutorial']);assert.deepEqual(startChoices(false),['tutorial','new']);
  assert.equal(startSummary('tutorial',defaultStartOptions('tutorial'),p=>p==='river-valley'?'River valley':p),'Tutorial · Standard world · River valley · Easy · Long year');
  assert.equal(startScreenWanted(''),true);assert.equal(startScreenWanted('?quick'),false);assert.equal(startScreenWanted('?start=0'),false);
  assert.equal(startScreenWanted('',true),false,'automated browsers skip it');assert.equal(startScreenWanted('?start=1',true),true);

@@ -10,6 +10,7 @@ import {fieldSettings,openField,reopen,watchField} from '../game/battleOpen';
 import {armyNow,Count,FightBar,useNow} from './soldiers/FightBar';
 import {BATTLE_SPEEDS} from '../game/simulationSpeed';
 import {GoalLine} from './soldiers/GoalLine';
+import {SpeedTest,type SpeedCase} from './soldiers/SpeedTest';
 import './BattleSetup.css';
 
 const GROUNDS:[Place,string][]=[['field','Open field'],['forest','Forest ambush'],['pass','Mountain pass'],['bridge','Bridge'],['ford','River ford'],['hill','Take the hill'],['attack','Storm a town'],['defend','Defend the walls'],['land','Village raid'],['beach','Beach landing'],['desert','Desert wagons'],['street','Village streets'],['night','Night rescue'],['sea','Open sea']];
@@ -23,6 +24,9 @@ function last():Pick{
  return plain();
 }
 const settingsOf=(p:Pick):FieldSettings=>{const armies=p.sides.map(s=>armyOf(s.n,s.skill,s.armor===false?undefined:s.time)) as FieldSettings['armies'];return{...fieldSettings(),place:p.place,enemy:usualEnemy(p.place),armies,age:Math.max(ageOfArmies(armies),...p.sides.map(s=>TIMES[s.time].age??0)),tune:plainTune()};};
+const same=(place:Place,mine:SideNow,theirs:SideNow)=>()=>settingsOf({place,sides:[mine,theirs]});
+/** Never changed, so that two machines, or two versions, can be laid side by side. */
+const SPEED:SpeedCase[]=[{name:'Open field',set:same('field',{time:1,skill:2,n:{pikeman:60,swordsman:40,archer:40,lancer:20}},{time:1,skill:2,n:{pikeman:60,swordsman:40,archer:40,lancer:20}})},{name:'Town assault',set:same('attack',{time:1,skill:2,n:{swordsman:90,pikeman:50,archer:60,trebuchet:2,ram:1}},{time:1,skill:2,n:{swordsman:50,archer:60,pikeman:20}})},{name:'Sea battle',set:same('sea',{time:4,skill:2,n:readyOf(4,true)},{time:4,skill:2,n:readyOf(4,true)})}];
 const kindsOf=(s:SideNow,sea=false)=>[...new Set([...kindsIn(TIMES[s.time],sea),...(Object.keys(s.n) as FieldKind[]).filter(k=>s.n[k]!>0)])];
 /** Where fresh people come up: behind their own side. */
 function behind(engine:Engine,side:0|1){
@@ -84,6 +88,7 @@ export default function BattleSetup({engine}:{engine:Engine}){
     <button type="button" aria-pressed={edit} onClick={()=>setEdit(!edit)}><SlidersHorizontal size={17}/>{edit?'Hide armies':'Armies'}</button>
     <select aria-label="Map" value={pick.place} onChange={e=>{const place=e.target.value as Place,p=now.current,swap=(place==='sea')!==atSea(p);anew({...p,place,...(swap?{sides:p.sides.map(s=>({...s,n:readyOf(s.time,place==='sea')})) as Pick['sides']}:{})});}}>{GROUNDS.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select>
     <button type="button" title="Fight as one of them (Y)" onClick={()=>engine.toggleFirstPerson()}><PersonStanding size={18}/>First person</button>
+    {edit&&<SpeedTest engine={engine} cases={SPEED} onOver={()=>lay(now.current,true)}/>}
    </div>
   </div>
  </div>;

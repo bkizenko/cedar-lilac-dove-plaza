@@ -3404,6 +3404,9 @@ export class WorldView {
           // the mist is the colour of the air at this hour (dark at night, warm at dusk), only a little paler and with a faint drift
           float airLight = clamp(dot(fogColor, vec3(0.3, 0.6, 0.1)) * 1.3, 0.05, 1.0);
           mist = mix(fogColor, mist * airLight, 0.42 + cloud * 0.12);
+          // toward the edge of the map it goes over into the colour of the air beyond, so the unseen world has no corner
+          float rim = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
+          mist = mix(fogColor, mist, smoothstep(0.0, 0.16, rim));
           #endif
           vec3 col = mix(mist, terr.rgb, wash / max(a, 0.001));
           gl_FragColor = vec4(col, a);

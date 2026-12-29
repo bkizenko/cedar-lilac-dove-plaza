@@ -97,12 +97,14 @@ function chooseScoutSample(g:Game,u:Unit):ResourceNode|undefined{
 
 /** Every people looks beyond its own hills. The player's do it while Auto governs; by hand the player sends whom they like. */
 const sendsScouts=(g:Game,team:number)=>isRivalTeam(team)||team===0&&g.state.fullAutonomy===true&&sharedAuto(g,0);
+/** A handful of people cannot spare the one who would find something: he is a fifth of them. */
+const grown=(g:Game,team:number)=>g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.prisoner).length;
 export function tickScouts(g: Game, dt: number) {
   tickScoutProvisions(g,dt);
   g.state.scoutTimer = (g.state.scoutTimer ?? 120) - dt;
   if (g.state.scoutTimer > 0) return;
   g.state.scoutTimer = 90/Math.max(1,difficulty(g).rivalAggression);
-  for (const t of g.state.tribes) dispatchTeamScout(g,t.id);
+  for (const t of g.state.tribes) if(grown(g,t.id)>=6)dispatchTeamScout(g,t.id);
 }
 /** Send one scout for this society if it can spare one. `least` lowers the food it must hold, for a people that has something to find. */
 export function dispatchTeamScout(g:Game,team:number,least?:number):boolean{

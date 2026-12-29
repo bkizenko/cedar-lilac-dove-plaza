@@ -20,7 +20,7 @@ const landscapeIcons={archipelago:Waves,highland:Mountain,steppe:Sun,desert:Palm
 const CHOICE:Record<StartMode,{label:string;line:string;Icon:typeof Play}>={
  continue:{label:'Continue',line:'Return to your village.',Icon:Play},
  new:{label:'New game',line:'Choose a people, a map and the length of the year.',Icon:Tent},
- tutorial:{label:'Tutorial',line:'Learn to gather, build and survive the first winter.',Icon:GraduationCap},
+ tutorial:{label:'Learn to play',line:'One small step at a time, with a hand to show you.',Icon:GraduationCap},
 };
 /** Start a new world (or tutorial world) through the engine's existing New world path. The loading screen shows while it builds. */
 export async function beginNewGame(engine:Engine,mode:'new'|'tutorial',opts:StartOptions,anyway=false):Promise<boolean>{
@@ -40,8 +40,8 @@ export function StartScreen({engine,hasSave,onContinue,onBegin,error,onRetry,onA
  const dialog=useRef<HTMLDivElement>(null);
  const resume=useRef(onContinue);resume.current=onContinue;
  const setOptsFromForm=(o:StartOptions)=>setOpts(o);
- const pick=(m:StartMode)=>{if(m==='continue'){onContinue();return;}setMode(m);
-  setOpts(o=>m==='tutorial'?{...o,...TUTORIAL_START_OPTIONS}:newGameOptions(o.difficulty));};
+ const pick=(m:StartMode)=>{if(m==='continue'){onContinue();return;}/* whoever wants to learn is not asked nine questions first */if(m==='tutorial'){onBegin('tutorial',defaultStartOptions('tutorial'));return;}setMode(m);
+  setOpts(o=>newGameOptions(o.difficulty));};
  useEffect(()=>{
   const card=dialog.current;
   if(card){

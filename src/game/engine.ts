@@ -504,6 +504,11 @@ export class Engine {
   /** FIRE2: pull down the neighbouring thatch the fire is likeliest to take, so it has nothing to cross to. */
   clearFirebreakFrom(id:number){const r=clearForBreak(this.game,0,id);this.game.banner(r.reason,4);this.pushHud();return r;}
   /** D2: click the ground to cut a firebreak (state.fires only); Esc or the button again ends it */firebreakMode = false;
+  /** Puts what is being placed on the nearest good ground by the camp: for whoever is learning, and has clicked in vain. */
+  placeForMe():boolean{
+    const g=this.game,type=g.state.placing;if(!type||linearStructure(type))return false;const at=g.campOf(0),spot=g.findOpenSpot(at.x,at.z,type,0);if(!spot||!g.placeBuilding(type,spot.x,spot.z,0)){this.presentationNotice('No free ground here. Look around for a flat place',4);return false;}
+    g.state.placing=null;this.view.setGhost(null,0,0,0,false);this.pushHud();return true;
+  }
   toggleFirebreakMode(){if(!this.game.state.fires)return false;if(this.roadMode)this.setRoadMode(false);this.firebreakMode=!this.firebreakMode;if(this.firebreakMode){this.game.state.placing=null;this.loggingMode=false;this.moveMode=false;}this.game.banner(this.firebreakMode?'Firebreak: click clear ground between roofs. Costs wood. Esc to finish.':'Firebreak mode off',3);return this.firebreakMode;}
   firebreakHint(x:number,z:number){return firebreakIssue(this.game,0,x,z);}
   pointer = { x: 0, y: 0 };

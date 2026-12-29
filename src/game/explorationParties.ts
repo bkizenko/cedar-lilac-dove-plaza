@@ -1,3 +1,4 @@
+import {governsItself} from './warLead';
 import {settlementGround,settlementWater} from './settlements/siteQuality';
 import {requestPlayerSeaVoyage,reservedVoyager,needsJourneyPreparation} from './playerSeaVoyages';
 import {directedBlocker} from './directedWork';
@@ -454,7 +455,8 @@ export function tickExplorationParties(g:Game,dt:number){
    {
     const water=g.state.survivalVersion===1&&p.water<crew*WATER*dist(p,{x:p.hx,z:p.hz})/p.speed*R.returnMargin&&!nearWater(g,p);
     const alert=health(p)<R.healthReturn?'the party is hurt and weak':p.provisions<need?'food would not get them home':water?'water would not get them home':out>R.maxOutSeconds?'they have been away a long time':undefined;
-    if(alert&&alert!==p.alert){note(g,p,`Recall advised: ${alert}. They stay out until you recall them.`,p);g.banner(`Explorers: ${alert} — open Explorers to Recall`,6);}
+    if(alert&&governsItself(g.state,0)){p.recall=true;p.returnReason=alert;}
+    else if(alert&&alert!==p.alert){note(g,p,`Recall advised: ${alert}. They stay out until you recall them.`,p);g.banner(`Explorers: ${alert} — open Explorers to Recall`,6);}
     if(alert)p.alert=alert;else delete p.alert;
    }
    if(p.phase==='out'){

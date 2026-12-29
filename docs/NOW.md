@@ -631,3 +631,17 @@ Done:
 - Looked at elephants, horse archers, chariots and all new craft from close by inside a running battle.
 
 Still to do from him: plain words in the deep screens, light animation at the work buttons, 60 pictures a second measured on his Mac.
+
+## 39th update, 29 December 2026
+Unbroken games from the first camp, the Council in charge (`/tmp/lead/long.mjs`, saves kept and gone on with). What they showed:
+- One of five people was sent to explore at once and died: fixed (`scouting.ts`: six grown people at least; `journeys.ts`, `explorationParties.ts`: who governs himself turns round when hurt or short of food).
+- A camp whose men had all died waited years for a newcomer: fixed (`couples.ts` lacksSex, `sim.ts` landSeaFolk).
+- After that four worlds of four grew to 14 to 19 people in 1.6 years. World 3901 has gone on to year 3.5: 10 people, still Stone Age.
+- OPEN, next: the Council burns its logs in seven hearths for 11 people (backlog of raw food), never has 60 logs together, and so never builds a storehouse. Rivals in the same world have 24 to 54 people.
+Done besides:
+- "Learn to play" stands first for who has no save, and starts at once (it asked nine questions before). "Do it for me" also puts the building down. A site that lacks logs or stone says so and shows the button; before, the storehouse waited without a word. Tutorial played in the real page as far as the storehouse, not yet to the end.
+- `goalNow.ts`, `GoalLine.tsx`: one line under the clock: the next aim, how near, who of the known peoples is ahead.
+- Battle page: "Speed test", three set battles timed, frames a second to read off or copy.
+- Small: carried goods are whole numbers; no "cannon" talent in a stone camp; the black ball over the main bar is gone; mist goes over into the sky near the edge of the map (at dawn the corner can still be seen).
+Known: scout-provisions 7 fails by chance; scout-return 6 and explore-loaded 2/4 failed before.
+Not done: plain words in the deep screens.

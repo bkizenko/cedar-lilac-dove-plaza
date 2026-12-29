@@ -154,7 +154,7 @@
  .hw .hw-dock-sep,.hw .hw-dock .hw-fold-min{display:none}
 }
 /* the tutorial chip in the bar: icon and step counter */
-.hw .hw-tut-chip{position:static;padding:0 var(--hw-s2);gap:4px;background:var(--hw-ctl-bg)}
+.hw .hw-tut-chip{position:relative;inset:auto;padding:0 var(--hw-s2);gap:4px;background:var(--hw-ctl-bg)}
 .hw .hw-tut-chip b{font-weight:750;font-variant-numeric:tabular-nums}
 
 /* status line: one reserved row above the bar. It holds the undo chip and one line of text (first-run tip, or the idle village line). Nothing else may sit here. */
@@ -339,3 +339,10 @@
  @media(min-width:1300px){.hw .hw-bottom:not(:has(>.hw-sel))>.hw-dock{grid-column:1/-1;justify-self:center}}
  .hw .hw-bottom:has(>.hw-sel)>.hw-dock{zoom:min(var(--hw-k,1),1.15)}
 }
+/* what it is all for: one thin line under the clock */
+.hw-goal{position:relative;overflow:hidden;align-self:flex-end;display:flex;align-items:center;gap:8px;max-width:min(560px,100%);min-height:32px;margin-left:auto;padding:4px 12px 6px;border:0;border-radius:10px;background:var(--hw-wood,#2a1b18e6);color:var(--hw-wood-ink,#fff1db);font-size:16px;line-height:1.2;cursor:pointer;text-align:left}
+.hw-goal svg{flex:none;color:var(--hw-gold)}
+.hw-goal b{white-space:nowrap;font-weight:700}.hw-goal span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.9}.hw-goal em{white-space:nowrap;font-style:normal;color:var(--hw-gold)}
+.hw-goal>i{position:absolute;left:0;bottom:0;height:3px;background:var(--hw-gold)}
+.hw-goal:hover{filter:brightness(1.15)}
+@media (max-width:760px){.hw-goal{display:none}}

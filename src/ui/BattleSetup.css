@@ -30,3 +30,7 @@ body:has(.hw-battle) :is(.hw-top-left,.hw-rail,.hw-dock,.hw-time,.hw-mapdock,.hw
 body:has(.hw-battle) .hw-top-right{margin-left:auto}
 body:has(.hw-battle) .hw::before,body:has(.hw-battle) .hw::after{display:none!important}
 body:has(.hw-battle) .hw-goal{top:74px;padding:8px 16px}
+
+.bs-speedtest{position:relative;display:flex}
+.bs-speedtest ul{position:absolute;right:0;bottom:calc(100% + 18px);width:300px;list-style:none;margin:0;padding:12px 14px;display:grid;gap:6px;border-radius:12px;background:#1d1510f2;color:#fff1db;font-size:16px}
+.bs-speedtest li{display:grid;grid-template-columns:1fr auto 92px;gap:10px;align-items:baseline}.bs-speedtest li b{font-size:21px}.bs-speedtest li small{opacity:.75}

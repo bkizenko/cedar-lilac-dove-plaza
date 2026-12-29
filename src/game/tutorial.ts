@@ -70,6 +70,8 @@ function markStep(t:TutorialState,season:string,ctx?:TutorialContext){
 function enterStep(t:TutorialState,season:string,ctx?:TutorialContext){t.stepSeason=season||undefined;t.cam=ctx?.camera?{...ctx.camera}:undefined;if(t.stepSeason===undefined)delete t.stepSeason;if(t.cam===undefined)delete t.cam;}
 
 export function startTutorial(s:GameState):TutorialState{
+  // enough stone for the first storehouse: a hillside to quarry may be far, and this is no time to look for it
+  if(s.tribes[0]&&s.time<60){s.tribes[0].stone=Math.max(s.tribes[0].stone??0,40);/* and most of the logs, so that the last ones are fetched in a minute */s.tribes[0].wood=Math.max(s.tribes[0].wood??0,85);}
   const t:TutorialState={version:1,step:0,active:true,hints:true,startedAt:s.time,
     base:{shelter:count(s,SHELTER_TYPES,true),storage:count(s,STORAGE_TYPES,true),farm:count(s,FARM_TYPES,false),food:s.tribes[0]?.food??0,wood:s.tribes[0]?.wood??0}};
   s.tutorial=t;return t;
@@ -77,6 +79,11 @@ export function startTutorial(s:GameState):TutorialState{
 export function currentStep(t:TutorialState|undefined,_s?:GameState):TutorialStep|null{return t?.active?TUTORIAL_STEPS[t.step]??null:null;}
 /** What to do this very moment: the press inside the step. `onScreen` answers for selectors; the rest is read from the game. */
 export function stageOf(step:TutorialStep,s:GameState,onScreen:(selector:string)=>boolean):{text:string;point?:string;/** 0..1 while something is rising */rising?:number}{
+ // a site that waits for logs or stone goes up only when somebody fetches them: say so, and who does it
+ const site=(step.stages??[]).length?mine(s).find(b=>b.build<1&&b.plannedCost&&step.stages!.some(q=>q.when==='rising:'+b.type)):undefined;
+ if(site)for(const [kind,word] of [['wood','Logs'],['stone','Stone']] as const){const want=site.plannedCost?.[kind]??0,have=Math.floor(s.tribes[0]?.[kind]??0),less=Math.ceil(want-have);if(less<=0)continue;const n=people(s).filter(u=>u.job===kind).length,noun=kind==='wood'?'logs':'stone';
+  if(n>=2)return{text:`They are fetching ${noun}. ${less} more to go.`,rising:Math.max(0,Math.min(1,have/Math.max(1,want)))};
+  const button=`.hw-job[aria-label="${word}"]`;return onScreen(button)?{text:`It needs ${less} more ${noun}. Press ${word}${n?', for one more person':''}.`,point:button}:{text:`It needs ${less} more ${noun}. Click a person.`};}
  for(const q of step.stages??[]){const m=/^(placing|rising):(.+)$/.exec(q.when);
   if(!m){if(onScreen(q.when))return{text:q.text,point:q.point};continue;}
   if(m[1]==='placing'){if((s as {placing?:string|null}).placing===m[2])return{text:q.text};continue;}

@@ -735,8 +735,8 @@ span[data-mood=bad]{background-image:repeating-linear-gradient(135deg,rgba(0,0,0
 .hw:has(.hw-tray) .hw-hint,.hw:has(.hw-place) .hw-hint{display:none}
 /* The guided-hour card clears the left rail (the visible 'Next' card is .hw-goals; FirstHourGoals publishes its bottom edge for the handle dock). */
 @media (min-width:761px){.hw .hw-goals{left:var(--hw-panel-left,88px)}}
-.hw .hw-tut,.hw .hw-tut-chip{left:var(--hw-panel-left,88px)}
-@media (max-width:760px){.hw .hw-goals{left:64px;top:142px;max-width:calc(100% - 72px)}.hw .hw-tut,.hw .hw-tut-chip{left:64px}.hw .hw-tut{width:min(330px,calc(100% - 72px))}}
+.hw .hw-tut{left:var(--hw-panel-left,88px)}
+@media (max-width:760px){.hw .hw-goals{left:64px;top:142px;max-width:calc(100% - 72px)}.hw .hw-tut{left:64px}.hw .hw-tut{width:min(330px,calc(100% - 72px))}}
 
 /* UI2 (BT4-6/7/8): 1024 px layout. The Previously / Year in review card sits under the resource bar (y92) and, at medium widths, left of the speed bar; the PAUSED pill sits under the speed bar; the top-left resource group is compact so People stays visible beside the Time panel. */
 @media (min-width:761px){.hw-paused{left:auto;right:var(--hw-s3);top:142px;transform:none;padding:4px 14px}}

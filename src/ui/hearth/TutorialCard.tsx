@@ -47,7 +47,8 @@ export function TutorialCard({engine,season}:{engine:Engine;season:string}){
  useTutorialHighlight(now?.point?[now.point]:undefined,shown);
  if(!t||!shown||!now)return null;
  const poke=()=>engine.pushHud(),p=tutorialProgress(t);
- const help=now.point?()=>{[...document.querySelectorAll<HTMLElement>(now.point!)].find(e=>e.offsetParent!==null)?.click();}:step!.id==='select'?()=>engine.cycleVillager(1):step!.id==='gather'?()=>{engine.cycleVillager(1);}:null;
+ const placing=!!s.placing&&/Click flat ground/.test(now.text);
+ const help=placing?()=>{engine.placeForMe();}:now.point?()=>{const next=/for one more person/.test(now.text);if(next)engine.cycleVillager(1);[...document.querySelectorAll<HTMLElement>(now.point!)].find(e=>e.offsetParent!==null)?.click();}:/Click a person\.$/.test(now.text)?()=>{engine.cycleVillager(1);}:step!.id==='select'?()=>engine.cycleVillager(1):step!.id==='gather'?()=>{engine.cycleVillager(1);}:null;
  return <section className="hw-tut" role="status" aria-label="Tutorial" data-step={step!.id}>
   <Hand at={now.point}/>
   <h3>{step!.title}</h3>

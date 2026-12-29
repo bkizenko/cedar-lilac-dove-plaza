@@ -144,15 +144,19 @@ export function advanceSkillDay(g:Game){
 }
 
 /* ---------- read models for the HUD ---------- */
+/** the age in which a calling first exists, where that is not the first */
+const SKILL_AGE:Partial<Record<string,number>>={smithing:1,sailing:1,shipwright:1,riding:1,blade:1,gunnery:5,artillery:5,flying:7};
 export type PersonSkillCard={/** woman or man, age, marriage, children */family?:string;profession?:string;natural?:{strong:string;weak:string};top:{id:SkillId;label:string;word:string;pct:number;rusty:boolean}[];suggest?:{label:string;job:string};/** wound or lasting injury, in words */body?:string;note?:string;/** bow, spear, blade and shield, best first */arms?:string};
 export function personSkillCard(g:Game,u:Unit):PersonSkillCard|undefined{
  const r=unitRecord(u),top=topSkills(r,7).filter(s=>!(ARMS_SKILLS as readonly string[]).includes(s.id)).slice(0,3).map(s=>({id:s.id,label:s.label,word:s.word,pct:Math.round(s.mastery*100),rusty:s.rusty}));
  // Match ensureRecord without mutating the simulation during a HUD read.
  const genes=r??newRecord(skillGenome(g.state.seed,u.id),u.parents?.map(p=>skillGenome(g.state.seed,p)));
  const ranked=SKILL_IDS.map(id=>({id,fit:skillAptitude(genes,id)})).sort((a,b)=>b.fit-a.fit);
+ // nobody in a camp of hides hears that he was born for cannon
+ const age=g.tribe(u.team)?.age??0,known=ranked.filter(q=>(SKILL_AGE[q.id]??0)<=age);
  const best=suggestedJob(r),card:PersonSkillCard={top,profession:u.profession?SKILL_SPECS[u.profession].label:undefined,natural:{
-  strong:ranked.slice(0,2).map(s=>SKILL_SPECS[s.id].label).join(' · '),
-  weak:SKILL_SPECS[ranked[ranked.length-1].id].label
+  strong:known.slice(0,2).map(s=>SKILL_SPECS[s.id].label).join(' · '),
+  weak:SKILL_SPECS[known[known.length-1].id].label
  }};
  if(best&&best.score>=.12)card.suggest={label:SKILL_SPECS[best.skill].label,job:best.job};
  const arms=armsLine(u);if(arms)card.arms=arms;

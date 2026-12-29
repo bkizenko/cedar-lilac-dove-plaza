@@ -408,7 +408,7 @@ import {wallBite,WALL_TYPES} from "./approach";
 import {FOOD_ROOM,buildingFoodRoom} from "./storeRoom";
 import {tickAutoDefence} from "./autoDefence";
 import {tickAutoClothing} from "./autoClothing";
-import {tickAutoWool} from "./autoWool";import {nextParents,scarcerSex,childSex} from "./couples";import {localAirTemperature as airAt} from "./survivalNeeds";import {tickSnow,spellTemperature,winterWeights,WINTER_RULES} from "./winterWeather";import {snowing} from "./snow";
+import {tickAutoWool} from "./autoWool";import {lacksSex,nextParents,scarcerSex,sexOf,childSex} from "./couples";import {localAirTemperature as airAt} from "./survivalNeeds";import {tickSnow,spellTemperature,winterWeights,WINTER_RULES} from "./winterWeather";import {snowing} from "./snow";
 import {tickAutoFlint} from "./autoFlint";
 import {tickAutoBronze} from "./autoBronze";
 import {tickAge6Goods} from "./age6Rivals";
@@ -1905,7 +1905,7 @@ export class Game {
       if (gx < WALKWAY_METERS && gz < WALKWAY_METERS && fence.includes(type) && b.team === team && entranceOpen(this, b, { x, z, w: d.w, d: d.d })) return false;
       return gx < WALKWAY_METERS && gz < WALKWAY_METERS;
     });
-    if (b) return `Leave a ${WALKWAY_METERS} m walkway so people can reach the doorways of this and the neighbouring ${BUILDINGS[b.type]?.name?.toLowerCase() ?? "building"}`;
+    if (b) return `Too close to the ${BUILDINGS[b.type]?.name?.toLowerCase() ?? "building"}: leave room to walk between`;
     return null;
   }
 
@@ -4380,7 +4380,9 @@ export class Game {
     if (!you || !hall || this.state.growthPolicy === "stable") return;
     const growth=migrationSettings(this.state.growthPolicy),appeal=villageAppeal(this);
     const reserve = reserveSeconds(this);
-    if (reserve < growth.foodReserveSeconds||!canFeedMore(this,0,2)||appeal<(this.state.growthPolicy==='eager'||this.state.growthPolicy==='open' ? .34:.44)) return;
+    // a people that has nobody left to marry makes room for one more, though the larder is not full
+    const lack=lacksSex(this,0);
+    if (reserve < growth.foodReserveSeconds||!canFeedMore(this,0,lack?1:2,lack?.15:undefined)||appeal<(this.state.growthPolicy==='eager'||this.state.growthPolicy==='open' ? .34:.44)) return;
     if (you.food < 16 || this.popNow(0) >= this.popCap(0)||!this.finished(hall)) return;
     // Hall centres are solid navigation obstacles. Connect arrivals to an
     // actual walkable approach, not the blocked centre cell.
@@ -4400,7 +4402,7 @@ export class Game {
       if (!tr) return null;
       return (
         this.state.units.find(
-          (u) => u.team === tr.id && u.hp > 0 && u.type === "worker" && !isDependent(this, u)&&!u.prisoner&&!u.militia&&!hasTaskCommitment(u)&&!u.recalled&&!u.emergency&&!u.trade&&!u.tributeJourney&&!u.buildOrder&&u.escortId===undefined&&!u.visit&&!u.scout&&!u.envoy&&!u.expedition&&!u.foundingJourney&&!!destination(u.x,u.z),
+          (u) => u.team === tr.id && u.hp > 0 && (!lack||sexOf(u)===lack) && u.type === "worker" && !isDependent(this, u)&&!u.prisoner&&!u.militia&&!hasTaskCommitment(u)&&!u.recalled&&!u.emergency&&!u.trade&&!u.tributeJourney&&!u.buildOrder&&u.escortId===undefined&&!u.visit&&!u.scout&&!u.envoy&&!u.expedition&&!u.foundingJourney&&!!destination(u.x,u.z),
         ) || null
       );
     };
@@ -7845,7 +7847,7 @@ export class Game {
         type: u.type,
         team: u.team,
         skills: u.team===0?personSkillCard(this,u):undefined,
-        carry: u.carry > 0 && u.carryType ? (u.carryType==="food"?Object.entries(carriedFoodLots(u)).map(([k,n])=>`${n} ${k}`).join(" · "):u.carryType+" "+u.carry) + "/" + cap : "",
+        carry: u.carry > 0 && u.carryType ? (u.carryType==="food"?Object.entries(carriedFoodLots(u)).map(([k,n])=>`${Math.max(1,Math.round(n))} ${k}`).join(" · "):u.carryType+" "+Math.max(1,Math.round(u.carry))) + "/" + cap : "",
         job: u.order === "hold" ? "hold" : u.job,
       };
     } else if (this.state.selBld && this.state.selBld.hp > 0) {

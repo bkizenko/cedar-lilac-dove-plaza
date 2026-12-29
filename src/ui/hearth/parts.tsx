@@ -1,3 +1,4 @@
+import {GoalLine} from './GoalLine';
 import {stopTownMove,townMove} from '@/game/townMove';
 import {GunCard} from './GunCard';
 import {wallHint} from '../WallShapeControls';
@@ -118,6 +119,7 @@ export function TimeCard({hud,engine,onAges,onMenu,tools,below}:{hud:HudSnapshot
   </div>
   {hud.paused&&!hud.ended&&<div className="hw-paused" role="status"><Pause size={24}/>Paused</div>}
   </div></Still>
+  {/* what it is all for */}{hud.started&&!hud.ended&&<GoalLine engine={engine} onOpen={onAges}/>}
   {below}
  </div>;
 }
