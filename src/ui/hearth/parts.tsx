@@ -187,6 +187,9 @@ export function Dock({active,onPick,hasMap,alerts,realm,small}:{active:DockKey|n
 const CATS=['Village','Food','Industry','Defense'] as const;
 const CAT_ICON:Record<string,ReactNode>={Village:<Home size={22}/>,Food:<Wheat size={22}/>,Industry:<Hammer size={22}/>,Defense:<Shield size={22}/>};
 const catOf=(t:string)=>ageCategory(t)??(['farm','pen','dock','grove','snare','henhouse','vineyard','hearth','butcher','threshingFloor','grindingStone','watermill','windmill','oven','smokehouse'].includes(t)?'Food':['lumber','quarry','workshop','forge','stables','dryrack','tanner','tailor','potter','kiln','fibreWorkshop'].includes(t)?'Industry':['barracks','trainingGround','palisade','gate','stonewall','trench','moat','watchtower','keep'].includes(t)?'Defense':'Village');
+/** What every age needs, whatever it is called: never parked under an older era. */
+const EVERYDAY:ReadonlySet<string>=new Set(['farm','hut','house','warehouse']);
+const buildAge=(t:string)=>BUILDINGS[t as keyof typeof BUILDINGS]?.age??0;
 const COSTS=[['seeds','seeds'],['wood','wood'],['stone','stone'],['food','food'],['copper','copper'],['iron','iron']] as const;
 export function CostChips({cost,have,extra}:{cost:Record<string,number|undefined>;have:Record<string,number>;extra?:{fibre?:number}}){
  return <span className="hw-cost">{COSTS.filter(([k])=>cost[k]).map(([k,icon])=>{const short=(have[k]??0)<(cost[k]||0);return <span key={k} className={cx(short&&'t-bad')} title={`${cost[k]} ${RES_NAME[icon]}`}><SupplyIcon kind={icon} size={20}/>{cost[k]}</span>;})}{!!extra?.fibre&&<span title="Plant fibre"><Package size={16}/>{extra.fibre}</span>}</span>;
@@ -204,10 +207,14 @@ export function BuildTray({hud,engine,tab,focusBuild,setTab,onPick,onClose}:{hud
  const have={seeds:engine?.game.tribe(0).seeds||0,wood:hud.wood,stone:hud.stone,food:hud.food,copper:hud.copper,iron:hud.iron};
  const camp=engine&&isStoneCamp(engine.game.state)?stoneProgress(engine.game,0):null;
  const visibleTab=camp&&tab!=='Defense'?'Village':tab;
+ // one era at a time: the newest with something of this kind, the older ones a press away
+ const inTab=hud.buildOptions.filter(b=>camp?visibleTab==='Village':catOf(b.type)===tab),eras=camp?[]:[...new Set(inTab.map(b=>buildAge(b.type)))].sort((a,b)=>b-a),[picked,setPicked]=useState<{tab:string;age:number}|null>(null);
+ const wanted=focusBuild??hud.placing,aim=wanted&&inTab.some(b=>b.type===wanted)&&!EVERYDAY.has(wanted)?buildAge(wanted):undefined,era=picked?.tab===tab&&eras.includes(picked.age)?picked.age:aim??eras[0],shown=eras.length<2?inTab:[...inTab.filter(b=>buildAge(b.type)===era),...inTab.filter(b=>buildAge(b.type)!==era&&EVERYDAY.has(b.type))];
  return <section className="hw-tray" aria-label="Build">
   <div className="hw-tabs" role="tablist" aria-label="Building categories">{CATS.filter(c=>!camp||c==='Village'||c==='Defense').map(c=><button key={c} role="tab" type="button" aria-label={c} aria-selected={visibleTab===c} onClick={()=>setTab(c)}>{CAT_ICON[c]}<span>{camp&&c==='Village'?'Camp':c}</span></button>)}{onClose&&<button type="button" className="hw-tray-x" aria-label="Minimise build menu" title="Close · Esc" onClick={onClose}><Minimize2 size={24}/></button>}</div>
+  {eras.length>1&&<div className="hw-eras" role="group" aria-label="Eras">{eras.map(a=><button key={a} type="button" aria-pressed={a===era} title={`Buildings of the ${hud.ages[a]??'older'} age`} onClick={()=>setPicked({tab,age:a})}>{hud.ages[a]??a}</button>)}</div>}
   <div className="hw-tiles">
-   {hud.buildOptions.filter(b=>camp?visibleTab==='Village':catOf(b.type)===tab).map(b=>{
+   {shown.map(b=>{
     const home=b.type==='house'&&engine?housingAdoptionIssue(engine.game):null;
     const lack=COSTS.some(([k])=>(have[k]??0)<(b.cost[k]||0));
     const costText=COSTS.filter(([k])=>b.cost[k]).map(([k,l])=>`${b.cost[k]} ${RES_NAME[l]}`).join(' · ');
@@ -340,10 +347,10 @@ type GuardDutyKindName='post'|'patrol';
 /** A raider camp: how many our people have counted, and how many to send. */
 function RaiderCampOrders({engine,campId}:{engine:Engine;campId:number}){
  const Q={kind:'raider-camp',campId} as const,c=useOwnerReadModels(engine,[Q])(Q).model?.camp,[n,setN]=useState<number|null>(null);if(!c)return null;
- const count=Math.max(1,Math.min(c.ready||1,n??c.suggest)),ago=c.ago??0;
- return <div className="hw-camp"><p>{c.seen===undefined?'Nobody has counted them yet.':`${c.seen===0?'Nobody':`About ${c.seen} raiders`} ${ago<20?'there now':`there ${ago<90?'a minute':`${Math.round(ago/60)} minutes`} ago`}.`} {c.ready?`${c.ready} of yours can go.`:'None of yours are free under arms.'}</p>
-  <div className="hw-camp-row"><button type="button" aria-label="Fewer" disabled={count<=1} onClick={()=>setN(count-1)}>−</button><b>{count}</b><button type="button" aria-label="More" disabled={count>=c.ready} onClick={()=>setN(count+1)}>+</button>
-   <button type="button" className="hw-order is-attack" disabled={!c.ready} onClick={()=>void engine.dispatch({kind:'clear-camp',campId,count}).then(r=>{if(r.accepted)engine.pushHud();})}><Swords size={24}/><span>Attack</span></button></div><BandHere engine={engine} campId={campId}/></div>;
+ const most=c.ready||c.able,count=Math.max(1,Math.min(most||1,n??c.suggest)),ago=c.ago??0;
+ return <div className="hw-camp"><p>{c.seen===undefined?'Nobody has counted them yet.':`${c.seen===0?'Nobody':`About ${c.seen} raiders`} ${ago<20?'there now':`there ${ago<90?'a minute':`${Math.round(ago/60)} minutes`} ago`}.`} {c.arming&&!c.ready?'Your people are arming.':c.ready?`${c.ready} of yours can go.`:c.able?`${c.able} of yours can take up arms and go.`:'No weapons in the stores. Make spears first.'}</p>
+  <div className="hw-camp-row"><button type="button" aria-label="Fewer" disabled={count<=1} onClick={()=>setN(count-1)}>−</button><b>{count}</b><button type="button" aria-label="More" disabled={count>=most} onClick={()=>setN(count+1)}>+</button>
+   <button type="button" className="hw-order is-attack" disabled={!most||!!c.arming&&!c.ready} title={most?undefined:'No weapons in the stores'} onClick={()=>void engine.dispatch({kind:'clear-camp',campId,count}).then(()=>engine.pushHud())}><Swords size={24}/><span>{c.ready||!c.able?'Attack':'Arm and attack'}</span></button></div><BandHere engine={engine} campId={campId}/></div>;
 }
 /** One selection card for every kind (person, crowd, building, tree/fish, boat): medal + name + hp bar, up to four icon stats,
  * context rows (work, military, command, hull), one action row. Details are one tap away; the legacy sheet is behind the last button. */
@@ -412,11 +419,12 @@ export function SelectionCard({hud,engine,hallId=null,onOffer,onTownStores}:{hud
  const townName=selectedTown===null||!engine?null:settlementOptions(engine.game).find(h=>h.hall===selectedTown)?.name;
  const title=townName??sel.name;
  const fireB=engine&&sel.kind==='building'&&own&&sel.buildingId?engine.game.state.buildings.find(b=>b.id===sel.buildingId):undefined,fire=engine&&fireB?fireOrders(engine.game,fireB):null;
- const showJobs=person&&hud.workerSelected>0;
  const hpLabel=sel.kind==='resource'&&sel.type==='fish'?`${sel.hp}/${sel.maxHp}`:`${hp}%`;
  const stats=selectionStats(sel,hud,engine?.game.state.units.filter(u=>u.selected&&u.hp>0&&(u.team===0||engine.game.visibleAt(u.x,u.z))).length??0);
  const mil=person&&(hud.militarySelected>0||hud.militiaSelected>0),cmdOk=own&&(mil||sel.kind==='boat');
- const tabs=[showJobs&&{id:'work',label:'Work',icon:<Hammer size={26}/>},mil&&{id:'fight',label:'Army',icon:<Swords size={26}/>},cmdOk&&(sel.kind==='boat'||!!engine?.game.fieldOnly)&&{id:'command',label:sel.kind==='boat'?'Hull':'Command',icon:sel.kind==='boat'?<Anchor size={26}/>:<Flag size={26}/>}].filter(Boolean) as {id:string;label:string;icon:ReactNode}[];
+ // work can be given to anybody of ours, soldiers too: their arms go home and they start
+ const armed=hud.workerSelected===0&&hud.militarySelected>0,showJobs=person&&(hud.workerSelected>0||own&&armed&&!engine?.game.fieldOnly);
+ const tabs=[showJobs&&!mil&&{id:'work',label:'Work',icon:<Hammer size={26}/>},mil&&{id:'fight',label:'Army',icon:<Swords size={26}/>},cmdOk&&(sel.kind==='boat'||!!engine?.game.fieldOnly)&&{id:'command',label:sel.kind==='boat'?'Hull':'Command',icon:sel.kind==='boat'?<Anchor size={26}/>:<Flag size={26}/>}].filter(Boolean) as {id:string;label:string;icon:ReactNode}[];
  const ctx=tabs.find(t=>t.id===tab)?.id??(mil?'fight':tabs[0]?.id);
  return <section className={cx('hw-sel',(more||direct)&&'is-open',f.cls)} data-kind={sel.kind} aria-label={`Selected: ${title}`}>
   <header className="hw-sel-head">
@@ -436,9 +444,9 @@ export function SelectionCard({hud,engine,hallId=null,onOffer,onTownStores}:{hud
   {engine&&sel.kind==='resource'&&(sel.type==='forage'||sel.type==='plot')&&<PlantCard engine={engine}/>}
   {info&&!!sel.info&&selectedTown===null&&sel.kind==='building'&&!(own&&sel.completed)&&<p className="hw-info">{sel.info}</p>}
   {!direct&&!more&&own&&sel.kind==='building'&&sel.completed&&engine?.game.state.selBld&&(n=>n&&<p className="hw-info" role="status">{n}</p>)(eraNotes(engine.game,engine.game.state.selBld))}
-  {tabs.length>1&&showJobs&&<div className="hw-ctx" role="tablist" aria-label="Orders">{tabs.map(t=><GameTooltip key={t.id} title={t.label}><button type="button" role="tab" aria-selected={ctx===t.id} aria-label={t.label} className={cx('hw-ctx-tab',ctx===t.id&&'is-on')} onClick={()=>setTab(t.id)}>{t.icon}<span>{t.label}</span></button></GameTooltip>)}</div>}
-  {ctx==='work'&&engine&&engine.game.selectedUnits().some(u=>u.reserve)&&<button type="button" className="hw-btn-wide" title="Take up the arms they keep at home" onClick={()=>engine.soldierOrder('call-up')}><Swords size={24}/>Call up</button>}
-  {ctx==='work'&&showJobs&&<div className="hw-jobs" role="group" aria-label="Assign work">{JOBS.filter(j=>!j.need||j.need(hud)).map(j=><GameTooltip key={j.id} title={j.label} description={JOB_TIP[j.id]}><button type="button" className={cx('hw-job',hud.job===j.id&&'is-on')} aria-pressed={hud.job===j.id} aria-label={j.label} onClick={()=>engine?.assignJob(j.id as never)}>{j.icon}<span>{j.label}</span></button></GameTooltip>)}</div>}
+  {tabs.length>1&&showJobs&&!mil&&<div className="hw-ctx" role="tablist" aria-label="Orders">{tabs.map(t=><GameTooltip key={t.id} title={t.label}><button type="button" role="tab" aria-selected={ctx===t.id} aria-label={t.label} className={cx('hw-ctx-tab',ctx===t.id&&'is-on')} onClick={()=>setTab(t.id)}>{t.icon}<span>{t.label}</span></button></GameTooltip>)}</div>}
+  {showJobs&&engine&&engine.game.selectedUnits().some(u=>u.reserve)&&<button type="button" className="hw-btn-wide" title="Take up the arms they keep at home" onClick={()=>engine.soldierOrder('call-up')}><Swords size={24}/>Call up</button>}
+  {showJobs&&<div className="hw-jobs" role="group" aria-label="Assign work">{JOBS.filter(j=>(!j.need||j.need(hud))&&!(armed&&j.id==='drill')).map(j=><GameTooltip key={j.id} title={j.label} description={armed?`${JOB_TIP[j.id]}. Arms go home.`:JOB_TIP[j.id]}><button type="button" className={cx('hw-job',hud.job===j.id&&'is-on')} aria-pressed={hud.job===j.id} aria-label={j.label} onClick={()=>engine?.assignJob(j.id as never)}>{j.icon}<span>{j.label}</span></button></GameTooltip>)}</div>}
   {person&&own&&engine&&<CampHere engine={engine}/>}
   {ctx==='fight'&&engine&&mil&&<MilitaryPanel hud={hud} engine={engine}/>}
   {ctx==='command'&&engine&&cmdOk&&<>{sel.kind==='boat'&&<BoatStrip engine={engine}/>}<CommanderStrip engine={engine}/></>}

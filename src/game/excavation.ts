@@ -4,7 +4,18 @@ import {sampleWorldHeight} from './worldgen';
 import {canalBreachPermit,breachPredecessorCuts,canalBreachCommitAllowed} from './canalBreach';
 export const EXCAVATION_RULES={version:1,depths:[.5,1,1.5,2] as readonly number[],defaultDepth:1,maximumBankGrade:.30,subdivisions:16,coarseCellsPerTile:2,maximumTiles:512,maximumCuts:512,workSecondsPerCubicMeter:6,minimumWorkSeconds:18,waterClearanceMeters:.35,maximumNaturalGrade:.24} as const;
 export type TerrainCut={version:1;id:number;buildingId:number;team:number;x:number;z:number;w:number;d:number;depth:number;volumeCubicMeters:number;workSeconds:number;legacyPaid?:boolean};
-type ExcavationState={excavations?:TerrainCut[];excavationDepth?:number};
+/** Ground made level by cutting and filling, for good: a slightly leaning plane over a box along its own way, and round it a slope that runs out into the land. Only ever added to. */
+export type LevelGround={id:number;x:number;z:number;yaw:number;side:1|-1;/** the box: along, and across towards `side` */a0:number;a1:number;n0:number;n1:number;y:number;ka:number;kn:number;ramp:number};
+type ExcavationState={excavations?:TerrainCut[];levels?:LevelGround[];excavationDepth?:number};
+type Works={excavations?:TerrainCut[];levels?:LevelGround[]};
+/** How much of the land has been moved: a number that only grows, and what the pictures compare. */
+export const groundWorks=(s:Works)=>(s.excavations?.length||0)+(s.levels?.length||0);
+export const worksSignature=(s:Works)=>(s.excavations||[]).map(c=>[c.id,c.x,c.z,c.w,c.d,c.depth].join(',')).join(';')+(s.levels?.length?'|'+s.levels.map(l=>[l.id,l.x,l.z,l.yaw,l.y,l.a1,l.n1].join(',')).join(';'):'');
+/** Here on the level: 1, on the land about it: 0; and the height of the plane. */
+export function levelAt(l:LevelGround,x:number,z:number):{w:number;y:number}{
+ const dx=x-l.x,dz=z-l.z,s=Math.sin(l.yaw),c=Math.cos(l.yaw),a=dx*s+dz*c,n=(dx*c-dz*s)*l.side,A=Math.max(l.a0,Math.min(l.a1,a)),N=Math.max(l.n0,Math.min(l.n1,n)),q=Math.min(1,Math.hypot(a-A,n-N)/l.ramp);return{w:1-q*q*(3-2*q),y:l.y+l.ka*A+l.kn*N};
+}
+const levelReach=(l:LevelGround)=>Math.hypot(Math.max(-l.a0,l.a1),Math.max(-l.n0,l.n1))+l.ramp;
 export type ExcavationBuilding=Building&{excavationDepth?:number;excavationVolume?:number;excavationWorkSeconds?:number};
 const state=(g:Game)=>g.state as Game['state']&ExcavationState;
 export const excavationCuts=(g:Game)=>state(g).excavations||[];
@@ -16,28 +27,31 @@ export function cutAmount(cut:Pick<TerrainCut,'x'|'z'|'w'|'d'|'depth'>,x:number,
  return cut.depth*(1-q*q*(3-2*q));
 }
 export function cutBounds(c:Pick<TerrainCut,'x'|'z'|'w'|'d'|'depth'>){const r=cutRadius(c);return{x0:c.x-c.w*.18-r,x1:c.x+c.w*.18+r,z0:c.z-c.d*.18-r,z1:c.z+c.d*.18+r};}
-export type ExcavationTile={x:number;z:number;key:number;heights:Float32Array;cuts:TerrainCut[]};
-export type ExcavationTerrain={world:Game['world'];records:TerrainCut[];count:number;tileSize:number;width:number;tiles:Map<number,ExcavationTile>;revision:number;buildingIds:Set<number>};
+export type ExcavationTile={x:number;z:number;key:number;heights:Float32Array;cuts:TerrainCut[];levels?:LevelGround[]};
+export type ExcavationTerrain={world:Game['world'];records:TerrainCut[];count:number;levelCount:number;tileSize:number;width:number;tiles:Map<number,ExcavationTile>;revision:number;buildingIds:Set<number>};
 const cache=new WeakMap<Game,ExcavationTerrain>();
 const raw=(g:Game,x:number,z:number)=>sampleWorldHeight(g.world,x,z);
 function tileKeys(g:Game,cut:Pick<TerrainCut,'x'|'z'|'w'|'d'|'depth'>,size:number,width:number){const b=cutBounds(cut),half=g.world.size/2,keys:number[]=[];for(let z=Math.max(0,Math.floor((b.z0+half)/size));z<=Math.min(width-1,Math.floor((b.z1+half)/size));z++)for(let x=Math.max(0,Math.floor((b.x0+half)/size));x<=Math.min(width-1,Math.floor((b.x1+half)/size));x++)keys.push(z*width+x);return keys;}
 /** Lazy derived refinement: 289 shared samples per active tile, no global upsample. */
 export function excavationTerrain(g:Game):ExcavationTerrain{
- const records=state(g).excavations||EMPTY,old=cache.get(g);if(old?.world===g.world&&old.records===records&&old.count===records.length)return old;
- const tileSize=g.world.size/g.world.segs*EXCAVATION_RULES.coarseCellsPerTile,width=Math.ceil(g.world.size/tileSize),incremental=old?.world===g.world&&old.records===records&&old.count<records.length;
+ const records=state(g).excavations||EMPTY,levels=state(g).levels,levelCount=levels?.length||0,old=cache.get(g);if(old?.world===g.world&&old.records===records&&old.count===records.length&&old.levelCount===levelCount)return old;
+ const tileSize=g.world.size/g.world.segs*EXCAVATION_RULES.coarseCellsPerTile,width=Math.ceil(g.world.size/tileSize),incremental=old?.world===g.world&&old.records===records&&old.levelCount===levelCount&&old.count<records.length;
  const tiles=incremental?old.tiles:new Map<number,ExcavationTile>(),dirty=new Set<number>(),start=incremental?old.count:0,n=EXCAVATION_RULES.subdivisions;
  for(let i=start;i<records.length;i++)for(const key of tileKeys(g,records[i],tileSize,width)){
   let tile=tiles.get(key);if(!tile){tile={x:key%width,z:Math.floor(key/width),key,heights:new Float32Array((n+1)**2),cuts:[]};tiles.set(key,tile);}tile.cuts.push(records[i]);dirty.add(key);
  }
+ if(!incremental&&levels)for(const l of levels){const r=levelReach(l),half=g.world.size/2;for(let z=Math.max(0,Math.floor((l.z-r+half)/tileSize));z<=Math.min(width-1,Math.floor((l.z+r+half)/tileSize));z++)for(let x=Math.max(0,Math.floor((l.x-r+half)/tileSize));x<=Math.min(width-1,Math.floor((l.x+r+half)/tileSize));x++){
+  const q=levelAt(l,Math.max(x*tileSize-half,Math.min((x+1)*tileSize-half,l.x)),Math.max(z*tileSize-half,Math.min((z+1)*tileSize-half,l.z)));let near=q.w>0;for(let i=0;i<=4&&!near;i++)for(let j=0;j<=4&&!near;j++)near=levelAt(l,(x+i/4)*tileSize-half,(z+j/4)*tileSize-half).w>0;if(!near)continue;
+  const key=z*width+x;let tile=tiles.get(key);if(!tile){tile={x,z,key,heights:new Float32Array((n+1)**2),cuts:[]};tiles.set(key,tile);}(tile.levels??=[]).push(l);dirty.add(key);}}
  for(const key of dirty){const t=tiles.get(key)!;for(let iz=0;iz<=n;iz++)for(let ix=0;ix<=n;ix++){
-  const x=(t.x+ix/n)*tileSize-g.world.size/2,z=(t.z+iz/n)*tileSize-g.world.size/2;let cut=0;for(const c of t.cuts)cut=Math.max(cut,cutAmount(c,x,z));t.heights[iz*(n+1)+ix]=raw(g,x,z)-cut;
+  const x=(t.x+ix/n)*tileSize-g.world.size/2,z=(t.z+iz/n)*tileSize-g.world.size/2;let cut=0;for(const c of t.cuts)cut=Math.max(cut,cutAmount(c,x,z));let h=raw(g,x,z)-cut;if(t.levels)for(const l of t.levels){const q=levelAt(l,x,z);h+=(q.y-h)*q.w;}t.heights[iz*(n+1)+ix]=h;
  }}
- const result={world:g.world,records,count:records.length,tileSize,width,tiles,revision:(old?.revision||0)+1,buildingIds:new Set(records.map(c=>c.buildingId))};cache.set(g,result);return result;
+ const result={world:g.world,records,count:records.length,levelCount,tileSize,width,tiles,revision:(old?.revision||0)+1,buildingIds:new Set(records.map(c=>c.buildingId))};cache.set(g,result);return result;
 }
 const EMPTY:TerrainCut[]=[];
 /** Exact same triangles as the local terrain renderer, including its precision. */
 export function excavationHeightAt(g:Game,x:number,z:number,baseHeight:number){
- if(!state(g).excavations?.length)return baseHeight;const terrain=excavationTerrain(g),gx=(x+g.world.size/2)/terrain.tileSize,gz=(z+g.world.size/2)/terrain.tileSize;if(gx<0||gz<0||gx>=terrain.width||gz>=terrain.width)return baseHeight;const tile=terrain.tiles.get(Math.floor(gz)*terrain.width+Math.floor(gx));if(!tile)return baseHeight;
+ if(!groundWorks(state(g)))return baseHeight;const terrain=excavationTerrain(g),gx=(x+g.world.size/2)/terrain.tileSize,gz=(z+g.world.size/2)/terrain.tileSize;if(gx<0||gz<0||gx>=terrain.width||gz>=terrain.width)return baseHeight;const tile=terrain.tiles.get(Math.floor(gz)*terrain.width+Math.floor(gx));if(!tile)return baseHeight;
  const n=EXCAVATION_RULES.subdivisions,px=(gx-tile.x)*n,pz=(gz-tile.z)*n,ix=Math.min(n-1,Math.max(0,Math.floor(px))),iz=Math.min(n-1,Math.max(0,Math.floor(pz))),fx=px-ix,fz=pz-iz,stride=n+1,i=iz*stride+ix,a=tile.heights[i],b=tile.heights[i+1],c=tile.heights[i+stride],d=tile.heights[i+stride+1];
  return fx+fz<=1?a+(b-a)*fx+(c-a)*fz:d+(c-d)*(1-fx)+(b-d)*(1-fz);
 }

@@ -76,13 +76,14 @@ function stoke(g:Game,t:Train):boolean{
 }
 /* ---------- people ---------- */
 const waiting=new WeakMap<Unit,{train:number;end:0|1;until:number;slot:number}>(),notNow=new WeakMap<Unit,number>();
-const goal=(u:Unit):P|null=>['move','return','trade','attackmove','build'].includes(u.order)||u.order==='hold'&&u.tradeNeedsId!==undefined||u.order==='gather'&&!!u.node?{x:u.tx,z:u.tz}:null;
+export const goal=(u:Unit):P|null=>['move','return','trade','attackmove','build'].includes(u.order)||u.order==='hold'&&u.tradeNeedsId!==undefined||u.order==='gather'&&!!u.node?{x:u.tx,z:u.tz}:null;
 /** Free to take the train: on a peaceful walk, and with nothing that has to go beside him on the road. */
-const mayRide=(g:Game,u:Unit,t:Train)=>u.hp>0&&!u.ride&&!u.boat&&!u.prisoner&&!u.emergency&&!u.wallStand&&u.gunId===undefined&&u.haulage!=='canoe'&&!u.husbandryWork&&u.type!=='tank'&&(u.team===t.team||u.team!==3&&!g.isFoe(u.team,t.team)&&u.tradeNeedsId!==undefined)&&(notNow.get(u)??0)<=g.state.time;
+export const awaitsTrain=(u:Unit)=>waiting.has(u);
+export const mayRide=(g:Game,u:Unit,t:{team:number})=>u.hp>0&&!u.ride&&!u.boat&&!u.prisoner&&!u.emergency&&!u.wallStand&&u.gunId===undefined&&u.haulage!=='canoe'&&!u.husbandryWork&&u.type!=='tank'&&(u.team===t.team||u.team!==3&&!g.isFoe(u.team,t.team)&&u.tradeNeedsId!==undefined)&&(notNow.get(u)??0)<=g.state.time;
 const riders=(g:Game,id:number)=>g.state.units.filter(u=>u.ride?.train===id&&u.hp>0);
 /** Seconds sooner at his goal by rail from this end; negative when walking is as good. */
 /** `go`: seconds until it leaves here; `round`: until it leaves here again. Gives also how long he will have to wait. */
-function gain(u:Unit,here:P,there:P,ride:number,go:number,round:number){const to=goal(u);if(!to)return null;const w=Math.max(1.2,u.speed*.85),d=(a:P,b:P)=>Math.hypot(a.x-b.x,a.z-b.z),walk=d(u,here)/w,leaves=walk<=go+4?Math.max(go,walk):go+round;return{saves:d(u,to)/w-(leaves+ride+d(there,to)/w),leaves};}
+export function gain(u:Unit,here:P,there:P,ride:number,go:number,round:number){const to=goal(u);if(!to)return null;const w=Math.max(1.2,u.speed*.85),d=(a:P,b:P)=>Math.hypot(a.x-b.x,a.z-b.z),walk=d(u,here)/w,leaves=walk<=go+4?Math.max(go,walk):go+round;return{saves:d(u,to)/w-(leaves+ride+d(there,to)/w),leaves};}
 function call(g:Game,t:Train,c:Corridor){
  const st=stationsOf(g,c,t.cars),top=TRAINS.top[Math.min(10,t.age)],L=trainLength(t),track=trackOf(g,c),aboard=riders(g,t.id).length,room=coachesOf(t.cars)*TRAINS.seats;
  let queued=0;for(const u of g.state.units)if(waiting.get(u)?.train===t.id)queued++;
@@ -193,5 +194,6 @@ registerTickHook('trains',(g,dt)=>{
 export function sanitizeTrains(s:GameState){
  const o=s as GameState&{trains?:unknown},r=o.trains as TrainState|undefined,ids=new Set<number>(),lines=new Set(((s as {routeWear?:{corridors?:{id:number;surface?:{rail?:unknown}}[]}}).routeWear?.corridors??[]).filter(c=>c?.surface?.rail).map(c=>c.id)),num=(n:unknown)=>typeof n==='number'&&Number.isFinite(n);
  if(r!==undefined){if(!r||typeof r!=='object'||r.version!==1||!Array.isArray(r.list))delete o.trains;else r.list=r.list.filter(t=>{const ok=!!t&&Number.isSafeInteger(t.id)&&!ids.has(t.id)&&lines.has(t.line)&&Number.isSafeInteger(t.team)&&!!s.tribes[t.team]&&num(t.at)&&(t.way===1||t.way===-1)&&num(t.v)&&num(t.wait)&&Number.isInteger(t.cars)&&t.cars>0&&t.cars<=TRAINS.most&&num(t.age)&&num(t.run)&&num(t.fire);if(ok){ids.add(t.id);lines.delete(t.line);}return ok;});}
+ const planes=(s as {airways?:{planes?:{id:number}[]}}).airways?.planes;if(Array.isArray(planes))for(const p of planes)if(Number.isSafeInteger(p?.id))ids.add(p.id); // seats in a plane are the same record (liners.ts)
  if(Array.isArray(s.units))for(const u of s.units)if(u?.ride!==undefined&&(!u.ride||!ids.has(u.ride.train)||!Number.isInteger(u.ride.seat)||u.ride.seat<0))delete u.ride;
 }

@@ -233,7 +233,7 @@ function bringPile(g:Game,team:number,list:readonly Unit[],at:Stand,toward:Stand
 function bringCraft(g:Game,k:AirKind,team:number,at:Stand,toward:Stand,i:number):Craft|null{
  const f=Math.atan2(toward.x-at.x,toward.z-at.z),side=(i%2?1:-1)*(8+Math.floor(i/2)*13),back=k==='balloon'?20:30,p={x:at.x-Math.sin(f)*back+Math.cos(f)*side,z:at.z-Math.cos(f)*back-Math.sin(f)*side},c=launchCraft(g,k,team,p,f);if(c)c.quiet=true;return c;
 }
-function tellCraft(g:Game,team:number,to:Enemy){for(const c of craftOf(g,team)){delete c.quiet;if(to==='still')c.quiet=true;else if(team!==0)c.free=true;}}
+function tellCraft(g:Game,team:number,to:Enemy){for(const c of craftOf(g,team)){delete c.quiet;if(to==='still')c.quiet=true;else c.free=true;}}
 /** A leader for every company, as tried as the people behind them. The last thing they learned is left for the player to choose. */
 function head(g:Game,units:readonly Unit[],skill:number){
  tickCompanies(g,1);const seen=new Set<number>();
@@ -340,7 +340,7 @@ export function beginFight(g:Game,set:FieldSettings){if(rosterOf(g).startedAt===
 /** More people for one side at a clicked place, before or in the middle of the fight. Returns how many came. */
 export function reinforce(g:Game,set:FieldSettings,side:0|1,type:FieldKind,count:number,at:Stand):number{
  if(isShipKind(type)||g.fieldSea)return 0; // a fleet has what it sailed with
- if(isAirKind(type)){const S=STANDS[set.place],team=side?enemyTeam(set.place):0;let n=0;for(let i=0;i<count&&craftOf(g,team).length<mostCraft;i++){const c=bringCraft(g,type,team,side?S.theirs:S.mine,side?S.mine:S.theirs,i);if(!c)break;n++;c.station={x:at.x,z:at.z};if(rosterOf(g).startedAt!==null){delete c.quiet;if(side)c.free=true;}}return n;}
+ if(isAirKind(type)){const S=STANDS[set.place],team=side?enemyTeam(set.place):0;let n=0;for(let i=0;i<count&&craftOf(g,team).length<mostCraft;i++){const c=bringCraft(g,type,team,side?S.theirs:S.mine,side?S.mine:S.theirs,i);if(!c)break;n++;c.station={x:at.x,z:at.z};if(rosterOf(g).startedAt!==null){delete c.quiet;c.free=true;}}return n;}
  if(isGunKind(type)){let n=0;for(let i=0;i<Math.min(count,mostGuns);i++)if(bringGun(g,set,side,type,{x:at.x+(i-(Math.min(count,mostGuns)-1)/2)*7,z:at.z}))n++;return n;}
  const r=rosterOf(g),team=side?enemyTeam(set.place):0,list=side?r.theirs:r.mine,n=Math.min(count,FIELD.most-list.filter(u=>u.hp>0).length);
  if(n<=0||!g.walkable(at.x,at.z))return 0;

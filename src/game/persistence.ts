@@ -1042,6 +1042,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     if(b.raisedBy!==undefined&&(!Number.isInteger(b.raisedBy)||!s.tribes[b.raisedBy]))fail("b.raisedBy");
     if(b.lootTeam!==undefined&&(!Number.isInteger(b.lootTeam)||!s.tribes[b.lootTeam]))fail("b.lootTeam!==undefined&&(!Number.isInteger(b.lootTeam)||!s.tribes[b.lootTeam])");
     if(b.lootClaimed!==undefined&&typeof b.lootClaimed!=="boolean")fail("b.lootClaimed!==undefined&&typeof b.lootClaimed!==boolean");
+    if(b.campCall!==undefined&&!(b.campCall&&Number.isInteger(b.campCall.count)&&b.campCall.count>0&&num(b.campCall.until)))delete b.campCall;
     if(b.campSeen!==undefined&&!(b.campSeen&&Number.isInteger(b.campSeen.count)&&b.campSeen.count>=0&&num(b.campSeen.at)))delete b.campSeen;
     if (b.raiderCamp !== undefined && (typeof b.raiderCamp !== "boolean" || b.team !== 3 || b.type !== "hut")) fail("b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…");
     if (b.fallowYear !== undefined && (!Number.isInteger(b.fallowYear) || b.fallowYear < 0)) fail("b.fallowYear !== undefined && (!Number.isInteger(b.fallowYear) || b.fallowYear <…");

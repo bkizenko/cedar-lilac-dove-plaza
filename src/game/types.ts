@@ -179,7 +179,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   coastalCommissionId?:number;
   seaExplorationId?:number;
   /** on a train (trains.ts) */
-  ride?:{train:number;seat:number};
+  ride?:{train:number;seat:number;/** high in the air: nobody below reaches him */air?:true};
   tradeNeedsId?:number;
   cargoRecoveryId?:number;
   portWorkId?:number;
@@ -557,6 +557,8 @@ export type Building = {
   pond?: import('./sea/ponds').Pond;
   /** How many raiders the player's people last counted here, and when. */
   campSeen?: {count:number;at:number};
+  /** people are arming themselves to attack this camp */
+  campCall?: {count:number;until:number};
   nextRecruitAt?:number;
   campEconomy?:import('./finiteCamp').CampEconomy;
   lootClaimed?: boolean;
@@ -775,6 +777,7 @@ export type GameState = {
   structureReports?:import('./structureKnowledge').StructureReport[];
   tradeIntel?:import('./tradeIntel').TradeIntelState;
   excavations?:import('./excavation').TerrainCut[];
+  levels?:import('./excavation').LevelGround[];
   excavationDepth?:number;
   canalWorks?:import('./canalBreach').CanalWork[];
   aqueductWorks?: import('./waterLineWorks').AqueductWorksPlan[];
@@ -824,6 +827,7 @@ export type GameState = {
   piles?:import('./arms/piles').Pile[];
   /** balloons and planes (air/) */
   air?:import('./air/state').Air;
+  airways?:import('./liners').Airways;
   warAccounts?:import('./campaign/account').WarAccount[];
   towerPlacement?:import('./towerPlatforms').TowerPlatform;
   fibre?:import('./fibre').FibreState;

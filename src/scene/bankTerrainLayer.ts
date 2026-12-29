@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Game } from '../game/sim';
 import { sampleWorldHeight } from '../game/worldgen';
 import { bankTileAt, type BankTerrain } from '../game/bankTerrain';
-import { excavationTerrain } from '../game/excavation';
+import { excavationTerrain, groundWorks, worksSignature } from '../game/excavation';
 type Decorate = (geometry: THREE.BufferGeometry) => void | Steps<void>;
 /** Writes the vertices of one refined bank tile: position, normal and what the coarse ground carries there. */
 export class BankTileWriter {
@@ -150,10 +150,10 @@ export class BankTerrainLayer {
         drainSteps(uncoverBanks(terrain, data, g.world.size));
         this.sync(g);
     }
-    sync(g: Game) { const records = g.state.excavations, count = records?.length || 0; if (records === this.cuts && count === this.count)
+    sync(g: Game) { const records = g.state.excavations, count = groundWorks(g.state); if (records === this.cuts && count === this.count)
         return; this.cuts = records; this.count = count;
         // Worker presentation replaces the immutable list even without new physical cuts.
-        const signature = (records || []).map(c=>[c.id,c.x,c.z,c.w,c.d,c.depth].join(',')).join(';');
+        const signature = worksSignature(g.state);
         if (signature === this.cutSignature) return;
         this.cutSignature = signature;
         if (!count) {

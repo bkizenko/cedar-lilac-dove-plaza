@@ -1,5 +1,8 @@
 import {shapeBuilding,shapeUnit} from './shapes';
 import {trainAI} from './trains';
+import {nameOfAge} from './naming/ageNames';
+import {societyPhonologyOf} from './cultureNaming';
+import {airportIssue,flightAI,onRunway} from './liners';
 import {behindPlates,heavyShot} from './ships/decks';
 import {handlingOf,loseWay,shipStep} from './sea/helm';
 import {edge} from './eras/society/living';
@@ -736,7 +739,7 @@ export class Game {
 
   height(x: number, z: number) {
     const base=sampleWorldHeight(this.world,x,z);
-    return this.state.excavations?.length?excavationHeightAt(this,x,z,base):base;
+    return this.state.excavations?.length||this.state.levels?.length?excavationHeightAt(this,x,z,base):base;
   }
 
   relocateCamp(x:number,z:number){return beginCampRelocation(this,x,z);}
@@ -1362,6 +1365,7 @@ export class Game {
     if(SHIELD_BEARERS.has(type)||team===3&&type==='spearman'&&u.id%5<2)u.shield={kind:shieldOfAge(this.tribe(team)?.age??0),condition:1};
     if(team!==3)u.homeHall=residentHall(this,u);
     u.name=citizenName(this.state.seed,u.id,team);
+    {const age=this.tribe(team)?.age??0;if(age>=3){const n=nameOfAge(u.name,societyPhonologyOf(this.state.seed,team),age,this.state.seed,u.id);if(!this.state.units.some(o=>o.team===team&&o.name===n))u.name=n;}}
     u.sex=scarcerSex(this.state.units,team,u.id); // whoever comes is of the sex their people has fewer of
     this.state.units.push(u);
     return u;
@@ -1613,7 +1617,7 @@ export class Game {
   }
 
   /** Permanent cuts are append-only within a world; reset/load changes world identity. */
-  terrainRevision(){return this.state.excavations?.length||0;}
+  terrainRevision(){return (this.state.excavations?.length||0)+(this.state.levels?.length||0);}
 
   /** Read-only diagnostic; observing it never spends path searches. */
   navigationBudgetRemaining(){return this.navBudget;}
@@ -1791,6 +1795,8 @@ export class Game {
     if(size?.shape)return paintedFieldIssue(this,{x,z,w:size.w,d:size.d,shape:size.shape},_team,ignoreId); // painted field: every cultivated cell is judged by the rectangle rules, the box is not
     const d = size??(tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):BUILDINGS[type]);
     const touch=Math.max(d.w,d.d)/2+2;
+    if(this.state.airways&&onRunway(this,x,z,d.w,d.d,ignoreId))return 'The runway needs this ground';
+    if(type==='airport'&&ignoreId===undefined){const no=airportIssue(this,x,z,_team);if(no)return no;}
     if(anyNear(this,x,z,touch,b=>b.id!==ignoreId&&b.hp>0&&b.renovation?.mode==='extend'&&rectanglesOverlap({x,z,w:d.w,d:d.d},reservedBuildingFootprint(b),.5)))return 'A paid building wing reserves that full footprint';
     const alike=buildsAlike(this,_team),knows=alike&&_team!==0?knownTo(this,_team):(px:number,pz:number)=>this.exploredAt(px,pz);
     const prep=alike&&ignoreId===undefined&&!['bridge','quarry','trench','moat','snare','stakePit','graves','vineyard'].includes(type)?sitePreparationSurvey(this,{x,z,w:d.w,d:d.d,team:_team} as Building):undefined;
@@ -7102,10 +7108,14 @@ export class Game {
     // Pair activity owns dispatch; prevent a duplicate player-only party.
   }
 
+  private homeLost=false;
   checkVictory() {
     if (this.state.ended) return;
     if (this.state.founding) return;
     if (this.popNow(0)===0) {
+      // a town on another world is not the people: those at home live on, and so do towns out there when home is lost
+      const away=this.state.away;if(away){if(away.lost===undefined){away.lost=this.state.time;this.banner(`Nobody is left alive at ${away.town.name}. Our people at home live on`,8);}return;}
+      const kin=(this.state.future?.colonies??[]).find(c=>c.team===0&&c.people>=1);if(kin){if(!this.homeLost){this.homeLost=true;this.banner(`Nobody is left here. ${kin.name} lives on: go there from the map`,10);}return;}
       this.state.ended = "lose";
       this.state.endReason = collapseSummary(this.state);
       this.onSfx("lose");
@@ -7506,7 +7516,7 @@ export class Game {
             if(hullLossRecoveryAI(this,u,sdt))continue;
             if(u.stuckT>=5||Math.floor(this.state.time+u.id%5)!==Math.floor(this.state.time-sdt+u.id%5))recoverGroundedActor(this,u);
             if(prisonerAI(this,u,sdt))continue;
-            if(trainAI(this,u,sdt))continue;
+            if(flightAI(this,u,sdt)||trainAI(this,u,sdt))continue;
             const told=u.team===0&&!this.fieldOnly?keepToOrder(this,u):null;
             if(battleAI(this,u,sdt))continue;
             if(told==='stay'){this.combatAI(u,sdt);continue;}

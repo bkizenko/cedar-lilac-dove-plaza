@@ -1,3 +1,4 @@
+import {keptBare} from '../game/liners';
 import * as THREE from 'three';
 import type {Game} from '../game/sim';
 import {wildPlantsEnabled,wildPlantVisual,WILD_PLANT_SPECIES,type WildPlantSpecies} from '../game/ecology';
@@ -38,7 +39,7 @@ export class WildPlantLayer{
   const at=Math.floor(g.state.time*2),revision=g.navigationRevision();if(at===this.at&&revision===this.revision)return;this.at=at;this.revision=revision;
   this.ids.clear();const counts=new Map(WILD_PLANT_SPECIES.map(s=>[s,{leaf:0,food:0}])),matrix=new THREE.Matrix4(),q=new THREE.Quaternion(),p=new THREE.Vector3(),scale=new THREE.Vector3(),color=new THREE.Color();
   if(wildPlantsEnabled(g))for(const n of g.state.forage){
-   if(!g.exploredAt(n.x,n.z))continue;const v=wildPlantVisual(g,n),pair=this.meshes.get(v.species)!,count=counts.get(v.species)!;
+   if(!g.exploredAt(n.x,n.z)||g.state.airways&&keptBare(g,n.x,n.z))continue;const v=wildPlantVisual(g,n),pair=this.meshes.get(v.species)!,count=counts.get(v.species)!;
    if(count.leaf>=pair.leaf.instanceMatrix.count)continue;p.set(n.x,g.height(n.x,n.z),n.z);q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP,(n.id*.61803398875)%(Math.PI*2));
    scale.setScalar(n.scale*v.leafScale);matrix.compose(p,q,scale);pair.leaf.setMatrixAt(count.leaf,matrix);pair.leaf.setColorAt(count.leaf++,color.set(v.leafColor));const ids=this.ids.get(v.species)??[];ids.push(n.id);this.ids.set(v.species,ids);
    if(v.fruitScale>0&&count.food<pair.food.instanceMatrix.count){if(TUFT[v.species]){/* ears sit on their own stems: the same size as the leaves, thinner when little is left */scale.setScalar(n.scale*v.leafScale);}else{const height=v.species==='spring-greens'?.34:.9;p.y+=height*n.scale*v.leafScale;scale.setScalar(n.scale*v.fruitScale);}matrix.compose(p,q,scale);pair.food.setMatrixAt(count.food,matrix);pair.food.setColorAt(count.food++,color.set(v.ripeColor));}

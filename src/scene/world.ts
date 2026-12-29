@@ -126,6 +126,7 @@ import {WonderLayer} from './wonderLayer';
 import {EngineLayer,enginesAbout} from './engineLayer';
 import {TrainLayer,railsAbout} from './trainLayer';
 import {trainPace} from './trainPace';
+import {LinerLayer,airportsAbout,seatFliers} from './linerLayer';
 import {WreckFires} from './wreckFires';
 import {CHIEF,StandardLayer} from './standardLayer';
 import {FallenArmsLayer} from './fallenArmsLayer';
@@ -575,7 +576,7 @@ export class WorldView {
   private edgeSeen = false;
   private mist: MistSheet | null = null;
   private groundViewProj = new THREE.Matrix4(); private groundFrustum = new THREE.Frustum();
-  private exploredTerrain: ExploredPool | null = null;
+  private exploredTerrain: ExploredPool | null = null;private cutIndex:THREE.BufferAttribute|null=null;
   private fowAt = -1e9;private fowTerrAt = -1e9;private fowWorld: unknown = null;
   /** wall-clock second each fog cell was first explored in this session (render-only): newly found trees grow in over REVEAL_SECONDS instead of popping */
   private revealAt = new Float32Array(0);
@@ -1049,7 +1050,7 @@ export class WorldView {
       // the banks of all land already known are ready before the first picture; the rest follow the explorers
       const start=game.campOf(0);this.learnGround(game,game.vision,Math.round(Math.sqrt(game.vision.length)));yield* scaleSteps(this.bankLayer.prime(start.x,start.z),0.69,0.74);}
     yield 0.74;
-    if(game.state.excavations?.length)this.ensureExcavationLayer(game);
+    if(game.terrainRevision())this.ensureExcavationLayer(game);
     if((game.world as typeof game.world&{ecology?:EcologicalProvinceGrid}).ecology)this.contourFields=new ContourFields(this.scene,this.fieldSurface,this.mapStyle==='painterly'?'painterly':'classic');
     yield 0.76;
     this.buildNature(game);
@@ -1827,7 +1828,7 @@ export class WorldView {
 
   sync(game: Game, dt: number) {
     if (this.lost || this.disposed) return;
-    if(this.trainLayer)trainPace.seat(game,performance.now());
+    if(this.trainLayer)trainPace.seat(game,performance.now());if(this.linerLayer)seatFliers(game);
     this.showWalkerHands(game,dt);
     // A worker presentation packet replaces game.state, not the world. Only
     // prime vegetation on a new/rebuilt game, never on its periodic snapshots.
@@ -1835,7 +1836,9 @@ export class WorldView {
     this.residency?.begin(this.camera,this.vegetationFocus(),this.renderer.shadowMap.enabled);
     this.landContinuation?.sync(game);
     this.bankLayer?.sync(game);
-    if(game.state.excavations?.length){this.ensureExcavationLayer(game);this.excavationLayer?.sync(game);}
+    if(game.state.excavations?.length||game.state.levels?.length){this.ensureExcavationLayer(game);this.excavationLayer?.sync(game);
+      // the pieces of ground now drawn by the digging leave the known ground at once, not when somebody next explores
+      const ix=this.terrain.geometry.index;if(ix!==this.cutIndex){this.cutIndex=ix;this.exploredTerrain?.sync(game.vision,Math.round(Math.sqrt(game.vision.length)));}}
     this.updateDay(game, dt);
     this.biomeScene?.sync(game,this.vegetationFocus(),this.quality,dt,this.treeView(false));this.biomeScene?.setTime(game.state.time);this.biomeScene?.setWind?.(game.state.weather==='storm'?.8:game.state.weather==='rain'||game.state.weather==='flood'?.25:.04);
     this.wildPlantLayer?.sync(game);if(!this.plotLayer&&game.state.foragers?.plots?.length)this.plotLayer=new PlotLayer(this.scene);this.plotLayer?.sync(game);
@@ -2334,7 +2337,7 @@ export class WorldView {
           const inLine=!!LINE_OF_TYPE[type],join=inLine?joinMaskFor(lineIdx,b):0,gYaw=type==='gate'&&!join?gateOrientation(b.gateFacing).yawRadians:0;
           const side=type==='dock'?waterSideFor(b.x,b.z,(x,z)=>game.height(x,z)<game.waterAt(x,z)+.1):undefined;
           const pieces=LINE_OF_TYPE[type]==='wall'?curveOf(b.team).get(b.id):undefined; // a wall follows its own line, not the grid it stands on
-          for(const at of pieces?.length?pieces:[null]){const face=type==='palisade'||type==='stonewall'?wallFace(game,b,at?.yaw):0;carvedList.push({worldSeed:game.state.seed,type,id:b.id,era:lineEra,footprint:{w:b.w,d:b.d},settlementSeed:raisedBy(b),x:at?.x??b.x,y:foundationProfile(game,b).level,z:at?.z??b.z,
+          for(const at of pieces?.length?pieces:[null]){const face=type==='palisade'||type==='stonewall'?wallFace(game,b,at?.yaw):0;carvedList.push({worldSeed:game.state.seed,type,id:b.id,era:lineEra,...(b.team===0?{orthodox:true}:{}),footprint:{w:b.w,d:b.d},settlementSeed:raisedBy(b),x:at?.x??b.x,y:foundationProfile(game,b).level,z:at?.z??b.z,
             ...(inLine?{join:(at?JOIN.px|JOIN.nx:join)|face}:{}),...(at&&type!=='gate'?{stretch:at.length/LINE_CELL}:{}),...(type==='gate'&&b.gateOpen?{gateOpen:true}:{}),...(side?{waterSide:side}:{}),earned:this.earnedOf(game,raisedBy(b)),...(lineSkin?{skin:lineSkin,heraldry:villageHeraldry(game.state.seed,b.team)}:{}),yaw:at?.yaw??gYaw,progress:ys,b});}
           continue;
         }
@@ -2408,6 +2411,7 @@ export class WorldView {
     this.syncWonders(game);
     if(this.engineLayer||enginesAbout(game))(this.engineLayer??=new EngineLayer(this.scene)).sync(game,(x,z)=>game.visibleAt(x,z));
     if(this.trainLayer||railsAbout(game))(this.trainLayer??=new TrainLayer(this.scene)).sync(game,this.camera,(x,z)=>game.visibleAt(x,z));
+    if(this.linerLayer||airportsAbout(game))(this.linerLayer??=new LinerLayer(this.scene)).sync(game,this.camera.position,(x,z)=>game.visibleAt(x,z));
     (this.wreckFires??=new WreckFires(this.scene)).sync(game,this.look);
     this.syncRuins(game);
     if(game.state.settlements||this.borders)(this.borders??=new HallBorders(this.scene)).update(game);
@@ -2462,7 +2466,7 @@ export class WorldView {
     layer.sync(ruinViews(game),this.camera.position,(x,z)=>game.height(x,z));
   }
   /** Planes, rockets and tanks (eras after steam); nothing is built until the first one exists. */
-  private trainLayer:TrainLayer|null=null;private engineLayer:EngineLayer|null=null;private wreckFires:WreckFires|null=null;private standards:StandardLayer|null=null;private fallenArms:FallenArmsLayer|null=null;
+  private trainLayer:TrainLayer|null=null;private linerLayer:LinerLayer|null=null;private engineLayer:EngineLayer|null=null;private wreckFires:WreckFires|null=null;private standards:StandardLayer|null=null;private fallenArms:FallenArmsLayer|null=null;
   private wonderLayer:WonderLayer|null=null;
   /** Wonders (state.wonders) drawn through the owner's skin; nothing is built until a record exists. */
   private syncWonders(game:Game){
@@ -2484,7 +2488,7 @@ export class WorldView {
     if(b.ownCamp)type='hut';
     const campShelter=!!b.ownCamp||type==='hut'&&(b.fabric?b.fabric.built.camp===true&&!b.fabric.upgrades.length:isStoneCamp(game.state,b.team));
     return {worldSeed:game.state.seed,type,id:b.id,...(game.state.away?{airless:true}:{}),campShelter,communal:b.type==='hut'&&!!b.tier,storeys:b.type==='house'?homeStoreys(b):b.type==='watchtower'||b.type==='keep'?1:b.storeys??1,...(b.faced?{faced:true}:{}),era:campShelter?0:fab?.built.era??(game.tribe(raisedBy(b))?.age||0),footprint:{w:b.w,d:b.d},earned:this.earnedOf(game,raisedBy(b)),...this.standOf(game,b),
-      settlementSeed:raisedBy(b),...(()=>{const h=game.world.ecology?habitatForProvince(provinceAt(game.world.ecology,b.x,b.z).kind):habitatForBaseKind(habitatKindAt(game,b.x,b.z));return h?{habitat:h}:{};})(),lit:type==='hearth'?hearthHeating(game,b.id):undefined,x:b.x,y:b.y,z:b.z,
+      settlementSeed:raisedBy(b),...(b.team===0?{orthodox:true}:{}),...(()=>{const h=game.world.ecology?habitatForProvince(provinceAt(game.world.ecology,b.x,b.z).kind):habitatForBaseKind(habitatKindAt(game,b.x,b.z));return h?{habitat:h}:{};})(),lit:type==='hearth'?hearthHeating(game,b.id):undefined,x:b.x,y:b.y,z:b.z,
       ...(skin?{skin,heraldry:villageHeraldry(game.state.seed,b.team),...(mourn?{mourning:true}:{}),...(b.build>=1&&b.maxHp>0?{condition:b.hp/b.maxHp}:{})}:{}),...(b.charred?{burnt:burntShare(b)**.6}:{}),yaw:type==='watermill'?this.millFacing(game,b):this.dwellingYaw(game,b),progress:ys,...(mill&&b.build>=1?{spin:this.millSpin(game,b)}:type==='windFarm'&&b.build>=1?{spin:1.6*windShare(game)}:{})};
   }
 
@@ -3899,7 +3903,7 @@ export class WorldView {
       (meshes.roof.material as THREE.Material).dispose();
     }
     if(this.lawnGlow){const glow=this.lawnGlow.material as THREE.MeshBasicMaterial;glow.map?.dispose();glow.dispose();this.lawnGlow=undefined;}
-    this.carvedLayer?.dispose();this.carvedLayer=null;this.fallenArms?.dispose();this.fallenArms=null;this.wonderLayer?.dispose();this.wonderLayer=null;this.engineLayer?.dispose();this.engineLayer=null;this.trainLayer?.dispose();this.trainLayer=null;this.wreckFires?.dispose();this.wreckFires=null;this.standards?.dispose();this.standards=null;this.ruinLayer?.dispose();this.ruinLayer=null;this.carvedOwners.clear();
+    this.carvedLayer?.dispose();this.carvedLayer=null;this.fallenArms?.dispose();this.fallenArms=null;this.wonderLayer?.dispose();this.wonderLayer=null;this.engineLayer?.dispose();this.engineLayer=null;this.linerLayer?.dispose();this.linerLayer=null;this.trainLayer?.dispose();this.trainLayer=null;this.wreckFires?.dispose();this.wreckFires=null;this.standards?.dispose();this.standards=null;this.ruinLayer?.dispose();this.ruinLayer=null;this.carvedOwners.clear();
     this.bldMeshes.clear();this.buildingInstances.clear();
     this.unitMeshes.clear();this.unitInstanceOwners.clear();
     this.haulageMeshes.clear();

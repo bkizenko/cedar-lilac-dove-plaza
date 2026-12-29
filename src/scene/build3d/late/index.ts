@@ -12,8 +12,9 @@ import {lateMaterials} from './materials';
 import {battered,stageOf,underWork} from './work';
 import * as V from './civic';
 import * as I from './industry';
+import {church,churchColours,orthodoxMonastery} from './church';
 import {LATE_STYLES,STYLE_OF_LAND,lookOfAge,type LateLook,type LateStyle} from './styles';
-export type LateInput={type:string;era:number;worldSeed:number;id:number;footprint:{w:number;d:number};skin?:CivSkin|null;habitat?:string;storeys?:number;communal?:boolean;prosperity?:number;condition?:number;lit?:boolean;earned?:PaletteAllowance;settlementSeed?:number;/** a world without air */airless?:boolean;/** share of the building work done */progress?:number;/** docks: where the water lies */waterSide?:'+x'|'-x'|'+z'|'-z'};
+export type LateInput={type:string;/** whose faith the building serves: the player's people are Eastern Orthodox */orthodox?:boolean;era:number;worldSeed:number;id:number;footprint:{w:number;d:number};skin?:CivSkin|null;habitat?:string;storeys?:number;communal?:boolean;prosperity?:number;condition?:number;lit?:boolean;earned?:PaletteAllowance;settlementSeed?:number;/** a world without air */airless?:boolean;/** share of the building work done */progress?:number;/** docks: where the water lies */waterSide?:'+x'|'-x'|'+z'|'-z'};
 export type LateContext={k:Kit;s:LateStyle;look:LateLook;age:number;civ:CivId;w:number;d:number;floors:number;wealth:number;wear:number;lit:boolean;airless?:boolean};
 const mirror=(p:Part):Part=>({...p,pos:[-p.pos[0],p.pos[1],p.pos[2]],...(p.rot?{rot:[p.rot[0],-p.rot[1],-p.rot[2]]}:{}),...(p.ends?{ends:p.ends.map(e=>[-e[0],e[1],e[2]]) as unknown as Part['ends']}:{}),...(p.anim?{anim:{...p.anim,pivot:[-p.anim.pivot[0],p.anim.pivot[1],p.anim.pivot[2]]}}:{})});
 export type LateVariant={key:string;make:()=>BuildingSpec};
@@ -44,7 +45,7 @@ const MAKERS:Record<string,{from:number;make:Maker;count?:number}>={
  // water below and above ground
  fountainHouse:{from:4,make:c=>I.basins(c,'fountain')},drainWorks:{from:0,make:c=>I.basins(c,'drain')},waterworks:{from:0,make:c=>I.basins(c,'water')},sewageWorks:{from:0,make:c=>I.basins(c,'sewage')},wasteVault:{from:0,make:c=>I.basins(c,'waste')},iceWorks:{from:0,make:c=>I.basins(c,'ice')},
  // wire, oil, air
- powerStation:{from:0,make:I.powerStation},machineShop:{from:0,make:I.machineShop},oilWell:{from:0,make:I.oilWell},refinery:{from:0,make:I.refinery},nitrogenWorks:{from:0,make:I.nitrogen},radioStation:{from:0,make:I.radio},armourWorks:{from:0,make:c=>I.hangar(c,'tank')},airfield:{from:0,make:c=>I.hangar(c,'air')},golfCourse:{from:0,make:I.golf},
+ powerStation:{from:0,make:I.powerStation},machineShop:{from:0,make:I.machineShop},oilWell:{from:0,make:I.oilWell},refinery:{from:0,make:I.refinery},nitrogenWorks:{from:0,make:I.nitrogen},radioStation:{from:0,make:I.radio},armourWorks:{from:0,make:c=>I.hangar(c,'tank')},airfield:{from:0,make:c=>I.hangar(c,'air')},airport:{from:0,make:I.airport},golfCourse:{from:0,make:I.golf},
  // the split atom
  reactor:{from:0,make:I.reactor},enrichmentWorks:{from:0,make:I.enrichment},weaponsLab:{from:0,make:c=>I.lab(c,'weapons')},rocketBase:{from:0,make:I.silo},radarStation:{from:0,make:I.radar},
  // chips, sums and daylight
@@ -58,15 +59,17 @@ const SOON=new Set(['hut','house','workshop','tailor','potter','tanner','butcher
 const isLarge=(c:{w:number})=>c.w>6.4;
 /** Where there is no air, the hall, stores and shops are rooms that hold their own. */
 const SEALED:Record<string,Maker>={townhall:c=>I.habitat(c,'hall'),warehouse:c=>I.habitat(c,'store'),workshop:c=>I.habitat(c,'shop'),library:c=>I.habitat(c,'shop'),observatory:c=>I.habitat(c,'shop')};
+/** In every age, from the first. */
+const ORTHODOX:Record<string,{from:number;make:Maker;count?:number}>={temple:{from:0,make:church},monastery:{from:0,make:orthodoxMonastery}};
 export const LATE_TYPES=()=>Object.keys(MAKERS);
 export const hasLateModel=(type:string,era:number)=>{const m=MAKERS[type];return !!m&&era>=m.from;};
 export function lateVariant(i:LateInput):LateVariant|null{
- const own=MAKERS[i.type],m=own&&i.airless&&SEALED[i.type]?{...own,make:SEALED[i.type]}:own;if(!m||i.era<m.from)return null;
+ const faith=i.orthodox?ORTHODOX[i.type]:undefined,own=faith??MAKERS[i.type],m=own&&i.airless&&SEALED[i.type]?{...own,make:SEALED[i.type]}:own;if(!m||i.era<m.from)return null;
  const age=Math.max(4,OWN_AGE[i.type]??0,Math.min(10,Math.floor(i.era))),look=lookOfAge(age),civ:CivId=i.skin?.grammar??STYLE_OF_LAND[i.habitat??'plains']??'brythen',s=LATE_STYLES[civ][look];
  const count=m.count??OTHERS,index=hashSeed(i.worldSeed,'late',i.id)%count,wealth=i.prosperity===undefined?.35+.5*(index/Math.max(1,count-1)):i.prosperity<.34?.15:i.prosperity<.67?.5:.9;
  const wear=i.condition===undefined||i.condition>=.7?.1:i.condition>=.4?.4:.75,floors=Math.max(1,Math.min(10,Math.round(i.storeys??1))),w=Math.round(i.footprint.w*100)/100,d=Math.round(i.footprint.d*100)/100;
  const lookKey=look+(m===MAKERS.house||m===MAKERS.hut?'':age),skinKey=i.skin?.palette?i.skin.id+(i.skin.mode==='preset'?'':i.skin.palette.wall.hex+i.skin.palette.roof.hex+i.skin.palette.accent.hex+i.skin.palette.cloth.hex):'-';
- const base=['late',i.type,civ,lookKey,skinKey,i.settlementSeed??0,index,w,d].join('|'),stage=stageOf(i.progress),key=[base,wealth,wear,stage??'',i.type==='dock'?i.waterSide??'+z':'',floors,i.lit===false?'cold':'lit',i.airless?'sealed':'',i.earned?.key??''].join('|');
+ const base=[faith?'orthodox':'late',i.type,civ,lookKey,skinKey,i.settlementSeed??0,index,w,d].join('|'),stage=stageOf(i.progress),key=[base,wealth,wear,stage??'',i.type==='dock'?i.waterSide??'+z':'',floors,i.lit===false?'cold':'lit',i.airless?'sealed':'',i.earned?.key??''].join('|');
  return {key,make:()=>{
   // the seed leaves out floors, wealth and wear: a house that grows or ages stays the same house
   const turn=i.type==='dock'?{'+z':0,'+x':1,'-z':2,'-x':3}[i.waterSide??'+z']:0,bw=turn%2?d:w,bd=turn%2?w:d; // a quay is planned toward +z, then turned to its water
@@ -78,7 +81,7 @@ export function lateVariant(i:LateInput):LateVariant|null{
   if(count===OTHERS&&index%2){b.k.parts=b.k.parts.map(mirror);b.k.vents=b.k.vents.map(v=>({...v,x:-v.x}));b.made={entry:{...b.made.entry,x:-b.made.entry.x}};}
   if(i.type==='dock'){const q=turn,a=q*Math.PI/2,e=b.made.entry;b.k.parts=rotateParts(b.k.parts,q);b.made={entry:{...e,x:e.x*Math.cos(a)+e.z*Math.sin(a),z:-e.x*Math.sin(a)+e.z*Math.cos(a)}};}
   const {k,made}=b,spec:BuildingSpec={family:'late',variantKey:key,footprint:{w,d},parts:thin(k.parts),entry:made.entry,...(k.top?{card:{...k.top,...(SOON.has(i.type)?{soon:true}:{})}}:{}),...(k.vents.length?{vents:k.vents}:{}),notes:{reference:'docs/research/late-buildings.md'},
-   materials:lateMaterials(s,look,i.skin,i.earned,seededRandom(seed^0x5bd1),wear),tex:{era:Math.min(5,age),wear}};
+   materials:faith?((t,q)=>({...t,plaster:{...t.plaster,hex:q.wall},stone:{...t.stone,hex:q.band},tile:{hex:q.dome,roughness:q.dome==='#c79a34'?.42:.75,grain:0,course:'bare'},clothRed:{hex:q.cross,roughness:.35,grain:0,course:'bare'},woodLight:{...t.woodLight,hex:'#f2ece0'}}) as typeof t)(lateMaterials(s,look,i.skin,i.earned,seededRandom(seed^0x5bd1),wear),churchColours(civ,hashSeed(i.worldSeed,'church',i.settlementSeed??i.id)%60)):lateMaterials(s,look,i.skin,i.earned,seededRandom(seed^0x5bd1),wear),tex:{era:Math.min(5,age),wear}};
   const done=fitToFootprint(spec,.05);return stage!==undefined?underWork(done,stage,look,seededRandom(seed^0x3c6ef372)):battered(done,wear,seededRandom(seed^0x1f83d9ab));
  }};
 }

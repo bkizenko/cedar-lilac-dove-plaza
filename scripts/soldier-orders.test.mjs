@@ -69,3 +69,9 @@ test('other peoples drill their idle soldiers by the same rule, and gain by it',
  while(!g.isNight())g.state.time+=5;while(g.isNight())g.state.time+=2;tickSelfDrill(g);assert.ok(men.filter(u=>u.drilling).length>=4);
  for(let i=0;i<750;i++)stepField(g,men,.1);assert.ok(men.filter(u=>(u.combatXP||0)>3).length>=4,men.map(u=>u.workReason+(u.combatXP||0).toFixed(1)).join());
 });
+test('A job given to soldiers sends them home, arms kept, and to that work; in a mixed group only the workers go',()=>seeded(()=>{
+ const {g,h,men}=company(false),some=men.slice(5,9),pick=a=>({selectedUnitIds:a.map(u=>u.id)});
+ const r=applyEngineCommand(g,{kind:'assign-job',job:'wood'},pick(some));assert.equal(r.accepted,true,r.reason);
+ for(const u of some){assert.equal(u.type,'worker');assert.ok(u.reserve,'arms kept');assert.equal(u.job,'wood');}
+ const w=g.spawnUnit('worker',h.x+18,h.z+18,0);delete w.maturesAt;const s=men[10];applyEngineCommand(g,{kind:'assign-job',job:'food'},pick([w,s]));assert.equal(w.job,'food');assert.ok(armed(s),'the soldier keeps his place');
+}));

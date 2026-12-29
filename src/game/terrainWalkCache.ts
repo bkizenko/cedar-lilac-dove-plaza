@@ -38,7 +38,7 @@ function customSamplers(g:Game){
 export function terrainWalkBase(g:Game,build:(bounds?:Bounds)=>Uint8Array){
  if(customSamplers(g))return build();
  const world=g.world,cuts=(g.state as Game['state']&{excavations?:unknown[]}).excavations,bridges=bridgeKey(g),waterBodies=waterKey(g),old=entries.get(g);
- if(old&&entryValid(old,world,cuts,bridges,waterBodies)){
+ if(old&&entryValid(old,world,cuts,bridges,waterBodies,g.terrainRevision())){
   const level=levelOf(world);if(old.level===level){old.hits++;return old.grid;}
   const levels=old.levels??=new Map([[old.level,old.grid]]),known=levels.get(level);
   if(known){old.waterY=world.waterY;old.level=level;old.grid=known;old.hits++;return known;}
@@ -46,12 +46,12 @@ export function terrainWalkBase(g:Game,build:(bounds?:Bounds)=>Uint8Array){
   const grid=build(tideBounds(old,world.waterY,world.seaTideY));
   levels.set(level,grid);if(levels.size>LEVELS)levels.delete(levels.keys().next().value!);old.waterY=world.waterY;old.level=level;old.grid=grid;old.builds++;return grid;
  }
- const grid=build();entries.set(g,{world,banks:world.bankTerrain,size:world.size,waterY:world.waterY,level:levelOf(world),baseWaterY:world.baseWaterY,heights:world.heights,heightCopy:world.heights.slice(),water:world.waterHeights,waterCopy:world.waterHeights?.slice(),waterBodies,bridges,cuts,cutCount:cuts?.length||0,grid,builds:(old?.builds||0)+1,hits:old?.hits||0});return grid;
+ const grid=build();entries.set(g,{world,banks:world.bankTerrain,size:world.size,waterY:world.waterY,level:levelOf(world),baseWaterY:world.baseWaterY,heights:world.heights,heightCopy:world.heights.slice(),water:world.waterHeights,waterCopy:world.waterHeights?.slice(),waterBodies,bridges,cuts,cutCount:g.terrainRevision(),grid,builds:(old?.builds||0)+1,hits:old?.hits||0});return grid;
 }
 const bridgeKey=(g:Game)=>JSON.stringify(g.state.buildings.filter(b=>b.type==='bridge'&&g.finished(b)&&b.bridge).map(b=>b.bridge));
 const waterKey=(g:Game)=>{const world=g.world;return world.waterHeights&&world.localWaterVersion!==17?'':JSON.stringify(world.waterBodies||[])+(world.localWaterVersion===17?JSON.stringify(world.waterfalls||[]):'');};
-function entryValid(old:Cache,world:Game['world'],cuts:unknown[]|undefined,bridges:string,waterBodies:string){
- return old.world===world&&old.banks===world.bankTerrain&&old.size===world.size&&old.baseWaterY===world.baseWaterY&&old.heights===world.heights&&old.water===world.waterHeights&&old.bridges===bridges&&old.waterBodies===waterBodies&&old.cuts===cuts&&old.cutCount===(cuts?.length||0)&&sameTypedValues(world.heights,old.heightCopy)&&sameTypedValues(world.waterHeights,old.waterCopy);
+function entryValid(old:Cache,world:Game['world'],cuts:unknown[]|undefined,bridges:string,waterBodies:string,revision:number){
+ return old.world===world&&old.banks===world.bankTerrain&&old.size===world.size&&old.baseWaterY===world.baseWaterY&&old.heights===world.heights&&old.water===world.waterHeights&&old.bridges===bridges&&old.waterBodies===waterBodies&&old.cuts===cuts&&old.cutCount===revision&&sameTypedValues(world.heights,old.heightCopy)&&sameTypedValues(world.waterHeights,old.waterCopy);
 }
 type Bounds={higher?:Uint8Array;lower?:Uint8Array};
 // A local water surface is max(sea, inland). Only compare levels when BOTH
@@ -88,7 +88,7 @@ export function warmWalkLevel(g:Game,waterY:number,tide:number|undefined){
  finally{w.waterY=saveY;if(had)w.seaTideY=saveT;else delete w.seaTideY;}
  job.row=end;if(end<n)return;
  warming.delete(g);
- if(entries.get(g)!==entry||!entryValid(entry,g.world,(g.state as Game['state']&{excavations?:unknown[]}).excavations,bridgeKey(g),waterKey(g)))return;
+ if(entries.get(g)!==entry||!entryValid(entry,g.world,(g.state as Game['state']&{excavations?:unknown[]}).excavations,bridgeKey(g),waterKey(g),g.terrainRevision()))return;
  const levels=entry.levels??=new Map([[entry.level,entry.grid]]);if(levels.has(level))return;
  levels.set(level,job.grid);if(levels.size>LEVELS)levels.delete(levels.keys().next().value!);
 }

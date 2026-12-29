@@ -16,7 +16,7 @@ const UNIT_FIELDS=('ageT aggroT carry carryType cd dmg facing gatherT hp huntOnl
 const BUILDING_FIELDS=('build cd d hp maxHp queue rally reclaimed selected w x y z maintenance fabric site sitePreparation cerealProcessingVersion crop cropType storeys dismantled faced pasture penWater penPolicy fertility soilLoss '+
  'aisled gateFacing gateOpen grazing localFoodFlow housingReceipt equipmentPractice charred localPractice excavation storeCare ownCamp nextRecruitAt raiderCamp penBedding stress pond hen renovation lootClaimed '+
  'lootTeam raidLoot expansion repair towerPlatform citySince buried frameJob plannedCost service growWish cisternLiters excavationDepth excavationVolume excavationWorkSeconds pit townPurpose bridge campEconomy '+
- 'campSeen settlerOrigin townBond vine').split(' ');
+ 'campSeen campCall settlerOrigin townBond vine').split(' ');
 const blank=(fields:readonly string[])=>{const o:Record<string,unknown>={id:0,kind:'',type:'',team:0};for(const k of fields)o[k]=undefined;return o;};
 const UNIT=blank(UNIT_FIELDS),BUILDING=blank(BUILDING_FIELDS);
 export const shapeUnit=(u:Unit):Unit=>({...UNIT,...u} as unknown as Unit);

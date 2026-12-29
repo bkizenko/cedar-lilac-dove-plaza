@@ -20,8 +20,10 @@ import {LOOK,placesOf,type Finds} from './finds';
 import {homeStock,sendFor,settleShips,type Ship} from './ships';
 import {COLONY as R,closed,type World} from './colony';
 
-export type Away={v:1;/** which kind of world, and where the ship came down */kind?:WorldKind;at?:{x:number;z:number};/** what hangs in its sky */sky?:{/** how far the Sun, home = 1 */a:number;/** the world it circles */over?:WorldKind|'home'};/** the colours of this ground and sky *//** what this world does to them (trials.ts) */hard?:Hard;look?:{low:string;high:string;sky:string}&GroundMarks;/** degrees by day */warm?:number;/** this town as the old world last knew it, kept true by what happens here */town:Colony;/** what has been seen here (finds.ts) */finds?:Finds;/** on its way from the old world (ships.ts) */ship?:Ship;home:{/** where the old world is kept */id:string;name:string;time:number;/** what it had to spare, and what has been sent for */stock?:Record<string,number>;spent?:Record<string,number>}};
-export const AWAY={/** what one batch of plates out of the air is worth in stone, and a third of it in iron */plates:12,/** what one batch gives */air:12,water:60,/** what a batch teaches about keeping a thing going round */batch:.004,nitrogen:1.5,litres:.16,choke:.16,parts:3,/** a colony kept by numbers eats less often than people who are played: meals here for one of its loads */meals:6} as const;
+export type Away={v:1;/** nobody is left alive here since */lost?:number;/** which kind of world, and where the ship came down */kind?:WorldKind;at?:{x:number;z:number};/** what hangs in its sky */sky?:{/** how far the Sun, home = 1 */a:number;/** the world it circles */over?:WorldKind|'home'};/** the colours of this ground and sky *//** what this world does to them (trials.ts) */hard?:Hard;look?:{low:string;high:string;sky:string}&GroundMarks;/** degrees by day */warm?:number;/** this town as the old world last knew it, kept true by what happens here */town:Colony;/** what has been seen here (finds.ts) */finds?:Finds;/** on its way from the old world (ships.ts) */ship?:Ship;home:{/** where the old world is kept */id:string;name:string;time:number;/** what it had to spare, and what has been sent for */stock?:Record<string,number>;spent?:Record<string,number>;/** every town of ours out there, for the way from one to another */towns?:{id:number;name:string}[]}};
+/** Our towns on other worlds that can be stood in, by the name of the world. */
+export const townsOf=(s:Pick<GameState,'future'>&{seed?:number}):{id:number;name:string}[]=>(s.future?.colonies??[]).filter(c=>c.team===0&&c.people>=1&&!worldOf(s.seed??0,c.world).afloat).map(c=>({id:c.id,name:worldOf(s.seed??0,c.world).name}));
+export const AWAY={/** metres about the landing place that were seen on the way down */sight:115,/** what one batch of plates out of the air is worth in stone, and a third of it in iron */plates:12,/** what one batch gives */air:12,water:60,/** what a batch teaches about keeping a thing going round */batch:.004,nitrogen:1.5,litres:.16,choke:.16,parts:3,/** a colony kept by numbers eats less often than people who are played: meals here for one of its loads */meals:6} as const;
 /** The ground of a world. The seed comes from the old world, so the same place is found again. */
 export const worldRequest=(home:Pick<GameState,'difficulty'|'yearLength'>&{seed?:number},world?:string):WorldRequest=>({...FULL_HEARTHWILD_FLAGS,stoneCampVersion:undefined,languagesVersion:0,civsVersion:0,questsVersion:1,neighboursVersion:undefined,megafaunaVersion:0,populationVersion:undefined,siegeVersion:0,shipsVersion:undefined,tideVersion:undefined,mindVersion:undefined,rulersVersion:0,victoryVersion:undefined,
  airless:world!==undefined&&afloatKind(worldOf(home.seed??0,world).kind)?2:1,preset:world===undefined?'desert':landOf(home.seed??0,world),size:1040,geologyVersion:1,mountainVersion:1,difficulty:home.difficulty,...(home.yearLength?{yearLength:home.yearLength}:{})} as WorldRequest);
@@ -41,7 +43,7 @@ function landingPlace(g:Game):{x:number;z:number}{
  return best;
 }
 /** Empty the made world and set the landed people down in it with what they have. */
-export function land(g:Game,home:Pick<GameState,'tribes'|'agePicks'|'ageBenefits'|'methods'|'skins'|'time'|'age'>&{seed?:number},town:Colony,homeId:string){
+export function land(g:Game,home:Pick<GameState,'tribes'|'agePicks'|'ageBenefits'|'methods'|'skins'|'time'|'age'>&{seed?:number;future?:GameState['future']},town:Colony,homeId:string){
  const s=g.state,from=home.tribes[0],camp=landingPlace(g);
  delete (s as {ruins?:unknown}).ruins; // nobody was here before
  for(const k of ['units','buildings','trees','forage','fish','wildlife','projectiles'] as const)(s as unknown as Record<string,unknown[]>)[k]=[];s.livestock=[];s.boats=[];
@@ -61,18 +63,20 @@ export function land(g:Game,home:Pick<GameState,'tribes'|'agePicks'|'ageBenefits
  if(home.methods&&s.methods){const mine=s.methods.teams['0']??={},hands=s.units.slice(0,6).map(u=>u.id);for(const[id,m]of Object.entries(home.methods.teams['0']??{}))mine[id]={...structuredClone(m),holders:['working','refined'].includes(m.stage)?hands:[],firstAt:0,lastPractisedAt:0,...(m.workingAt!==undefined?{workingAt:0}:{}),pending:undefined,orphanedAt:undefined};}
  stores(g,town);Object.assign(itemsOf(g,0),{copperWire:14,microchip:Math.max(2,stock(g,0,'microchip')),battery:2,ironPick:4});
  if(core1){const it=itemsOf(g,0);it.fuelRod=dark?12:4;const core=s.buildings.find(b=>b.team===0&&b.type==='reactor');if(core)core.service={until:s.time+900};}
- sendFor(g);s.autoWorkEnabled=false;s.conflict='quiet';calm(g);g.enterIsland();g.updateVision(0);for(let i=0;i<g.vision.length;i++)if(!g.vision[i])g.vision[i]=1; // the ship saw it all from above
+ sendFor(g);s.autoWorkEnabled=false;s.conflict='quiet';calm(g);g.enterIsland();g.updateVision(0);seen(g,camp,!!home.future?.mapped?.[town.world]);
  g.banner(`${town.name}. ${worldOf(home.seed??0,town.world).ice.replace(/^./,x=>x.toUpperCase())}, daylight, and nothing to breathe but what we make. ${placesOf(g).length} places are worth a look`,9);
 }
+/** What is known of a new world: the ground the ship came down on. All of it only when a satellite had gone round it before. */
+function seen(g:Game,at:{x:number;z:number},all:boolean){const n=Math.round(Math.sqrt(g.vision.length)),cell=g.world.size/n,half=g.world.size/2;for(let i=0;i<g.vision.length;i++)if(!g.vision[i]&&(all||Math.hypot((i%n+.5)*cell-half-at.x,(Math.floor(i/n)+.5)*cell-half-at.z)<AWAY.sight))g.vision[i]=1;}
 /** Bring the stores in line with what the town has. */
 function stores(g:Game,c:Colony){const t=g.tribe(0),it=itemsOf(g,0);it.solarPanel=Math.floor(c.panels);it.steel=Math.floor(c.parts);it.airTank=Math.floor(c.nitrogen/4);it.duskglass=Math.floor(c.glass??0);c.glass=0;t.food=0;t.foodLots={};receiveFood(g,0,Math.max(60,c.food*AWAY.meals),'provisions');if(t.survival)t.survival.waterLiters=Math.max(20,c.water);}
 /** Nothing comes from outside: no weather, no raiders, no traders, no strangers; and everyone wears a suit. */
 function calm(g:Game){const s=g.state;s.weather='clear';s.weatherT=1e5;s.raidT=1e5;(s as unknown as Record<string,number>).visitorTimer=600;for(const u of s.units)if(u.coldSeconds)u.coldSeconds=0;if(s.wildlife.length)s.wildlife=[];}
 /** Coming back after a time at home: the town has lived on by its numbers. */
-export function resume(g:Game,town:Colony,home?:Pick<GameState,'tribes'>){
+export function resume(g:Game,town:Colony,home?:Pick<GameState,'tribes'>&{future?:GameState['future']}){
  const a=g.state.away;if(!a)return false;if(home){a.home.stock=homeStock(home);delete a.home.spent;}const n=Math.floor(town.people),mine=g.state.units.filter(u=>u.team===0&&u.hp>0),camp=g.campOf(0);
  if(mine.length>n){const gone=new Set(mine.slice(Math.max(1,n)).map(u=>u.id));for(const u of mine)if(gone.has(u.id)){g.interruptMission(u);g.invalidateRoute(u);}g.state.units=g.state.units.filter(u=>!gone.has(u.id));}
- for(let i=mine.length;i<n;i++)g.spawnUnit('worker',camp.x-6+(i%6)*2,camp.z+8,0);a.town={...structuredClone(town),mail:[]};if(town.beat)Object.assign((a.hard??={dose:{},dust:0,worn:0,done:{}}).done,town.beat);stores(g,town);calm(g);return true;
+ for(let i=mine.length;i<n;i++)g.spawnUnit('worker',camp.x-6+(i%6)*2,camp.z+8,0);a.town={...structuredClone(town),mail:[]};if(town.beat)Object.assign((a.hard??={dose:{},dust:0,worn:0,done:{}}).done,town.beat);stores(g,town);calm(g);delete a.lost;if(home?.future?.mapped?.[town.world])seen(g,camp,true);return true;
 }
 /** The town as the old world should know it now. */
 export function report(g:Game):Colony|null{
@@ -112,5 +116,6 @@ registerChoices('away',{list:(g,b)=>b.type==='townhall'&&g.state.away?.town.free
 registerStateSanitizer('away:town',s=>{
  const a=(s as {away?:unknown}).away as Away|undefined;if(a===undefined)return;const c=a?.town as Colony|undefined,ok=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
  if(!a||a.v!==1||!c||!isWorldId(c.world)||typeof c.name!=='string'||![c.id,c.air,c.nitrogen,c.homes,c.people,c.loops?.air,c.loops?.water,c.loops?.soil].every(ok)||!a.home||typeof a.home.id!=='string'||typeof a.home.name!=='string'){delete s.away;return;}
+ if(a.home.towns!==undefined)a.home.towns=Array.isArray(a.home.towns)?a.home.towns.filter(t=>!!t&&Number.isSafeInteger(t.id)&&typeof t.name==='string'&&t.name.length<60).slice(0,24):[];if(a.lost!==undefined&&!ok(a.lost))delete a.lost;
  c.mail=[];if(a.kind!==undefined&&!KINDS[a.kind]||a.at&&!(Number.isFinite(a.at.x)&&Number.isFinite(a.at.z))){delete a.kind;delete a.at;}if(a.sky&&!(a.sky.a>0))delete a.sky;
 });

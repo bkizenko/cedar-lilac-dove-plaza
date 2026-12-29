@@ -12,6 +12,7 @@ export const ELECTRIC_ERA_BUILDINGS={
  radioStation:D('Radio station',{wood:50,stone:50,copper:14},360,7,26,'watchtower','Village',1,'workshop','News reaches every town at once and voices calm the people. Enemies can listen too.'),
  armourWorks:D('Tank works',{wood:90,stone:110,iron:50},560,7,38,'barracks','Defense',1,'workshop','Builds tanks from steel and engines. A tank without fuel stands still.'),
  airfield:D('Air force base',{wood:120,stone:90,iron:40},560,7,38,'barracks','Defense',2,'civic','Builds planes and flies them: to look, to guard your sky, or to bomb.'),
+ airport:{...D('Airport',{wood:120,stone:120,iron:30},480,7,40,'barracks','Village',1,'civic','Planes for people and goods to another airport, yours or a friend\'s. Wants level ground for its runway.'),w:13,d:8.6},
  arsenal:D('Arsenal',{wood:60,stone:120,iron:20},600,7,32,'warehouse','Defense',2,'storage','Fills shells for guns, tanks and planes. Keep it far from homes: it goes up if it burns.'),
  library:D('Public library',{wood:90,stone:110},460,7,32,'university','Village',1,'civic','Lends books to everyone. While it is open, no craft with a book is forgotten.'),
  observatory:D('Observatory',{wood:60,stone:120,copper:10},420,7,32,'watchtower','Village',1,'workshop','People who watch the sky foresee storms, and learn what flying beyond it would take.'),

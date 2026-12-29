@@ -103,7 +103,7 @@ export class SimulationRenderProjection{
     if(typeof value==='function'){
      if(!queries.has(String(key)))return()=>{throw new Error(`Game.${String(key)} is unavailable on the worker read-only projection`);};
      let entry=this.methodWrappers.get(key);
-     if(!entry||entry.source!==value){entry={source:value,call:(...args:unknown[])=>{const raw=RAW_PACKET_READS.get(key)===value&&(key!=='height'||!this.raw.state?.excavations?.length);return this.wrap(Reflect.apply(value,raw?this.raw:this.game,args));}};this.methodWrappers.set(key,entry);}
+     if(!entry||entry.source!==value){entry={source:value,call:(...args:unknown[])=>{const raw=RAW_PACKET_READS.get(key)===value&&(key!=='height'||!this.raw.state?.excavations?.length&&!this.raw.state?.levels?.length);return this.wrap(Reflect.apply(value,raw?this.raw:this.game,args));}};this.methodWrappers.set(key,entry);}
      return entry.call;
     }
     return this.wrap(value);

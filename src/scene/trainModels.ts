@@ -10,14 +10,14 @@ const wheels=(r:number,spokes:number,rim:string,hub:string)=>kit(k=>{for(const s
  for(let i=0;i<spokes;i++){const a=i/spokes*Math.PI*2;k.bar([x,0,0],[x,Math.cos(a)*(r-.05),Math.sin(a)*(r-.05)],.032,rim,5);}disc(k,x,0,0,r*.2,.16,hub,10);if(spokes>8){k.box(.1,r*.5,r*.7,x,-r*.62,0,rim);disc(k,x+s*.1,r*.42,0,.06,.16,STEEL,8);}}k.bar([-.7,0,0],[.7,0,0],.06,IRON,8);});
 const bogie=(k:Kit,z:number)=>{for(const s of [-1,1]){k.box(.09,.2,2,s*.9,.44,z,IRON);for(const q of [-.68,.68]){k.box(.14,.2,.24,s*.93,.4,z+q,DARK);k.cyl(.07,.07,.16,s*.93,.5,z+q,STEEL,6);}}k.box(1.7,.16,.4,0,.58,z,IRON);};
 /** A body drawn over cross-sections: where along the train, how wide, from what height to what height, how square. `a0..a1` is the part of the way round that is made (0 the right side, a quarter the roof). */
-type Section=readonly [z:number,w:number,y0:number,y1:number,square?:number];
-function loft(k:Kit,secs:readonly Section[],c:string,a0=0,a1=1,n=28,out=0,caps=true){
+export type Section=readonly [z:number,w:number,y0:number,y1:number,square?:number];
+export function loft(k:Kit,secs:readonly Section[],c:string,a0=0,a1=1,n=28,out=0,caps=true,/** seen from within */inside=false){
  const at=(q:Section,t:number)=>{const a=t*Math.PI*2,e=2/(q[4]??5),C=Math.cos(a),S=Math.sin(a);return[Math.sign(C)*Math.pow(Math.abs(C),e)*(q[1]/2+out),(q[2]+q[3])/2+Math.sign(S)*Math.pow(Math.abs(S),e)*((q[3]-q[2])/2+out),q[0]];},pos:number[]=[],tri=(a:number[],b:number[],d:number[])=>pos.push(...a,...b,...d);
- for(let i=0;i+1<secs.length;i++)for(let j=0;j<n;j++){const t=a0+(a1-a0)*j/n,u=a0+(a1-a0)*(j+1)/n,A=at(secs[i],t),B=at(secs[i],u),D=at(secs[i+1],t),F=at(secs[i+1],u);tri(A,B,F);tri(A,F,D);}
+ for(let i=0;i+1<secs.length;i++)for(let j=0;j<n;j++){const t=a0+(a1-a0)*j/n,u=a0+(a1-a0)*(j+1)/n,A=at(secs[i],t),B=at(secs[i],u),D=at(secs[i+1],t),F=at(secs[i+1],u);if(inside){tri(A,F,B);tri(A,D,F);}else{tri(A,B,F);tri(A,F,D);}}
  if(caps&&a1-a0>=1)for(const [q,f] of [[secs[0],1],[secs[secs.length-1],-1]] as const){const m=[0,(q[2]+q[3])/2,q[0]];for(let j=0;j<n;j++){const A=at(q,j/n),B=at(q,(j+1)/n);if(f>0)tri(m,B,A);else tri(m,A,B);}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();k.solid(g,c);
 }
-const between=(secs:readonly Section[],z0:number,z1:number,n=6):Section[]=>Array.from({length:n+1},(_,i)=>{const z=z0+(z1-z0)*i/n;let j=0;while(j<secs.length-2&&secs[j+1][0]<z)j++;const a=secs[j],b=secs[j+1],t=(z-a[0])/(b[0]-a[0]||1),m=(x:number,y:number)=>x+(y-x)*t;return[z,m(a[1],b[1]),m(a[2],b[2]),m(a[3],b[3]),m(a[4]??5,b[4]??5)] as const;});
+export const between=(secs:readonly Section[],z0:number,z1:number,n=6):Section[]=>Array.from({length:n+1},(_,i)=>{const z=z0+(z1-z0)*i/n;let j=0;while(j<secs.length-2&&secs[j+1][0]<z)j++;const a=secs[j],b=secs[j+1],t=(z-a[0])/(b[0]-a[0]||1),m=(x:number,y:number)=>x+(y-x)*t;return[z,m(a[1],b[1]),m(a[2],b[2]),m(a[3],b[3]),m(a[4]??5,b[4]??5)] as const;});
 const ease=(z0:number,z1:number,n:number,f:(t:number)=>readonly [number,number,number,number]):Section[]=>Array.from({length:n+1},(_,i)=>{const t=i/n,[w,y0,y1,q]=f(t);return[z0+(z1-z0)*t,w,y0,y1,q] as const;});
 /** the round-nosed diesel: a high cab with a raked windscreen over a bulging nose */
 const DIESEL:readonly Section[]=[[-6.7,2.36,1.08,3.62,6],[2.9,2.36,1.08,3.62,6],[3.3,2.35,1.08,3.57,5.4],...ease(3.55,4.5,4,t=>[2.34-.04*t,1.06,3.46-.72*t,5-1.4*t]),...ease(4.75,6.42,9,t=>[2.3*Math.sqrt(1-Math.pow(t*.965,3)),.96+.34*t*t*t,2.66-.06*t-.98*Math.pow(t,3.2),3.4-.9*t])];

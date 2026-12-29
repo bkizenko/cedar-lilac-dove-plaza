@@ -48,6 +48,7 @@ export const WORK_ROOMS:Readonly<Record<string,WorkRoom>>={
  radioStation:R('public',3,{back:[['radio','On the air'],['cabinet','Records']],left:[['typedesk']],right:[['sofa']],does:['sitTalk']}),
  armourWorks:R('works',5,{back:[['toolbench'],['shells','Shells',4],['toolbench']],left:[['crate','Tracks'],['lockers']],right:[['drums','Fuel'],['crate','Armour plate']],mid:[['tank','Nearly finished']],does:['build']}),
  airfield:R('works',5,{back:[['toolbench'],['propeller','Spare propeller'],['toolbench']],left:[['bombs','Bombs'],['drums','Fuel']],right:[['lockers','Flying clothes'],['crate']],mid:[['aircraft','Being made ready']],does:['build']}),
+ airport:R('public',4.4,{back:[['desk','Tickets'],['board','To and from'],['desk']],left:[['sofa'],['sofa']],right:[['crate','Bags'],['pallet','For the hold']],mid:[['sofa']],does:['sitTalk']}),
  arsenal:R('works',3.6,{back:[['shells','Shells',5],['powdercase','Powder']],left:[['rack','Rifles',8],['crate','Cartridges']],right:[['shells',undefined,5],['bombs']],does:['build']}),
  observatory:R('public',4.4,{back:[['bookcase','Star tables']],left:[['desk']],right:[['bookcase']],mid:[['telescope','Tonight\'s sky']],does:['listen']}),
  reactor:R('works',5,{back:[['switches'],['reactordoor','Only with a badge'],['switches']],left:[['console','Control rods'],['console']],right:[['gauges'],['console']],mid:[['core','The core']],does:['sit']}),

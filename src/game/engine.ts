@@ -99,7 +99,7 @@ import { saveStorage } from "./saveStore";
 import {isolatedProfile} from './saveStore';
 import {archiveWorld,openSavedWorld,savedWorlds} from "./savedWorlds";
 import {coreStartOptions,defaultStartOptions,newWorldArgs} from './startOptions';
-import {land,report,resume as resumeTown,takeReport,worldRequest,worldSeed} from "./eras/solar/world";
+import {land,townsOf,report,resume as resumeTown,takeReport,worldRequest,worldSeed} from "./eras/solar/world";
 import { BUILD_ORDER, BUILDINGS, TILE, SAVE_KEY } from "./constants";
 import { buildingHoverText } from "./buildingHoverText";
 import { fireHoverText } from "./fireView";
@@ -121,6 +121,7 @@ import { bindMapPinch, cameraFrameSeconds, cameraOwnsWheel, mapKeyMotion, wheelZ
 import {beginMeeting,meetableIssue,questHudLine} from "./firstPersonInteract";
 import {WalkMode} from "./walkMode";
 import {trainHeard as railsHeard} from './trainSound';
+import {planeHeard} from './planeSound';
 import type {CompanyOrder} from "./fighterHands";
 import {windOf} from "./running";
 import {newPossession,chooseVillager,liveUnit,followOrder,followSent,taskGiven,takeOver,eyeTowardUnit,handBack,isArmed,meleeTarget,heldLabel,crosshairVerb,type Possession} from "./firstPersonActions";
@@ -1123,10 +1124,25 @@ export class Engine {
       let game:Game;const known=kept.map&&savedWorlds().some(w=>w.id===kept.map)?await openSavedWorld(kept.map):null;
       if(known){game=openGame(known);if(!resumeTown(game,kept,home.state))return 'That world could not be opened.';game.state.away!.home={id:shelf.id,name:game.state.away!.home.name,time:home.state.time};}
       else{game=new Game();const made=await runSliced(game.resetSteps(worldSeed(home.state.seed,kept.world,kept.id),21,worldRequest(home.state,kept.world)),{onProgress:f=>loadProgress.advance(f),cancelled:()=>!this.currentLifecycle(t)});if(made===undefined&&!this.currentLifecycle(t))return 'The voyage was broken off.';land(game,home.state,kept,shelf.id);}
+      game.state.away!.home.towns=townsOf(home.state);
       raw=encodeGame(game);
     }catch(error){return error instanceof Error?error.message:'The voyage was broken off.';}finally{this.finishLifecycle(t);}
     const done=await this.importVillage(new File([JSON.stringify(raw)],'world.json',{type:'application/json'}),true);return done.applied?`You are at ${name}. The old world waits.`:done.message;
   }
+  /** Home (null) or a town of ours on another world, from wherever the player is. */
+  async switchWorld(colonyId:number|null):Promise<string>{
+    const said=async(m:string)=>{this.presentationNotice(m,6);this.pushHud();return m;};
+    if(this.game.state.away){if(colonyId!==null&&this.game.state.away.town.id===colonyId)return 'You are here.';const back=await this.returnHome();if(colonyId===null||this.game.state.away)return said(back);}
+    return colonyId===null?'You are home.':said(await this.goToWorld(colonyId));
+  }
+  /** Where the player can go: home first, then every town of ours on another world with somebody in it. */
+  worlds():{id:number|null;name:string;here:boolean}[]{
+    const a=this.game.state.away,list=a?[...(a.home.towns??[])]:townsOf(this.game.state);if(a&&!list.some(t=>t.id===a.town.id))list.unshift({id:a.town.id,name:a.town.name});
+    return list.length?[{id:null,name:'Home',here:!a},...list.map(t=>({...t,here:a?.town.id===t.id}))]:[];
+  }
+  private homeward=false;
+  /** Nobody is left alive in the town the player is in: he is taken home, where the others live on. */
+  private leaveTheDead(){if(this.homeward||this.game.state.away?.lost===undefined)return;this.homeward=true;setTimeout(()=>{if(this.disposed||this.game.state.away?.lost===undefined){this.homeward=false;return;}void this.switchWorld(null).finally(()=>{setTimeout(()=>{this.homeward=false;},20000);});},6000);}
   /** Back to the old world, with word of what has become of the town. The town's own map is kept for the next visit. */
   async returnHome():Promise<string>{
     if(!this.commandReady||!this.game.state.away)return 'This is home.';
@@ -2265,6 +2281,7 @@ export class Engine {
         this.audioProbeAt = now;
         this.audioWorld = probeWorld(this.game, { x: this.view.look.x, z: this.view.look.z, yaw: this.view.yaw, dist: this.view.dist }, this.game.state.seed, paused, this.scoreContext?.mood??'peace', false);
       }
+      if(this.game.state.airways)this.audio.proc.planeNear(planeHeard(this.game,{x:this.view.look.x,z:this.view.look.z,yaw:this.view.yaw,dist:this.view.dist},this.walk.band?.leader.ride?.train),paused);
       this.audio.proc.trainNear(railsHeard(this.game,{x:this.view.look.x,z:this.view.look.z,yaw:this.view.yaw,dist:this.view.dist},this.walk.band?.leader.ride?.train),paused);
       this.audio.updateWorld(dt, { ...this.audioWorld, paused, listener:{x:this.view.look.x,z:this.view.look.z,yaw:this.view.yaw,dist:this.view.dist} });
     } catch {
@@ -2681,6 +2698,7 @@ export class Engine {
     return s.placing?.25:s.paused?1:.5;
   }
   pushHud() {
+    this.leaveTheDead();
     if(this.workerHost){if(this.workerHost.ready){const notice=this.presentationFeedback&&this.presentationFeedback.expires>performance.now()?this.presentationFeedback.message:this.workerHost.hud.banner;const hud=this.workerHost.hud;
       const plotSummary=hud.placing==='pen'?[penPlacementSummary(this.game,this.ghostPos,this.forcesPlacementDims('pen')),hud.plotSummary].filter(Boolean).join(' · '):hud.plotSummary;
       this.hud({...hud,plotSummary,muted:this.audio?.settings?.muted??this.workerHost.hud.muted,fps:this.fps,banner:notice});}return;}

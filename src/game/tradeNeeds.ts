@@ -171,7 +171,7 @@ export function addStock(g:Game,team:number,k:GoodKind,n:number,animals?:Livesto
  if(WEAPONS.includes(k)){(t as unknown as Record<string,number>)[k]=((t as unknown as Record<string,number>)[k]||0)+n;return;}
  if(ITEMS.includes(k)){const items=t.items??={};items[k as ItemKind]=(items[k as ItemKind]||0)+n;return;}
  (t as unknown as Record<string,number>)[k]+=n;}
-function removeStock(g:Game,team:number,k:GoodKind,n:number,byLand:boolean,dish?:FoodKind):{ok:boolean;animals?:Livestock[];foodLots?:CarriedFoodLots}{const t=g.tribe(team);if(!t||tradeStock(g,team,k)<n)return{ok:false};
+export function removeStock(g:Game,team:number,k:GoodKind,n:number,byLand:boolean,dish?:FoodKind):{ok:boolean;animals?:Livestock[];foodLots?:CarriedFoodLots}{const t=g.tribe(team);if(!t||tradeStock(g,team,k)<n)return{ok:false};
  if(k==='goat'){const list=(g.state.livestock||[]).filter(a=>a.team===team&&a.hp>0&&a.species==='goat'&&!a.pregnancy).sort((a,b)=>a.id-b.id).slice(0,n);g.state.livestock=(g.state.livestock||[]).filter(a=>!list.includes(a));return{ok:true,animals:list};}
  if(k==='food'){const foodLots=byLand?planLandFoodEscrow(g,team,n,dish):planFoodWithdrawal(g,team,n,dish);return foodLots&&commitFoodWithdrawal(g,team,foodLots,byLand?LAND_FOOD_ESCROW_LIMIT:TRADE_FOOD_RULES.maximumUnits)?{ok:true,foodLots}:{ok:false};}
  if(WEAPONS.includes(k)){(t as unknown as Record<string,number>)[k]-=n;return{ok:true};}

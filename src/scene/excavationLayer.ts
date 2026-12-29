@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type {Game} from '../game/sim';
 import {sampleWorldHeight} from '../game/worldgen';
-import {excavationTerrain,excavationHeightAt,EXCAVATION_RULES} from '../game/excavation';
+import {excavationTerrain,worksSignature,excavationHeightAt,EXCAVATION_RULES} from '../game/excavation';
 import type {FieldSurface} from './fieldSurface';
 /** Replaces coarse tiles with a single bounded refined mesh, including shadows. */
 export class ExcavationLayer {
@@ -15,7 +15,7 @@ export class ExcavationLayer {
   this.original=Uint32Array.from(terrain.geometry.index!.array);this.mesh=new THREE.Mesh(new THREE.BufferGeometry(),terrain.material);this.mesh.name='terrain-excavation';this.mesh.castShadow=true;this.mesh.receiveShadow=true;this.mesh.visible=false;
  }
  sync(g:Game){
-  const signature=(g.state.excavations||[]).map(c=>[c.id,c.x,c.z,c.w,c.d,c.depth].join(',')).join(';');
+  const signature=worksSignature(g.state);
   if(signature===this.signature)return;
   this.signature=signature;
   const data=excavationTerrain(g);if(this.revision===data.revision)return;this.revision=data.revision;this.fields.excavations.update(data);
@@ -24,7 +24,7 @@ export class ExcavationLayer {
   const raw=(x:number,z:number)=>sampleWorldHeight(g.world,x,z),height=(x:number,z:number)=>excavationHeightAt(g,x,z,raw(x,z)),earth=new THREE.Color('#99846a'),normal=new THREE.Vector3();
   for(const tile of data.tiles.values()){
    const offset=positions.length/3;for(let iz=0;iz<=n;iz++)for(let ix=0;ix<=n;ix++){
-    const x=(tile.x+ix/n)*data.tileSize-g.world.size/2,z=(tile.z+iz/n)*data.tileSize-g.world.size/2,y=tile.heights[iz*(n+1)+ix],removed=Math.max(0,raw(x,z)-y);
+    const x=(tile.x+ix/n)*data.tileSize-g.world.size/2,z=(tile.z+iz/n)*data.tileSize-g.world.size/2,y=tile.heights[iz*(n+1)+ix],removed=tile.levels&&!tile.cuts.length?Math.min(.35,Math.abs(raw(x,z)-y)*.3):Math.max(0,raw(x,z)-y);
     positions.push(x,y,z);normal.set(height(x-.25,z)-height(x+.25,z),.5,height(x,z-.25)-height(x,z+.25)).normalize();normals.push(normal.x,normal.y,normal.z);
     const gx=Math.max(0,Math.min(g.world.segs,Math.round((x/g.world.size+.5)*g.world.segs))),gz=Math.max(0,Math.min(g.world.segs,Math.round((z/g.world.size+.5)*g.world.segs))),id=gz*(g.world.segs+1)+gx,mix=Math.min(.9,removed*1.5);
     colors.push(baseColors.getX(id)*(1-mix)+earth.r*mix,baseColors.getY(id)*(1-mix)+earth.g*mix,baseColors.getZ(id)*(1-mix)+earth.b*mix);rock.push(Math.min(.75,removed*.3));sand.push(0);exposure.push(Math.min(1,removed*2));

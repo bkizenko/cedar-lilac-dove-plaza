@@ -103,6 +103,8 @@ function fly(g:Game,c:Craft,dt:number){
  let a=aimOf(g,c);
  // The man fell or ran: those round him are meant as well.
  if(c.mark&&!a){const m=c.mark;if(m.given&&m.unit!==undefined){let next:Unit|undefined,near=22;eachNear(g,m.x,m.z,22,(u,d)=>{if(d<near&&foeOnGround(g,c.team,u)){near=d;next=u;}});c.mark=next?{x:next.x,z:next.z,unit:next.id,given:true}:{x:m.x,z:m.z,given:true};a=aimOf(g,c);}else c.mark=undefined;}
+ // Sent to a place where nobody is left: they look for others by themselves, near there.
+ if(c.mark?.given&&a&&c.mark.unit===undefined&&c.mark.building===undefined&&c.mark.craft===undefined&&dist(c,c.mark)<R.bullets&&!c.stick){let left=false;const m=c.mark;eachNear(g,m.x,m.z,22,u=>{if(foeOnGround(g,c.team,u))left=true;});if(!left){c.mark=undefined;c.free=true;a=null;}}
  if(c.mark&&a&&c.mark.unit!==undefined){c.mark.x=a.x;c.mark.z=a.z;}
  if((!a||!c.mark!.given)&&(now-(looked.get(c)??-9)>1.1||now<(looked.get(c)??0))&&!(c.stick)){looked.set(c,now);const m=choose(g,c);if(m){c.mark=m;a=aimOf(g,c);}else if(!c.mark?.given){c.mark=undefined;a=null;}}
  if(!a){if(d.hover)hang(g,c,c.station,0,dt);else circle(g,c,c.station,dt);return;}

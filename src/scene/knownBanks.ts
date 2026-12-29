@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Game } from '../game/sim';
 import type { BankTerrain } from '../game/bankTerrain';
 import { drainSteps, type Steps } from '../game/steps';
-import { excavationTerrain } from '../game/excavation';
+import { excavationTerrain, groundWorks, worksSignature } from '../game/excavation';
 import { BankTileWriter, bankRaycast, repaintBanks, uncoverBanks, type BankRayQueries } from './bankTerrainLayer';
 /** The finely shaped ground along rivers and lakes, made only where somebody has been.
  *
@@ -42,8 +42,8 @@ export class KnownBanks {
     }
     /** New completed cuts: the ground under them is drawn by the excavation layer instead. */
     sync(g: Game) {
-        const records = g.state.excavations, count = records?.length || 0; if (records === this.cuts && count === this.cutCount) return; this.cuts = records; this.cutCount = count;
-        const signature = (records || []).map(c => [c.id, c.x, c.z, c.w, c.d, c.depth].join(',')).join(';'); if (signature === this.cutSignature) return; this.cutSignature = signature;
+        const records = g.state.excavations, count = groundWorks(g.state); if (records === this.cuts && count === this.cutCount) return; this.cuts = records; this.cutCount = count;
+        const signature = worksSignature(g.state); if (signature === this.cutSignature) return; this.cutSignature = signature;
         for (const b of this.blocks) if (b.mesh || b.standIn) b.dirty = true; this.flush();
     }
     /** Take in newly explored land. `ring(x0,z0,x1,z1)` is how many fog cells a square lies beyond explored land. */

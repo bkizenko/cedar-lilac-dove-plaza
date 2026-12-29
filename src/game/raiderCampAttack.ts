@@ -3,10 +3,11 @@ import type {Game} from './sim';
 import type {Building,ResKind,Unit} from './types';
 import {fighter,isLeaving,orderAssault,strength,withdrawFighters} from './battle';
 import {isDependent} from './settlement';
+import {armEligible,armingCallStatus,weaponStockTotal} from './armingCall';
 import {governsItself,warUnderWay} from './warLead';
 
 /** Clearing out a raider camp, the same for every people: send enough, beat the band, carry its plunder home, and its raids are over. */
-export const CAMP_ATTACK_RULES={sight:34,troubleMetres:240,reviewSeconds:60,margin:1.7,most:24,least:4} as const;
+export const CAMP_ATTACK_RULES={sight:34,troubleMetres:240,/** longest wait for those who fetch their arms */armSeconds:180,reviewSeconds:60,margin:1.7,most:24,least:4} as const;
 const R=CAMP_ATTACK_RULES,GOODS=['food','wood','stone','copper','iron'] as const;
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 export const campById=(g:Game,id:number)=>g.state.buildings.find(b=>b.id===id&&b.team===3&&b.raiderCamp===true&&b.hp>0);
@@ -23,14 +24,20 @@ export function campParty(g:Game,team:number,camp:Building):Unit[]{
  const pool=chosen.length?chosen:g.state.units.filter(u=>u.team===team&&fighter(u)&&u.type!=='leader'&&!isDependent(g,u)&&!isLeaving(u)&&!u.emergency&&!u.boat&&!u.expedition&&!u.envoy&&!u.visit&&!u.trade&&u.escortId===undefined&&!u.conflictIntent&&!u.assault&&u.pillage<0&&!u.societyMissionId&&u.massRaidTarget===undefined&&u.hp>=u.maxHp*.5);
  return pool.filter(u=>g.workBoard.connected(g,u.x,u.z,camp.x,camp.z)||!!g.interactionSpot(u,camp)).sort((a,b)=>dist(a,camp)-dist(b,camp)||a.id-b.id).slice(0,64);
 }
-export type CampModel={campId:number;seen?:number;ago?:number;ready:number;suggest:number};
+export type CampModel={campId:number;seen?:number;ago?:number;ready:number;/** at work now, who could take up arms from the stores */able:number;/** being armed for it now */arming?:number;suggest:number};
+/** Grown people at work for whom there is a weapon, kept at home or in the stores. */
+export function couldArm(g:Game,team:number):number{let kept=0,free=0;for(const u of g.state.units){if(u.team!==team||u.hp<=0||u.prisoner)continue;if(u.reserve)kept++;else if(armEligible(g,u,team,false))free++;}return kept+Math.min(free,Math.floor(weaponStockTotal(g,team)));}
 export function campModel(g:Game,id:number):CampModel|null{
- const camp=campById(g,id);if(!camp||!g.exploredAt(camp.x,camp.z))return null;const s=campSighting(g,camp),ready=campParty(g,0,camp).length;
- return{campId:id,...(s?{seen:s.count,ago:Math.max(0,Math.round(g.state.time-s.at))}:{}),ready,suggest:Math.min(ready,Math.max(R.least,Math.ceil((s?.count??5)*1.5)))};
+ const camp=campById(g,id);if(!camp||!g.exploredAt(camp.x,camp.z))return null;const s=campSighting(g,camp),ready=campParty(g,0,camp).length,able=ready?0:couldArm(g,0);
+ return{campId:id,...(s?{seen:s.count,ago:Math.max(0,Math.round(g.state.time-s.at))}:{}),ready,able,...(camp.campCall?{arming:camp.campCall.count}:{}),suggest:Math.min(ready||able,Math.max(R.least,Math.ceil((s?.count??5)*1.5)))};
 }
 export function attackCamp(g:Game,team:number,id:number,count:number):{accepted:boolean;reason:string;sent?:number}{
  const camp=campById(g,id);if(!camp||team===0&&!g.exploredAt(camp.x,camp.z))return{accepted:false,reason:'That camp is gone'};
- const party=campParty(g,team,camp).slice(0,Math.max(1,Math.min(R.most,Math.floor(count))));if(!party.length)return{accepted:false,reason:'Nobody under arms is free. Arm some people first.'};
+ const party=campParty(g,team,camp).slice(0,Math.max(1,Math.min(R.most,Math.floor(count))));if(!party.length){
+  // Nobody is under arms: people leave their work, arm themselves, and go as soon as they have.
+  const want=Math.min(couldArm(g,team),Math.max(1,Math.min(R.most,Math.floor(count))));if(!want)return{accepted:false,reason:'No weapons in the stores. Make spears first.'};
+  g.callToArms(team,want);camp.campCall={count:want,until:g.state.time+R.armSeconds};return{accepted:true,reason:`${want} ${want===1?'takes':'take'} up arms, then ${want===1?'goes':'go'} for the camp`,sent:0};
+ }
  const n=orderAssault(g,party,camp);for(const u of party)if(u.assault){u.assault.home=true;u.workReason='Marching on the raider camp';}
  return{accepted:n>0,reason:`${n} marching on the raider camp`,sent:n};
 }
@@ -52,7 +59,13 @@ export function campWorkDone(g:Game,u:Unit){
 }
 const reviewed=new WeakMap<Game,number>();
 /** Peoples that lead themselves clear out a camp that sits near them, when they can spare enough fighters. */
+/** Those called up for a camp set out once they hold their weapons, or with whoever has one when the wait is over. */
+function setOut(g:Game){
+ for(const camp of g.state.buildings){const c=camp.campCall;if(!c)continue;if(camp.hp<=0){delete camp.campCall;continue;}
+  const party=campParty(g,0,camp);if(party.length<c.count&&g.state.time<c.until&&(party.length===0||armingCallStatus(g,0).waiting>0))continue;delete camp.campCall;if(party.length){const r=attackCamp(g,0,camp.id,c.count);if(r.accepted)g.banner(r.reason,4);}}
+}
 export function tickCampClearing(g:Game){
+ setOut(g);
  if(g.state.time<(reviewed.get(g)??0))return;reviewed.set(g,g.state.time+R.reviewSeconds);
  const camps=g.state.buildings.filter(b=>b.team===3&&b.raiderCamp&&b.hp>0);if(!camps.length)return;
  for(const t of g.state.tribes){

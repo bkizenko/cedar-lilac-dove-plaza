@@ -1,6 +1,6 @@
 import './journeys.css';
 import {useEffect,useRef,useState} from 'react';
-import {Map as MapIcon,Compass,Handshake,Home,X} from 'lucide-react';
+import {Map as MapIcon,Compass,Handshake,Home,Orbit,X} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import type {HudSnapshot} from '@/game/types';
 import {cx,IconBtn} from './kit';
@@ -13,6 +13,11 @@ import {JournalPanel,journalSummary} from './journalPanel';
 import {UnderAttack} from '../FightOverlay';
 import {VisitingTrader,waitingTrader} from '../VisitingTrader';
 
+/** Home and our towns on other worlds, over the map: press one and you are there. Shown once there is somewhere to go. */
+function Worlds({engine}:{engine:Engine}){
+ const [going,setGoing]=useState<number|null|undefined>(undefined),list=engine.worlds();if(!list.length)return null;
+ return <div className="hw-worlds" role="group" aria-label="Worlds">{list.map(w=><button key={w.id??'home'} type="button" aria-pressed={w.here} disabled={w.here||going!==undefined} title={w.here?`You are here`:`Go to ${w.name}`} onClick={()=>{setGoing(w.id);void engine.switchWorld(w.id).finally(()=>setGoing(undefined));}}>{w.id===null?<Home size={16}/>:<Orbit size={16}/>}<span>{going===w.id?'…':w.name}</span></button>)}</div>;
+}
 type Tab='map'|'journeys'|'trader';
 type JourneyTab='explorers'|'expeditions'|'journal';
 /** The map dock (bottom right). One strip of tabs, then ONE body under it: the minimap, or the Journeys panel (Explorers and Expeditions as its two tabs),
@@ -66,6 +71,7 @@ export function MapDock({hud,engine,hallId=null,collapsed,setCollapsed,phoneMap,
    {!founding&&<IconBtn small label="Home" tip="Centre the view on this settlement" onClick={()=>engine&&focusSettlement(engine,hallId)}><Home size={24}/></IconBtn>}
   </div>
   {ex.alert&&tab!=='journeys'&&<p className="hw-mapdock-alert" role="status" aria-live="polite" title={ex.alert}>{ex.alert}</p>}
+  {!founding&&engine&&tab==='map'&&<Worlds engine={engine}/>}
   {mapOn&&<MinimapCard hud={hud} engine={engine} onNeighbours={onNeighbours} onCollapse={()=>setCollapsed(true)}/>}
   {tab==='journeys'&&engine&&<section className="hw-journeys" aria-label="Journeys">
    <header><div role="tablist" aria-label="Journeys" onKeyDown={e=>{

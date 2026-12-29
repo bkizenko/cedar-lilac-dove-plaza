@@ -65,7 +65,7 @@ export const planeKinds=(age:number):AirKind[]=>age>=10?['jet','wingBomber','hel
 const airCost=(k:AirKind):Cost=>k==='balloon'?{wood:30,copper:4}:k==='drone'?{microchip:1,battery:1}:AIRCRAFT[k].bombs?{aeroplane:1,motorFuel:2,shell:2}:{aeroplane:1,motorFuel:1};
 export function planeIssue(g:Game,b:Building,k:AirKind):string|null{const up=craftOf(g,b.team);if(k==='balloon'&&up.some(c=>c.kind==='balloon'))return'One is up';if(up.length>=8)return'Enough in the air';if(k!=='balloon'&&g.state.weather==='storm')return'Not in this storm';return shortOf(g,b.team,airCost(k));}
 export function sendUp(g:Game,b:Building,k:AirKind,free=false,station?:{x:number;z:number}):Craft|null{
- if(planeIssue(g,b,k))return null;const c=launchCraft(g,k,b.team,{x:b.x,z:b.z},(b.id%6),{x:b.x,z:b.z});if(!c)return null;spend(g,b.team,airCost(k));c.y=g.height(b.x,b.z)+5;if(free)c.free=true;if(station)c.station={...station};return c;
+ if(planeIssue(g,b,k))return null;const c=launchCraft(g,k,b.team,{x:b.x,z:b.z},(b.id%6),{x:b.x,z:b.z});if(!c)return null;spend(g,b.team,airCost(k));c.y=g.height(b.x,b.z)+5;/* whoever flies it finds the enemy himself; an order names the mark */c.free=true;if(station)c.station={...station};return c;
 }
 /** Down again: the plane goes back into its shed. */
 export function land(g:Game,c:Craft){if(!g.state.air)return;g.state.air.list=g.state.air.list.filter(o=>o!==c);if(c.kind==='drone'){add(g,c.team,'microchip',1);add(g,c.team,'battery',1);}else if(c.kind!=='balloon')add(g,c.team,'aeroplane',1);}

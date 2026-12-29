@@ -9,7 +9,7 @@ export function updateTerrain({world:w,state:s}:Game):string {
  const banks=w.bankTerrain;
  digest.update(new TextEncoder().encode(JSON.stringify([
   w.size,w.segs,w.baseWaterY,w.generation?.terrainSeed,w.heights?.length,w.waterHeights?.length,
-  w.rivers,w.waterBodies,w.waterfalls,w.features,w.biomes,s.excavations??[],
+  w.rivers,w.waterBodies,w.waterfalls,w.features,w.biomes,s.excavations??[],...(s.levels?.length?[s.levels]:[]),
   banks&&[banks.tileSize,banks.width,banks.subdivisions,banks.tiles.map(t=>[t.key,t.x,t.z,t.heights.length])]
  ])));
  for(const field of [w.heights,w.waterHeights]){

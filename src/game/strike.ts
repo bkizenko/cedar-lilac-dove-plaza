@@ -18,7 +18,7 @@ const CELL=6,grids=new WeakMap<Game,Grid>(),key=(x:number,z:number)=>(Math.floor
 function grid(g:Game):Grid{
  let ix=grids.get(g);if(ix&&ix.time===g.state.time&&ix.units===g.state.units)return ix;
  ix={time:g.state.time,units:g.state.units,cells:new Map()};
- for(const u of g.state.units){if(u.hp<=0||u.shelterId||u.boat?.phase==='aboard')continue;const k=key(u.x,u.z),c=ix.cells.get(k);if(c)c.push(u);else ix.cells.set(k,[u]);}
+ for(const u of g.state.units){if(u.hp<=0||u.shelterId||u.ride?.air||u.boat?.phase==='aboard')continue;const k=key(u.x,u.z),c=ix.cells.get(k);if(c)c.push(u);else ix.cells.set(k,[u]);}
  grids.set(g,ix);return ix;
 }
 export function eachNear(g:Game,x:number,z:number,r:number,f:(u:Unit,d:number)=>void){
@@ -28,7 +28,7 @@ export function eachNear(g:Game,x:number,z:number,r:number,f:(u:Unit,d:number)=>
 
 const others=new WeakMap<Game,{time:number;units:Unit[];n:number;by:Map<number,Unit[]>}>();
 /** Everyone alive who is not of this team, in the order of the list; gathered once a step. */
-export function othersThan(g:Game,team:number):readonly Unit[]{const all=g.state.units;let o=others.get(g);if(!o||o.time!==g.state.time||o.units!==all||o.n!==all.length)others.set(g,o={time:g.state.time,units:all,n:all.length,by:new Map()});let l=o.by.get(team);if(!l)o.by.set(team,l=all.filter(u=>u.team!==team&&u.hp>0));return l;}
+export function othersThan(g:Game,team:number):readonly Unit[]{const all=g.state.units;let o=others.get(g);if(!o||o.time!==g.state.time||o.units!==all||o.n!==all.length)others.set(g,o={time:g.state.time,units:all,n:all.length,by:new Map()});let l=o.by.get(team);if(!l)o.by.set(team,l=all.filter(u=>u.team!==team&&u.hp>0&&!u.ride?.air));return l;}
 /** Everyone near who is not of this team. In a melee half of those about are friends: they are not looked at at all. */
 export function eachOther(g:Game,team:number,x:number,z:number,r:number,f:(u:Unit,d:number)=>void){
  const ix=grid(g);if(!ix.teams){ix.teams=new Map();for(const [k,c] of ix.cells)for(const u of c){let m=ix.teams.get(u.team);if(!m)ix.teams.set(u.team,m=new Map());const l=m.get(k);if(l)l.push(u);else m.set(k,[u]);}}

@@ -77,3 +77,12 @@ test('a raider camp: counted, attacked with the number asked for, broken, its pl
   assert.ok(!g.state.buildings.some(b=>b.id===camp.id&&b.hp>0),'camp broken');assert.ok(carried>0,'plunder is carried');assert.ok(!g.state.units.some(u=>u.homeCamp===camp.id),'nobody raids from it again');void wood;
  });
 });
+test('nobody under arms: Attack on a raider camp calls people up, they arm themselves and go',()=>{
+ const {g}=warField({from:0,to:2,host:0,guard:0,folk:0});g.state.autoWorkEnabled=false;const h=g.campOf(0);for(const u of g.state.units.filter(u=>u.team===0)){u.hp=u.type==='leader'?u.hp:0;}
+ const hall=g.state.buildings.find(b=>b.team===0&&b.type==='townhall'),men=Array.from({length:6},(_,i)=>{const u=g.spawnUnit('worker',hall.x+5+i,hall.z+9,0);delete u.maturesAt;return u;});
+ const camp=g.makeBld('hut',hall.x+10,hall.z+80,3);Object.assign(camp,{raiderCamp:true,build:1,hp:camp.maxHp});g.state.buildings.push(camp);g.vision.fill(2);g.rebuildWalk();
+ const t=g.tribe(0);t.spears=t.bows=t.blades=0;for(const k of ['bronzeBlade','ironBlade','steelBlade'])if(t.items)t.items[k]=0;
+ let m=campModel(g,camp.id);assert.equal(m.ready,0);if(m.able===0)assert.equal(applyEngineCommand(g,{kind:'clear-camp',campId:camp.id,count:4}).accepted,false);
+ t.spears=6;m=campModel(g,camp.id);assert.ok(m.able>=4,`able ${m.able}`);const r=applyEngineCommand(g,{kind:'clear-camp',campId:camp.id,count:4});assert.equal(r.accepted,true,r.reason);
+ let went=0;for(let i=0;i<300;i++){g.step(1/3);went=Math.max(went,men.filter(u=>u.assault).length);if(went>=4)break;}assert.ok(went>=3,`${went} went`);assert.equal(camp.campCall,undefined);
+});

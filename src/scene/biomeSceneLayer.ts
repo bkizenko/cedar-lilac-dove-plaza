@@ -15,6 +15,10 @@ import {FillerForest,type FillerTree,type FillerBlob} from './fillerForest';
 import {DRAW_DISTANCE_RULES,type DrawBands} from '../game/drawDistance';
 import {loadTreeSet,type TreeSet} from './treeSet';
 import type {TreeSite,BaseForm} from './botanicalSpecies';
+import {keptBare} from '../game/liners';
+import {routeCorridors} from '../game/routeWear';
+import {railLaid} from '../game/ladder/rail';
+import {TRAINS,onTrack,trackOf} from '../game/trains';
 import {StandField,understoryBias,openAt,type StandSite} from '../game/forestEcology';
 /** Read-only adapter contract. Integrator can pass Game directly after the
  * versioned ecology grid is attached to its generated world. */
@@ -66,6 +70,7 @@ function hash(x:number,z:number,seed:number,salt=0){let n=Math.imul(x|0,73856093
 function screeGroundAllowed(game:BiomeSceneGame,x:number,z:number){
  const rules=BIOME_SCENE_RULES;
  if(Math.abs(x)>game.world.size*.49||Math.abs(z)>game.world.size*.49||game.height(x,z)<game.waterAt(x,z)+rules.dryClearanceMetres)return false;
+ if((game.state as {airways?:unknown}).airways&&keptBare(game as never,x,z))return false;
  return !game.state.buildings.some(b=>b.hp>0&&Math.abs(x-b.x)<b.w*.5+rules.buildingMarginMetres&&Math.abs(z-b.z)<b.d*.5+rules.buildingMarginMetres);
 }
 /** Blade and tuft dressing is drawn on High graphics only. */
@@ -259,9 +264,12 @@ export class BiomeSceneLayer {
  setSun(dir:THREE.Vector3,strength:number,realShadows=false){this.trees.setSun(dir,strength,realShadows);}
  /** Hard filter for cosmetic filler: never within `buildingClearMetres` (plus the footprint) of a building, so a settlement that grows over the forest edge never has trees growing through it. */
  private nearBuilding(game:BiomeSceneGame){
-  if(game.state.buildings.length!==this.buildingCount){this.buildingCount=game.state.buildings.length;this.buildingHash.clear();
+  const rails=(game.state as {trains?:{list:unknown[]}}).trains?.list.length??0,stamp=game.state.buildings.length+rails*1e5;
+  if(stamp!==this.buildingCount){this.buildingCount=stamp;this.buildingHash.clear();
+   // nothing tall beside the rails either
+   if(rails)for(const c of routeCorridors(game as never)){if(!railLaid(c))continue;const t=trackOf(game as never,c);for(let s=0;s<=t.len;s+=5){const p=onTrack(t,s),k=Math.floor(p.x/32)*8192+Math.floor(p.z/32),l=this.buildingHash.get(k),e={x:p.x,z:p.z,r:TRAINS.branches+.8};if(l)l.push(e);else this.buildingHash.set(k,[e]);}}
    for(const b of game.state.buildings){if(b.hp<=0)continue;const k=Math.floor(b.x/32)*8192+Math.floor(b.z/32),l=this.buildingHash.get(k),e={x:b.x,z:b.z,r:Math.hypot(b.w||0,b.d||0)/2+DRAW_DISTANCE_RULES.buildingClearMetres};if(l)l.push(e);else this.buildingHash.set(k,[e]);}}
-  return (x:number,z:number)=>{const ix=Math.floor(x/32),iz=Math.floor(z/32);for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const l=this.buildingHash.get((ix+dx)*8192+iz+dz);if(l)for(const e of l)if(Math.hypot(e.x-x,e.z-z)<e.r)return true;}return false;};
+  const air=!!(game.state as {airways?:unknown}).airways;return (x:number,z:number)=>{if(air&&keptBare(game as never,x,z,true))return true;const ix=Math.floor(x/32),iz=Math.floor(z/32);for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const l=this.buildingHash.get((ix+dx)*8192+iz+dz);if(l)for(const e of l)if(Math.hypot(e.x-x,e.z-z)<e.r)return true;}return false;};
  }
  /** `view` carries the draw-distance bands and a conservative frustum test; its `key` changes when the camera moved or turned enough to need a fresh far list. `prime` lifts the per-frame
   * time budget for generating filler chunks (first build after a world loads). Without `view` the original radii apply and no filler is drawn. */

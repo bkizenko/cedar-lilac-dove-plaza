@@ -34,6 +34,16 @@ Last updated 2026-12-29, 15:30 ET. Boris never has to remind anyone: anything he
 5. (Done) 14:21: choppy rowing; the age changer in the test lab.
 6. (Done) Below deck, future ships' strength, crews at posts, captions, wakes.
 
+### Asked 29 Dec, 15:45 to 15:55
+1. "like i said player can only be easter orthodox this looks muslim": the player's temple and monastery are Orthodox churches in every age and land.
+2. Build menu: show only the buildings of your era; older ones parked under older eras.
+3. Later versions of old things: the hand cart is still used in the last ages. Trucks and what comes after.
+4. The small moon worlds should be curved, and their craters real ground, not a cover on top.
+5. Names of new-born children change from age to age, each culture in its own way.
+6. It is unclear how to go from one planet to another and back to Earth.
+7. Fog of war on other worlds too, unless a satellite has mapped them ahead of time.
+8. A moon base that dies must not end the whole civilisation.
+
 ## Twenty-ninth update (28 Dec)
 
 - Volcanoes. The maps already had young volcanoes; now they wake, first 2 to 6 years in, then every 5 to 13 years. 75 seconds of smoke as a warning, and people run. Then lava goes down the steepest way: it takes every building it runs over and starts fires. Ash falls downwind: up to 95% of this year's crop is lost, roofs are damaged.
@@ -741,3 +751,20 @@ Done besides:
 - Small: carried goods are whole numbers; no "cannon" talent in a stone camp; the black ball over the main bar is gone; mist goes over into the sky near the edge of the map (at dawn the corner can still be seen).
 Known: scout-provisions 7 fails by chance; scout-return 6 and explore-loaded 2/4 failed before.
 Not done: plain words in the deep screens.
+
+## Asked 29 Dec, 17:03 to 17:08
+
+- [x] "why did u get rid fo ability to assign them jobs i.e. food, logs, stone, auto?" The jobs were hidden for soldiers. Everybody of ours has them now; a soldier's arms go home and he goes to work.
+- [x] "why this button dont work" (Attack on a raider camp). It was greyed out with nobody under arms. It now arms people from the stores and sends them.
+- [x] "planbes in sim dont workl they just circle around same for helicopters". The player's craft waited for a mark given by hand. They now look for their own from the start; an order still names one.
+- [ ] "also game not running rn". The server on his Mac had stopped (connection refused). He starts it with Start Hearthwild. Why it stopped is not known.
+
+## Forty-seventh update
+
+- Airports, runways cut into the land, passenger and cargo planes with cabins, for every people.
+- The player's temple is an Orthodox church, outside and inside; the monastery too.
+- Build menu by era, newest first, everyday buildings always there.
+- Names of children change with the age, each people in its own way.
+- Buttons to go between Earth and the other worlds; fog of war there; a dead base no longer ends the game.
+- The three fixes above.
+- Not yet: lorries instead of handcarts, curved small worlds with real craters.
