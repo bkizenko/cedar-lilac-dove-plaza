@@ -85,9 +85,12 @@ export const burnTime=(b:Pick<Building,'type'|'w'|'d'>&{faced?:boolean;fabric?:B
 /** How readily this building takes fire from embers: material flammability. */
 /** A building rebuilt on stone lower walls catches less readily than bare timber or thatch. */
 export const REBUILT_CATCHES=.7;
-export const flammability=(b:Pick<Building,'type'>&{faced?:boolean;fabric?:Building['fabric']})=>(b.type==='palisade'||b.type==='gate')&&!b.faced?STAKES:FIRE_RULES.flammability[wallMaterial(b)]*(rebuiltTimes(b)>0?REBUILT_CATCHES:1);
-/** Does a torch held to it set it alight? Thatch and timber houses, yes; a wall of rooted logs has to be beaten down. */
-export const takesTorch=(b:Pick<Building,'type'>&{faced?:boolean})=>flammability(b)>=.3;
+export const flammability=(b:Pick<Building,'type'>&{faced?:boolean;fabric?:Building['fabric']})=>(b.type==='palisade'||b.type==='gate')&&!b.faced?STAKES:Math.max(FIRE_RULES.flammability[wallMaterial(b)],ROOFED.has(b.type)?WITHIN:0)*(rebuiltTimes(b)>0?REBUILT_CATCHES:1);
+/** Stone walls, but timber in the roof and wood, cloth and goods within: sparks from a neighbour seldom take, a torch carried in does. Vaults of bare stone and concrete are left out. */
+const ROOFED:ReadonlySet<string>=new Set(['temple','monastery','university','library','theatre','mint','bathhouse','bellTower','armoury','countingHouse','exchange','cottonMill','ironworks','steelworks','machineShop','weaponsLab','arsenal','refinery','armourWorks','mercuryWorks','observatory','growHouse','keep']);
+const WITHIN=.16;
+/** Does a torch held to it set it alight? Thatch and timber houses, yes, and stone ones with a timber roof; a wall of rooted logs has to be beaten down. */
+export const takesTorch=(b:Pick<Building,'type'>&{faced?:boolean})=>flammability(b)>=.3||ROOFED.has(b.type);
 /** Slowdown (0..maxSuppression) from finished water stores within reach of a point. */
 export function suppression(g:Game,x:number,z:number,team?:number){
  let keep=1;for(const w of g.state.buildings){const s0=FIRE_RULES.water[w.type];if(!s0||!standing(g,w)||(team!==undefined&&w.team!==team))continue;

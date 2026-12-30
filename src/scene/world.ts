@@ -126,6 +126,12 @@ import {WonderLayer} from './wonderLayer';
 import {EngineLayer,enginesAbout} from './engineLayer';
 import {TrainLayer,railsAbout} from './trainLayer';
 import {trainPace} from './trainPace';
+import {KINDS} from '../game/eras/solar/system';
+import {BEND_GLSL,bendUniform,bendAt,bent,setBend,teachBend} from './worldBend';
+import {ballRadius} from '../game/eras/solar/craters';
+import {LorryLayer} from './lorryLayer';
+import {smoothTime} from './seaClock';
+import {motorOf} from '../game/lorryRules';
 import {LinerLayer,airportsAbout,seatFliers} from './linerLayer';
 import {WreckFires} from './wreckFires';
 import {CHIEF,StandardLayer} from './standardLayer';
@@ -640,6 +646,7 @@ export class WorldView {
     painterSway().uWind.value = this.quality === "low" ? 0 : this.quality === "med" ? 0.35 : 0.8;
     setDetailLevel(loadDetailLevel());
     this.setStyle(this.styleId);
+    teachBend();
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: this.quality === "high",
@@ -1186,7 +1193,7 @@ export class WorldView {
       this.painterGround=new PainterGround(game as never,pos as THREE.BufferAttribute,landscape,biome,region);
     }
     yield 0.78;
-    {const l=game.state.away?.look;this.terrainSurface.away=l?{low:l.low,high:l.high,craters:l.craters,cracks:l.cracks,crack:l.crack,glow:l.glow,plates:l.plates,ripples:l.ripples,clouds:l.clouds}:null;}
+    {const l=game.state.away?.look;this.terrainSurface.away=l?{low:l.low,high:l.high,craters:l.craters,dug:!!game.world.options?.pits,cracks:l.cracks,crack:l.crack,glow:l.glow,plates:l.plates,ripples:l.ripples,clouds:l.clouds}:null;}
     this.terrainSurface.bind(this.mats.ground,!!ecology,painterly,desert);
     geo.computeVertexNormals();
     if(painterly)smoothGridNormals(geo,game.world.segs,2);
@@ -1650,7 +1657,7 @@ export class WorldView {
   pickEntity(cx: number, cy: number, game: Game) {
     const el = this.renderer.domElement;
     _ndc.set((cx / (el.clientWidth || 1)) * 2 - 1, (-cy / (el.clientHeight || 1)) * 2 + 1);
-    _ray.setFromCamera(_ndc, this.camera);
+    this.aimRay();
     const sources = new Map<
       THREE.Object3D,
       (import("@/game/types").Unit | import("@/game/types").Building)[]
@@ -1699,15 +1706,15 @@ export class WorldView {
   }
 
   pickMethodRecord(cx:number,cy:number,game:Game){
-    const el=this.renderer.domElement;_ndc.set((cx/(el.clientWidth||1))*2-1,(-cy/(el.clientHeight||1))*2+1);_ray.setFromCamera(_ndc,this.camera);return this.methodRecordMarkers?.pick(_ray,game)??null;
+    const el=this.renderer.domElement;_ndc.set((cx/(el.clientWidth||1))*2-1,(-cy/(el.clientHeight||1))*2+1);this.aimRay();return this.methodRecordMarkers?.pick(_ray,game)??null;
   }
   pickDraftCart(cx:number,cy:number,game:Game){
-    const el=this.renderer.domElement;_ndc.set((cx/(el.clientWidth||1))*2-1,(-cy/(el.clientHeight||1))*2+1);_ray.setFromCamera(_ndc,this.camera);return this.draftCarts?.pickLoose(_ray,game)??null;
+    const el=this.renderer.domElement;_ndc.set((cx/(el.clientWidth||1))*2-1,(-cy/(el.clientHeight||1))*2+1);this.aimRay();return this.draftCarts?.pickLoose(_ray,game)??null;
   }
 
   pickWildlife(cx:number,cy:number,game:Game){
     const el=this.renderer.domElement;
-    _ndc.set(cx/(el.clientWidth||1)*2-1,-cy/(el.clientHeight||1)*2+1);_ray.setFromCamera(_ndc,this.camera);
+    _ndc.set(cx/(el.clientWidth||1)*2-1,-cy/(el.clientHeight||1)*2+1);this.aimRay();
     const meshes=[...this.wildlifeOwners.keys()].filter(mesh=>mesh.count>0);
     for(const mesh of meshes)mesh.computeBoundingSphere();
     const hits=_ray.intersectObjects(meshes,false);
@@ -1725,7 +1732,7 @@ export class WorldView {
     const mesh=this.riverboats;if(!mesh)return null;
     const el=this.renderer.domElement;
     _ndc.set(cx/(el.clientWidth||1)*2-1,-cy/(el.clientHeight||1)*2+1);
-    _ray.setFromCamera(_ndc,this.camera);mesh.computeBoundingSphere();
+    this.aimRay();mesh.computeBoundingSphere();
     const boats=this.riverboatOwners;
     const groundHit=this.terrain?_ray.intersectObjects(this.excavationLayer?[this.terrain,...(this.bankLayer?[this.bankLayer.mesh]:[]),this.excavationLayer.mesh]:[this.terrain,...(this.bankLayer?[this.bankLayer.mesh]:[])],false)[0]:undefined;
     const extra=new Map<THREE.InstancedMesh,import("../game/boats").Riverboat[]>([...(this.hullFleet?.pickingSources()??[]),...(this.sailRigs?.pickingSources()??[])]);for(const m of extra.keys())m.computeBoundingSphere();
@@ -1741,7 +1748,7 @@ export class WorldView {
   waterAt(cx: number, cy: number, height: number) {
     const el=this.renderer.domElement;
     _ndc.set(cx/(el.clientWidth||1)*2-1,-cy/(el.clientHeight||1)*2+1);
-    _ray.setFromCamera(_ndc,this.camera);
+    this.aimRay();
     // Elevated lakes and descending rivers are actual surfaces for boat orders.
     // Explicitly use Mesh raycasting because water is excluded from entity picks.
     if(this.localWater){
@@ -1773,7 +1780,7 @@ export class WorldView {
   pickResource(cx:number,cy:number,game:Game,look=false) {
     const el=this.renderer.domElement;
     _ndc.set(cx/(el.clientWidth||1)*2-1,-cy/(el.clientHeight||1)*2+1);
-    _ray.setFromCamera(_ndc,this.camera);
+    this.aimRay();
     const sources=new Map<THREE.Object3D,(index:number)=>import("@/game/types").ResourceNode|undefined>();
     for(const [mesh,nodes] of [[this.treesTrunk,game.state.trees],[this.treesLeaf,game.state.trees],
       [this.rocks,game.state.stones],[this.bushes,game.state.forage],
@@ -1799,7 +1806,7 @@ export class WorldView {
     const w = el.clientWidth || 1;
     const h = el.clientHeight || 1;
     _ndc.set((cx / w) * 2 - 1, -(cy / h) * 2 + 1);
-    _ray.setFromCamera(_ndc, this.camera);
+    this.aimRay();
     const hits = _ray.intersectObjects(this.excavationLayer?[this.terrain,...(this.bankLayer?[this.bankLayer.mesh]:[]),this.excavationLayer.mesh]:[this.terrain,...(this.bankLayer?[this.bankLayer.mesh]:[])], false);
     if (hits[0]) return hits[0].point.clone();
     _ground.set(new THREE.Vector3(0, 1, 0), -this.look.y);
@@ -1807,8 +1814,14 @@ export class WorldView {
     return null;
   }
 
+  /** The ray under the pointer. On a small world what is seen there is drawn lower than it is: the ray is raised by as much, so that it meets the level ground at the same place. */
+  private aimRay(){
+    _ray.setFromCamera(_ndc,this.camera);if(!bent()||!this.synchronizedGame)return;const o=_ray.ray.origin,d=_ray.ray.direction,g=this.synchronizedGame;let t=0;
+    for(let step=1.5;t<900;t+=step,step=Math.min(8,1.5+t*.03)){const x=o.x+d.x*t,z=o.z+d.z*t;if(o.y+d.y*t<=g.height(x,z)-bendAt(x,z))break;}
+    if(t<900)o.y+=bendAt(o.x+d.x*t,o.z+d.z*t);
+  }
   project(x: number, y: number, z: number) {
-    _p.set(x, y, z).project(this.camera);
+    _p.set(x, y-bendAt(x,z), z).project(this.camera);
     const el = this.renderer.domElement;
     return {
       x: (_p.x * 0.5 + 0.5) * el.clientWidth,
@@ -1838,7 +1851,7 @@ export class WorldView {
     this.bankLayer?.sync(game);
     if(game.state.excavations?.length||game.state.levels?.length){this.ensureExcavationLayer(game);this.excavationLayer?.sync(game);
       // the pieces of ground now drawn by the digging leave the known ground at once, not when somebody next explores
-      const ix=this.terrain.geometry.index;if(ix!==this.cutIndex){this.cutIndex=ix;this.exploredTerrain?.sync(game.vision,Math.round(Math.sqrt(game.vision.length)));}}
+      const ix=this.terrain.geometry.index;if(ix!==this.cutIndex){this.cutIndex=ix;this.exploredTerrain?.sync(this.groundShown(game,game.vision),Math.round(Math.sqrt(game.vision.length)));}}
     this.updateDay(game, dt);
     this.biomeScene?.sync(game,this.vegetationFocus(),this.quality,dt,this.treeView(false));this.biomeScene?.setTime(game.state.time);this.biomeScene?.setWind?.(game.state.weather==='storm'?.8:game.state.weather==='rain'||game.state.weather==='flood'?.25:.04);
     this.wildPlantLayer?.sync(game);if(!this.plotLayer&&game.state.foragers?.plots?.length)this.plotLayer=new PlotLayer(this.scene);this.plotLayer?.sync(game);
@@ -2466,7 +2479,7 @@ export class WorldView {
     layer.sync(ruinViews(game),this.camera.position,(x,z)=>game.height(x,z));
   }
   /** Planes, rockets and tanks (eras after steam); nothing is built until the first one exists. */
-  private trainLayer:TrainLayer|null=null;private linerLayer:LinerLayer|null=null;private engineLayer:EngineLayer|null=null;private wreckFires:WreckFires|null=null;private standards:StandardLayer|null=null;private fallenArms:FallenArmsLayer|null=null;
+  private trainLayer:TrainLayer|null=null;private linerLayer:LinerLayer|null=null;private lorryLayer:LorryLayer|null=null;private lorriesAt=0;private engineLayer:EngineLayer|null=null;private wreckFires:WreckFires|null=null;private standards:StandardLayer|null=null;private fallenArms:FallenArmsLayer|null=null;
   private wonderLayer:WonderLayer|null=null;
   /** Wonders (state.wonders) drawn through the owner's skin; nothing is built until a record exists. */
   private syncWonders(game:Game){
@@ -2604,7 +2617,13 @@ export class WorldView {
     for(const [kind,mesh]of this.cargoMeshes)this.cargoMeshes.set(kind,ensureInstanceCapacity(this.scene,mesh,neededCargo[kind]));
     for(const [kind,mesh]of this.haulageMeshes)this.haulageMeshes.set(kind,ensureInstanceCapacity(this.scene,mesh,neededVehicles[kind]));
     if(this.canoePaddles)this.canoePaddles=ensureInstanceCapacity(this.scene,this.canoePaddles,neededVehicles.canoe);
+    this.lorryLayer?.begin();const eyeNow=smoothTime(game),lorryDt=Math.min(.1,Math.max(0,eyeNow-this.lorriesAt));this.lorriesAt=eyeNow;
     for (const u of visible) {
+      if(u.motor!==undefined&&motorOf(u)&&!u.boat&&(u.type==='worker'&&!u.militia||u.caravanArmed)){
+        const {m,bed}=(this.lorryLayer??=new LorryLayer(this.scene)).draw(game,u,lorryDt);
+        if(u.carry>0&&u.carryType&&!u.plantingWork)this.haul?.load('b'+u.id,m,{kind:u.carryType as Cargo,share:u.carry/Math.max(1,carryingCapacity(u,u.carryType))},bed);
+        continue;
+      }
       const kind=u.boat||u.haulage==='pack'&&(!u.packAnimal||u.packAnimal.hp<=0)?undefined:u.haulage==='canoe'?'canoe':(u.type==='worker'&&!u.militia||u.caravanArmed)?u.haulage:undefined;
       const horse=kind==='pack'&&isEquine(u.packAnimal?.species);
       const bovine=kind==='pack'&&isBovine(u.packAnimal?.species);
@@ -2665,6 +2684,7 @@ export class WorldView {
       }
       mesh.setMatrixAt(i,_m);_c.set(CARGO_COLORS[carryType]);mesh.setColorAt(i,_c);counts[carryType]++;
     }
+    this.lorryLayer?.end();
     if(this.haul){for(const u of visible){const m=this.draftCarts?.matrixFor(u);if(m)this.haul.vehicle('o'+u.id,'ox',m,game.tribe(u.team)?.age??0,u.carry>0&&u.carryType?{kind:u.carryType as Cargo,share:u.carry/Math.max(1,carryingCapacity(u,u.carryType))}:null);}
       for(const k of game.state.looseDraftCarts||[])if(game.visibleAt(k.x,k.z))this.haul.vehicle('l'+k.cart.id,'ox',draftCartMatrix(game,k.x,k.z,0,_m),game.state.age??0);this.haul.end(this.shadowsEnabled&&this.quality!=='low');}
     // Reuse cargo batches for visible finite ruin supplies, after residents so
@@ -3270,6 +3290,7 @@ export class WorldView {
     // no automatic draw-distance easing here: the settings controller (src/game/graphicsSettings.ts) is the only thing that may ease, and only knobs on Auto
     {const now=performance.now(),gap=this.lastFrameAt?now-this.lastFrameAt:0;this.lastFrameAt=now;if(observeFrameGap&&this.renderScale&&this.renderScale.observe(gap,!document.hidden,this.frameWorkMs)!==null)this.applyRenderScale();}
     if(this.ripples.length)this.runRipples();
+    {const w=this.synchronizedGame?.state.away,p=w?.kind&&!w.look?.clouds?KINDS[w.kind].pull:undefined,o=this.walker?this.camera.position:this.look;this.camera.updateMatrixWorld();setBend(p&&ballRadius((p[0]+p[1])/2),o.x,this.look.y,o.z,this.camera);}
     this.updateGroundViews();
     beginRendererFrame(this.renderer.info);
     if (this.nextQuality && this.warmth.prepared(this.scene, this.camera)) this.applyQuality(this.nextQuality);
@@ -3373,6 +3394,7 @@ export class WorldView {
         uHalf: { value: (this.mapSize/2) },
         uSize: { value: this.mapSize },
         uTexel: { value: 1 / FOW },
+        ...bendUniform,
         uSkyHorizon: air.uHorizon, uSkyGround: air.uGround, uSkySun: air.uSun, uSkySunDir: air.uSunDir, uSkyNight: air.uNight, uSkyOn: this.mistSky,
       },
       vertexShader: `
@@ -3381,11 +3403,12 @@ export class WorldView {
         varying vec2 vUv;
         varying vec3 vWay;
         #include <fog_pars_vertex>
+        ${BEND_GLSL}
         void main() {
           vec4 w = modelMatrix * vec4(position, 1.0);
           vUv = (w.xz + vec2(uHalf)) / uSize;
           vWay = w.xyz - cameraPosition;
-          vec4 mvPosition = viewMatrix * w;
+          vec4 mvPosition = bend(viewMatrix * w);
           gl_Position = projectionMatrix * mvPosition;
           #include <fog_vertex>
         }`,
@@ -3484,6 +3507,7 @@ export class WorldView {
   private updateGroundViews() {
     if (!this.exploredTerrain && !this.mist) return;
     this.camera.updateMatrixWorld(); this.groundViewProj.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse); this.groundFrustum.setFromProjectionMatrix(this.groundViewProj);
+    if(bent())for(const q of this.groundFrustum.planes)q.constant=1e6; // beyond the rim everything is drawn lower than it is reckoned
     this.exploredTerrain?.updateView(this.groundFrustum); this.mist?.updateView(this.groundFrustum);
   }
   private syncFow(game: Game) {
@@ -3519,7 +3543,7 @@ export class WorldView {
       { let seenCells = 0; for (let i = 0; i < src.length; i++) if (src[i]) seenCells++; this.mist?.sync(src, n, seenCells); }
     } else {
       // another layer may have replaced an index (a new excavation): adopt it without waiting for new exploration
-      if (this.exploredTerrain && this.terrain?.geometry?.index) this.exploredTerrain.sync(src, n);
+      if (this.exploredTerrain && this.terrain?.geometry?.index) this.exploredTerrain.sync(this.groundShown(game,src), n);
     }
     if (!fresh && now - this.fowTerrAt < 1000) return;
     this.fowTerrAt = now;
@@ -3604,7 +3628,11 @@ export class WorldView {
   private groundJob: {season:SeasonLook;ground:SpanWalk;block:number;budget:number}|null = null;
   private groundPainter(season:SeasonLook){const painter=this.painterGround!,out=this.terrain.geometry.getAttribute('color').array as Float32Array;return (from:number,to:number)=>{painter.paint(out,season,from,to);const l=this.awayLook;if(l)strangeGround(out,this.terrain.geometry.getAttribute('position').array as Float32Array,from,to,l.low,l.high);};}
   /** Newly explored land: paint its ground, then hand it to the graphics card, and send for its river banks. */
-  private learnGround(game:Game,vision:ArrayLike<number>,fog:number){
+  private allSeen=new Uint8Array(0);
+  /** On another world the bare ground is drawn to the rim, dark where nobody has been: a ball has no ragged edge. */
+  private groundShown(game:Game,vision:ArrayLike<number>):ArrayLike<number>{if(!game.state.away)return vision;if(this.allSeen.length!==vision.length)this.allSeen=new Uint8Array(vision.length).fill(1);return this.allSeen;}
+  private learnGround(game:Game,seen:ArrayLike<number>,fog:number){
+    const vision=this.groundShown(game,seen);
     const width=game.world.segs+1;
     if(!this.knownGround||this.knownGround.width!==width||this.knownGround.size!==game.world.size){this.knownGround=new ExploredGround(width,game.world.size);this.groundSeason=null;this.groundJob=null;}
     const ground=this.knownGround,explored=ground.explored,restarts=ground.restarts,added=ground.extend(vision,fog);
@@ -3903,7 +3931,7 @@ export class WorldView {
       (meshes.roof.material as THREE.Material).dispose();
     }
     if(this.lawnGlow){const glow=this.lawnGlow.material as THREE.MeshBasicMaterial;glow.map?.dispose();glow.dispose();this.lawnGlow=undefined;}
-    this.carvedLayer?.dispose();this.carvedLayer=null;this.fallenArms?.dispose();this.fallenArms=null;this.wonderLayer?.dispose();this.wonderLayer=null;this.engineLayer?.dispose();this.engineLayer=null;this.linerLayer?.dispose();this.linerLayer=null;this.trainLayer?.dispose();this.trainLayer=null;this.wreckFires?.dispose();this.wreckFires=null;this.standards?.dispose();this.standards=null;this.ruinLayer?.dispose();this.ruinLayer=null;this.carvedOwners.clear();
+    this.carvedLayer?.dispose();this.carvedLayer=null;this.fallenArms?.dispose();this.fallenArms=null;this.wonderLayer?.dispose();this.wonderLayer=null;this.engineLayer?.dispose();this.engineLayer=null;this.linerLayer?.dispose();this.linerLayer=null;this.lorryLayer?.dispose();this.lorryLayer=null;this.trainLayer?.dispose();this.trainLayer=null;this.wreckFires?.dispose();this.wreckFires=null;this.standards?.dispose();this.standards=null;this.ruinLayer?.dispose();this.ruinLayer=null;this.carvedOwners.clear();
     this.bldMeshes.clear();this.buildingInstances.clear();
     this.unitMeshes.clear();this.unitInstanceOwners.clear();
     this.haulageMeshes.clear();

@@ -365,6 +365,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   tamingWork?: {trial?:import("./domestication").DomesticationTrial;animal:number;progress:number;paused?:boolean;pen?:number;penGateReached?:boolean};
   husbandryWork?: {harvest?:'shear'|'slaughter';stable?:number;pen:number;progress:number;action:"care"|"slaughter"|"pack"|"shear";phase:"pen"|"fetch"|"feed"|"deliver"|"waterFetch"|"waterDeliver"|"waterReturn"|"beddingFetch"|"beddingDeliver"|"beddingLay"|"beddingReturn";beddingUnits?:number;beddingProgress?:number;releaseAfterBedding?:true;waterLiters?:number;waterTeam?:number;releaseAfterWater?:true;animal?:number;paused?:boolean};
   haulage?: HaulageKind;
+  /** the cart has an engine: loads it still has fuel for */
+  motor?: number;
   haulageWork?: HaulageWork;
   seaRaidReturn?: import("./seaRaiderReturn").SeaRaiderReturn;
   /** the ship this person came ashore from in a war (sea/landings.ts) */

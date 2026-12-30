@@ -22,6 +22,11 @@ export class HaulLayer{
   this.crowd.place(row,0,0,0,0,1,1,1,1);const a=age<2?0:age>5?6:2;this.crowd.wear(row,this.set(kind+a,()=>cart(kind,a)));
   if(load&&load.share>0){const f=fillOf(load.share);this.crowd.wear(row,this.set(`${kind}~${load.kind}${f}`,()=>cargo(load.kind,f,c.w*.94,c.l*.9,c.deck+.06)));}
  }
+ /** Only what lies on a bed that somebody else draws. */
+ load(id:string,m:THREE.Matrix4,l:{kind:Cargo;share:number},bed:{w:number;l:number;y:number;z:number}){
+  if(!(l.share>0))return;const {row}=this.row(id),f=fillOf(l.share);this.joint(this.crowd.skinAt(row),m.elements);this.crowd.place(row,0,0,0,0,1,1,1,1);
+  this.crowd.wear(row,this.set(`bed${bed.w}~${l.kind}${f}`,()=>cargo(l.kind,f,bed.w*.9,bed.l*.86,bed.y+.02).map(q=>({...q,part:{...q.part,pos:[q.part.pos[0],q.part.pos[1],q.part.pos[2]+bed.z] as [number,number,number]}}))));
+ }
  /** What an animal wears, on the joints the animal was drawn with: `P` its joint rows, `at` the first number of its own row. */
  tack(id:number,sp:QuadId,g:Gear,P:Float32Array,at:number,x:number,y:number,z:number,yaw:number,size:number){
   const {row}=this.row('t'+id),o=this.crowd.skinAt(row),Z=this.crowd.rows;for(const [j,b] of [[0,1],[1,4],[2,2]] as const)for(let i=0;i<12;i++)Z[o+j*12+i]=P[at+b*12+i];

@@ -523,6 +523,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
   if(s.worldOptions?.climateVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.climateVersion!==1))fail("climateVersion");
   if(s.worldOptions?.outerIslesVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.outerIslesVersion!==1))fail("outerIslesVersion");
   if(s.worldOptions?.airless!==undefined&&(s.worldgenVersion<21||s.worldOptions.airless!==1&&s.worldOptions.airless!==2))fail("airless");
+  if(s.worldOptions?.pits!==undefined&&(s.worldOptions.airless!==1||!(typeof s.worldOptions.pits==='number'&&s.worldOptions.pits>0&&s.worldOptions.pits<=1)))fail("pits");
   if(s.worldOptions?.startSiteVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.startSiteVersion!==1))fail("startSiteVersion");
   if(s.worldOptions?.riverProfileVersion!==undefined&&s.worldOptions.riverProfileVersion!==2)fail("s.worldOptions?.riverProfileVersion!==undefined&&s.worldOptions.riverProfileVers…");
   if(s.worldOptions?.rulersVersion!==undefined&&s.worldOptions.rulersVersion!==1&&s.worldOptions.rulersVersion!==2)failRulers();

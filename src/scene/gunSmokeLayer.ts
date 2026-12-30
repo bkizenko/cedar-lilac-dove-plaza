@@ -1,3 +1,4 @@
+import {BEND_GLSL,bendUniform} from './worldBend';
 import * as THREE from 'three';
 import type {Game} from '../game/sim';
 import {cloudsOf} from '../game/arms/gunfire';
@@ -15,8 +16,8 @@ export class GunSmokeLayer{
   this.scene=scene;const plane=new THREE.PlaneGeometry(2,2),g=this.geo=new THREE.InstancedBufferGeometry();g.index=plane.index;g.setAttribute('position',plane.attributes.position);
   this.at=new THREE.InstancedBufferAttribute(new Float32Array(MOST*4),4);this.look=new THREE.InstancedBufferAttribute(new Float32Array(MOST*2),2);
   for(const a of [this.at,this.look])a.setUsage(THREE.DynamicDrawUsage);g.setAttribute('iAt',this.at);g.setAttribute('iLook',this.look);g.instanceCount=0;
-  this.smoke=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uLight:this.light},
-   vertexShader:'attribute vec4 iAt;attribute vec2 iLook;varying vec2 vAt;varying vec2 vLook;void main(){vAt=position.xy;vLook=iLook;vec4 c=viewMatrix*vec4(iAt.xyz,1.);c.xy+=position.xy*iAt.w*vec2(1.15,.8);gl_Position=projectionMatrix*c;}',
+  this.smoke=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uLight:this.light,...bendUniform},
+   vertexShader:'attribute vec4 iAt;attribute vec2 iLook;varying vec2 vAt;varying vec2 vLook;'+BEND_GLSL+'void main(){vAt=position.xy;vLook=iLook;vec4 c=bend(viewMatrix*vec4(iAt.xyz,1.));c.xy+=position.xy*iAt.w*vec2(1.15,.8);gl_Position=projectionMatrix*c;}',
    // iLook: how thick, and a number of its own that makes the edge ragged
    fragmentShader:'uniform float uLight;varying vec2 vAt;varying vec2 vLook;void main(){float a=atan(vAt.y+.0001,vAt.x),r=length(vAt)*(1.+.09*sin(a*3.+vLook.y*6.)+.06*sin(a*5.-vLook.y*11.));float k=(1.-smoothstep(.15,1.,r))*vLook.x;if(k<.01)discard;gl_FragColor=vec4(mix(vec3(.62,.61,.58),vec3(.9,.89,.85),.5+.5*vAt.y)*uLight,k);}'}));
   this.smoke.frustumCulled=false;this.smoke.renderOrder=3;this.smoke.raycast=()=>{};this.smoke.visible=false;this.smoke.name='gun-smoke';scene.add(this.smoke);

@@ -1,3 +1,4 @@
+import {BEND_GLSL,bendUniform} from './worldBend';
 import * as THREE from 'three';
 import type {Unit} from '../game/types';
 const struck=new WeakMap<Unit,{hp:number;until:number}>();
@@ -12,8 +13,8 @@ export class HealthBars{
  private scene:THREE.Scene;private room:number;
  constructor(scene:THREE.Scene,room=1024){this.scene=scene;this.room=room;
   const geo=new THREE.PlaneGeometry(1,1);this.data=new THREE.InstancedBufferAttribute(new Float32Array(room*3),3);this.data.setUsage(THREE.DynamicDrawUsage);geo.setAttribute('iBar',this.data);
-  const mat=new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,
-   vertexShader:'attribute vec3 iBar;varying vec3 vBar;varying vec2 vAt;void main(){vBar=iBar;vAt=uv;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
+  const mat=new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{...bendUniform},
+   vertexShader:'attribute vec3 iBar;varying vec3 vBar;varying vec2 vAt;'+BEND_GLSL+'void main(){vBar=iBar;vAt=uv;gl_Position=projectionMatrix*bend(modelViewMatrix*instanceMatrix*vec4(position,1.));}',
    // iBar: share of health, side (0 ours, 1 not ours), chosen
    fragmentShader:'varying vec3 vBar;varying vec2 vAt;void main(){float ed=step(vAt.x,.03)+step(.97,vAt.x)+step(vAt.y,.17)+step(.83,vAt.y);vec3 good=mix(mix(vec3(.85,.33,.16),vec3(.36,.78,.32),smoothstep(.25,.7,vBar.x)),vec3(.86,.24,.18),vBar.y);vec3 c=vAt.x<vBar.x?good:vec3(.09,.08,.07);if(ed>.5)c=mix(vec3(.05),vec3(1.,.96,.82),vBar.z);gl_FragColor=vec4(c,.92);\n#include <colorspace_fragment>\n}'});
   this.mesh=new THREE.InstancedMesh(geo,mat,room);this.mesh.count=0;this.mesh.frustumCulled=false;this.mesh.renderOrder=20;this.mesh.raycast=()=>{};this.mesh.name='health-bars';scene.add(this.mesh);

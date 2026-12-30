@@ -1,3 +1,4 @@
+import {BEND_GLSL,bendUniform} from './worldBend';
 import * as THREE from 'three';
 import type {Game} from '../game/sim';
 import {windNow} from '../game/wind';
@@ -12,8 +13,8 @@ export class BattleDust{
  constructor(scene:THREE.Scene){
   this.scene=scene;const plane=new THREE.PlaneGeometry(2,2),g=this.geo=new THREE.InstancedBufferGeometry(),n=DUST.most+specks;g.index=plane.index;g.setAttribute('position',plane.attributes.position);
   this.at=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);this.tone=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);for(const a of [this.at,this.tone])a.setUsage(THREE.DynamicDrawUsage);g.setAttribute('iAt',this.at);g.setAttribute('iTone',this.tone);g.instanceCount=0;
-  this.mesh=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,
-   vertexShader:'attribute vec4 iAt;attribute vec4 iTone;varying vec2 vAt;varying vec4 vTone;varying float vHard;void main(){vAt=position.xy;vec4 c=viewMatrix*vec4(iAt.xyz,1.);float near=clamp((-c.z-.5)/1.6,0.,1.);vHard=step(iAt.w,.17);vTone=vec4(iTone.rgb,iTone.a*mix(near,1.,vHard));c.xy+=position.xy*iAt.w;gl_Position=projectionMatrix*c;}',
+  this.mesh=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{...bendUniform},
+   vertexShader:'attribute vec4 iAt;attribute vec4 iTone;varying vec2 vAt;varying vec4 vTone;varying float vHard;'+BEND_GLSL+'void main(){vAt=position.xy;vec4 c=bend(viewMatrix*vec4(iAt.xyz,1.));float near=clamp((-c.z-.5)/1.6,0.,1.);vHard=step(iAt.w,.17);vTone=vec4(iTone.rgb,iTone.a*mix(near,1.,vHard));c.xy+=position.xy*iAt.w;gl_Position=projectionMatrix*c;}',
    fragmentShader:'varying vec2 vAt;varying vec4 vTone;varying float vHard;void main(){float r=length(vAt),k=mix((1.-smoothstep(.1,1.,r)),step(r,.8),vHard)*vTone.a;if(k<.012)discard;gl_FragColor=vec4(vTone.rgb*(.9+.14*vAt.y),k);}'}));
   this.mesh.name='battle-dust';this.mesh.frustumCulled=false;this.mesh.renderOrder=3;this.mesh.raycast=()=>{};this.mesh.visible=false;scene.add(this.mesh);
  }

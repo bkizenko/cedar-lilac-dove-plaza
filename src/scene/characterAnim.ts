@@ -39,7 +39,7 @@ export function activityFor(u:UnitLike,ctx:AnimContext):Activity{
  if(u.team===3&&u.order==='hold'&&!moving&&u.id%3!==0&&/raider camp|provisioned camp/.test(u.workReason??'')){a.warming=true;a.fireLit=true;return a;}
  // Sparring partners really swing at each other.
  if(u.workReason==='Sparring'&&!moving){a.order='attack';a.inRange=true;}
- if(u.haulage&&u.haulage!=='canoe')a.hauling=true;
+ if(u.haulage&&u.haulage!=='canoe'&&(u as {motor?:number}).motor===undefined)a.hauling=true;
  if(u.order==='gather'){
   a.nodeKind=nodeKind(u.node);if(isFish(u.node))a.fishing=true;
   if(u.plantingWork)a.fieldAction='plant';

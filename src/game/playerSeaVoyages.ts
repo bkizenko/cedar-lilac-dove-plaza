@@ -44,7 +44,7 @@ function returnTransport(g:Game,u:Unit){
  if(!drop){u.recalled=true;u.stationOnArrival=true;u.order='return';return false;}
  const receiver=g.state.units.find(v=>v!==u&&v.team===u.team&&!v.haulage&&!reservedVoyager(g,v.id)&&!explorationResidentIssue(g,v)&&!needsJourneyPreparation(v)&&Math.hypot(v.x-u.x,v.z-u.z)<=4&&g.canStep(u,v.x,v.z));
  if(!receiver)return false;
- receiver.haulage=u.haulage;if(u.cartIdentity){receiver.cartIdentity=u.cartIdentity;delete u.cartIdentity;}delete u.haulage;return true;
+ receiver.haulage=u.haulage;if(u.motor!==undefined){receiver.motor=u.motor;delete u.motor;}if(u.cartIdentity){receiver.cartIdentity=u.cartIdentity;delete u.cartIdentity;}delete u.haulage;return true;
 }
 export function recallPlayerSeaVoyage(g:Game,id:number){
  const p=playerSeaVoyages(g).find(v=>v.id===id);if(!p)return false;

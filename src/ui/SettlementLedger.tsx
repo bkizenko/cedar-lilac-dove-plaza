@@ -1,4 +1,5 @@
 import {lightingOf,setTorches,lightingStatus} from '../game/lighting';
+import {lorryName} from '../game/lorryRules';
 import {ExpeditionPanel} from "./ExpeditionPanel";
 import {MigrantTradePanel} from "./MigrantTradePanel";
 import {focusModeOf,setFocusMode,type FocusMode} from '../game/focusModes';
@@ -457,7 +458,7 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
         <p>{Math.floor(t.haulagePractice||0)}/60 goods delivered by sled.</p>
         <p>A dugout crosses water with twice the load. Built at a dock.</p>
         <p>A tamed goat carries for its keeper. 10 food, 2 logs.</p>
-        {people.filter(u=>u.haulage||u.haulageWork).map(u=><p key={u.id}>{personName(u)} · {u.haulage?HAULAGE[u.haulage].name:"Hand carrying"}{u.haulageWork&&<> · making {HAULAGE[u.haulageWork.kind].name.toLowerCase()} {Math.floor(100*u.haulageWork.progress/u.haulageWork.duration)}%{u.haulageWork.paused&&<button onClick={()=>{if(!resumeHaulageWork(g,u,undefined,'direct'))g.banner("Need empty hands and a reachable crafting workplace to resume",4);engine.pushHud();}}>Resume transport work</button>}</>}</p>)}
+        {people.filter(u=>u.haulage||u.haulageWork).map(u=><p key={u.id}>{personName(u)} · {u.haulage?u.motor!==undefined?lorryName(engine.game.tribe(u.team).age):HAULAGE[u.haulage].name:"Hand carrying"}{u.haulageWork&&<> · making {HAULAGE[u.haulageWork.kind].name.toLowerCase()} {Math.floor(100*u.haulageWork.progress/u.haulageWork.duration)}%{u.haulageWork.paused&&<button onClick={()=>{if(!resumeHaulageWork(g,u,undefined,'direct'))g.banner("Need empty hands and a reachable crafting workplace to resume",4);engine.pushHud();}}>Resume transport work</button>}</>}</p>)}
         <h3>Weapons and village defense</h3>
         <p>{t.spears} spears · {t.bows} bows · {t.blades} blades in stores. Equip empty-handed adults near a hall, store or barracks. They remain members of your village.</p>
         <p>Any hearth will do. A crafting shelter is three times faster.</p>

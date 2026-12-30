@@ -2,7 +2,7 @@ import {shapeBuilding,shapeUnit} from './shapes';
 import {trainAI} from './trains';
 import {nameOfAge} from './naming/ageNames';
 import {societyPhonologyOf} from './cultureNaming';
-import {airportIssue,flightAI,onRunway} from './liners';
+import {airportIssue,flightAI,keptBare,onRunway} from './liners';
 import {behindPlates,heavyShot} from './ships/decks';
 import {handlingOf,loseWay,shipStep} from './sea/helm';
 import {edge} from './eras/society/living';
@@ -305,6 +305,7 @@ import {workerHuntAI,huntable,updateCarcass,wildlifeFleeSpeed,advanceHuntingProj
 import {reviewRivalToolUpkeep} from './rivalToolUpkeep';
 import {reviewPlayerToolUpkeep} from './playerToolUpkeep';
 import {beginFarmToolWork,farmToolWorkAI,pauseFarmToolWork,FARM_TOOLS,type FarmToolKind} from "./farmTools";
+import {lorryName} from "./lorryRules";
 import {reconcileHaulageProjects,shareLocalTransport,beginHaulageWork,haulageWorkAI,pauseHaulageWork,carryingCapacity,recordHaulDelivery,loadedHaulSpeed,forcesHaulPace,HAULAGE} from "./haulage";
 import {daylightAt,solarTimeLabel,pacedSolarHour} from "./daylight";
 import {mulberry32} from "./rng";
@@ -4546,7 +4547,7 @@ export class Game {
           if (n.amount === 0) n.regenT = 100;
         }
         if (n.amount > 0) continue;
-        if(buildingBlocksTreeRegrowth(this,n))continue;
+        if(buildingBlocksTreeRegrowth(this,n)||this.state.airways&&keptBare(this,n.x,n.z,n.kind==='tree'))continue;
         if (n.kind === "stone" || n.kind === "copper" || n.kind === "iron") continue;
         // Exhausted wild food does not regrow through winter.
         if (n.kind === "forage" && calendar(this).phase === 3) continue;
@@ -7855,7 +7856,7 @@ export class Game {
       const cap = carryingCapacity(u,u.carryType||"wood");
       selection = {
         name: (isDependent(this, u) ? "Young " : "") + personName(u),
-        info: (u.fullWeaponKit?"Bow · Spear · Short sword · ":"") + (u.expedition ? `${info} · journey food ${u.expedition.food.toFixed(1)}` : info) + ` · fatigue ${Math.round((u.fatigue||0)*100)}%` + (u.enslavedFrom!==undefined?` · captive · resistance ${Math.round(u.captivityUnrest||0)}%`:"") + (u.haulage?` · ${HAULAGE[u.haulage].name}`:"") + (u.farmTool?` · ${FARM_TOOLS[u.farmTool].name}`:""),
+        info: (u.fullWeaponKit?"Bow · Spear · Short sword · ":"") + (u.expedition ? `${info} · journey food ${u.expedition.food.toFixed(1)}` : info) + ` · fatigue ${Math.round((u.fatigue||0)*100)}%` + (u.enslavedFrom!==undefined?` · captive · resistance ${Math.round(u.captivityUnrest||0)}%`:"") + (u.haulage?` · ${u.motor!==undefined?lorryName(this.tribe(u.team).age):HAULAGE[u.haulage].name}`:"") + (u.farmTool?` · ${FARM_TOOLS[u.farmTool].name}`:""),
         hp: u.hp,
         maxHp: u.maxHp,
         kind: "unit",

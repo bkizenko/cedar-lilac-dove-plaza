@@ -768,3 +768,16 @@ Not done: plain words in the deep screens.
 - Buttons to go between Earth and the other worlds; fog of war there; a dead base no longer ends the game.
 - The three fixes above.
 - Not yet: lorries instead of handcarts, curved small worlds with real craters.
+
+## Asked 29 Dec, 18:59
+
+- [x] "No interiors for churches in game". The way in was looked for on one side only. Every door now opens where it is drawn, whichever way the house was turned; also the houses of enemies, when nobody under arms keeps the door.
+- [x] "Also they cant be burned dowm or tampered". Stone houses with timber roofs (churches, monasteries, halls of learning, works) now take a torch, by hand and by raiders, and seldom a spark. Foreign churches can be robbed and entered.
+
+## Forty-eighth update
+
+- Motor lorry, truck, electric truck and hover carrier in place of the handcart from the Electric age on, for every people. Fitted at the stores for an engine set and 3 steel; faster, two and a half times the load, burns motor fuel, pushed when dry.
+- Small worlds curve away, and their craters are dug into the ground (new worlds; a world already settled keeps its flat ground but is curved).
+- The jobs stand over the army bar as well, where they were hidden.
+- Trees no longer grow back on a runway; none is laid over the first camp fire.
+- Next: tunnels.

@@ -36,7 +36,7 @@ function siteChoices(g:Game,u:Unit,v:Unit){return g.state.buildings.filter(b=>b.
 function proposal(g:Game,unitId:number,mode:'hitch'|'detach'){
  const u=g.state.units.find(u=>u.id===unitId&&u.team===0);if(u?.draftCartOrder)return{issue:'Resume or explicitly cancel the existing cart work first'};if(!u||!free(g,u)||!trained(u))return{issue:'Choose a free adult with their trained horse or cattle and empty cargo'};
  if(mode==='hitch'&&u.draftCart||mode==='detach'&&!u.draftCart)return{issue:mode==='hitch'?'This animal already has a cart':'No cart is hitched'};
- const people=g.state.units.filter(v=>v!==u&&v.team===u.team&&free(g,v)&&Math.hypot(v.x-u.x,v.z-u.z)<=R.contactMetres&&(mode==='hitch'?v.haulage==='cart':!v.haulage&&!v.cartIdentity&&!v.draftCart));
+ const people=g.state.units.filter(v=>v!==u&&v.team===u.team&&free(g,v)&&Math.hypot(v.x-u.x,v.z-u.z)<=R.contactMetres&&(mode==='hitch'?v.haulage==='cart'&&v.motor===undefined:!v.haulage&&!v.cartIdentity&&!v.draftCart));
  for(const v of people){const b=siteChoices(g,u,v)[0];if(!b)continue;const meeting=g.interactionSpot(u,b);if(!meeting||!g.workBoard.connected(g,v.x,v.z,meeting.x,meeting.z)||!g.canStep(v,meeting.x,meeting.z))continue;if(mode==='hitch'&&!v.cartIdentity&&assetCount(g)>=R.maximumAssets)return{issue:'Recover existing cart equipment before fitting another cart'};if(mode==='hitch'&&(g.tribe(u.team).wood<R.wood||(g.tribe(u.team).items?.cordage||0)<R.cordage))return{issue:`Fitting needs ${R.wood} logs and ${R.cordage} cordage at the workshop`};return{u,v,b,meeting,issue:null};}
  return{issue:mode==='hitch'?'Bring a free same-village handcart owner nearby, with a route to a crafting shelter':'Bring a free empty-handed resident nearby to take the same cart at a crafting shelter'};
 }

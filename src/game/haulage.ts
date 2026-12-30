@@ -23,6 +23,8 @@ import { GATHER } from './constants';
 import { isDependent } from './settlement';
 import { predisposition } from './people';
 import {directedBlocker,freeForDirectedWork,directedRank} from './directedWork';
+import {LORRIES,motorOf,motorRuns} from './lorryRules';
+import {atThePump} from './lorries';
 import {usesTransport,carrierOf,unitCarryPace,tripSeconds} from './forces/pace';
 
 export const HAULAGE = {
@@ -345,7 +347,7 @@ export function haulageWorkAI(g: Game, u: HaulageUnit, dt: number) {
 /** Borrowing a caravan weapon does not leave the resident’s transport behind. (usesTransport now lives in forces/pace.ts.) */
 
 /** One real transport belongs to one civilian; no village-wide passive bonus. */
-function loadCapacityMultiplier(u:HaulageUnit,kind:ResKind,maximum=false){return Math.max(basketCapacityMultiplier(u,kind),frameMultiplier(u))*(u.boat?.phase==='aboard'?5:usesTransport(u)&&u.haulage?(u.haulage==='pack'?(draftCartCapacity(u,maximum)??(maximum?herdRules(u.packAnimal?.species??'goat').packMultiplier:packCapacityMultiplier(u))):HAULAGE[u.haulage].capacity*(u.haulage==='cart'?equipmentQualityMultiplier(u.cartIdentity?.quality,EQUIPMENT_CRAFT_RULES.cartCapacityBonus):1)):1);}
+function loadCapacityMultiplier(u:HaulageUnit,kind:ResKind,maximum=false){return Math.max(basketCapacityMultiplier(u,kind),frameMultiplier(u))*(u.boat?.phase==='aboard'?5:usesTransport(u)&&u.haulage?(u.haulage==='pack'?(draftCartCapacity(u,maximum)??(maximum?herdRules(u.packAnimal?.species??'goat').packMultiplier:packCapacityMultiplier(u))):HAULAGE[u.haulage].capacity*(motorOf(u)?LORRIES.load:1)*(u.haulage==='cart'?equipmentQualityMultiplier(u.cartIdentity?.quality,EQUIPMENT_CRAFT_RULES.cartCapacityBonus):1)):1);}
 /** maximum is for validating already held loads, never for assigning new cargo. */
 export function carryingCapacity(u: HaulageUnit, kind: ResKind, maximum=false) {
   return GATHER[kind].carry*Math.max(0,loadCapacityMultiplier(u,kind,maximum)-equipmentLoadUnits(u)/CARRIED_LOAD_RULES.itemBatchUnits);
@@ -359,6 +361,7 @@ function haulLoadParts(u:HaulageUnit){
 }
 export function loadedHaulSpeed(u: HaulageUnit) {
   const{fraction,animalPace}=haulLoadParts(u);
+  if(motorRuns(u))return LORRIES.pace;
   return animalPace*burdenPace(fraction)*(usesTransport(u)&&fraction>0&&u.haulage?(u.draftCart?.version===1?DRAFT_CART_RULES.loadedSpeed:HAULAGE[u.haulage].loadedSpeed):1);
 }
 /** F4 (forces layer on): replaces loadedHaulSpeed(u) * pathPace(...) in sim.ts travelSpeed with carryPace's load and surface terms
@@ -368,6 +371,8 @@ export function loadedHaulSpeed(u: HaulageUnit) {
 export function forcesHaulPace(g:Game,u:HaulageUnit){
   const carrier=carrierOf(u);if(!carrier)return loadedHaulSpeed(u);
   const{fraction,animalPace}=haulLoadParts(u);
+  // whoever drives bears nothing
+  if(motorRuns(u))return LORRIES.pace*unitCarryPace(g,u,carrier,fraction);
   return carrier==='person'?animalPace*unitCarryPace(g,u,carrier,fraction):animalPace*burdenPace(fraction)*unitCarryPace(g,u,carrier,fraction);
 }
 
@@ -375,6 +380,7 @@ export function forcesHaulPace(g:Game,u:HaulageUnit){
 export function recordHaulDelivery(g: Game, u: HaulageUnit) {
   recordWaterCargoDelivery(g,u);noteFootLoad(g,u);
   recordDraftCartDelivery(g,u);
+  atThePump(g,u);
   if(u.carryType==='food'&&u.carry>0)recordBasketDelivery(g,u,'food',u.carry);
   if (u.haulage !== 'sled' || !usesTransport(u) || !u.carryType || u.carry <= 0) return;
   const t = g.tribe(u.team) as HaulageTribe, previous = t.haulagePractice || 0;
@@ -425,7 +431,7 @@ export function shareLocalTransport(g:Game){
   const near=(u:HaulageUnit)=>!u.haulage&&u.team===donor.team&&Math.hypot(u.x-donor.x,u.z-donor.z)<=2.4&&g.canStep(donor,u.x,u.z);
   const receiver=g.state.forces?bestTransportReceiver(g,donor,recipients.filter(near)):recipients.find(near); // F4: the job the carrier is fastest on
   if(!receiver)continue;
-  receiver.haulage=donor.haulage;if(donor.cartIdentity){receiver.cartIdentity=donor.cartIdentity;delete donor.cartIdentity;}donor.haulage=undefined;shared++;
+  receiver.haulage=donor.haulage;if(donor.motor!==undefined){receiver.motor=donor.motor;delete donor.motor;}if(donor.cartIdentity){receiver.cartIdentity=donor.cartIdentity;delete donor.cartIdentity;}donor.haulage=undefined;shared++;
   donor.workReason='Shared transport with a nearby carrier';
   receiver.workReason=`Borrowed ${HAULAGE[receiver.haulage!].name.toLowerCase()} for this journey`;
  }

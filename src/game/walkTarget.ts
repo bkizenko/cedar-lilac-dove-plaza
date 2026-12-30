@@ -67,11 +67,13 @@ function personSeen(g:Game,u:Unit,o:Unit,d:number):Cast{
  if(o.team===0||g.isFoe(0,o.team))return{deed:'name',word:o.team===0?name:g.tribe(o.team)?.name??'Enemy',can:false,id:o.id,unit:o};
  return{deed:'talk',word:'Talk to them',can:d<=R.talk&&meetableIssue(g,o)===null,id:o.id,unit:o};
 }
+/** Nobody under arms keeps the door of a hostile house. */
+const unguarded=(g:Game,b:Building)=>!g.state.units.some(o=>o.team===b.team&&o.hp>0&&!o.prisoner&&!o.shelterId&&(o.militia||o.type!=='worker')&&Math.hypot(o.x-b.x,o.z-b.z)<b.w/2+9);
 function houseSeen(g:Game,u:Unit,b:Building,hands:boolean,d:number):Cast{
  const name=b.ownCamp?'Camp':BUILDINGS[b.type]?.name??b.type,only:Cast={deed:'name',word:name,can:false,id:b.id,node:b};
  if(d<=R.reach&&TORCH.has(u)&&takesTorch(b)&&g.finished(b)&&!isBurning(g,b.id))return{deed:'fire',word:(kindlingOf(g,b.id)?'Go on with the fire':'Set fire to the '+name.toLowerCase()),can:true,id:b.id,node:b,offer:torchWork(g,u,b)};
  // before the door one goes in; the work of the house is taken up at any other side
- if(atDoor(u,b)&&canEnter(g,b)&&(b.team===0?!isBurning(g,b.id):!g.isFoe(0,b.team))&&!(u.carry>0&&atSupplyDrop(g,u)))return{deed:'enter',word:'Go in',can:true,id:b.id,node:b};
+ if(atDoor(g,u,b)&&canEnter(g,b)&&!isBurning(g,b.id)&&(b.team===0||!g.isFoe(0,b.team)||unguarded(g,b))&&!(u.carry>0&&atSupplyDrop(g,u)))return{deed:'enter',word:'Go in',can:true,id:b.id,node:b};
  if(b.team!==0&&g.isFoe(0,b.team)&&d<=R.reach+1&&!TORCH.has(u)&&takesTorch(b)&&g.finished(b)&&!canRob(b)&&!isBurning(g,b.id))return{...only,word:`${name} · T for a torch, then E burns it`};
  if(b.team!==0&&d<=R.reach&&canRob(b)&&!u.carry&&!Object.values(u.itemCargo??{}).some(n=>(n??0)>0)){const l=lootAt(g,u,b);return l?{deed:'steal',word:'Steal '+loadWords(l)+(g.isFoe(0,b.team)&&takesTorch(b)?' · T torch':''),can:true,id:b.id,node:b}:only;}
  if(b.team===0&&hands&&d<=R.reach&&isBurning(g,b.id)){const w=houseWork(g,u,b);if(w)return{deed:w.deed,word:w.word,can:true,id:b.id,node:b,offer:w};}

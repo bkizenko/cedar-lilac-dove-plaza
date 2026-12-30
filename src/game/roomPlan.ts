@@ -2,6 +2,8 @@
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {BUILDINGS} from './constants';
+import {facesPlaza,nearestAnchor,plazaQuarterTurns} from './placementFacing';
+import {buildingQuarterTurns} from './footprints';
 import {HOME_SIZE,houseHome,roundHome,type HomePlan,type HomeThing} from './homeRooms';
 import {CIVIC_SIZE,civicRoom,type CivicKind,type CivicThing} from './civicRooms';
 import {WORK_ROOMS,WORK_SIZE,layRoom,type WorkRoom,type WorkThing} from './workRooms';
@@ -14,8 +16,15 @@ export type RoomPlan={/** a dwelling: its openings, roof and chamber (homeRooms.
 const KINDS:Record<string,RoomKind>={hut:'home',house:'home',warehouse:'store',raisedGranary:'store',titheBarn:'store',coldStore:'store',smokehouse:'store',townhall:'hall',workshop:'shop',tailor:'shop',forge:'shop',smithy:'shop',armoury:'barracks',barracks:'barracks',temple:'holy',monastery:'holy',market:'store',inn:'hall',guildHall:'hall',school:'hall',library:'hall',stables:'store'};
 export const roomKind=(b:Pick<Building,'type'>):RoomKind|undefined=>KINDS[b.type]??WORK_ROOMS[b.type]?.look;
 export const canEnter=(g:Game,b:Building)=>!!roomKind(b)&&b.hp>0&&g.finished(b)&&!b.plannedCost;
-/** Whether somebody stands before the door: the middle of the front. */
-export const atDoor=(u:{x:number;z:number},b:{x:number;z:number;w:number;d:number})=>u.z>b.z+b.d/2-.6&&u.z<b.z+b.d/2+3&&Math.abs(u.x-b.x)<Math.max(1.5,b.w*.24);
+/** Quarter turns of a front as it is drawn: the turn it was given, or, for a home nobody turned, toward the hall (scene/world.ts dwellingYaw reckons the same). */
+export function frontTurns(g:Game,b:Building):number{
+ const own=buildingQuarterTurns(b);if(own||!facesPlaza(b.type,b.w,b.d))return own;const halls=g.state.buildings.filter(h=>h.type==='townhall'&&h.team===b.team&&g.finished(h));
+ return plazaQuarterTurns(b.x,b.z,nearestAnchor(b.x,b.z,halls.length?halls:[g.campOf(b.team)]));
+}
+/** Whether somebody stands before the door: the middle of the front, wherever that looks. */
+export function atDoor(g:Game,u:{x:number;z:number},b:Building):boolean{
+ const a=frontTurns(g,b)*Math.PI/2,s=Math.sin(a),c=Math.cos(a),dx=u.x-b.x,dz=u.z-b.z,on=dx*s+dz*c,by=dx*c-dz*s,odd=Math.abs(s)>.5,deep=(odd?b.w:b.d)/2,wide=odd?b.d:b.w;return on>deep-.8&&on<deep+3.2&&Math.abs(by)<Math.max(1.7,wide*.3);
+}
 /** Footprint of a thing, for the feet. */
 export const SIZE:Record<ThingKind,[number,number]>={...WORK_SIZE,...HOME_SIZE,...CIVIC_SIZE,fire:[1.1,1.1],bigfire:[1.8,1.8],bed:[.95,2],shelf:[1.6,.45],jar:[.55,.55],sack:[.7,.55],crate:[.8,.8],logs:[1.8,.9],stones:[1.2,1],table:[2.2,.95],bench:[2,.4],rack:[2,.4],seat:[1,.9],banner:[0,0],anvil:[.8,.5],altar:[1.9,.8],candle:[.3,.3],lamp:[0,0],chest:[.95,.6],basket:[.6,.6],loom:[1.5,.6],hide:[0,0],stove:[.8,.7],sofa:[2,.85],desk:[1.9,.85],screen:[.9,.4],plant:[.45,.45],
  gun:[1,1.9],hammock:[0,0],barrel:[.6,.6],casks:[1.2,1.1],coil:[.6,.6],sailroll:[.5,2],bale:[1.1,.9],oarbench:[.5,.95],drum:[.4,.4],shields:[1,.4],ballast:[0,0],fishline:[0,0],ramhead:[1.2,1],pump:[.4,.4],capstan:[1,1],mast:[.36,.36],shot:[.9,.2],keg:[.45,.45],maptable:[1.7,1.1],cookbox:[1.1,.9],millstone:[.9,.9],pen:[1.4,1.4],boiler:[1.9,2.6],coal:[1.9,1.3],steamengine:[1.7,3],pipes:[0,0],gauges:[1.4,.2],bunks:[.9,2],toolbench:[1.9,.7],container:[2.3,2.3],pallet:[1.2,1.2],drums:[1.3,.9],net:[0,0],shipladder:[.5,.3],heavygun:[1.4,2.4],shells:[1.3,.8],lockers:[1.6,.5],radio:[1.5,.7],depth:[1.5,.9],torpedo:[3.3,.6],barbette:[3.1,3.1],trolley:[.8,1.5],powdercase:[1.6,.9],aircraft:[2.6,3.6],lift:[3.6,3.4],bombs:[2,1.3],propeller:[1.8,.3],tubes:[2.6,.5],cots:[0,0],periscope:[.6,.6],valves:[1.6,.4],diesel:[.9,2.9],console:[1.3,.8],holotable:[1.6,1.6],bigscreen:[0,0],capacitor:[.75,.7],conduit:[0,0],core:[2.4,2.4],slugs:[1.4,.7],loader:[1,1],garden:[1.7,.6],pod:[1,2.05],reactordoor:[1.4,.4]};

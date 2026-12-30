@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {fireWordOf} from '@/game/arms/fireWord';
-import {Ban,Crosshair,Columns4,AlignJustify,ChevronsRight,Ellipsis,Flame,Footprints,Hammer,Sword,Grip,Hand,PawPrint,PencilLine,Shield,Swords,Triangle,Undo2,Users} from 'lucide-react';
+import {Ban,Crosshair,Columns4,AlignJustify,ChevronsRight,Ellipsis,Flame,Footprints,Hammer,Sword,Grip,Hand,PawPrint,PencilLine,Shield,Swords,Triangle,Undo2,Users,Wheat,Axe,Pickaxe} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import type {Unit} from '@/game/types';
 import {nerveOf} from '@/game/battle';
@@ -66,13 +66,14 @@ export function FightBar({engine,home=false}:{engine:Engine;/** in the village: 
  const pick=(kind?:FieldKind)=>isAirKind(kind)?engine.pickCraft(kind):engine.pickSoldiers(g.state.units.filter((u:Unit)=>mineToFight(g,u)&&(!kind||kindOfUnit(g,u)===kind)).map(u=>u.id));
  const say=(word:string,label:string,on:boolean,Icon:typeof Shield,go:()=>void,cls?:string)=><button key={label} type="button" className={'fb-do'+(cls?' '+cls:'')} aria-pressed={on} aria-label={label} title={label} onClick={go}><Icon size={24}/><small>{word}</small></button>;
  return <div className={'fb'+(home?' fb-home':'')+(more||o.mixed?' is-more':'')} role="toolbar" aria-label="Army">
+  {home&&o.picked>0&&<div className="fb-row fb-jobs" role="group" aria-label="Put the arms away and work">{say('Food','Put the arms away and find food',false,Wheat,()=>engine.assignJob('food'))}{say('Logs','Put the arms away and cut logs',false,Axe,()=>engine.assignJob('wood'))}{say('Stone','Put the arms away and quarry stone',false,Pickaxe,()=>engine.assignJob('stone'))}{say('Auto','Put the arms away and do what is needed',false,Hammer,()=>engine.assignJob('auto'))}</div>}
   <Troops army={army} pick={pick}/>
   {(o.picked>0||o.flying>0)&&<div className="fb-row">
    {o.flying>0&&o.picked===0&&<>{say('Attack','Attack',false,Swords,()=>engine.tellCraft('free'),'is-attack')}{say('Return','Come home',false,Undo2,()=>engine.tellCraft('stop'))}</>}
    {o.picked>0&&<>
     {say('Attack','Attack',o.attack,Swords,()=>engine.attack(),'is-attack')}{say('Stop','Stop',false,Hand,()=>engine.halt())}{say('Retreat','Fall back',o.back,Undo2,()=>engine.fallBack())}
     {o.shooters>0&&<><span className="fb-gap"/>{say('Hold fire',o.held?'Shoot as they like again':'Wait for your word to fire',o.held>o.shooters/2,Ban,()=>engine.fireWord(o.held>o.shooters/2?'free':'hold'))}{o.held>0&&say('Fire!','One volley together',false,Crosshair,()=>engine.fireWord('fire'),'is-attack')}</>}
-    {home&&<><span className="fb-gap"/>{say('Guard','Guard this spot',o.guard,Shield,()=>engine.soldierOrder('guard'))}{say('Patrol','Walk a loop round this spot',o.patrol,Footprints,()=>engine.soldierOrder('patrol'))}{say('Drill','Train until told to stop',o.drill,Sword,()=>engine.soldierOrder('drill'))}{say('Work','Put the arms away and work',false,Hammer,()=>engine.soldierOrder('stand-down'))}{say('Hunt','Hunt with their weapons and bring the meat home',false,PawPrint,()=>engine.assignJob('hunt'))}</>}
+    {home&&<><span className="fb-gap"/>{say('Guard','Guard this spot',o.guard,Shield,()=>engine.soldierOrder('guard'))}{say('Patrol','Walk a loop round this spot',o.patrol,Footprints,()=>engine.soldierOrder('patrol'))}{say('Drill','Train until told to stop',o.drill,Sword,()=>engine.soldierOrder('drill'))}{say('Hunt','Hunt with their weapons and bring the meat home',false,PawPrint,()=>engine.assignJob('hunt'))}</>}
     {!g.fieldSea&&<><span className="fb-gap"/>{say('Draw line','Draw line: drag where they shall stand',engine.lineArmed,PencilLine,()=>engine.toggleUnfold())}<select className="fb-shape" aria-label="Formation" value={o.shape??''} onChange={ev=>{const k=SHAPES.find(([k])=>k===ev.target.value)?.[0];if(k)engine.formUp(k);ev.target.blur();}}><option value="" disabled>Formation</option>{SHAPES.map(([k,label])=><option key={k} value={k}>{label.split(' ·')[0]}</option>)}</select></>}{home&&say('More','Everything else',more,Ellipsis,()=>setMore(m=>!m))}</>}
   </div>}
  </div>;

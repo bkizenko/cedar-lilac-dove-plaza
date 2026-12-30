@@ -41,3 +41,5 @@ body:has(.fb-home) .hw-hint{display:none!important}
 /* what is being built comes first; the card of the picked stands above the bar, never under it */
 body:has(.hw-tray) .fb-home{display:none}
 body:has(.fb-home.is-more) .hw .hw-bottom>.hw-sel:is([data-kind=unit],[data-kind=units]){margin-bottom:262px;max-height:calc(100dvh - 500px)}
+
+.fb-jobs{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%)}

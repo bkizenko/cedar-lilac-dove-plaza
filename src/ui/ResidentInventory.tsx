@@ -62,7 +62,7 @@ export function ResidentInventory({ residents, game }: { residents: Unit[]; game
       if(resident.farmToolQuality){const q=equipmentQualityScore(resident.farmToolQuality);equipped.push(`Crafted quality · +${Math.round(q*EQUIPMENT_CRAFT_RULES.farmEffectBonus*100)}% tool bonus · +${Math.round(q*EQUIPMENT_CRAFT_RULES.farmWearBonus*100)}% life`);}
       const cartQuality=(resident.draftCart??resident.cartIdentity)?.quality;if(cartQuality)equipped.push(`Cart quality · +${Math.round(equipmentQualityScore(cartQuality)*EQUIPMENT_CRAFT_RULES.cartCapacityBonus*100)}% capacity`);
       if(resident.draftCart)equipped.push(`Animal-drawn cart #${resident.draftCart.id}`);
-      if(resident.cartIdentity)equipped.push(`Handcart #${resident.cartIdentity.id}`);
+      if(resident.cartIdentity)equipped.push(resident.motor!==undefined?'Lorry':`Handcart #${resident.cartIdentity.id}`);
       if (resident.basket) equipped.push('Woven basket');
       if (resident.waterVessel) equipped.push('Water vessel');
       if (resident.haulage) equipped.push(resident.haulage === 'pack' ? (resident.packAnimal?`${resident.draftCart?'Draft':'Pack'} ${resident.packAnimal.species??'goat'} · capacity ×${(draftCartCapacity(resident)??packCapacityMultiplier(resident)).toFixed(2)}`:'Pack harness · no animal') : resident.haulage);

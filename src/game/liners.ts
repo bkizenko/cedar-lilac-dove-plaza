@@ -39,12 +39,14 @@ const APRON=[-STRIP.edge,STRIP.front] as const;
 export function siteStrip(g:Game,x:number,z:number,ignore=-1):Strip|null{
  const old=(airwaysOf(g)?.strips??[]).find(s=>s.gone&&s.hx!==undefined&&Math.hypot(s.hx-x,s.hz!-z)<5);if(old)return{...old,id:ignore};
  let best:Strip|null=null,low=Infinity;const near=g.state.buildings.filter(b=>b.hp>0&&b.id!==ignore&&Math.abs(b.x-x)<90&&Math.abs(b.z-z)<90),others=(airwaysOf(g)?.strips??[]).filter(s=>s.id!==ignore&&Math.hypot(s.x-x,s.z-z)<140),half=g.world.size/2-STRIP.half-STRIP.ramp;
+ // nor over the fire a people came to first
+ const fires=g.state.tribes.filter(t=>t.alive&&t.id!==3).map(t=>g.campOf(t.id)).filter(c=>!!c&&Math.hypot(c.x-x,c.z-z)<90).map(c=>({x:c.x,z:c.z}));
  // the house looks to +z: the runway lies before it, along x or a little aslant
  for(const tilt of [0,.14,-.14,.28,-.28,.42,-.42])for(const slide of [0,14,-14]){
   const yaw=Math.PI/2+tilt,s:Strip={id:ignore,x:0,z:0,yaw,side:1,y:0,ka:0,kn:0,hx:x,hz:z};if(-Math.sin(yaw)*s.side>0)s.side=-1;
   const o=onStrip(s,slide,STRIP.house);s.x=x-o.x;s.z=z-o.z;if(Math.abs(s.x)>half||Math.abs(s.z)>half)continue;
   const box=(b:{x:number;z:number;w:number;d:number})=>{const q=ofStrip(s,b),r=Math.max(b.w,b.d)/2+LINERS.clear;return Math.abs(q.a)<STRIP.half+r&&q.n>APRON[0]-r&&q.n<STRIP.back+r||Math.abs(q.a)<62+r-LINERS.clear&&Math.abs(q.n)<9+r-LINERS.clear;};
-  if(near.some(box)||others.some(o=>[-34,-17,0,17,34].some(a=>[-4,8,20,30].some(n=>{const q=ofStrip(s,onStrip(o,a,n));return Math.abs(q.a)<STRIP.half+11&&q.n>APRON[0]-11&&q.n<STRIP.back+11;}))))continue;
+  if(near.some(box)||fires.some(c=>box({...c,w:8,d:8}))||others.some(o=>[-34,-17,0,17,34].some(a=>[-4,8,20,30].some(n=>{const q=ofStrip(s,onStrip(o,a,n));return Math.abs(q.a)<STRIP.half+11&&q.n>APRON[0]-11&&q.n<STRIP.back+11;}))))continue;
   let n=0,sh=0,sn=0,sea=-Infinity,wet=false;const pts:[number,number,number][]=[],rim:[number,number,number][]=[];
   for(let a=-STRIP.half-8;a<=STRIP.half+8&&!wet;a+=6)for(let q=APRON[0]-6;q<=STRIP.back+6;q+=6){const p=onStrip(s,a,q),h=g.height(p.x,p.z),w=g.waterAt(p.x,p.z);if(w>h-.1){wet=true;break;}if(Number.isFinite(w))sea=Math.max(sea,w);if(Math.abs(a)>STRIP.half+2||q<APRON[0]-1||q>STRIP.back+1){rim.push([a,q,h]);continue;}pts.push([a,q,h]);n++;sh+=h;sn+=q;}
   if(wet)continue;const mh=sh/n,mn=sn/n;let sa=0,aa=0,nn=0,kn=0;for(const [a,q,h] of pts){sa+=a*(h-mh);aa+=a*a;nn+=(q-mn)**2;kn+=(q-mn)*(h-mh);}
@@ -71,7 +73,7 @@ export function keptBare(g:Pick<Game,'state'>,x:number,z:number,/** also what is
 }
 /** Trees and rocks on the runway, under the wings and in the way of a plane that climbs or sinks go to the stores. */
 function clearGround(g:Game,s:Strip,team:number){
- const t=g.tribe(team);let any=false;for(const list of [g.state.trees,g.state.stones,g.state.forage])for(const n of list){if(!(n.amount>0)||Math.abs(n.x-s.x)>84||Math.abs(n.z-s.z)>84)continue;const q=ofStrip(s,n),lane=n.kind==='tree'&&Math.abs(q.n)<9.5&&Math.abs(q.a)<78;if(!lane&&(Math.abs(q.a)>STRIP.half+7||q.n<APRON[0]-5||q.n>STRIP.back))continue;if(n.kind==='tree')t.wood+=n.amount;else if(n.kind==='stone')t.stone+=n.amount;n.amount=0;any=true;}
+ const t=g.tribe(team);let any=false;for(const list of [g.state.trees,g.state.stones,g.state.forage])for(const n of list){if(!(n.amount>0)||Math.abs(n.x-s.x)>84||Math.abs(n.z-s.z)>84)continue;const q=ofStrip(s,n),lane=n.kind==='tree'&&Math.abs(q.n)<9.5&&Math.abs(q.a)<78;if(!lane&&(Math.abs(q.a)>STRIP.half+7||q.n<APRON[0]-5||q.n>STRIP.back))continue;if(n.kind==='tree')t.wood+=n.amount;else if(n.kind==='stone')t.stone+=n.amount;n.amount=0;n.regenT=1200;any=true;}
  if(any)g.state.walkDirty=true;
 }
 /** The land is cut and filled, for good; whatever stands or lies there goes up or down with it. */

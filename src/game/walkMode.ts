@@ -28,7 +28,7 @@ import {CABIN,climbIn,climbOut,flightOf,inPlane,placeInPlane,planeAt,planeBeside
 import {smoothTime} from '../scene/seaClock';
 import {workShown,type WorkShown} from './workShown';
 import {callHands,canCall,doDeed,lookedAt,type Seen} from './walkTarget';
-import {canEnter,roomEntry,roomPlan,roomSeen,roomStep,type RoomPlan} from './roomPlan';
+import {canEnter,frontTurns,roomEntry,roomPlan,roomSeen,roomStep,type RoomPlan} from './roomPlan';
 import {isBurning} from './forces/fire';
 import {armOnRack,rackTakeWords,takeFromRack} from './arms/spoils';
 import type {Building} from './types';
@@ -143,7 +143,7 @@ export class WalkMode{
   const plan=below??roomPlan(g,b);if(!plan)return;const stay={b,plan,room:null as Room|null,...roomEntry(plan),step:0,saw:null,hp:u.hp,use:null as BelowDeed|null,doing:null as {deed:BelowDeed;at:number}|null,foes:[] as Foe[],blow:-9,low:0};this.inside=stay;this.vx=this.vz=0;this.seen=null;this.e.firstPerson.body.yaw=0;this.e.firstPerson.body.pitch=0;relax(u);this.guardKey=this.aimKept=false;this.e.audio.play('place',{x:u.x,z:u.z});
   void import('../scene/room').then(m=>{if(this.inside!==stay)return;stay.room=new m.Room(plan,g,b.team);this.e.view.room=stay.room;}).catch(()=>{if(this.inside===stay)this.goOut();});
  }
- private goOut(){const s=this.inside;if(!s)return;this.inside=null;this.e.view.room=null;s.room?.dispose();this.seen=null;this.seenAt=0;this.e.firstPerson.body.yaw=Math.PI;this.e.firstPerson.body.pitch=0;const u=this.band?.leader;if(u)this.hp=u.hp;const ship=u&&s.b.id<0?shipOf(this.host.world(),u):undefined;if(ship)this.e.firstPerson.body.yaw=ship.facing+Math.PI;}
+ private goOut(){const s=this.inside;if(!s)return;this.inside=null;this.e.view.room=null;s.room?.dispose();this.seen=null;this.seenAt=0;this.e.firstPerson.body.yaw=Math.PI+(s.b.id>=0?frontTurns(this.host.world(),s.b)*Math.PI/2:0);this.e.firstPerson.body.pitch=0;const u=this.band?.leader;if(u)this.hp=u.hp;const ship=u&&s.b.id<0?shipOf(this.host.world(),u):undefined;if(ship)this.e.firstPerson.body.yaw=ship.facing+Math.PI;}
  /** Rest, food, arms, guns, pump and boarders. */
  private belowDeck(u:Unit,body:FirstPersonBody,s:NonNullable<WalkMode['inside']>,input:{forward:number;strafe:number},t:number){
   let g=this.host.world(),b=shipOf(g,u);if(!b)return;s.use=deedBelow(g,u,b,s.plan,s.x,s.z,body.yaw);

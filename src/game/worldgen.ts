@@ -1,3 +1,4 @@
+import {digCraters} from './eras/solar/craters';
 import {shallowFishSite,SHALLOW_FISH_SITE_RULES} from './shallowFishSites';
 import {buildBankTerrain,bankHeightAt,type BankTerrain} from './bankTerrain';
 import{repairDistributedRiparian,maximumAddedEdgeRise,DISTRIBUTED_RIPARIAN_RULES}from'./distributedRiparian';
@@ -163,13 +164,14 @@ function copyWorld(w:WorldData):WorldData{
 }
 export function generateWorld(seed:number,version=1,request:WorldRequest={}):WorldData{return drainSteps(generateWorldSteps(seed,version,request));}
 /** A world nobody ever breathed on: the generated ground with its water gone and nothing growing. Everything else (relief, ore, stone) stays, so building, walking and mining work as at home. */
-function airless(w:WorldData,flat=false):WorldData{
+function airless(w:WorldData,flat=false,pits=0):WorldData{
+ if(pits>0&&!flat){delete (w as {bankTerrain?:unknown}).bankTerrain;digCraters(w.heights,w.size,pits);}
  if(flat){w.heights.fill(8);delete (w as {bankTerrain?:unknown}).bankTerrain;delete w.landContinuation;} // no ground at all: a deck among the clouds
  let low=0;for(const h of w.heights)if(h<low)low=h;w.waterY=w.baseWaterY=low-30;w.waterHeights=undefined;w.rivers=[];w.waterBodies=[];w.waterfalls=[];w.dockSites=[];w.features=[];w.trees=[];w.forage=[];w.fish=[];w.megaliths=[];delete w.openingWater;delete w.seaTideY;
- w.options={...(w.options as WorldOptions),airless:flat?2:1};return w;
+ w.options={...(w.options as WorldOptions),airless:flat?2:1,...(pits>0?{pits}:{})};return w;
 }
 export function* generateWorldSteps(seed:number,version=1,request:WorldRequest={}):Steps<WorldData>{
- if(!request.airless)return yield* livingWorldSteps(seed,version,request);const{airless:_,...rest}=request;void _;return airless(yield* livingWorldSteps(seed,version,rest),request.airless===2);
+ if(!request.airless)return yield* livingWorldSteps(seed,version,request);const{airless:_,pits,...rest}=request;void _;return airless(yield* livingWorldSteps(seed,version,rest),request.airless===2,pits);
 }
 /** generateWorld, interruptible: yields a 0..1 progress fraction between generation stages (v21+); older generations run in one piece. Same output as generateWorld. */
 function* livingWorldSteps(seed:number,version=1,request:WorldRequest={}):Steps<WorldData>{
