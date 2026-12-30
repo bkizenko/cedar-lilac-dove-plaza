@@ -13,7 +13,9 @@ import {initializeSurvival,waterDropFor} from '../src/game/survivalNeeds.ts';
 import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 import {acceptPrisonerSurrender,presentPrisonerGuard,releasePrisoner} from '../src/game/captivity.ts';
 import {CAPTIVE_DEALINGS_RULES,custodySeconds,integrateCaptive} from '../src/game/captiveDealings.ts';
-import {CALLED_RULES} from '../src/game/calledUp.ts';
+import {CALLED_RULES,tickCalledUp} from '../src/game/calledUp.ts';
+import {createRaidPlan} from '../src/game/raidIntent.ts';
+import {passiveRaidScout,peacefulVisit} from '../src/game/defenseVisitors.ts';
 
 function scenario(name,fn){test(name,()=>{const old=Math.random;let seed=74451;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};try{fn();}finally{Math.random=old;}});}
 function fixture(auto=false){
@@ -122,6 +124,50 @@ scenario('a visible withdrawing raider does not hold the quiet caller away from 
  assert.equal(g.tribe(0).spears,0);assert.equal(u.reserve?.type,'spearman');
  validateGameSnapshotForWrite(encodeGame(g));
  console.log('withdrawal quiet review',JSON.stringify({actor:u.id,raider:runner.id,hall:hall.id,started,releasedAt,wood:receipt().amount,deliveredAt:receipt().timeSeconds}));
+});
+
+for(const kind of ['scout','caravan'])scenario(`quiet callers resume timber beside a passive ${kind} after Continue and still wait for its attack`,()=>{
+ const {g:opening,u:resident,hall}=fixture();
+ opening.assignJob('wood');assert.equal(opening.callToArms(),1);opening.clearSelect();
+ opening.revealMap=true;step(opening,16);
+ assert.equal(resident.order,'hold');assert.ok(resident.called?.told);
+ const x=resident.x,z=resident.z+67;
+ const contact=kind==='scout'?raider(opening,x,z):opening.spawnUnit('spearman',x,z,1);
+ if(kind==='scout'){
+  const plan=createRaidPlan(opening,opening.id(),1,1,contact.id);
+  assert.equal(plan.intent,'scout');
+  Object.assign(contact.seaRaid,{x,z:z+100,goalX:x,goalZ:z-15,plan});
+ }else{
+  opening.tribe(1).alive=true;opening.makeHostile(1);
+  Object.assign(contact,{militia:true,caravanArmed:true,carry:2,carryType:'wood',visit:{phase:'return',wait:0}});
+ }
+ delete contact.maturesAt;
+ contact.y=4;contact.speed=.035;contact.order='move';contact.target=null;
+ delete opening.state.fullAutonomy;
+ const save=encodeGame(opening);validateGameSnapshotForWrite(save);
+ const g=decodeGame(save);
+ g.state.paused=false;g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.dayPhase=()=>.5;g.revealMap=true;g.rebuildWalk();g.updateVision();
+ const u=g.state.units.find(person=>person.id===resident.id),v=g.state.units.find(person=>person.id===contact.id);
+ const passive=()=>kind==='scout'?passiveRaidScout(v):peacefulVisit(g,v,0);
+ assert.ok(g.isFoe(0,v.team)&&g.visibleAt(v.x,v.z)&&passive());
+ assert.ok(Math.hypot(u.x-v.x,u.z-v.z)<CALLED_RULES.foeMeters);
+ g.state.time=u.called.since+CALLED_RULES.waitSeconds+1;
+ const attackedAt=g.state.time;
+ v.order='attackmove';v.target=u;
+ assert.equal(passive(),false);
+ tickCalledUp(g,()=>0);
+ assert.equal(u.militia,true);assert.equal(u.called?.since,attackedAt);assert.equal(g.tribe(0).spears,0);
+ g.state.time+=CALLED_RULES.waitSeconds+1;
+ v.order='move';v.target=null;
+ assert.ok(passive());
+ tickCalledUp(g,()=>0);
+ assert.equal(u.militia,false,JSON.stringify({kind,actor:u.id,since:u.called?.since,now:g.state.time,order:v.order,dist:Math.hypot(u.x-v.x,u.z-v.z)}));
+ const receipt=()=>g.state.simulationEvents?.recent.find(row=>row.kind==='cargo_delivered'&&row.actorId===u.id&&row.resource==='wood');
+ assert.ok(step(g,155,()=>!!receipt()),info(g,u));
+ assert.equal(receipt().storeId,hall.id);assert.ok(receipt().amount>0);
+ assert.equal(u.job,'wood');assert.equal(u.jobLock,true);assert.equal(u.reserve?.type,'spearman');assert.equal(g.tribe(0).spears,0);
+ validateGameSnapshotForWrite(encodeGame(g));
+ console.log('quiet contact review',JSON.stringify({kind,actor:u.id,contact:v.id,hall:hall.id,wood:receipt().amount,deliveredAt:receipt().timeSeconds}));
 });
 
 scenario('quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber',()=>{
