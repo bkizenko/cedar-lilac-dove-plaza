@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 29 · Direct Iron clicks and first-person work agree on the mining gate.** On `0071872`, a locked seam recorded a worker acceptance and first-person E could claim the resident started mining while they were still hauling wood. The direct check now runs before examining workers. First-person hands and helpers use the actual number assigned, and the Iron prompt explains the blocker. The paid haulage project keeps its original worker and progress. Mature C00 and C01 stay open.
+
 **Dec 29 · Unavailable Iron and Drill orders preserve patrol duty.** On `75f38a7`, a rejected Iron order removed a lone patrol, a stale Iron lock reported a new rejection as accepted, and blocked Drill cleared another patrol. The command now validates era, method, and Drill food requirements before changing duties, assignments, or weapon custody. Valid paid-soldier work and the temporary defender return still work. The mature C00 and C01 gates remain open.
 
 **Dec 29 · A new civilian order respects the defender’s borrowed weapon.** On `f4fc136`, the new soldier-to-work shortcut turned a solo returning borrower into a reservist and cleared another borrower’s active alarm. A selection with a temporary defender now uses the existing civilian job and weapon-return path. The mature two-town C00 replay and C01 remain open. The separate naval gun-feedback candidate is staged at `6cd60a5` with native coverage and still needs browser and release verification.

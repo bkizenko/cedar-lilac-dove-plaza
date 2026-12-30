@@ -44,7 +44,10 @@ export function lookedAt(g:Game,u:Unit,eye:P3,yaw:number,pitch:number):Seen|null
  if(hands)for(const o of s.wildlife){if(o.hp<=0||Math.abs(o.x-eye.x)>9||Math.abs(o.z-eye.z)>9||!g.visibleAt(o.x,o.z))continue;put(cross(o.x,o.z,o.y-.2,o.y+1.7,.9,.9,true,8),()=>{const w=beastWork(g,u,o as Critter);return w?{deed:w.deed,word:w.word,can:true,id:o.id,node:o as Critter,offer:w}:null;});}
  if(hands)for(const list of [s.trees,s.stones,s.copper,s.iron,s.forage,s.fish])for(const o of list??[]){
   if(o.amount<1||Math.abs(o.x-eye.x)>8||Math.abs(o.z-eye.z)>8||!g.exploredAt(o.x,o.z))continue;const w=NODE[o.kind];if(!w)continue;
-  const tall=o.kind==='tree'?6:o.kind==='fish'?1:1.7,wide=o.kind==='tree'?.6:o.kind==='fish'?1.6:1.15;put(cross(o.x,o.z,o.y-.6,o.y+tall,wide,wide,true,o.kind==='fish'?7:R.reach+.4),()=>({deed:w[0],word:w[1],can:true,id:o.id,node:o}));
+  const tall=o.kind==='tree'?6:o.kind==='fish'?1:1.7,wide=o.kind==='tree'?.6:o.kind==='fish'?1.6:1.15;put(cross(o.x,o.z,o.y-.6,o.y+tall,wide,wide,true,o.kind==='fish'?7:R.reach+.4),()=>{
+   const issue=o.kind==='iron'?g.ironMiningIssue():null;
+   return{deed:w[0],word:issue??w[1],can:issue===null,id:o.id,node:o};
+  });
  }
  for(const b of s.buildings){if(b.hp<=0||b.team!==0&&!g.visibleAt(b.x,b.z))continue;const flat=b.type==='farm'||b.type==='trench'||b.type==='bridge';put(cross(b.x,b.z,b.y-.8,b.y+(flat?.8:4.5),b.w*.5,b.d*.5,false,flat?R.reach+1:R.names),()=>houseSeen(g,u,b,hands,Math.max(Math.abs(u.x-b.x)-b.w*.5,Math.abs(u.z-b.z)-b.d*.5)));}
  // A flag that has fallen, and the arms of the fallen.
@@ -100,7 +103,10 @@ export function callHands(g:Game,u:Unit,seen:Seen,most=3):number{
  if(!canCall(seen))return 0;const free=g.state.units.filter(o=>o!==u&&o.team===u.team&&o.hp>0&&o.type==='worker'&&!o.prisoner&&!o.boat&&!o.militia&&!o.jobLock&&!isDependent(g,o)&&!o.emergency&&(o.order==='idle'||o.order==='gather'&&o.carry<=0||o.order==='hold'&&!o.stationOnArrival)&&Math.hypot(o.x-u.x,o.z-u.z)<70);
  const l=free.sort((a,b)=>Number(a.order!=='idle')-Number(b.order!=='idle')||Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z)).slice(0,most);if(!l.length)return 0;
  const picked=g.state.units.filter(o=>o.selected);for(const o of picked)o.selected=false;for(const o of l)o.selected=true;
- try{if(seen.deed==='build')g.orderConstruction(seen.node as Building);else g.issueGather(seen.node as ResourceNode|Building|Critter);}finally{for(const o of l)o.selected=false;for(const o of picked)o.selected=true;}return l.length;
+ try{
+  if(seen.deed==='build')return g.orderConstruction(seen.node as Building)?l.length:0;
+  return g.issueGather(seen.node as ResourceNode|Building|Critter);
+ }finally{for(const o of l)o.selected=false;for(const o of picked)o.selected=true;}
 }
 /** Set the hands to it. True when the person has begun (or is done at once). `begin` gives the ordinary rules their turn. */
 export function doDeed(g:Game,u:Unit,seen:Seen,begin:()=>void):boolean{
@@ -126,7 +132,7 @@ export function doDeed(g:Game,u:Unit,seen:Seen,begin:()=>void):boolean{
  try{
   if(seen.deed==='store'){begin();u.order='return';u.node=null;return true;}
   if(seen.deed==='build'){if(!g.orderConstruction(seen.node as Building))return false;}
-  else g.issueGather(seen.node as ResourceNode|Building|Critter);
+  else if(!g.issueGather(seen.node as ResourceNode|Building|Critter))return false;
   if(u.order==='hold'||u.order==='idle')return false;
   begin();return true;
  }finally{for(const o of g.state.units)o.selected=false;for(const o of picked)o.selected=true;}
