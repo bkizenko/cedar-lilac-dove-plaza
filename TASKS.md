@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 30 · A player Arm order preserves the rival’s walk to the store.** On `d800bb6`, native rival Auto sent a resident for a spear and ordinary player Arm immediately replaced that call. Both walks now survive Continue and collect one spear each from their own society. A newer player Move cancels only the player’s pending walk. The mature two-town C00 case stays open. Next test repeated same-society calls near expiry and the 200-resident limit.
+
 **Dec 30 · Passive scouts and peaceful caravans no longer keep the muster armed.** On `0a6eb53`, both reset the quiet timer at 67 metres from the caller. After Continue, a targeted attack still kept the villager under arms. Once the contact went back to moving peacefully, the same villager resumed locked Wood and delivered 28 timber with the sole spear in reserve. The original mature two-town C00 stays open. Next reproduce the rival arming trip that a player Arm order may replace.
 
 **Dec 30 · A withdrawing raider no longer stalls quiet stand-down.** On `3d5ae84`, a visible raider within 75 metres kept resetting the timer after the raid had switched to retreat. After Continue, the same villager now resumes locked Wood, delivers 28 timber and keeps the finite spear in the existing reserve. Live threats and orders still take priority. The mature two-town C00 replay stays open. Next compare passive scouts and peaceful visitors with those who turn and attack.

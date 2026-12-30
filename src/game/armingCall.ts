@@ -18,9 +18,16 @@ import {squadOfUnit} from './squads';
  * so the player presses Arm once instead of once per trip. Stock is only ever moved from the tribe store to a person. */
 export type ArmingCall={team:number;ids:number[];since:number;until:number};
 export const ARMING_CALL_RULES={version:1,reviewSeconds:.5,maximumSeconds:240,maximumIds:200} as const;
-type S=Game['state']&{armingCall?:ArmingCall};
-const st=(g:Game)=>g.state as S;
 const lastReview=new WeakMap<Game,number>();
+function armingCalls(s:Game['state']):ArmingCall[]{
+ return [...(s.armingCall?[s.armingCall]:[]),...s.otherArmingCalls??[]];
+}
+/** Keep the original slot for single-call saves and the existing planner readers. */
+function setArmingCalls(s:Game['state'],calls:ArmingCall[]){
+ const [first,...others]=calls;
+ if(first)s.armingCall=first;else delete s.armingCall;
+ if(others.length)s.otherArmingCalls=others;else delete s.otherArmingCalls;
+}
 export function armEligible(g:Game,u:Unit,team:number,needStores=true){
  return u.team===team&&u.hp>0&&!u.prisoner&&u.type==='worker'&&!u.militia&&!u.societyMissionId&&!u.coastalVoyageId&&!u.coastalCommissionId&&!isDependent(g,u)&&
   u.carry===0&&!u.expedition&&!u.envoy&&!u.visit&&!u.scout&&!u.weaponWork&&!u.haulageWork&&!u.farmToolWork&&!u.waterWork&&!u.boat&&(!needStores||militiaStoresReached(g,u));
@@ -45,12 +52,22 @@ export function armFromStock(g:Game,u:Unit,team=u.team){
 }
 /** Remember walkers so they arm themselves on arrival (merges with an existing call of the same team). */
 export function rememberArmingCall(g:Game,team:number,ids:readonly number[]){
- const s=st(g),now=g.state.time,R=ARMING_CALL_RULES,cur=s.armingCall&&s.armingCall.team===team&&s.armingCall.until>now?s.armingCall:undefined;
+ const s=g.state,now=s.time,R=ARMING_CALL_RULES,calls=armingCalls(s);
+ const index=calls.findIndex(c=>c.team===team),existing=calls[index];
+ const cur=existing&&existing.until>now?existing:undefined;
  const merged=[...new Set([...(cur?.ids??[]),...ids])].slice(0,R.maximumIds);
- s.armingCall={team,ids:merged,since:cur?.since??now,until:now+R.maximumSeconds};
+ const next={team,ids:merged,since:cur?.since??now,until:now+R.maximumSeconds};
+ if(index<0)calls.push(next);else calls[index]=next;
+ setArmingCalls(s,calls);
 }
-export const armingCallStatus=(g:Game,team=0)=>{const c=st(g).armingCall;return c&&c.team===team&&c.until>g.state.time?{waiting:c.ids.length,until:c.until}:{waiting:0,until:0};};
-export function cancelArmingCall(g:Game){delete st(g).armingCall;}
+export const armingCallStatus=(g:Game,team=0)=>{const c=armingCalls(g.state).find(call=>call.team===team);return c&&c.until>g.state.time?{waiting:c.ids.length,until:c.until}:{waiting:0,until:0};};
+export function cancelArmingCall(g:Game){setArmingCalls(g.state,[]);}
+export function removeArmingCaller(g:Game,id:number){
+ const calls=armingCalls(g.state);
+ let removed=false;
+ for(const c of calls)if(c.ids.includes(id)){c.ids=c.ids.filter(actor=>actor!==id);removed=true;}
+ if(removed)setArmingCalls(g.state,calls.filter(c=>c.ids.length>0));
+}
 function releaseArmingWalker(g:Game,u:Unit,reason:string){
  if(u.called){u.job=u.called.job;u.jobLock=u.called.jobLock;u.foodRole=u.called.foodRole;delete u.called;}
  delete u.stationOnArrival;
@@ -59,8 +76,7 @@ function releaseArmingWalker(g:Game,u:Unit,reason:string){
 }
 /** Older saves can retain the walk and saved job after the queue was discarded. */
 export function restoreLostArmingCalls(g:Game){
- const units=g.state.units,queue=st(g).armingCall;
- const pending=new Set(queue?.team===0?queue.ids:[]);
+ const units=g.state.units,pending=new Set(armingCalls(g.state).find(c=>c.team===0)?.ids);
  const custody=livePrisonerGuardIds(units);
  let released=false;
  for(const u of units){
@@ -79,11 +95,16 @@ export function restoreLostArmingCalls(g:Game){
  if(released)g.workBoard.reset();
 }
 export function tickArmingCall(g:Game){
- const s=st(g),c=s.armingCall;if(!c)return;
+ const calls=armingCalls(g.state);if(!calls.length)return;
  if(g.state.time<(lastReview.get(g)??0))return;lastReview.set(g,g.state.time+ARMING_CALL_RULES.reviewSeconds);
+ const live=new Map(g.state.units.map(u=>[u.id,u]));
+ for(const call of calls)reviewArmingCall(g,call,live);
+ setArmingCalls(g.state,calls.filter(c=>c.ids.length>0));
+}
+function reviewArmingCall(g:Game,c:ArmingCall,live:Map<number,Unit>){
  const expired=g.state.time>=c.until;
  let stock=weaponStockTotal(g,c.team),armed=0,released=0;
- const live=new Map(g.state.units.map(u=>[u.id,u])),keep:number[]=[];
+ const keep:number[]=[];
  for(const id of c.ids){
   const u=live.get(id);
   // A newer command clears the queue entry. An alarm takes over the trip
@@ -103,13 +124,19 @@ export function tickArmingCall(g:Game){
  if(released)g.workBoard.reset();
  if(released&&c.team===0)g.banner(expired?'Call to arms ended. Waiting villagers return to work.':'No weapons left at the stores. Waiting villagers return to work.',3);
  else if(armed&&c.team===0)g.banner(`${armed} ${armed===1?'adult takes':'adults take'} up arms at the stores`,2);
- if(keep.length)c.ids=keep;else delete s.armingCall;
+ c.ids=keep;
 }
 export function validArmingCall(s:any){
- const c=s.armingCall;if(c===undefined)return true;
- if(!c||typeof c!=='object'||!Number.isInteger(c.team)||c.team<0||c.team>=s.tribes.length||!Array.isArray(c.ids)||c.ids.length>ARMING_CALL_RULES.maximumIds)return false;
- if(![c.since,c.until].every(Number.isFinite))return false;
- return c.ids.every((id:unknown)=>Number.isInteger(id)&&(id as number)>=0&&(id as number)<s.nextId);
+ if(s.otherArmingCalls!==undefined&&(!Array.isArray(s.otherArmingCalls)||s.otherArmingCalls.length>s.tribes.length))return false;
+ const calls=s.armingCall===undefined?s.otherArmingCalls??[]:[s.armingCall,...s.otherArmingCalls??[]];
+ const teams=new Set<number>();
+ for(const c of calls){
+  if(!c||typeof c!=='object'||!Number.isInteger(c.team)||c.team<0||c.team>=s.tribes.length||teams.has(c.team)||
+     !Array.isArray(c.ids)||c.ids.length>ARMING_CALL_RULES.maximumIds||![c.since,c.until].every(Number.isFinite)||
+     !c.ids.every((id:unknown)=>Number.isInteger(id)&&(id as number)>=0&&(id as number)<s.nextId))return false;
+  teams.add(c.team);
+ }
+ return true;
 }
 /** Read-only military stock for barracks, town hall and store panels: weapons in stores, people carrying them, adults still unarmed. */
 export function weaponStockReport(g:Game,team=0){

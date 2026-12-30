@@ -293,7 +293,7 @@ import {stepField} from './fieldStep';
 import {guardTurns,handForce,noticeShare} from './fighterHands';
 import {tickFocusMode} from './focusModes';
 import {tickLighting,isLit} from './lighting';
-import {completeWeaponKit,readyWeapon,nearStores,armEligible,armFromStock,weaponStockTotal,rememberArmingCall,armingCallStatus,tickArmingCall} from './armingCall';
+import {completeWeaponKit,readyWeapon,nearStores,armEligible,armFromStock,weaponStockTotal,rememberArmingCall,armingCallStatus,removeArmingCaller,tickArmingCall} from './armingCall';
 import {massRaidAI} from './massRaid';
 import {applyLaborPriority} from "./labor";
 import {noWayIn,reportNoWay,buildingCost,planStatus,siteBlockedWords,fundConstructionPlans,orderConstruction,directedConstruction,assignPlacedConstruction} from "./construction";
@@ -2556,11 +2556,7 @@ export class Game {
     delete u.autoDefenseHunt;
     delete u.wildlifeStandDown;
     // A newer order supersedes the walk to the armoury, including an automatic call.
-    const call=this.state.armingCall;
-    if(call?.ids.includes(u.id)){
-      call.ids=call.ids.filter(id=>id!==u.id);
-      if(!call.ids.length)delete this.state.armingCall;
-    }
+    removeArmingCaller(this,u.id);
     cancelMethodRecordTrade(this,u);
     cancelMethodRecordPickup(this,u);
     cancelTownEquipment(this,u);
