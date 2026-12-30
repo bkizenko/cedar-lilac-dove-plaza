@@ -791,3 +791,9 @@ Not done: plain words in the deep screens.
 - Lorries are heard, by their age; two that wait do not stand in each other. Two that drive the same way still can.
 - The upper floor of the first airport no longer hangs over its roof (missed in the 47th; the building test found it).
 - Next: coach interiors, AI peoples and the council laying roads and rail.
+
+## Fiftieth update
+
+- Train carriages have an inside: the old ones oak, plush benches, racks with luggage, curtains, lamps, a stove, a clock and a map; the fast ones shells, wing seats, tables, screens, light lines. Passengers sit on the benches, and the benches face the way the train runs. One sees through the whole train.
+- Lorries on one way drive one behind the other, two and a half metres apart at the least when abreast; they never stop for each other.
+- Roads and rail by the AI peoples were there already. New: the council of any people that wants a road lays rail on a surfaced one when an engine stands ready.

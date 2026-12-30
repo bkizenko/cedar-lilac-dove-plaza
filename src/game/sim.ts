@@ -305,7 +305,7 @@ import {workerHuntAI,huntable,updateCarcass,wildlifeFleeSpeed,advanceHuntingProj
 import {reviewRivalToolUpkeep} from './rivalToolUpkeep';
 import {reviewPlayerToolUpkeep} from './playerToolUpkeep';
 import {beginFarmToolWork,farmToolWorkAI,pauseFarmToolWork,FARM_TOOLS,type FarmToolKind} from "./farmTools";
-import {lorryName} from "./lorryRules";
+import {ABREAST,lorryName,underWay} from "./lorryRules";
 import {reconcileHaulageProjects,shareLocalTransport,beginHaulageWork,haulageWorkAI,pauseHaulageWork,carryingCapacity,recordHaulDelivery,loadedHaulSpeed,forcesHaulPace,HAULAGE} from "./haulage";
 import {daylightAt,solarTimeLabel,pacedSolarHour} from "./daylight";
 import {mulberry32} from "./rng";
@@ -5546,7 +5546,7 @@ export class Game {
       if(this.canStep(u,nx,nz)){u.x=nx;u.z=nz;u.y=canoeHeight(this,u,nx,nz);}
     };
     let cell = 2;
-    for (let i = 0; i < us.length; i++) { const r2 = us[i].r * 2; if (r2 > cell) cell = r2; }
+    for (let i = 0; i < us.length; i++) { const r2 = us[i].r * 2; if (r2 > cell) cell = r2; if(us[i].motor!==undefined&&cell<ABREAST)cell=ABREAST; }
     // Numeric cell keys: template-string keys allocated ~10 strings per unit per tick.
     const cellKey = (x: number, z: number) => (x + 1048576) * 2097152 + (z + 1048576);
     const buckets = new Map<number, number[]>();
@@ -5572,7 +5572,7 @@ export class Game {
             const b = us[j];
             const dx = a.x - b.x,
               dz = a.z - b.z;
-            const min = a.r + b.r,
+            const min = a.motor!==undefined&&b.motor!==undefined&&underWay(a)&&underWay(b)?ABREAST:a.r + b.r,
               d2 = dx * dx + dz * dz;
             if (d2 >= min * min) continue;
             const d = Math.sqrt(d2);

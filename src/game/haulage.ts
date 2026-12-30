@@ -23,7 +23,7 @@ import { GATHER } from './constants';
 import { isDependent } from './settlement';
 import { predisposition } from './people';
 import {directedBlocker,freeForDirectedWork,directedRank} from './directedWork';
-import {LORRIES,motorOf,motorRuns} from './lorryRules';
+import {LORRIES,motorOf,motorRuns,roomAhead} from './lorryRules';
 import {atThePump} from './lorries';
 import {usesTransport,carrierOf,unitCarryPace,tripSeconds} from './forces/pace';
 
@@ -361,7 +361,7 @@ function haulLoadParts(u:HaulageUnit){
 }
 export function loadedHaulSpeed(u: HaulageUnit) {
   const{fraction,animalPace}=haulLoadParts(u);
-  if(motorRuns(u))return LORRIES.pace;
+  if(motorRuns(u))return LORRIES.pace*(roomAhead.get(u)??1);
   return animalPace*burdenPace(fraction)*(usesTransport(u)&&fraction>0&&u.haulage?(u.draftCart?.version===1?DRAFT_CART_RULES.loadedSpeed:HAULAGE[u.haulage].loadedSpeed):1);
 }
 /** F4 (forces layer on): replaces loadedHaulSpeed(u) * pathPace(...) in sim.ts travelSpeed with carryPace's load and surface terms
@@ -372,7 +372,7 @@ export function forcesHaulPace(g:Game,u:HaulageUnit){
   const carrier=carrierOf(u);if(!carrier)return loadedHaulSpeed(u);
   const{fraction,animalPace}=haulLoadParts(u);
   // whoever drives bears nothing
-  if(motorRuns(u))return LORRIES.pace*unitCarryPace(g,u,carrier,fraction);
+  if(motorRuns(u))return LORRIES.pace*(roomAhead.get(u)??1)*unitCarryPace(g,u,carrier,fraction);
   return carrier==='person'?animalPace*unitCarryPace(g,u,carrier,fraction):animalPace*burdenPace(fraction)*unitCarryPace(g,u,carrier,fraction);
 }
 

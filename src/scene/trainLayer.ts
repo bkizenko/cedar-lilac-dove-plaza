@@ -11,6 +11,8 @@ import {trainPace} from './trainPace';
 const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),P=new THREE.Vector3(),S=new THREE.Vector3(),C=new THREE.Color(),FAR=420;
 const FIXED:ReadonlySet<string>=new Set(['track','bent','stop','halt','haltPaint','portal','bore']);
 export const railsAbout=(g:Game)=>g.state.ladderE===1&&routeCorridors(g).some(railLaid);
+/** drawn as lit from within */
+const LIT:ReadonlySet<string>=new Set(['coachRoom','fastCoachRoom']),ROOM=75,/** by lamplight */kindlyLit='#a08a68';
 const T=new THREE.Quaternion(),Z=new THREE.Vector3(0,0,1);
 /** a soft, uneven ball of steam */
 function puff(){const n=64,d=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=(x+.5)/n*2-1,v=(y+.5)/n*2-1,a=Math.atan2(v,u),r=Math.hypot(u,v)*(1.12+.1*Math.sin(a*3+1)+.07*Math.sin(a*7)),k=Math.max(0,1-r),q=Math.round(255*Math.min(1,k*k*(3-2*k)*1.5));d.set([q,q,q,255],(y*n+x)*4);}const t=new THREE.DataTexture(d,n,n);t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t;}
@@ -18,9 +20,9 @@ export class TrainLayer{
  private meshes=new Map<string,THREE.InstancedMesh>();private counts=new Map<string,number>();private scene:THREE.Scene;private laid='';private smoke:THREE.InstancedMesh|null=null;
  private puffs:{x:number;y:number;z:number;at:number;k:number;a:number}[]=[];private last=new Map<number,{x:number;y:number;z:number;at:number}>();private n=1;
  constructor(scene:THREE.Scene){this.scene=scene;}
- private mesh(k:TrainShape,need:number){let m=this.meshes.get(k);if(m&&m.instanceMatrix.count>=need)return m;const n=Math.max(need,m?m.instanceMatrix.count*2:8),fresh=new THREE.InstancedMesh(m?m.geometry:trainShapes[k](),m?m.material:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.22,flatShading:true}),n);
+ private mesh(k:TrainShape,need:number){let m=this.meshes.get(k);if(m&&m.instanceMatrix.count>=need)return m;const n=Math.max(need,m?m.instanceMatrix.count*2:8),fresh=new THREE.InstancedMesh(m?m.geometry:trainShapes[k](),m?m.material:LIT.has(k)?new THREE.MeshBasicMaterial({vertexColors:true}):new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.22,flatShading:true}),n);
   if(m){for(let i=0;i<m.count;i++){m.getMatrixAt(i,M);fresh.setMatrixAt(i,M);if(m.instanceColor){m.getColorAt(i,C);fresh.setColorAt(i,C);}}fresh.count=m.count;this.scene.remove(m);m.dispose();}else fresh.count=0;
-  fresh.frustumCulled=false;fresh.castShadow=k!=='track';fresh.receiveShadow=true;fresh.name='train-'+k;this.scene.add(fresh);this.meshes.set(k,fresh);return fresh;}
+  fresh.frustumCulled=false;fresh.castShadow=k!=='track'&&!LIT.has(k);fresh.receiveShadow=true;fresh.name='train-'+k;this.scene.add(fresh);this.meshes.set(k,fresh);return fresh;}
  private put(k:TrainShape,color?:string){const n=this.counts.get(k)??0,m=this.mesh(k,n+1);m.setMatrixAt(n,M);m.setColorAt(n,C.set(color??'#ffffff'));this.counts.set(k,n+1);}
  private pose(x:number,y:number,z:number,yaw:number,pitch=0,roll=0,s=1){M.compose(P.set(x,y,z),Q.setFromEuler(E.set(pitch,yaw,roll,'YXZ')),S.set(s,s,s));}
  /** Set on the line with both its ends: it dips and rises with the ground. */
@@ -40,14 +42,14 @@ export class TrainLayer{
  private paint(g:Game,team:number){return (g.tribe(team) as {color?:string}|undefined)?.color??TEAM_STYLE[team]?.unit??'#7a4a3a';}
  private done(k:string){const m=this.meshes.get(k);if(!m)return;m.count=this.counts.get(k)??0;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
  sync(g:Game,eye:THREE.Camera,seen:(x:number,z:number)=>boolean){
-  const camera=eye.position;this.lay(g);for(const k of this.meshes.keys())if(!FIXED.has(k))this.counts.set(k,0);const now=g.state.time,real=performance.now();
+  const camera=eye.position,inside=g.isNight()?kindlyLit:'#d8d8d4';this.lay(g);for(const k of this.meshes.keys())if(!FIXED.has(k))this.counts.set(k,0);const now=g.state.time,real=performance.now();
   for(const told of trainsOf(g)){const c=lineOf(g,told);if(!c)continue;const t={...told,at:trainPace.where(g,told,real)};const track=trackOf(g,c),L=trainLength(t),mid=onTrack(track,t.at+L/2);if(Math.hypot(mid.x-camera.x,mid.z-camera.z)>FAR||t.team!==0&&!seen(mid.x,mid.z))continue;
    const kind=trainKind(t.age),color=this.paint(g,t.team),dist=t.at,wheel=(q:ReturnType<TrainLayer['on']>,z:number,r:number,k:TrainShape)=>{const w=this.local(q,0,r,z);this.pose(w.x,w.y,w.z,q.yaw,q.pitch+dist/r);this.put(k);};
    const bogies=(q:ReturnType<TrainLayer['on']>,at:readonly number[])=>{for(const z of at)for(const o of [-.68,.68])wheel(q,z+o,.4,kind?'steelWheel':'wheel');};
    const front=t.at+t.cars*TRAINS.car,coaches=coachesOf(t.cars);
    for(let i=0;i<t.cars;i++){const q=this.on(g,track,t.at+i*TRAINS.car+TRAINS.car/2,2.9);this.pose(q.x,q.y,q.z,q.yaw,q.pitch);const goods=i>=coaches&&kind<2;
     if(goods){this.put('wagon');const load=g.state.units.filter(u=>u.ride?.train===t.id&&u.carry>0),sum=load.reduce((n,u)=>n+u.carry,0),n=Math.min(14,Math.ceil(sum/8)),soft=load.some(u=>u.carryType==='food');for(let j=0;j<n;j++){const l=this.local(q,(j%2?.5:-.5),1.12+Math.floor(j/14)*.76,-3.3+Math.floor(j/2)*1.05);this.pose(l.x,l.y,l.z,q.yaw+(j*37%7-3)*.03,q.pitch);this.put(soft&&j%2?'sack':'crate');}}
-    else{this.put(kind?'fastCoach':'coach');this.put(kind?'fastCoachPaint':'coachPaint',color);}
+    else{this.put(kind?'fastCoach':'coach');this.put(kind?'fastCoachPaint':'coachPaint',color);if(Math.hypot(q.x-camera.x,q.y-camera.y,q.z-camera.z)<ROOM){/* the benches are turned to where she runs */if(t.way<0)this.pose(q.x,q.y,q.z,q.yaw+Math.PI,-q.pitch);this.put(kind?'fastCoachRoom':'coachRoom',inside);}}
     bogies(q,!goods&&kind?[-3,3]:[-2.8,2.8]);}
    if(kind===0){const q=this.on(g,track,front+2.65,1.4);this.pose(q.x,q.y,q.z,q.yaw,q.pitch);this.put('tender');this.put('tenderPaint',color);bogies(q,[-1.35,1.35]);
     const e=this.on(g,track,front+9.75,2.2);this.pose(e.x,e.y,e.z,e.yaw,e.pitch);this.put('steam');this.put('steamPaint',color);for(const z of [-.95,-2.85])wheel(e,z,.78,'driver');for(const z of [1.6,2.7])wheel(e,z,.4,'wheel');

@@ -18,3 +18,8 @@ test('each age has its own, built in detail; a save keeps them and drops nonsens
  const g=field();g.tribe(0).age=8;const u=g.spawnUnit('worker',0,0,0);delete u.maturesAt;u.haulage='cart';u.motor=5;const v=g.spawnUnit('worker',3,0,0);delete v.maturesAt;v.motor=5;g.step(1/3);
  for(const t of g.state.tribes)t.age=Math.min(t.age,5);const snap=JSON.parse(JSON.stringify(gameSnapshot(g))),s=snap.state??snap;assert.equal(s.units.find(q=>q.id===u.id).motor,5);validateGameSave(snap);
 });
+test('two lorries on one way come to drive one behind the other, and both arrive',()=>{
+ const g=field();g.tribe(0).age=8;g.state.tribes.forEach(t=>t.age=8);const two=[0,1].map(i=>{const u=g.spawnUnit('worker',-20+i*.3,0,0);delete u.maturesAt;u.haulage='cart';u.motor=9;return u;});g.moveUnits?.(two,30,0);for(const u of two)if(u.order!=='move'){u.order='move';u.tx=30;u.tz=0;}
+ let near=9,seen=0;const far=[-99,-99];for(let i=0;i<30*30;i++){g.step(1/30);const [a,b]=two;two.forEach((u,j)=>{far[j]=Math.max(far[j],u.x);});if(i>45&&[a,b].every(u=>Math.hypot(u.vx,u.vz)>.4)){near=Math.min(near,Math.hypot(a.x-b.x,a.z-b.z));seen++;}}
+ assert.ok(seen>30,'they drove '+seen);assert.ok(near>2.1,'nearest '+near.toFixed(2));for(const x of far)assert.ok(x>22,'arrived '+x.toFixed(1));
+});

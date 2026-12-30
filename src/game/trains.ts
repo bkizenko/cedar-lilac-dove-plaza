@@ -110,7 +110,7 @@ export function trainAI(g:Game,u:Unit,dt:number):boolean{
 /** Where a seat is: along the train from its end towards `a`, and across. */
 /** With two carriages or more the one behind the engine is for goods. */
 export const coachesOf=(cars:number)=>cars>1?cars-1:1;
-export const seatAt=(n:number,cars:number)=>{const c=coachesOf(cars),car=n%c,row=Math.floor(n/c);return{back:car*TRAINS.car+1.9+Math.floor(row/2)*1.3,across:row%2?.5:-.5};};
+export const seatAt=(n:number,cars:number)=>{const c=coachesOf(cars),car=n%c,row=Math.floor(n/c);return{back:car*TRAINS.car+2+Math.floor(row/2)*1.3,across:row%2?.62:-.62};};
 /** back: metres from the end towards `a`; across: to the side; up: the floor over the rails. */
 export type Aboard={back:number;across:number;up?:number};
 export function spotOn(g:Game,c:Corridor,at:number,q:Aboard){const k=trackOf(g,c),p=onTrack(k,at+q.back);return{x:p.x+Math.cos(p.yaw)*q.across,z:p.z-Math.sin(p.yaw)*q.across,y:railY(g,k,at+q.back)+(q.up??1.1),yaw:p.yaw};}

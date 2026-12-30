@@ -22,6 +22,7 @@ import {buildingEraIssue} from '../methodGates';
 import {buildingCost} from '../construction';
 import {enableIrrigation,digDitch,fieldWater} from '../irrigation';
 import {layBestRoad} from '../forces/roadPlan';
+import {planRail} from '../eras/industrial/rails';
 import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
 import {planExpansion} from '../plotExpansion';
 import {growStore,storeRoomWanted,storeStep} from '../storePlanning';
@@ -157,7 +158,8 @@ function waterFields(c:Scene):string{
  const {g,team}=c,open=fieldsToWater(g,team).filter(b=>fieldWater(g,b).kind==='dry');if(open.some(b=>fieldWater(g,b).digging!==undefined))return '';
  let why='every field in reach has water';for(const b of open){const r=digDitch(g,team,b.id);if(r.ok)return '';why=r.reason;}return why[0].toLowerCase()+why.slice(1);
 }
-function layRoad(c:Scene):string{const why=layBestRoad(c.g,c.team).why;return why&&why[0].toLowerCase()+why.slice(1);}
+/** Roads first where people walk; where a surfaced one is there and an engine stands ready, rail on it. */
+function layRoad(c:Scene):string{if(c.g.state.ladderE===1&&planRail(c.g,c.team))return'';const why=layBestRoad(c.g,c.team).why;return why&&why[0].toLowerCase()+why.slice(1);}
 /** Real food leaves the stores and is shared out. People remember who fed them. */
 function feast(c:Scene):string{
  const {g,team,t,f}=c;if((t.goodwill??0)>=12)return '';

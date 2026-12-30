@@ -20,7 +20,7 @@ export class LorryVoice{
   // it pulls away with the revs up, then settles in a higher gear
   this.pace+=(h.speed-this.pace)*.05;const pull=Math.max(0,Math.min(1,(h.speed-this.pace)/5)),r=Math.min(1,h.speed/11),f=h.kind===2?150+r*170:h.kind===1?31+r*17+pull*20:38+r*20+pull*26;
   v.o.forEach((q,i)=>q.frequency.setTargetAtTime(f*[1,1.5,2.01][i],now,.25));v.knock.frequency.setTargetAtTime(h.kind===0?9+r*7+pull*6:h.kind===1?13+r*8:3,now,.25);
-  const loud=h.kind===2?.022:.13+h.load*.05+pull*.06;v.beat.gain.setTargetAtTime(loud,now,.2);v.depth.gain.setTargetAtTime(h.kind===2?.002:loud*(h.kind===0?.5:.3),now,.2);v.low.frequency.setTargetAtTime(h.kind===2?620:h.kind===1?190+pull*160:260+pull*220,now,.25);
+  const loud=h.kind===2?.022:.13+h.load*.05+pull*.06;v.beat.gain.setTargetAtTime(loud,now,.2);v.depth.gain.setTargetAtTime(h.kind===2?.002:loud*(h.kind===0?.5:.3),now,.2);v.low.frequency.setTargetAtTime(h.kind===2?620:h.kind===1?480+pull*300:600+pull*320,now,.25);
   v.band.frequency.setTargetAtTime(h.kind===2?900:420+r*260,now,.3);v.air.gain.setTargetAtTime(.02+r*.05,now,.3);
  }
  private rest(){const v=this.live;if(!v)return;for(const q of [...v.o,v.knock,v.rush]){try{q.stop();}catch{/* over */}q.disconnect();}for(const n of [v.low,v.beat,v.depth,v.band,v.air])n.disconnect();this.live=null;}
