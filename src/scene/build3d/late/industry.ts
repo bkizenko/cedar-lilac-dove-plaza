@@ -150,7 +150,7 @@ export function airport(c:C):Made{const {k,w,d,age}=c,late=age>=8,W=w*.64,x=w*.1
  // the roof over those who wait
  k.box(M.trim,W*.96,.14,1.1,x,2.35,z+D/2+.55,1);k.row(4,x-W*.42,x+W*.42,q=>k.post(M.metal,q,z+D/2+1,0,2.35,.06));
  // the tower
- const X=-w*.34,q=-d*.1;k.body(late?M.concrete:M.wall,1.7,5.4,1.7,X,0,q,{all:{k:'slit',n:1}},2);k.body(M.trim,2.5,1.25,2.5,X,5.4,q,{all:{k:'glassWall',n:2,frame:'black'}},1);k.box(M.trim,2.8,.2,2.8,X,6.65,q);k.cyl(M.metal,.07,1.8,X,6.85,q,1,5);k.cyl(M.accent,.3,.16,X+.6,6.85,q-.5,1,10);k.box(M.metal,1.1,.36,.1,X-.4,7.5,q+.2,1);
+ const X=-w*.34,q=-d*.1;k.body(late?M.concrete:M.wall,1.7,5.4,1.7,X,0,q,{all:{k:'slit',n:1}},2);k.body(M.trim,2.5,1.25,2.5,X,5.4,q,{all:{k:'glassWall',n:2,frame:'black'}},1);k.box(M.trim,2.8,.2,2.8,X,6.65,q);k.cyl(M.metal,.07,1.8,X,6.85,q,1,5);k.cyl(M.accent,.3,.16,X+.6,6.85,q-.5,1,10);k.box(M.metal,1.1,.36,.1,X,7.5,q+.07,1);
  k.body(M.wall,w*.26,1.9,d*.4,-w*.33,0,d*.2,{f:{k:'bayDoor',n:2,frame:'green'}},2);k.flat(M.trim,M.concrete,w*.26,d*.4,-w*.33,1.9,d*.2,.16);
- k.cyl(M.pale,.46,.08,x,3.3+(late?0:.1),z+D/2+.1,1,16,.46,[Math.PI/2,0,0]);k.box(M.accent,W*.5,.34,.08,x+W*.2,2.66,z+D/2+1.12,1);
- k.box(M.concrete,w*.94,.05,d*.22,0,0,d*.37,2);k.row(3,x-W*.2,x+W*.36,s=>{k.box('woodMid',1.1,.08,.36,s,.42,z+D/2+.7,1);k.box('woodMid',1.1,.3,.06,s,.62,z+D/2+.55,1);});return E(x,z+D/2+.4,2.1);}
+ k.cyl(M.pale,.46,.08,x,3.3+(late?0:.1),z+D/2+.1,1,16,.46,[Math.PI/2,0,0]);k.box(M.accent,W*.5,.34,.08,x+W*.2,2.47,z+D/2+1.05,1);
+ k.box(M.concrete,w*.94,.05,d*.22,0,0,d*.37,2);k.row(3,x-W*.2,x+W*.36,s=>{k.box('woodMid',1.1,.45,.36,s,.04,z+D/2+.7,1);k.box('woodMid',1.1,.36,.06,s,.48,z+D/2+.55,1);});return E(x,z+D/2+.4,2.1);}
