@@ -13,7 +13,7 @@ const OF:Partial<Record<Thing['k'],BelowAct>>={hammock:'sleep',bunks:'sleep',cot
 /** What E would do with what he looks at. */
 export function deedBelow(g:Game,u:Unit,b:Riverboat,p:RoomPlan,x:number,z:number,yaw:number):BelowDeed|null{
  const fx=-Math.sin(yaw),fz=-Math.cos(yaw);let best:BelowDeed|null=null,at=Infinity;
- for(const t of p.things){let act=OF[t.k];if(!act)continue;if(act==='pump'&&!b.leak||act==='fire'&&!armsOf(b)||act==='arms'&&!armOnRack(g,u,'barracks'))continue;
+ for(const t of p.things){const act=OF[t.k];if(!act)continue;if(act==='pump'&&!b.leak||act==='fire'&&!armsOf(b)||act==='arms'&&!armOnRack(g,u,'barracks'))continue;
   const [w,d]=sizeOf(t),dx=t.x-x,dz=t.z-z,far=Math.hypot(Math.max(0,Math.abs(dx)-w/2),Math.max(0,Math.abs(dz)-d/2)),l=Math.hypot(dx,dz)||1;if(far>1.5||l>1&&(dx*fx+dz*fz)/l<.55)continue;const q=far+.6*(1-(dx*fx+dz*fz)/l)-(act==='pump'?1:0);if(q>=at)continue;at=q;
   best={act,x:t.x,z:t.z,word:act==='sleep'?'Sleep':act==='eat'?(g.tribe(u.team).food??0)>=1?'Eat':'No food left':act==='arms'?rackTakeWords(armOnRack(g,u,'barracks')!):act==='fire'?'Load and fire':'Pump',takes:act==='sleep'?0:act==='eat'?4:act==='pump'?3:act==='fire'?2.2:.1};}
  return best;
@@ -23,7 +23,7 @@ export function doneBelow(g:Game,u:Unit,b:Riverboat,act:BelowAct):string|null{
  const t=g.tribe(u.team);
  if(act==='eat'){if(!((t.food??0)>=1))return 'No food left';t.food-=1;u.hunger=0;u.hp=Math.min(u.maxHp,u.hp+u.maxHp*.04);return null;}
  if(act==='arms')return takeFromRack(g,u,'barracks')?null:'Nothing left to take';
- if(act==='fire'){hurryGuns(g,b);return giveFire(g,b)?null:null;}
+ if(act==='fire'){hurryGuns(g,b);return giveFire(g,b)?null:'Loading';}
  if(act==='pump'&&b.leak){b.leak*=.6;if(b.leak<.0015)delete b.leak;}
  return null;
 }
