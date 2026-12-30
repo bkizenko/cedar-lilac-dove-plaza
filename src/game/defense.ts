@@ -148,8 +148,11 @@ export function stillAsleep(g:Game,u:Unit):boolean{
 export function mobilize(g:Game,u:Unit){
   if(u.emergency){u.emergency.defending=!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction;return;}
   const work=workOf(u);
+  // An alarm takes over the muster. Remember where the resident's weapon
+  // belongs before consuming the old call. Pending walkers carry no loan yet.
+  const weaponSource=u.militia?u.called?.weaponSource:undefined;
   const field=u.order==='gather'||u.order==='return'||u.demobilizing||u.cargoRecoveryId===u.id?assignedField(u):null;
-  u.emergency = { until: g.state.time + 10, job: work.job, jobLock: work.jobLock, autoArmed: false, defending: !isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction,
+  u.emergency = { until: g.state.time + 10, job: work.job, jobLock: work.jobLock, autoArmed: weaponSource==='stock', defending: !isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction,
     ...(field?{fieldId:field.id}:{}),
     // someone standing at a post keeps it, also when they were already striking back or had only just got there
     resume: u.team===0&&!u.called&&u.stationOnArrival&&!u.playerTactical&&u.pillage<0&&!u.attackDestination&&(u.order==='idle'||u.order==='attack')
@@ -157,8 +160,9 @@ export function mobilize(g:Game,u:Unit){
       : u.team === 0 && !u.called && (u.order === "explore" || (u.order === "move" && u.stationOnArrival) || u.order === "hold" || u.order === "trade")
       ? { order: u.order, tx: u.order==='hold'&&u.stationOnArrival?u.x:u.tx, tz: u.order==='hold'&&u.stationOnArrival?u.z:u.tz, station: !!u.stationOnArrival } : undefined };
   if(u.reserve&&u.emergency.defending){takeUpArms(u);u.onCall=true;}
+  else if(weaponSource==='reserve'&&!u.demobilizing&&canReturnAfterDefense(g,u))u.onCall=true;
   if(work.foodRole)u.foodRole=work.foodRole;
-  delete u.called; // called to arms and still without an order: the horn is that order; after it they hand the weapon in and go home like the rest
+  delete u.called;
   if(!stillAsleep(g,u))takeLocalDefenseWeapon(g,u);
   u.node = null;
   u.target = null;

@@ -13,6 +13,7 @@ import {initializeSurvival,waterDropFor} from '../src/game/survivalNeeds.ts';
 import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 import {acceptPrisonerSurrender,presentPrisonerGuard,releasePrisoner} from '../src/game/captivity.ts';
 import {CAPTIVE_DEALINGS_RULES,custodySeconds,integrateCaptive} from '../src/game/captiveDealings.ts';
+import {CALLED_RULES} from '../src/game/calledUp.ts';
 
 function scenario(name,fn){test(name,()=>{const old=Math.random;let seed=74451;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};try{fn();}finally{Math.random=old;}});}
 function fixture(auto=false){
@@ -37,6 +38,58 @@ function raider(g,x=10,z=36){
  g.updateVision();return e;
 }
 const repelled=e=>e.hp<e.maxHp*.42&&(e.hp<=0||withdrawingRaider(e));
+
+for(const [source,alarm] of [['stock','horn'],['reserve','horn'],['reserve','direct hit']])scenario(`alarm near call expiry keeps ${source} weapon custody after ${alarm} and Continue`,()=>{
+ const {g:opening,u:resident,hall}=fixture();
+ if(source==='reserve'){
+  assert.equal(opening.callToArms(),1);
+  assert.equal(applyEngineCommand(opening,{kind:'soldier-life',order:'stand-down',unitIds:[resident.id]}).accepted,true);
+  assert.ok(resident.reserve);assert.equal(opening.tribe(0).spears,0);
+ }
+ opening.assignJob('food');
+ const berries={id:opening.id(),kind:'forage',x:9,z:43,y:4,amount:80,maxAmt:80,regenT:0,rich:1,scale:1};
+ opening.state.forage=[berries];opening.workBoard.reset();
+ assert.equal(opening.callToArms(),1);
+ assert.equal(resident.called?.foodRole,true);assert.equal(opening.tribe(0).spears,0);
+ opening.clearSelect();
+ step(opening,CALLED_RULES.waitSeconds-1);
+ assert.ok(resident.called&&resident.militia,info(opening,resident));
+ const launch=g=>{
+  const snapshot=encodeGame(g);validateGameSnapshotForWrite(snapshot);
+  const continued=decodeGame(snapshot);continued.state.paused=false;
+  continued.world.heights.fill(4);continued.world.rivers=[];continued.world.features=[];continued.dayPhase=()=>.5;continued.rebuildWalk();
+  return continued;
+ };
+ delete opening.state.fullAutonomy;
+ const alerted=launch(opening);
+ const before=alerted.state.units.find(person=>person.id===resident.id);
+ const enemy=raider(alerted,before.x+6,before.z);
+ enemy.order='attack';enemy.target=before;
+ if(alarm==='horn')soundDefenseHorn(alerted,hall.id);
+ else alerted.applyCombatDamage(enemy.team,before,2,enemy.id);
+ assert.ok(before.emergency);assert.equal(before.target,enemy);
+ const g=launch(alerted);
+ const u=g.state.units.find(person=>person.id===resident.id);
+ const attacker=g.state.units.find(person=>person.id===enemy.id);
+ assert.equal(u.target,attacker);assert.equal(u.militia,true);assert.equal(g.tribe(0).spears,0);
+ const returned=[];
+ g.observeDefenseKit=(action,actor,store)=>()=>{if(action==='return'&&actor.id===u.id)returned.push({id:store.id,time:g.state.time});};
+ assert.ok(step(g,40,()=>repelled(attacker)),info(g,u));
+ assert.deepEqual(returned,[]);assert.equal(g.tribe(0).spears,0);
+ const receipt=()=>g.state.simulationEvents?.recent.find(row=>row.kind==='cargo_delivered'&&row.actorId===u.id&&row.resource==='food');
+ assert.ok(step(g,175,()=>!!receipt()),info(g,u));
+ assert.equal(receipt().storeId,hall.id);assert.ok(receipt().amount>0);
+ assert.equal(u.job,'food');assert.equal(u.jobLock,true);assert.equal(u.foodRole,true);
+ if(source==='stock'){
+  assert.equal(g.tribe(0).spears,1,`the loan must reach the hall; reserve=${u.reserve?.type}`);
+  assert.equal(u.reserve,undefined);
+  assert.equal(returned.length,1);assert.equal(returned[0].id,hall.id);assert.ok(returned[0].time<receipt().timeSeconds);
+ }else{
+  assert.equal(g.tribe(0).spears,0);assert.equal(u.reserve?.type,'spearman');assert.deepEqual(returned,[]);
+ }
+ validateGameSnapshotForWrite(encodeGame(g));
+ console.log('alarm near call expiry',JSON.stringify({source,alarm,foodAt:receipt().timeSeconds,food:receipt().amount,spears:g.tribe(0).spears,returned}));
+});
 
 scenario('quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber',()=>{
  const {g,u,hall,tree}=fixture();g.assignJob('wood');assert.equal(u.job,'wood');assert.equal(u.jobLock,true);

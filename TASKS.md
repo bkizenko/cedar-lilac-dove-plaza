@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 30 · An alarm keeps borrowed and personal spears in the right hands.** On `f446da2`, a horn one second before the quiet Arm review left a borrowed spear in personal reserve. A direct hit put a deliberately kept spear into communal stock. Both routes now preserve the weapon’s origin through Continue. The borrower returned one spear to the hall, and both workers delivered 40 berries. The mature two-town C00 replay remains open. Next check a pending Arm order when another resident takes the final weapon, then a retreating raider at the quiet review.
+
 **Dec 30 · A temporary guard keeps the saved Food specialization.** On `1524d96`, a called Food specialist accepted a surrender and kept the job label but lost the specialization. The custody transition now keeps the saved specialization through Continue. After release, the same worker returned one spear and delivered 40 berries to the hall. The original mature two-town C00 replay remains open. Next check a renewed alarm at the quiet call-up review, then the unequal-force C01 flank trial.
 
 **Dec 30 · A Gun Ship below-deck order only plays a shot on discharge.** Chromium on `520bf20` offered “Take the helm” at the first crew station. From the clear amidships plank, E reached the gun deck. A no-target attempt played a gunshot while all three powder charges remained. The reconciled fix routes the cannon cue through the real naval shot and gives a loading notice during cooldown. The wider ship-walk request stays open.
