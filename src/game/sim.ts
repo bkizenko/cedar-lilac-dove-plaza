@@ -293,7 +293,7 @@ import {stepField} from './fieldStep';
 import {guardTurns,handForce,noticeShare} from './fighterHands';
 import {tickFocusMode} from './focusModes';
 import {tickLighting,isLit} from './lighting';
-import {completeWeaponKit,readyWeapon,nearStores,armEligible,armFromStock,weaponStockTotal,rememberArmingCall,armingCallStatus,removeArmingCaller,tickArmingCall} from './armingCall';
+import {ARMING_CALL_RULES,completeWeaponKit,readyWeapon,nearStores,armEligible,armFromStock,weaponStockTotal,rememberArmingCall,armingCallStatus,armingWalkersForReissue,removeArmingCaller,tickArmingCall} from './armingCall';
 import {massRaidAI} from './massRaid';
 import {applyLaborPriority} from "./labor";
 import {noWayIn,reportNoWay,buildingCost,planStatus,siteBlockedWords,fundConstructionPlans,orderConstruction,directedConstruction,assignPlacedConstruction} from "./construction";
@@ -2050,11 +2050,13 @@ export class Game {
     const workers = pool.filter(u => armEligible(this,u,team,false)&&nearStores(this,u));
     for (const u of workers) { if (n >= limit || !weaponStockTotal(this,team)) break; const work=workOf(u);this.interruptMission(u); if (!armFromStock(this,u,team)) break; if(!candidates)callAway(this,u,work,'stock');n++; }
     // Adults who are not at the stores yet walk there and arm themselves on arrival (no second press needed).
-    const left = Math.min(weaponStockTotal(this,team), limit - n);
+    const pending = armingWalkersForReissue(this,team);
+    const slots = ARMING_CALL_RULES.maximumIds - pending.size;
+    const left = Math.min(weaponStockTotal(this,team), limit - n, slots);
     if (left > 0) {
       const stores=this.state.buildings.filter(b=>b.team===team&&b.hp>0&&this.finished(b)&&['townhall','warehouse','barracks'].includes(b.type)),doors=new Map<Unit,{x:number;z:number}>();
       // Only stores they can walk to: those overseas, or cut off, are not called.
-      const far:Unit[]=[];for(const u of pool){if(far.length>=left)break;if(!armEligible(this,u,team,false)||nearStores(this,u))continue;if(stores.length){let door:{x:number;z:number}|null=null;for(const b of [...stores].sort((a,b)=>Math.hypot(u.x-a.x,u.z-a.z)-Math.hypot(u.x-b.x,u.z-b.z)).slice(0,4))if(door=this.interactionSpot(u,b))break;if(!door)continue;doors.set(u,door);}far.push(u);}
+      const far:Unit[]=[];for(const u of pool){if(far.length>=left)break;if(pending.has(u.id)||!armEligible(this,u,team,false)||nearStores(this,u))continue;if(stores.length){let door:{x:number;z:number}|null=null;for(const b of [...stores].sort((a,b)=>Math.hypot(u.x-a.x,u.z-a.z)-Math.hypot(u.x-b.x,u.z-b.z)).slice(0,4))if(door=this.interactionSpot(u,b))break;if(!door)continue;doors.set(u,door);}far.push(u);}
       if (far.length) {
         const camp=this.campOf(team);
         far.forEach((u,i)=>{
@@ -2069,7 +2071,8 @@ export class Game {
         if (team===0) this.banner((n?n+" villagers take up arms; ":"")+far.length+" more are walking to the stores and will arm on arrival.",4);
       }
     }
-    if (team===0 && !n && !armingCallStatus(this,team).waiting) this.banner(left>0?"No free adults are available to arm":"Craft weapons first; the stores are empty",3);
+    if (team===0 && !n && slots<=0) this.banner(`${ARMING_CALL_RULES.maximumIds} villagers are already walking to the stores`,3);
+    else if (team===0 && !n && !armingCallStatus(this,team).waiting) this.banner(left>0?"No free adults are available to arm":"Craft weapons first; the stores are empty",3);
     if (team === 0 && n) this.banner(n + " villagers take up arms", 1.8);
     return n;
   }

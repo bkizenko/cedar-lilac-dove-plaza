@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 30 · Repeated Arm orders preserve civilian work at expiry and capacity.** On `20466b9`, repeating Arm before the expiry review stranded the original Food specialist, and a 201st caller lost their job without a queue entry. The original specialist now resumes locked Food and delivers 40 berries after Continue. The extra resident stays at work until a slot opens. The original mature two-town C00 replay stays open. Next check a slot freed by a resident reaching the store, then the unequal-force flank trial under C01.
+
 **Dec 30 · A player Arm order preserves the rival’s walk to the store.** On `d800bb6`, native rival Auto sent a resident for a spear and ordinary player Arm immediately replaced that call. Both walks now survive Continue and collect one spear each from their own society. A newer player Move cancels only the player’s pending walk. The mature two-town C00 case stays open. Next test repeated same-society calls near expiry and the 200-resident limit.
 
 **Dec 30 · Passive scouts and peaceful caravans no longer keep the muster armed.** On `0a6eb53`, both reset the quiet timer at 67 metres from the caller. After Continue, a targeted attack still kept the villager under arms. Once the contact went back to moving peacefully, the same villager resumed locked Wood and delivered 28 timber with the sole spear in reserve. The original mature two-town C00 stays open. Next reproduce the rival arming trip that a player Arm order may replace.

@@ -61,6 +61,15 @@ export function rememberArmingCall(g:Game,team:number,ids:readonly number[]){
  setArmingCalls(s,calls);
 }
 export const armingCallStatus=(g:Game,team=0)=>{const c=armingCalls(g.state).find(call=>call.team===team);return c&&c.until>g.state.time?{waiting:c.ids.length,until:c.until}:{waiting:0,until:0};};
+/** End this society's expired walk before a new command can replace it. */
+export function armingWalkersForReissue(g:Game,team:number):ReadonlySet<number>{
+ const calls=armingCalls(g.state),call=calls.find(c=>c.team===team);
+ if(!call)return new Set();
+ if(call.until>g.state.time)return new Set(call.ids);
+ reviewArmingCall(g,call,new Map(g.state.units.map(u=>[u.id,u])));
+ setArmingCalls(g.state,calls.filter(c=>c!==call));
+ return new Set();
+}
 export function cancelArmingCall(g:Game){setArmingCalls(g.state,[]);}
 export function removeArmingCaller(g:Game,id:number){
  const calls=armingCalls(g.state);
