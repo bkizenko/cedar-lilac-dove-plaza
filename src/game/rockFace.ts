@@ -5,6 +5,7 @@ import type {Game} from './sim';
 import type {Building,ResourceNode} from './types';
 import {QUARRY_R} from './constants';
 export const ROCK_FACE=Object.freeze({loose:2,/** rock per further place on an outcrop */rockPerPlace:9,outcropMost:5,/** benches, ramps and cleared ground of a finished quarry */opened:2,seam:4,/** stone dug for each further place at the seam */dugPerPlace:60,seamMost:14,/** pace of each at a full face */fullPace:.7});
+export const IRON_FACE_FULL="All iron mining places are taken · choose another seam or wait";
 const R=ROCK_FACE,ROCK=new Set(['stone','copper','iron']);
 type Rock=ResourceNode|Building;
 export const isRockFace=(n:object|null|undefined):n is Rock=>!!n&&('kind' in n&&ROCK.has((n as ResourceNode).kind)||'type' in n&&(n as Building).type==='quarry');

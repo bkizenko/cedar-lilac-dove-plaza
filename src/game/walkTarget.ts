@@ -19,6 +19,10 @@ import {atDoor,canEnter} from './roomPlan';
 import {beginLootReturn} from './stolenCargo';
 import {isBurning,takesTorch} from './forces/fire';
 import {bankWork,campWork,beastWork,houseWork,type HandOffer,type HandWork} from './handDeeds';
+import {facePlaces,IRON_FACE_FULL} from './rockFace';
+import {gathererOccupants,onGuardDuty} from './guardDuty';
+import {livePrisonerGuardIds} from './prisonerGuardQueries';
+import {availableToPlanner} from './workCommitments';
 
 /** What the player's own person has before the eye, and the one plain thing E does with it. Every deed goes through the game's ordinary orders: same goods, tools, time and skill. */
 export const LOOK_RULES={/** arm's length and a step */reach:3.4,/** names are read from farther */names:22,/** a word needs no arm */talk:5.5,piece:.22,/** things on the ground need no exact eye */floor:1.5} as const;
@@ -28,6 +32,15 @@ export type Deed='aboard'|'plane'|'train'|'cab'|'talk'|'chop'|'quarry'|'mine'|'g
 export type Seen={deed:Deed;/** what the words in the middle say */word:string;/** false: only a name, too far or nothing to do */can:boolean;id:number;unit?:Unit;node?:ResourceNode|Building|Critter;/** a longer piece of work, with its own way to begin and to tell when it is over */offer?:HandOffer};
 type Cast=Seen;
 const NODE:Partial<Record<string,[Deed,string]>>={tree:['chop','Chop'],stone:['quarry','Quarry'],flint:['quarry','Pick flint'],gold:['mine','Mine gold'],copper:['mine','Mine copper'],iron:['mine','Mine iron'],forage:['gather','Gather'],berry:['gather','Gather'],fish:['fish','Fish']};
+const isIronSeam=(node:Seen['node']):node is ResourceNode=>!!node&&'kind' in node&&node.kind==='iron';
+/** Orders can fill or free a place between ticks, so read the current crew. */
+export function ironHandIssue(g:Game,node:Seen['node']):string|null{
+ if(!isIronSeam(node))return null;
+ const requirement=g.ironMiningIssue();
+ if(requirement!==null)return requirement;
+ if(node.amount<1)return 'This iron seam is depleted';
+ return gathererOccupants(g,node)>=facePlaces(g,node,0)?IRON_FACE_FULL:null;
+}
 /** the weapon on the ground the eye rests on */const meant=new WeakMap<Unit,NonNullable<ReturnType<typeof armNear>>>();
 /** What the eye meets first within `names` metres. */
 export function lookedAt(g:Game,u:Unit,eye:P3,yaw:number,pitch:number):Seen|null{
@@ -45,7 +58,7 @@ export function lookedAt(g:Game,u:Unit,eye:P3,yaw:number,pitch:number):Seen|null
  if(hands)for(const list of [s.trees,s.stones,s.copper,s.iron,s.forage,s.fish])for(const o of list??[]){
   if(o.amount<1||Math.abs(o.x-eye.x)>8||Math.abs(o.z-eye.z)>8||!g.exploredAt(o.x,o.z))continue;const w=NODE[o.kind];if(!w)continue;
   const tall=o.kind==='tree'?6:o.kind==='fish'?1:1.7,wide=o.kind==='tree'?.6:o.kind==='fish'?1.6:1.15;put(cross(o.x,o.z,o.y-.6,o.y+tall,wide,wide,true,o.kind==='fish'?7:R.reach+.4),()=>{
-   const issue=o.kind==='iron'?g.ironMiningIssue():null;
+   const issue=ironHandIssue(g,o);
    return{deed:w[0],word:issue??w[1],can:issue===null,id:o.id,node:o};
   });
  }
@@ -100,7 +113,11 @@ const CALL:ReadonlySet<Deed>=new Set<Deed>(['chop','quarry','mine','gather','fis
 export const canCall=(s:Seen|null)=>!!s?.node&&s.can&&!s.offer&&CALL.has(s.deed);
 /** "Over here!" The nearest villagers with nothing better to do come and work on what one looks at. Returns how many. */
 export function callHands(g:Game,u:Unit,seen:Seen,most=3):number{
- if(!canCall(seen))return 0;const free=g.state.units.filter(o=>o!==u&&o.team===u.team&&o.hp>0&&o.type==='worker'&&!o.prisoner&&!o.boat&&!o.militia&&!o.jobLock&&!isDependent(g,o)&&!o.emergency&&(o.order==='idle'||o.order==='gather'&&o.carry<=0||o.order==='hold'&&!o.stationOnArrival)&&Math.hypot(o.x-u.x,o.z-u.z)<70);
+ if(!canCall(seen)||ironHandIssue(g,seen.node)!==null)return 0;
+ const iron=isIronSeam(seen.node);
+ const custodyGuards=iron?livePrisonerGuardIds(g.state.units):null;
+ const free=g.state.units.filter(o=>o!==u&&o.team===u.team&&o.hp>0&&o.type==='worker'&&!o.prisoner&&!o.boat&&!o.militia&&!o.jobLock&&!isDependent(g,o)&&!o.emergency&&(o.order==='idle'||o.order==='gather'&&o.carry<=0||o.order==='hold'&&!o.stationOnArrival)&&Math.hypot(o.x-u.x,o.z-u.z)<70&&
+  (!iron||availableToPlanner(o)&&!o.standingGuard&&!onGuardDuty(g,o)&&!custodyGuards?.has(o.id)&&!o.demobilizing&&!o.returnAfterCombat&&(o.order!=='gather'||o.node!==seen.node)));
  const l=free.sort((a,b)=>Number(a.order!=='idle')-Number(b.order!=='idle')||Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z)).slice(0,most);if(!l.length)return 0;
  const picked=g.state.units.filter(o=>o.selected);for(const o of picked)o.selected=false;for(const o of l)o.selected=true;
  try{
