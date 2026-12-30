@@ -125,6 +125,14 @@ export function isArmingWalk(g:Game,u:Unit){
  return isArmingTravel(u)&&u.stationOnArrival===true&&!u.emergency&&
   armingCalls(g.state).some(call=>call.team===u.team&&call.until>g.state.time&&call.ids.includes(u.id));
 }
+/** A defense alarm replaces this temporary pickup, including a walker who
+ * reached the store before its queue was reviewed. Ordinary posts stay put. */
+export function interruptArmingPickup(g:Game,u:Unit){
+ if(u.stationOnArrival!==true||!(isArmingTravel(u)||u.order==='hold'&&u.workReason===ARM_ARRIVAL)||
+    !armingCalls(g.state).some(call=>call.team===u.team&&call.ids.includes(u.id)))return;
+ delete u.stationOnArrival;
+ removeArmingCaller(g,u.id);
+}
 function missingArmingRoute(u:Unit,stores:readonly SupplyDrop[]){
  return !stores.some(store=>Math.hypot(u.tx-store.x,u.tz-store.z)<armingRadius(store));
 }

@@ -172,7 +172,7 @@ test('a blocked nearest hall sends the caller to the reachable alternate',()=>{
  assert.equal(walker.called?.foodRole,true);
  assert.equal(r.tribe(0).spears,0);
 });
-function armWalkFixture(withAlternate=false){
+function armWalkFixture(withAlternate=false,automatic=false){
  const g=fixture(),hall=g.makeBld(withAlternate?'warehouse':'townhall',withAlternate?-82:0,30,0),alternate=withAlternate?g.makeBld('townhall',23,65,0):undefined;
  g.state.buildings.push(hall,...(alternate?[alternate]:[]));
  const worker=resident(g,withAlternate?-130:-48);
@@ -182,7 +182,8 @@ function armWalkFixture(withAlternate=false){
  if(g.tribe(0).survival)g.tribe(0).survival.waterLiters=100;
  g.state.forage=[{id:g.id(),kind:'forage',x:-32,z:35,y:4,amount:80,maxAmt:80,regenT:0,scale:1,rich:1}];
  g.rebuildWalk();
- g.selectEntity(worker);g.assignJob('food');assert.equal(g.callToArms(),0);g.clearSelect();
+ g.selectEntity(worker);g.assignJob('food');
+ assert.equal(automatic?g.callToArms(0,1,[worker]):g.callToArms(),0);g.clearSelect();
  return {g,hall,alternate,worker};
 }
 test('a saved caller already holding at the legacy outer waypoint resumes pickup',()=>{
@@ -385,8 +386,8 @@ test('a legacy workshop load with an unrelated return reason keeps its existing 
  assert.equal(carrier.called?.foodRole,true);assert.equal(carrier.jobLock,false);assert.equal(carrier.order,'return');
  assert.equal(r.tribe(0).spears,1);
 });
-function cutOffMuster(keepAlternate,blocksEndpoint=true){
- const {g,hall,worker}=armWalkFixture();
+function cutOffMuster(keepAlternate,blocksEndpoint=true,automatic=false){
+ const {g,hall,worker}=armWalkFixture(false,automatic);
  drive(g,1);
  const alternate=keepAlternate?g.makeBld('townhall',-94,55,0):undefined;
  if(alternate)g.state.buildings.push(alternate);
@@ -447,6 +448,57 @@ test('a stalled Arm walk with a clear pickup tries the other owned hall after Co
  assert.equal(walker.called?.foodRole,true);
  console.log('clear pickup alternate',JSON.stringify({actor:walker.id,hall:alternate.id,at:r.state.time,stock:r.tribe(0).spears}));
  validateGameSnapshotForWrite(encodeGame(r));
+});
+for(const automatic of [false,true])test(`a horn during an alternate ${automatic?'automatic':'manual'} Arm trip preserves defense and actual Food work through Continue`,()=>{
+ const {r,walker,alternate}=cutOffMuster(true,false,automatic);
+ drive(r,50,()=>walker.workReason==='Walking to a different store to take up arms');
+ assert.ok(Math.hypot(walker.tx-alternate.x,walker.tz-alternate.z)<20);
+ const alarm=continueMuster(r),caller=alarm.state.units.find(u=>u.id===walker.id);
+ const raider=alarm.spawnUnit('spearman',caller.x-3,caller.z+2,3);
+ raider.y=4;raider.hp=15;raider.dmg=1;raider.order='attack';raider.target=caller;
+ alarm.vision.fill(2);
+ alarm.soundDefenseHorn(alternate.id);
+ assert.equal(caller.target,raider);
+ assert.equal(caller.emergency?.job,'food');assert.equal(caller.emergency?.jobLock,true);
+ const resumed=continueMuster(alarm),worker=resumed.state.units.find(u=>u.id===caller.id);
+ const foe=()=>resumed.state.units.find(u=>u.id===raider.id&&u.hp>0);
+ assert.equal(worker.target?.id,raider.id);
+ drive(resumed,35,()=>!foe()||foe().hp<15);
+ assert.ok(!foe()||foe().hp<15,'the caller must fight');
+ if(foe()){
+  foe().order='move';foe().target=null;foe().x=190;foe().tx=200;
+ }
+ drive(resumed,55,()=>!worker.emergency);
+ assert.equal(worker.emergency,undefined);
+ assert.equal(resumed.tribe(0).spears,1,'no weapon was borrowed during close combat');
+ assert.equal(armingCallStatus(resumed).waiting,0);
+ assert.equal(worker.job,'food');assert.equal(worker.jobLock,true);
+ if(!automatic)assert.equal(worker.foodRole,true);
+ assert.equal(worker.militia,false);
+ if(automatic){
+  const hall=resumed.state.buildings.find(b=>b.id===worker.homeHall);
+  const delivered=()=>resumed.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===worker.id&&e.resource==='food');
+  drive(resumed,150,()=>!!delivered());
+  console.log('alternate automatic pickup horn',JSON.stringify({actor:worker.id,at:resumed.state.time,order:worker.order,station:worker.stationOnArrival,food:delivered()?.amount,stock:resumed.tribe(0).spears}));
+  assert.equal(delivered()?.amount,40);assert.equal(delivered().storeId,hall.id);
+  validateGameSnapshotForWrite(encodeGame(resumed));
+  return;
+ }
+ // With berries gone, ordinary Food processing is the next available civilian task.
+ resumed.state.forage=[];
+ resumed.state.laborPolicy='food';
+ Object.assign(resumed.tribe(0),{wood:100,food:80,foodLots:{fish:80}});
+ const hearth=resumed.makeBld('hearth',-12,33,0);
+ resumed.state.buildings.push(hearth);resumed.rebuildWalk();
+ const peace=continueMuster(resumed),cook=peace.state.units.find(u=>u.id===worker.id);
+ const cooked=()=>peace.state.production?.metrics.foodOutputsProduced?.cookedFish??0;
+ drive(peace,150,()=>cooked()>0);
+ console.log('alternate pickup horn',JSON.stringify({actor:cook.id,hp:cook.hp,at:peace.state.time,foe:foe()?.hp,
+  order:cook.order,reason:cook.workReason,job:cook.job,station:cook.stationOnArrival,finished:cooked(),
+  stock:peace.tribe(0).spears,waiting:armingCallStatus(peace).waiting}));
+ assert.ok(cooked()>0,'the same Food specialist should cook and deliver usable food');
+ assert.equal(peace.tribe(0).spears,1);assert.equal(armingCallStatus(peace).waiting,0);
+ validateGameSnapshotForWrite(encodeGame(peace));
 });
 test('a second Arm approach stall returns the caller to saved Food instead of cycling between halls',()=>{
  const {r,walker,hall}=cutOffMuster(true,false),original=[walker.tx,walker.tz];

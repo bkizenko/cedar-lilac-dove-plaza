@@ -7,7 +7,7 @@ import {calledToFight,uponMe} from './muster';
 import {hornTarget,hornWatch,noteEnemySeen,onTheWay,soundHorn} from './horn';
 import {weaponDamage,materialBladeDamage} from './weaponGrades';
 import {buildingHousingPlaces} from './buildingFabric';
-import {completeWeaponKit,weaponStockTotal} from './armingCall';
+import {completeWeaponKit,interruptArmingPickup,weaponStockTotal} from './armingCall';
 import {gunsReady,issueGun} from './arms/issueGun';
 import {defenseNeighbors} from './defenseNeighbors';
 import {hasActiveRustling} from './rustling';
@@ -151,6 +151,7 @@ export function mobilize(g:Game,u:Unit){
   // An alarm takes over the muster. Remember where the resident's weapon
   // belongs before consuming the old call. Pending walkers carry no loan yet.
   const weaponSource=u.militia?u.called?.weaponSource:undefined;
+  interruptArmingPickup(g,u);
   const field=u.order==='gather'||u.order==='return'||u.demobilizing||u.cargoRecoveryId===u.id?assignedField(u):null;
   u.emergency = { until: g.state.time + 10, job: work.job, jobLock: work.jobLock, autoArmed: weaponSource==='stock', defending: !isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction,
     ...(field?{fieldId:field.id}:{}),
