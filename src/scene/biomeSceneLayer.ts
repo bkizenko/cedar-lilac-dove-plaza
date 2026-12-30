@@ -263,6 +263,13 @@ export class BiomeSceneLayer {
  setTime(t:number){this.trees.setTime(t);this.dressing.setTime(t);}
  setWind(k:number){this.trees.setWind(k);}
  setSun(dir:THREE.Vector3,strength:number,realShadows=false){this.trees.setSun(dir,strength,realShadows);}
+ private bedKey='';private bed=new Set<number>();
+ /** Where the roots were dug out with the ground: on an airport and between the rails. */
+ private grubbed(game:BiomeSceneGame){
+  const s=game.state as {airways?:unknown;trains?:{list:{line:number}[]}},key=(s.trains?.list??[]).map(t=>t.line).join(),cell=(x:number,z:number)=>Math.floor(x/3)*8192+Math.floor(z/3);
+  if(key!==this.bedKey){this.bedKey=key;this.bed.clear();if(key)for(const c of routeCorridors(game as never)){if(!railLaid(c))continue;const t=trackOf(game as never,c);for(let q=0;q<=t.len;q+=1.5){const p=onTrack(t,q),nx=Math.cos(p.yaw)*1.4,nz=-Math.sin(p.yaw)*1.4;this.bed.add(cell(p.x+nx,p.z+nz));this.bed.add(cell(p.x-nx,p.z-nz));}}}
+  const air=!!s.airways,rails=this.bed.size>0;return air||rails?(x:number,z:number)=>rails&&this.bed.has(cell(x,z))||air&&keptBare(game as never,x,z):undefined;
+ }
  /** Hard filter for cosmetic filler: never within `buildingClearMetres` (plus the footprint) of a building, so a settlement that grows over the forest edge never has trees growing through it. */
  private nearBuilding(game:BiomeSceneGame){
   const rails=(game.state as {trains?:{list:unknown[]}}).trains?.list.length??0,stamp=game.state.buildings.length+rails*1e5;
@@ -277,7 +284,7 @@ export class BiomeSceneLayer {
  sync(game:BiomeSceneGame,camera:{x:number;z:number},quality:VegetationContext['quality'],dt:number,view?:{bands:DrawBands;/** floor (m) on how far trees are drawn: zooming out must never pull the tree edge in front of the visible ground */minFar?:number;inView?:(x:number,z:number,r:number)=>boolean;key?:string;prime?:boolean;detail?:TreeDetail;/** eye-to-focus metres and the grow-in scale for newly found ground (botanicalForest ForestContext) */lift?:number;reveal?:(x:number,z:number)=>number}){
   this.treeIn-=Math.max(0,dt);this.dressingIn-=Math.max(0,dt);const detail=view?.detail,changed=quality!==this.lastQuality,treeChanged=changed||detail!==this.lastDetail||(view?.bands!==undefined&&view.bands!==this.lastBands)||(view?.key!==undefined&&view.key!==this.lastViewKey);this.lastQuality=quality;this.lastDetail=detail;this.lastBands=view?.bands??null;this.lastViewKey=view?.key??'';
   let treeReport:ReturnType<BiomeVegetation['sync']>|undefined,dressingCount:number|undefined,changedAgain=false;
-  const context:VegetationContext={quality,detail:detail&&{nearMetres:detail.nearMetres,cardScale:detail.cardScale},camera,known:(x,z)=>game.exploredAt(x,z),inField:fieldClearingTest(game),marked:id=>game.chopMarks?.has(id)??false,lift:view?.lift,reveal:view?.reveal,...game.seasonMix()};
+  const context:VegetationContext={noStump:this.grubbed(game),quality,detail:detail&&{nearMetres:detail.nearMetres,cardScale:detail.cardScale},camera,known:(x,z)=>game.exploredAt(x,z),inField:fieldClearingTest(game),marked:id=>game.chopMarks?.has(id)??false,lift:view?.lift,reveal:view?.reveal,...game.seasonMix()};
   if(this.treeIn<=0||treeChanged){
    const bands=view?.bands;
    if(bands){const tb=detail?treeBudget(bands,detail.step):null,low=detail?1:quality==='low'?.6:1;const floorFar=Math.min(bands.cameraFar*.92,view.minFar??0);context.farMetres=Math.max(floorFar,tb?tb.treeFar:bands.treeFar*low);context.fadeMetres=bands.fadeMetres;context.inView=view.inView;

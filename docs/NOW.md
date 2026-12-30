@@ -841,3 +841,14 @@ Not done: plain words in the deep screens.
 - Loose stones and plants no longer lie on the runway; no building is left hanging over a bank cut away for it.
 - A road guard given a gun was dropped from a save. He is kept.
 - Open: no road or rail wish came true in these runs; a spaceport and colonies by AI peoples not seen yet.
+
+## Fifty-fifth update (late starts at ages 8, 9 and 10)
+
+- Work far from the houses was never finished: builders walked home to rest and back, and never laid a stone. They camp there now. Found on an airport that stood at nothing for a third of a year; done within minutes of play after the fix. Counts for every far building in every age.
+- Tired people walked to and fro between two houses that filled and emptied in turn, one of them for a whole season. They keep to the roof they set out for. Test: `far-work`.
+- A paid late-age site nobody works on for two minutes is given hands again.
+- Peacetime armies of the AI peoples: at most a quarter of the grown people (was a third).
+- No tree stumps on runways and between rails.
+- Correction to the fifty-fourth update: roads and rail were built in those runs (four roads and two rail lines in one, two roads and a rail line in the other). The report looked at the wrong column.
+- Solar start: all three peoples have a spaceport, two of the AI peoples and the player an airport. No ship has left yet.
+- Open: a host of 24 loses against a town of 12 (allied-hosts test 1, old); second people of the Atomic start stays near 56 people.

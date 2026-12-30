@@ -27,8 +27,8 @@ const armed=(u:Unit)=>u.militia||!['worker','leader'].includes(u.type);
 const strength=(u:Unit)=>Math.max(.2,u.dmg/10)*Math.min(1,u.hp/Math.max(1,u.maxHp));
 /** Hard and above raise armies faster than raw aggression: 1 at Normal and below, 1.64 at Hard, 3.6 at Apocalypse. */
 export const rivalArmyScale=(g:Game,team:number)=>{const a=rivalDifficulty(g,team).aggression;return a<=1?a:1+(a-1)*1.6;};
-/** However warlike, a people that is in no war keeps two of three grown hands at work. */
-export const PEACE_SHARE=.34;
+/** However warlike, a people that is in no war keeps three of four grown hands at work. */
+export const PEACE_SHARE=.25;
 export function rivalMilitaryTarget(g:Game,team:number){
  const t=g.tribe(team),pop=g.state.units.filter(u=>u.team===team&&u.hp>0&&adult(g,u)).length;
  // Equipment and training still cost real goods and take an existing adult out of work.

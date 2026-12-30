@@ -153,6 +153,8 @@ function bedsOf(g:Game,ordinary:boolean,team:number){
   };
   for(const p of g.state.units)move(p);return{taken,move};
 }
+/** The roof somebody is on the way to. He goes on to it while there is room: two houses that fill and empty in turn had people walk to and fro between them, tired out, for a whole season. */
+const boundFor=new WeakMap<Unit,{id:number;at:number}>();
 export function routineRest(g: Game, u: Unit, dt: number) {
   u.shelterId=undefined;
   if (
@@ -189,14 +191,16 @@ export function routineRest(g: Game, u: Unit, dt: number) {
   // The actor pass keeps shelters in building order. Recheck type for the live-list fallback
   // and always read ownership, completion and position from the current building.
   const shelters=stepBuildingFamily(g,'shelter');
-  const distantWork=(!!u.job&&u.order==="gather"||u.order==="build"&&u.buildOrder!==undefined||!!u.sitePreparationId)&&g.state.weather!=="storm"&&
+  // a building site far from every house: its builders camp on the way or beside it, or they would walk to and fro and never lay a stone
+  const site=u.order==="build"&&u.node&&"build" in u.node?u.node:undefined,farSite=!!site&&!shelters.some(b=>b.team===u.team&&g.finished(b)&&Math.hypot(b.x-site.x,b.z-site.z)<80);
+  const distantWork=(!!u.job&&u.order==="gather"||farSite||u.order==="build"&&u.buildOrder!==undefined||!!u.sitePreparationId)&&g.state.weather!=="storm"&&
     !shelters.some(b=>b.team===u.team&&shelterType(b.type)&&Math.abs(b.x-u.x)<18&&Math.abs(b.z-u.z)<18&&g.finished(b)&&Math.hypot(b.x-u.x,b.z-u.z)<18);
   if(distantWork){u.fatigue=Math.max(0,(u.fatigue||0)-dt/30);u.workReason="Night camp — resting by the gathering grounds";return true;}
   // Residents already inside their own dwelling occupy their reserved place once.
   // Recount live assignments for each decision because earlier actors may have arrived or died.
   const ordinary=g.state.weather!=='storm'&&!!g.state.settlements,home=ordinary?currentDwelling(u):undefined;
   const beds=onceAStep(g,'beds'+Number(ordinary)+':',u.team,()=>bedsOf(g,ordinary,u.team));beds.move(u);const occupancy=beds.taken;
-  const rejected=new Set<number>();
+  const rejected=new Set<number>(),old=boundFor.get(u),bound=old&&g.state.time-old.at<20&&g.state.time>=old.at?old.id:undefined;
   let shelter:typeof g.state.buildings[number]|undefined;
   let entrance:ReturnType<Game['interactionSpot']>=null;
   // Usually one pass; only a blocked entrance triggers another candidate search.
@@ -205,7 +209,7 @@ export function routineRest(g: Game, u: Unit, dt: number) {
     for(const b of shelters){
       if(rejected.has(b.id)||b.team!==u.team||!shelterType(b.type)||!g.finished(b)||
         (occupancy.get(b.id)||0)-Number(home===b.id)>=Math.max(b.type==="keep"?12:0,buildingHousingPlaces(b)))continue;
-      const squared=(b.x-u.x)**2+(b.z-u.z)**2,distance=b.id===home&&squared<=90**2?-1:squared;
+      const squared=(b.x-u.x)**2+(b.z-u.z)**2,distance=b.id===home&&squared<=90**2?-1:b.id===bound?-.5:squared;
       if(distance<nearest){nearest=distance;shelter=b;}
     }
     if(!shelter&&rejected.size){
@@ -222,11 +226,11 @@ export function routineRest(g: Game, u: Unit, dt: number) {
     u.tx = entrance.x;
     u.tz = entrance.z;
     g.steer(u, dt);
-    u.workReason = "Seeking shelter for rest";
+    u.workReason = "Seeking shelter for rest";boundFor.set(u,{id:shelter.id,at:g.state.time});
     return true;
   }
   u.fatigue = Math.max(0, (u.fatigue || 0) - dt / 20);
-  u.shelterId=shelter.id;beds.move(u);
+  boundFor.delete(u);u.shelterId=shelter.id;beds.move(u);
   u.workReason =
     g.state.weather === "storm" ? "Sheltering inside from the storm" : "Sleeping inside by the hearth";
   if (!u.sickUntil && (u.hunger || 0) < 10) u.hp = Math.min(u.maxHp, u.hp + (dt * u.maxHp) / 900);

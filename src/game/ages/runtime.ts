@@ -10,7 +10,7 @@ import type {Building,GameState,Unit} from '../types';
 import {registerProductionPracticeHook,registerStateSanitizer,registerStorageLossModifier,registerTickHook} from '../extensions';
 import {beginProduction,productionIssue,resumeProduction,type ProductionRecipe} from '../production';
 import {buildingCost} from '../construction';
-import {sitesInHand} from '../sitePreparation';
+import {pendingSitePreparation,sitesInHand} from '../sitePreparation';
 import {gridOf} from '../ladder/power';
 import {BUILDINGS} from '../constants';
 import {buildingEraIssue} from '../methodGates';
@@ -302,10 +302,18 @@ export function workAgeBuildings(g:Game,team:number):ProductionRecipe|null{
 }
 /** People to one more batch begun at each look: a city's shops do not wait in one line. */
 const STARTS=120;
+/** A paid site that nobody has worked on for two minutes is given hands again. People take the site nearest to them, so one that lies farther out was never begun while nearer ones kept coming. */
+const FORGOTTEN=120,idleSites=new WeakMap<Building,{build:number;at:number}>();
+function rememberSites(g:Game,team:number){
+ const now=g.state.time;let worst:Building|undefined,since=now-FORGOTTEN;
+ for(const b of g.state.buildings){if(b.team!==team||b.hp<=0||g.finished(b)||b.planPaused||b.plannedCost||!isAgeBuilding(b.type)&&!BACKBONE.some(k=>k.type===b.type)||pendingSitePreparation(b))continue;
+  const old=idleSites.get(b);if(!old||old.build!==b.build||old.at>now){idleSites.set(b,{build:b.build,at:now});continue;}if(old.at<since){since=old.at;worst=b;}}
+ if(worst&&!g.state.units.some(u=>u.team===team&&u.hp>0&&u.node===worst)){g.assignBuilders(worst);idleSites.set(worst,{build:worst.build,at:now-FORGOTTEN*.5});}
+}
 const clocks=new WeakMap<GameState,{build:number;work:number}>();
 registerTickHook('ages:buildings',g=>{
  const s=g.state;let c=clocks.get(s);if(!c)clocks.set(s,c={build:0,work:0});if(s.time<c.work)return;
  const build=s.time>=c.build;c.work=s.time+AGE_PLAN.workEvery;if(build)c.build=s.time+AGE_PLAN.buildEvery;
  for(const t of s.tribes){if(!t.alive||t.id===3||t.age<1||t.id===0&&s.autoWorkEnabled!==true)continue;
-  g.quietly(()=>{for(let n=1+Math.floor(g.popNow(t.id)/STARTS);n>0&&workAgeBuildings(g,t.id);n--);if(build)planAgeBuilding(g,t.id);});}
+  g.quietly(()=>{for(let n=1+Math.floor(g.popNow(t.id)/STARTS);n>0&&workAgeBuildings(g,t.id);n--);if(build){rememberSites(g,t.id);planAgeBuilding(g,t.id);}});}
 });
