@@ -1,3 +1,4 @@
+import {lifeEvent} from './communities';
 import {LANDING,embarkHost,seaWay} from './sea/landings';
 import {assignGuardDuty} from './guardDuty';
 import {isLeaving} from './battleState';
@@ -290,6 +291,8 @@ function payOff(g:Game,c:InvasionCampaign){
  if(societyRelation(g,0,c.team).known&&societyRelation(g,0,c.target).known)g.banner(`${name(g,c.target)} pays ${name(g,c.team)} to be left in peace.`,6);
 }
 function end(g:Game,c:InvasionCampaign,phase:'won'|'appeased'|'withdrawn',why:string){
+ // a town that falls is news to everybody, not only to those who lost it
+ if(phase==='won'&&c.target!==0&&c.team!==0){const text=`${name(g,c.team)} ${/burned/.test(why)?'burned down':'took'} the town of ${name(g,c.target)}`;lifeEvent(g,0,text,c.x,c.z);g.banner(text,8);}
  if(c.scoutId!==undefined)releaseScout(g,c);
  dismissHost(g.state.units.filter(u=>c.armyIds.includes(u.id)));
  for(const id of c.armyIds){

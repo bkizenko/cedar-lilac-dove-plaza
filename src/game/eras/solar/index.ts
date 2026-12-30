@@ -40,7 +40,15 @@ export function planWorlds(g:Game,team:number):boolean{
  for(const c of coloniesOf(g,team))if(!c.free){const r=runsOut(c);if((r.looks<30||c.parts<4)&&supply(g,team,c))return true;}
  if(team===0)return false;if(sailForStars(g,team))return true;const next=solarSystem(g.state.seed).find(w=>!settleIssue(g,team,w.id));return next?!!settle(g,team,next.id):false;
 }
+/** A ship that stands ready with nobody told stands there for good: Auto never sends people off the world, that is the player's own word. */
+const told=new WeakMap<Game['state'],number>();
+export function tellShip(g:Game):boolean{
+ const ships=Math.floor(stock(g,0,'starship')),ready=ships>0&&solarSystem(g.state.seed).some(w=>!settleIssue(g,0,w.id));if(!ready){if(!ships)told.delete(g.state);return false;}
+ if(g.state.time<(told.get(g.state)??-Infinity)+COLONY.shipOut*20&&told.has(g.state))return false;told.set(g.state,g.state.time);
+ g.banner('The colony ship is ready. Click the spaceport and choose a world',9);return true;
+}
 registerTickHook('solar:worlds',g=>{
  if(g.state.ladderG!==1)return;const now=g.state.time,n=at.get(g)??0;if(now<n&&n-now<=COLONY.shipOut)return;at.set(g,now+COLONY.shipOut);
+ tellShip(g);
  for(const t of peoples(g))if(t.age>=9&&(t.id!==0||g.state.autoWorkEnabled===true)&&running(g,t.id,'spaceport').length)planWorlds(g,t.id);
 });

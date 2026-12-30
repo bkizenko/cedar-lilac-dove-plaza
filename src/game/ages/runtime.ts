@@ -184,7 +184,7 @@ const BACKBONE:readonly {type:'steelworks'|'ironworks'|'powerStation'|'machineSh
 function planBackbone(g:Game,team:number,c:Look):AgeBldType|null{
  const t=g.tribe(team);if(t.age<6)return null;const camp=g.campOf(team);
  for(const {type,age,need} of BACKBONE){
-  if(t.age<age||c.has(type)||buildingEraIssue(g,type,team)||!need(c))continue;const cost=buildingCost(type,g,team);
+  if(t.age<age||c.has(type)>=(type==='machineShop'||type==='steelworks'?1+Math.floor(c.pop/ENGINES.peoplePerShop):1)||buildingEraIssue(g,type,team)||!need(c))continue;const cost=buildingCost(type,g,team);
   if(!g.canAfford(team,cost)||(t.wood||0)-(cost.wood||0)<AGE_PLAN.woodLeft)continue;
   // whatever runs on current stands where the wires reach
   const home=type==='machineShop'||type==='telegraphOffice'?g.state.buildings.find(b=>b.team===team&&b.hp>0&&g.finished(b)&&(b.type==='powerStation'||b.type==='reactor'||b.type==='substation'))??camp:camp;
@@ -195,7 +195,7 @@ function planBackbone(g:Game,team:number,c:Look):AgeBldType|null{
  return null;
 }
 /** With engines a people builds on more places at once, and sooner after a lean season. */
-const ENGINES={larder:.6,peoplePerSite:32} as const;
+const ENGINES={larder:.6,peoplePerSite:32,/** a city keeps more than one shop that builds engines, and one hand in so many at the works */peoplePerShop:80,perHand:6} as const;
 /** Somebody they are at peace with has an airport and nobody to fly to. */
 const awaited=(g:Game,team:number)=>g.tribe(team).age>=7&&g.state.buildings.some(b=>b.type==='airport'&&b.team!==team&&b.team!==3&&b.hp>0&&g.finished(b)&&!g.isFoe(team,b.team))&&!g.state.buildings.some(b=>b.type==='airport'&&b.team===team&&b.hp>0);
 /** Lay out the next building of the later ages that this people needs and can pay for. */
@@ -283,7 +283,7 @@ export function workAgeBuildings(g:Game,team:number):ProductionRecipe|null{
  const c=look(g,team),jobs=live(g,team),short=(b:Building)=>plan(b).some(w=>isAgeService(w.recipe))?0:1;
  const last=new Map<number,number>();for(const p of g.state.production?.projects??[])if(p.team===team)last.set(p.workplace,Math.max(last.get(p.workplace)??0,p.id));
  sites.sort((a,b)=>short(a)-short(b)||(last.get(a.id)??0)-(last.get(b.id)??0)); // a half-minute's service for the whole town comes before a long batch; then whoever waited longest, so one busy shop never starves another of hands and iron
- if(jobs.filter(p=>sites.some(b=>b.id===p.workplace)).length>=Math.max(1,Math.floor(c.pop/(g.state.away?2:AGE_PLAN.adultsPerHand))))return null;
+ if(jobs.filter(p=>sites.some(b=>b.id===p.workplace)).length>=Math.max(1,Math.floor(c.pop/(g.state.away?2:t.age>=7?ENGINES.perHand:AGE_PLAN.adultsPerHand))))return null;
  // paid work somebody was called away from is taken up again before anything new (the player's goes through batchOrders.ts)
  if(team!==0)for(const p of jobs){
   if(p.phase!=='paused'&&p.phase!=='stored'||p.pauseCause==='manual')continue;const b=sites.find(b=>b.id===p.workplace);if(!b)continue;

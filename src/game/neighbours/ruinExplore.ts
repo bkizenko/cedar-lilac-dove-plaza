@@ -64,7 +64,7 @@ export function tickRuinExplore(g:Game,dt:number){
   if(mine.some(u=>Math.hypot(u.x-site.x,u.z-site.z)<=r)){surveyRuin(g,site);continue;}
   const n=st.ruins.find(x=>x.site===site.id);if(!n||!n.surveyed)continue;
   const o=openNow(g,site);
-  if(o>n.openSeen){n.openSeen=o;lifeEvent(g,0,`The weather has laid more bare in ${label(site)}: worth another look`,site.x,site.z);}
+  if(o>n.openSeen){n.openSeen=o;/* the ruin shows it when one looks at it; it is no news */}
   else if(o<n.openSeen)n.openSeen=o; // finds were taken
  }
 }

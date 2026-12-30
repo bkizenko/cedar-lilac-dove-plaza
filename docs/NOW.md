@@ -868,3 +868,13 @@ Not done: plain words in the deep screens.
 - The army of the player's people under Auto grows with the town when there is food: 38 of 174 and 45 of 197 now, where it stood at 8 to 25. The old limit was eight.
 - Seen in the page: the peoples' own airports from the ground, in first person.
 - Open: test auto-raid-guard 5 fails since the end of December's arms-call work (before this round); one world saw the second people fall from 68 to 22 after its town was taken.
+
+## Fifty-eighth update
+
+- A colony ship that stands ready is told to the player ("Click the spaceport and choose a world"); Auto never sends people off the world by itself. In the Solar run the ship is ready after a year and more.
+- What emptied the second people's town in the Atomic start: war. 39 soldiers of the third people burned its hall. When a town falls anywhere it is now told; the endless "weather has laid more bare in a ruined oven" lines are gone.
+- Engines: a second machine shop and steelworks from 80 people on, and more hands at the works in the engine ages.
+- My own bug from the fifty-first update: a hungry army also sent home people the player had given work himself (test auto-raid-guard 5). Fixed.
+- A person of ours aboard a foreign plane saw no plane round him over unseen land. Fixed.
+- Speed: the profile of late play is flat, no single thing costs more than 7 in 100. Needs another way (fewer steps for people far off), and his own Speed test numbers.
+- Open: a grey stone beside one airport stands on its tip.

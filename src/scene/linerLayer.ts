@@ -43,7 +43,7 @@ export class LinerLayer{
  }
  private paint=(g:Game,team:number)=>(g.tribe(team) as {color?:string}|undefined)?.color??TEAM_STYLE[team]?.unit??'#7a4a3a';
  private plane(g:Game,p:Plane,now:number,eye:THREE.Vector3,seen:(x:number,z:number)=>boolean){
-  const l=planeAt(g,p,now);if(!l||Math.hypot(l.x-eye.x,l.z-eye.z)>FAR||p.team!==0&&!seen(l.x,l.z))return;const kind=linerKind(p.age,!!p.goods),color=this.paint(g,p.team),up=l.y-g.travelHeight(l.x,l.z);
+  const l=planeAt(g,p,now);if(!l||Math.hypot(l.x-eye.x,l.z-eye.z)>FAR||p.team!==0&&!seen(l.x,l.z)&&!g.state.units.some(u=>u.team===0&&u.ride?.train===p.id)/* one of ours is aboard: he sees what he sits in */)return;const kind=linerKind(p.age,!!p.goods),color=this.paint(g,p.team),up=l.y-g.travelHeight(l.x,l.z);
   M.compose(P.set(l.x,l.y,l.z),Q.setFromEuler(E.set(-l.pitch,l.yaw,l.bank,'YXZ')),S.set(1,1,1));const body=M.clone();this.put(kind==='twin'&&p.goods?'twinGoods':kind,body);this.put(`${kind}Paint`,body,color);if(up<7)this.put(kind==='sky'?'jetGear':`${kind}Gear`,body);
   const run=p.fly?1:0,spin=LINER_PROPS[kind];for(const [x,y,z,s] of spin.at){const w=new THREE.Matrix4().compose(P.set(x,y,z),Q.setFromEuler(E.set(0,0,run*now*(23+x)+x)),S.set(s,s,s)).premultiply(body);this.put(spin.shape,w);}
   if(kind==='hauler'){this.put(p.fly?'rampShut':'ramp',body);const n=Math.min(10,Math.ceil((p.hold?.reduce((n,f)=>n+f.amount,0)??0)/6));for(let i=0;i<n;i++)this.put('crate',new THREE.Matrix4().compose(P.set(i%2?.56:-.56,1.22,2.6-Math.floor(i/2)*1.15),Q.setFromEuler(E.set(0,(i*37%7-3)*.03,0)),S.set(1,1,1)).premultiply(body));}
