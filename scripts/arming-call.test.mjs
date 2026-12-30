@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {Game} from '../src/game/sim.ts';import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';import {ARMING_CALL_RULES,armingCallStatus,nearStores,tickArmingCall,weaponStockReport,weaponStockText} from '../src/game/armingCall.ts';
+import {Game} from '../src/game/sim.ts';import {encodeGame,decodeGame,openGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';import {ARMING_CALL_RULES,armingCallStatus,nearStores,tickArmingCall,weaponStockReport,weaponStockText} from '../src/game/armingCall.ts';
 function fixture(){const g=new Game();g.reset(42,10,{size:1040,layout:'pangaea'});g.enterIsland();g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.state.campSites=[{team:0,x:0,z:30}];g.state.units=[];g.state.buildings=[g.makeBld('hut',0,40,0)];for(const k of ['trees','stones','copper','iron','forage','fish','wildlife'])g.state[k]=[];g.state.autoWorkEnabled=false;g.state.conflict='quiet';g.state.visitorTimer=900;g.state.weather='clear';g.state.weatherT=10000;Object.assign(g.tribe(0),{spears:2,bows:1,blades:0});g.rebuildWalk();g.vision.fill(2);return g;}
 function resident(g,x,z=30){const u=g.spawnUnit('worker',x,z,0);u.y=4;u.order='hold';u.jobLock=true;return u;}
 function drive(g,seconds,until=()=>false){const end=g.state.time+seconds;let n=0;while(g.state.time<end&&!until()&&n++<20000){g.state.paused=false;g.step(.1);}assert.deepEqual(g.simulationErrors,[]);}
@@ -17,9 +17,9 @@ test('pending call survives save and load, and stock is never created',()=>{
  const r=decodeGame(encodeGame(g));r.world.heights.fill(4);r.world.rivers=[];r.world.features=[];for(const u of r.state.units)u.y=4;for(const b of r.state.buildings)b.y=4;r.rebuildWalk();assert.equal(armingCallStatus(r).waiting,1);
  drive(r,80,()=>r.state.units.find(u=>u.id===far.id).militia);assert.ok(r.state.units.find(u=>u.id===far.id).militia);assert.equal(r.tribe(0).spears,0);
 });
-function continueMuster(g){
+function continueMuster(g,open=decodeGame){
  const save=encodeGame(g);validateGameSnapshotForWrite(save);
- const r=decodeGame(save);
+ const r=open(save);
  r.world.heights.fill(4);r.world.rivers=[];r.world.features=[];r.dayPhase=()=>.5;r.rebuildWalk();
  return r;
 }
@@ -58,6 +58,44 @@ for(const ending of ['last spear taken','call expires'])test(`a waiting Food wor
  if(ending==='last spear taken')assert.ok(holder.militia||holder.reserve);
  validateGameSnapshotForWrite(encodeGame(r));
  console.log('canceled arms run',JSON.stringify({ending,actor:worker.id,hall:hall.id,food:receipt().amount,at:receipt().timeSeconds,spears:r.tribe(0).spears}));
+});
+for(const atStore of [false,true])test(`a lost Arm queue in a saved ${atStore?'store hold':'walk'} recovers the original Food work`,()=>{
+ const g=fixture();
+ g.dayPhase=()=>.5;g.state.raidT=g.state.birthT=g.state.calamityT=1e9;
+ const hall=g.makeBld('townhall',0,30,0);g.state.buildings.push(hall);
+ const worker=resident(g,60),holder=resident(g,3),ordered=resident(g,-54);
+ worker.homeHall=holder.homeHall=ordered.homeHall=hall.id;
+ Object.assign(g.tribe(0),{spears:1,bows:0,food:4000,foodLots:{provisions:4000}});
+ if(g.tribe(0).survival)g.tribe(0).survival.waterLiters=100;
+ g.state.forage=[{id:g.id(),kind:'forage',x:24,z:33,y:4,amount:86,maxAmt:86,regenT:0,scale:1,rich:1}];
+ g.rebuildWalk();
+ g.clearSelect();g.selectEntity(worker);g.assignJob('food');
+ assert.equal(g.callToArms(),0);assert.equal(armingCallStatus(g).waiting,1);
+ g.clearSelect();g.selectEntity(holder);
+ assert.equal(g.callToArms(),1);assert.equal(g.tribe(0).spears,0);
+ // The former empty-stock review saved the original walker without its queue.
+ delete g.state.armingCall;
+ if(atStore){delete worker.called.weaponSource;drive(g,35,()=>worker.order==='hold');}
+ assert.equal(worker.order,atStore?'hold':'move');
+ assert.equal(worker.stationOnArrival,true);
+ assert.equal(worker.called?.foodRole,true);
+ g.clearSelect();g.selectEntity(ordered);g.issueMove(ordered.x,ordered.z);
+ g.clearSelect();g.selectEntity(holder);
+ const r=continueMuster(g,atStore?openGame:decodeGame);
+ const source=r.state.units.find(u=>u.id===worker.id),troop=r.state.units.find(u=>u.id===holder.id),station=r.state.units.find(u=>u.id===ordered.id);
+ const receipt=()=>r.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===worker.id&&e.resource==='food');
+ drive(r,150,()=>!!receipt());
+ assert.ok(receipt(),JSON.stringify({actor:source.id,order:source.order,called:source.called,reason:source.workReason,spears:r.tribe(0).spears}));
+ assert.equal(receipt().storeId,hall.id);assert.ok(r.tribe(0).foodLots.berries>0);
+ assert.deepEqual([source.job,source.jobLock,source.foodRole,source.called,source.stationOnArrival],['food',true,true,undefined,undefined]);
+ assert.equal(source.militia,false);assert.equal(source.reserve,undefined);
+ assert.equal(r.tribe(0).spears,0);assert.ok(troop.militia||troop.reserve);
+ assert.equal(station.order,'hold');assert.equal(station.stationOnArrival,true);
+ validateGameSnapshotForWrite(encodeGame(r));
+ const again=continueMuster(r);
+ assert.equal(again.state.units.find(u=>u.id===worker.id).foodRole,true);
+ assert.equal(again.tribe(0).spears,0);
+ console.log('lost Arm recovery',JSON.stringify({atStore,actor:worker.id,holder:holder.id,hall:hall.id,food:receipt().amount,at:receipt().timeSeconds}));
 });
 test('a new alarm takes over a waiting store trip without the old queue erasing it',()=>{
  const g=fixture(),far=resident(g,60);

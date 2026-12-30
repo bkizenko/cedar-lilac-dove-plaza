@@ -107,7 +107,7 @@ import {scrubTradeState} from './tradeStateScrub';
 import {validSocietyRelations} from './societyRelations';
 import {validCombatDoctrine} from './combatDoctrine';
 import {validGuardDuties} from './guardDuty';
-import {validArmingCall} from './armingCall';
+import {restoreLostArmingCalls,validArmingCall} from './armingCall';
 import {validSquads} from './squads';
 import {validTownTrade} from './townExchange';
 import {validHomeDwelling} from './settlements/householdHomes';
@@ -1478,5 +1478,6 @@ function restore({d,s}:ReturnType<typeof validateGamePayload>):Game {
   for(const p of g.state.production?.projects||[])if(p.recipe==='smeltCopper'&&p.actorId!==null){const u=g.state.units.find(u=>u.id===p.actorId);if(u)bindCopperSmeltLoad(u,p);}
   for(const p of g.state.production?.projects||[])if((p.recipe==='smeltIron'||p.recipe==='consolidateIron')&&p.actorId!==null){const u=g.state.units.find(u=>u.id===p.actorId);if(u)bindIronSmeltLoad(u,p);}
   restoreReportedDeaths(g.state.units);
+  restoreLostArmingCalls(g);
     return g;
 }
