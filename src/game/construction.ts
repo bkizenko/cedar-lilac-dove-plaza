@@ -1,3 +1,4 @@
+import {borrowGatherers,rememberWork} from './borrowedHands';
 import {noTimber} from './eras/solar/airless';
 import{commandIssued,commandOwnerBefore}from'./commandExecution';
 import {pendingSitePreparation,assignSitePreparation,sitePreparationStatus} from './sitePreparation';
@@ -133,6 +134,7 @@ export function freeConstructionHands(g:Game,team=0){
 
 /** Placement itself orders construction. Only free residents may take it. */
 export function assignPlacedConstruction(g: Game, b: Building, available=freeConstructionHands(g)) {
+  if(b.team===0&&!available.length)available=borrowGatherers(g,b);
   const idle = (u:Unit) => (u.order==='idle'||u.order==='hold') && !u.carry;
   // Idle hands first, but not from the other end of the realm: a neighbour at the woodpile beats an idler in the next town.
   const cost = (u:Unit) => Math.hypot(u.x-b.x,u.z-b.z)+(idle(u)?0:70);
@@ -145,6 +147,7 @@ export function assignPlacedConstruction(g: Game, b: Building, available=freeCon
     if(builders.length>=crew)break;
   }
   if (!builders.length) return;
+  if(b.team===0)rememberWork(g,builders);
   if (b.plannedCost) queueConstruction(g, b, builders);
   else orderConstruction(g, b, builders);
 }

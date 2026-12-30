@@ -1,3 +1,4 @@
+import {oneIsEnough} from './borrowedHands';
 import {shipOf} from './walkDeck';
 import {beginTownMove,townMoveIssue} from './townMove';
 import {canRob} from './nightRaid';
@@ -1652,7 +1653,7 @@ export class Engine {
       if(this.game.state.placing==='gate'){const spot=wallGateSpot(this.game,g.x,g.z),made=spot?placeGateInWall(this.game,spot):placeFacingGate(this.game,this.ghostPos,this.gateFacing);if(spot&&made)this.game.banner('Gate laid out in the wall',3);}
       else{const before=new Set(this.game.state.buildings.map(b=>b.id)),stock=stockSnapshot(this.game);if(this.game.placeBuilding(this.game.state.placing, this.ghostPos.x, this.ghostPos.z, 0,this.plotSize,this.bridgeSpan,this.placementTurn(),this.placementTurns(),this.placementTier())){const site=this.game.state.buildings.find(b=>!before.has(b.id)&&b.team===0);if(site){this.lastPlacement={buildingId:site.id,spent:stockSpent(stock,stockSnapshot(this.game)),placedAt:performance.now()};this.placementHistory.push(this.lastPlacement);if(this.placementHistory.length>40)this.placementHistory.shift();if(site.settlerOrigin===undefined)queueConstruction(this.game,site,[]);if(this.movingTown!==null){if(site.type==='townhall'){this.game.banner(beginTownMove(this.game,this.movingTown,site).reason,5);this.game.state.placing=null;this.view.setGhost(null,0,0,0,false);}this.movingTown=null;}}
         // With nothing left to pay for another, the hand is empty again.
-        const next=this.game.state.placing;if(next){const price=buildingCost(next,this.game,0,this.plotSize,this.bridgeSpan);if(price&&!this.game.canAfford(0,price)){this.game.state.placing=null;this.view.setGhost(null,0,0,0,false);}}}} // New town halls already have a founding crew.
+        const next=this.game.state.placing;if(next){const price=buildingCost(next,this.game,0,this.plotSize,this.bridgeSpan);if(price&&!this.game.canAfford(0,price)||oneIsEnough(this.game.state.buildings,next)){this.game.state.placing=null;this.view.setGhost(null,0,0,0,false);}}}} // New town halls already have a founding crew.
       this.updateGhost();
       this.pushHud();
       return;

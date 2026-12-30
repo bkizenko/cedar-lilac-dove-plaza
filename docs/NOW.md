@@ -889,3 +889,14 @@ Not done: plain words in the deep screens.
 - Ruins: a fallen arsenal kept its whole vault; lamps lost their caps. Fixed, `ruins` passes.
 - Tests changed on purpose: `auto-raid-guard` 1 to 3 (one sentry only where he is one of ten, a rule since long; one spare spear on the bench), `stone-camp` 4 (fire first; the guide says "Make a fire").
 - Known: `stab1-start` 1 and 3 expect Auto work alone to build huts; since 9 December only Full autonomy starts new buildings.
+
+## Sixtieth update (30 Dec)
+
+- Laying a building out is an order: with everybody sent to gather, nobody came to build it. Now the two nearest gatherers build it and go back to the work they were given (`borrowedHands.ts`, test `borrowed-hands`). Played by clicks in the real page: gather, fire, hut; both stand after two minutes and eight people live there by summer.
+- After one hearth, hall or shop is laid out the hand is empty; fields, homes and walls go on by the row. (Three clicks used to lay out three fires.)
+- A clay digger, fowler, herder or sower who could not get nearer than an arm's length stood there for years. Near enough is near enough now, and he gives up what he cannot reach (`reached.ts`, test `reached`).
+- Raiders of another people who broke and rallied were never sent home and starved where they stood. They go home after a quarter of a minute (`takeUpAgain`, same test).
+- Few and hungry (under ten grown people, less than 600 s of food): no bows, quivers or shields unless a host is coming, one watchman in five, one hand in four on timber. Big armies are untouched. A small people with two seasons of food has children; the player's families try again after 45 s as the others always did.
+- Test worlds at year two: player 19 to 38 where not conquered, the other peoples up to 21 to 46 (one had fallen from 9 to 1).
+- One test village still ends at 2 to 5: a neighbour takes its hall. That is war, not hunger.
+- Oil: every well needed oil within 170 m of a hall, so nobody pumped any. With rails 230 m, with lorries 320 m. Late run 4206 at year 1.2: wells in two of three peoples, motor fuel 50 to 70 (was 0 to 2). Logs 250 to 340 (was 32) with the power saws.
