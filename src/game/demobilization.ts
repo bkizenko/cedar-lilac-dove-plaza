@@ -18,10 +18,11 @@ import {returnGun} from './arms/issueGun';
 import {returnPackedArms} from './arms/spoils';
 import {isLeaving} from './battleState';
 
+export const MILITIA_STORE_RADIUS=20;
 export function militiaStoresReached(g:Game,u:Unit){
  const camp=supplyDrops(g,u.team).find(drop=>drop.kind==='camp');
  const approach=camp?supplyApproach(g,u,camp):null;
- return !!camp&&!!approach&&supplyReached(g,u,camp,approach)||g.state.buildings.some(b=>b.team===u.team&&g.finished(b)&&['townhall','warehouse','barracks'].includes(b.type)&&Math.hypot(u.x-b.x,u.z-b.z)<20);
+ return !!camp&&!!approach&&supplyReached(g,u,camp,approach)||g.state.buildings.some(b=>b.team===u.team&&g.finished(b)&&['townhall','warehouse','barracks'].includes(b.type)&&Math.hypot(u.x-b.x,u.z-b.z)<MILITIA_STORE_RADIUS);
 }
 function weaponStore(g:Game,u:Unit,b:Building){
  return b.team===u.team&&b.type==='barracks'&&g.finished(b);

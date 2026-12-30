@@ -1,6 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {encodeGame,decodeGame,openGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';import {ARMING_CALL_RULES,armingCallStatus,nearStores,tickArmingCall,weaponStockReport,weaponStockText} from '../src/game/armingCall.ts';
 import {defenceThreat,tickAutoDefence} from '../src/game/autoDefence.ts';
+import {tickRuins} from '../src/game/ruinsWorld.ts';
 function fixture(){const g=new Game();g.reset(42,10,{size:1040,layout:'pangaea'});g.enterIsland();g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.state.campSites=[{team:0,x:0,z:30}];g.state.units=[];g.state.buildings=[g.makeBld('hut',0,40,0)];for(const k of ['trees','stones','copper','iron','forage','fish','wildlife'])g.state[k]=[];g.state.autoWorkEnabled=false;g.state.conflict='quiet';g.state.visitorTimer=900;g.state.weather='clear';g.state.weatherT=10000;Object.assign(g.tribe(0),{spears:2,bows:1,blades:0});g.rebuildWalk();g.vision.fill(2);return g;}
 function resident(g,x,z=30){const u=g.spawnUnit('worker',x,z,0);u.y=4;u.order='hold';u.jobLock=true;return u;}
 function drive(g,seconds,until=()=>false){const end=g.state.time+seconds;let n=0;while(g.state.time<end&&!until()&&n++<20000){g.state.paused=false;g.step(.1);}assert.deepEqual(g.simulationErrors,[]);}
@@ -124,6 +125,176 @@ test('a repeated Arm leaves a distant Food specialist working when the lone spea
  assert.ok(holder.militia||holder.reserve?.type==='spearman');assert.equal(resumed.tribe(0).spears,0);
  validateGameSnapshotForWrite(encodeGame(resumed));
  console.log('earmarked spear',JSON.stringify({actor:specialist.id,holder:holder.id,hall:hall.id,food:receipt().amount,at:receipt().timeSeconds}));
+});
+for(const store of ['camp','hall'])test(`outer callers in a large ${store} muster reach the weapons after Continue`,()=>{
+ const g=fixture(),count=store==='camp'?25:73;
+ if(store==='hall')g.state.buildings.push(g.makeBld('townhall',0,30,0));
+ Object.assign(g.tribe(0),{spears:count,bows:0,food:4000,foodLots:{provisions:4000}});
+ if(g.tribe(0).survival)g.tribe(0).survival.waterLiters=100;
+ g.dayPhase=()=>.5;g.state.raidT=g.state.birthT=g.state.calamityT=1e9;
+ const bearing=(count-1)*2.4;
+ for(let i=0;i<count-1;i++){
+  const side=bearing+Math.PI+(i%11-5)*.075,range=36+Math.floor(i/11)*3;
+  resident(g,Math.cos(side)*range,30+Math.sin(side)*range);
+ }
+ const outer=resident(g,Math.cos(bearing)*43,30+Math.sin(bearing)*43);
+ g.selectEntity(outer);g.assignJob('food');g.clearSelect();g.rebuildWalk();
+ assert.equal(g.callToArms(),0);
+ assert.equal(armingCallStatus(g).waiting,count);
+ const travelRadius=Math.hypot(outer.tx,outer.tz-30);
+ const r=continueMuster(g),walker=r.state.units.find(u=>u.id===outer.id);
+ drive(r,40,()=>walker.militia);
+ const armed=r.state.units.filter(u=>u.team===0&&(u.militia||u.reserve?.type==='spearman')).length;
+ console.log('outer muster',JSON.stringify({store,actor:walker.id,travelRadius,arrivalRadius:Math.hypot(walker.x,walker.z-30),
+  at:r.state.time,order:walker.order,armed,stock:r.tribe(0).spears}));
+ assert.equal(walker.militia,true,'the outer caller must collect without another press');
+ assert.equal(walker.called?.foodRole,true);assert.equal(walker.called?.jobLock,true);
+ assert.equal(armed+r.tribe(0).spears,count);
+ drive(r,40,()=>r.tribe(0).spears===0);
+ assert.equal(r.tribe(0).spears,0,'all callers reach pickup');
+ assert.equal(r.state.units.filter(u=>u.team===0&&(u.militia||u.reserve?.type==='spearman')).length,count);
+ validateGameSnapshotForWrite(encodeGame(r));
+});
+test('a blocked nearest hall sends the caller to the reachable alternate',()=>{
+ const g=fixture(),blocked=g.makeBld('townhall',0,30,0),alternate=g.makeBld('townhall',43,90,0),worker=resident(g,43);
+ g.state.buildings.push(blocked,alternate);g.rebuildWalk();
+ Object.assign(g.tribe(0),{spears:1,bows:0});
+ const approach=g.interactionSpot.bind(g);
+ g.interactionSpot=(unit,store)=>store===blocked?null:approach(unit,store);
+ g.selectEntity(worker);g.assignJob('food');
+ assert.equal(g.callToArms(),0);assert.equal(armingCallStatus(g).waiting,1);
+ assert.ok(Math.hypot(worker.tx-alternate.x,worker.tz-alternate.z)<20);
+ const r=continueMuster(g),walker=r.state.units.find(u=>u.id===worker.id);
+ drive(r,50,()=>walker.militia);
+ assert.equal(walker.militia,true);
+ assert.ok(Math.hypot(walker.x-alternate.x,walker.z-alternate.z)<20);
+ assert.equal(walker.called?.foodRole,true);
+ assert.equal(r.tribe(0).spears,0);
+});
+function armWalkFixture(withAlternate=false){
+ const g=fixture(),hall=g.makeBld(withAlternate?'warehouse':'townhall',withAlternate?-82:0,30,0),alternate=withAlternate?g.makeBld('townhall',23,65,0):undefined;
+ g.state.buildings.push(hall,...(alternate?[alternate]:[]));
+ const worker=resident(g,withAlternate?-130:-48);
+ worker.homeHall=alternate?.id??hall.id;
+ g.dayPhase=()=>.5;g.state.raidT=g.state.birthT=g.state.calamityT=1e9;
+ Object.assign(g.tribe(0),{spears:1,bows:0,food:4000,foodLots:{provisions:4000}});
+ if(g.tribe(0).survival)g.tribe(0).survival.waterLiters=100;
+ g.state.forage=[{id:g.id(),kind:'forage',x:-32,z:35,y:4,amount:80,maxAmt:80,regenT:0,scale:1,rich:1}];
+ g.rebuildWalk();
+ g.selectEntity(worker);g.assignJob('food');assert.equal(g.callToArms(),0);g.clearSelect();
+ return {g,hall,alternate,worker};
+}
+test('a saved caller already holding at the legacy outer waypoint resumes pickup',()=>{
+ const {g,worker}=armWalkFixture();
+ // The 73rd hall caller used an outer ring of 20.8 m before pickup points were bounded.
+ Object.assign(worker,{x:-20.8,z:30,tx:-20.8,tz:30,order:'hold',workReason:'At your destination — waiting for orders'});
+ assert.equal(nearStores(g,worker),false);
+ assert.equal(g.tribe(0).spears,1);assert.equal(armingCallStatus(g).waiting,1);
+ const r=continueMuster(g),walker=r.state.units.find(u=>u.id===worker.id),deadline=r.state.armingCall.until;
+ const formerRadius=Math.hypot(walker.x,walker.z-30);
+ drive(r,1,()=>walker.order==='move');
+ assert.equal(walker.order,'move');assert.equal(r.state.armingCall.until,deadline);
+ drive(r,30,()=>walker.militia);
+ console.log('saved outer hold',JSON.stringify({actor:walker.id,formerRadius,at:r.state.time,order:walker.order,armed:walker.militia,stock:r.tribe(0).spears}));
+ assert.equal(walker.militia,true);
+ assert.equal(walker.called?.foodRole,true);assert.equal(walker.called?.jobLock,true);
+ assert.equal(r.tribe(0).spears,0);assert.equal(armingCallStatus(r).waiting,0);
+ const resumed=continueMuster(r),civilian=resumed.state.units.find(u=>u.id===walker.id);
+ const receipt=()=>resumed.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===civilian.id&&e.resource==='food');
+ drive(resumed,220,()=>!!receipt());
+ assert.ok(receipt());assert.equal(civilian.foodRole,true);assert.equal(civilian.jobLock,true);
+ assert.equal(civilian.militia,false);assert.equal(civilian.reserve?.type,'spearman');assert.equal(resumed.tribe(0).spears,0);
+ console.log('recovered muster food',JSON.stringify({actor:civilian.id,hall:receipt().storeId,food:receipt().amount,at:receipt().timeSeconds}));
+ validateGameSnapshotForWrite(encodeGame(resumed));
+});
+test('losing the store mid-walk redirects the caller to an owned alternate after Continue',()=>{
+ const {g,hall,alternate,worker}=armWalkFixture(true);
+ assert.ok(Math.hypot(worker.tx-hall.x,worker.tz-hall.z)<20);
+ drive(g,1);assert.equal(worker.order,'move');
+ hall.hp=0;g.rebuildWalk();
+ const r=continueMuster(g),walker=r.state.units.find(u=>u.id===worker.id);
+ drive(r,80,()=>walker.militia);
+ console.log('lost store walk',JSON.stringify({actor:walker.id,oldStore:hall.id,alternate:alternate.id,at:r.state.time,
+  radius:Math.hypot(walker.x-alternate.x,walker.z-alternate.z),order:walker.order,reason:walker.workReason,
+  waiting:armingCallStatus(r).waiting,armed:walker.militia,stock:r.tribe(0).spears}));
+ assert.equal(walker.militia,true);
+ assert.ok(Math.hypot(walker.x-alternate.x,walker.z-alternate.z)<20);
+ assert.equal(walker.called?.foodRole,true);assert.equal(r.tribe(0).spears,0);
+ validateGameSnapshotForWrite(encodeGame(r));
+});
+test('a caller without a reachable pickup resumes actual Food work',()=>{
+ const {g,worker,hall}=armWalkFixture();
+ Object.assign(worker,{x:-20.8,z:30,tx:-20.8,tz:30,order:'hold',workReason:'At your destination — waiting for orders'});
+ assert.equal(nearStores(g,worker),false);
+ const r=continueMuster(g),walker=r.state.units.find(u=>u.id===worker.id);
+ const normalApproach=r.interactionSpot.bind(r);
+ r.interactionSpot=(u,b)=>b.id===hall.id?null:normalApproach(u,b);
+ drive(r,2,()=>!walker.called);
+ assert.deepEqual([walker.job,walker.jobLock,walker.foodRole,walker.called],['food',true,true,undefined]);
+ assert.equal(armingCallStatus(r).waiting,0);
+ r.interactionSpot=normalApproach;
+ const receipt=()=>r.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===walker.id&&e.resource==='food');
+ drive(r,130,()=>!!receipt());
+ assert.ok(receipt());assert.equal(receipt().storeId,hall.id);assert.equal(r.tribe(0).spears,1);
+ assert.equal(walker.militia,false);
+ console.log('unreachable muster food',JSON.stringify({actor:walker.id,hall:hall.id,food:receipt().amount,at:receipt().timeSeconds,stock:r.tribe(0).spears}));
+ validateGameSnapshotForWrite(encodeGame(r));
+});
+function armPastRuins(){
+ const g=fixture(),worker=resident(g,-46),warehouse=g.makeBld('warehouse',-15,30,0);
+ warehouse.hp=0;g.state.buildings.push(warehouse);g.world.megaliths=[];
+ g.dayPhase=()=>.5;g.state.raidT=g.state.birthT=g.state.calamityT=1e9;
+ Object.assign(g.tribe(0),{spears:1,bows:0,food:4000,foodLots:{provisions:4000}});
+ if(g.tribe(0).survival)g.tribe(0).survival.waterLiters=100;
+ g.state.forage=[{id:g.id(),kind:'forage',x:17,z:30,y:4,amount:80,maxAmt:80,regenT:0,scale:1,rich:1}];
+ g.rebuildWalk();tickRuins(g,5);
+ const site=g.state.ruins.sites.find(s=>s.src===warehouse.id);
+ assert.ok(site);
+ g.selectEntity(worker);g.assignJob('food');
+ assert.equal(g.callToArms(),0);g.clearSelect();
+ assert.equal(armingCallStatus(g).waiting,1);
+ assert.ok(Math.hypot(worker.tx,worker.tz-30)<=9,'the camp waypoint is still usable');
+ return {g,worker,site};
+}
+test('a saved Arm trip past a ruined warehouse keeps its valid camp pickup and returns to Food',()=>{
+ const {g,worker,site}=armPastRuins();
+ const r=continueMuster(g),walker=r.state.units.find(u=>u.id===worker.id),ruin=r.state.ruins.sites.find(s=>s.id===site.id);
+ r.world.megaliths=[];
+ drive(r,30,()=>walker.militia||ruin.loot.some(find=>find.taken));
+ console.log('arm past ruins',JSON.stringify({actor:walker.id,ruin:site.id,at:r.state.time,order:walker.order,
+  reason:walker.workReason,stock:r.tribe(0).spears,taken:ruin.loot.filter(find=>find.taken).length}));
+ assert.equal(walker.militia,true);assert.equal(walker.called?.foodRole,true);
+ assert.equal(ruin.loot.filter(find=>find.taken).length,0);
+ assert.equal(r.tribe(0).spears,0);assert.equal(armingCallStatus(r).waiting,0);
+ const resumed=continueMuster(r),civilian=resumed.state.units.find(u=>u.id===worker.id);
+ const receipt=()=>resumed.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===civilian.id&&e.resource==='food');
+ drive(resumed,230,()=>!!receipt());
+ assert.ok(receipt());
+ assert.deepEqual([civilian.job,civilian.jobLock,civilian.foodRole,civilian.militia,civilian.reserve?.type,resumed.tribe(0).spears],
+  ['food',true,true,false,'spearman',0]);
+ console.log('ruin bypass food',JSON.stringify({actor:civilian.id,food:receipt().amount,at:receipt().timeSeconds}));
+ validateGameSnapshotForWrite(encodeGame(resumed));
+});
+test('an explicit Move to the ruin replaces Arm and still delivers finite salvage',()=>{
+ const {g,worker,site}=armPastRuins();
+ const r=continueMuster(g),walker=r.state.units.find(u=>u.id===worker.id),ruin=r.state.ruins.sites.find(s=>s.id===site.id);
+ r.world.megaliths=[];
+ r.selectEntity(walker);r.issueMove(ruin.x,ruin.z);
+ assert.equal(armingCallStatus(r).waiting,0);
+ drive(r,35,()=>walker.order==='return'&&walker.carry>0);
+ assert.equal(walker.order,'return');assert.ok(walker.carry>0);assert.ok(ruin.loot.some(find=>find.taken));
+ const amount=walker.carry,resource=walker.carryType;
+ const receipt=()=>r.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===walker.id&&e.resource===resource);
+ drive(r,35,()=>!!receipt());
+ assert.equal(receipt()?.amount,amount);assert.equal(r.tribe(0).spears,1);assert.equal(walker.militia,false);
+ console.log('explicit ruin salvage',JSON.stringify({actor:walker.id,resource,amount,at:receipt().timeSeconds}));
+});
+test('a living Arm call passes a cairn without losing the saved job',()=>{
+ const {g,worker}=armPastRuins();
+ g.world.megaliths=[{x:-36,z:30,ry:0,cache:'stone',amt:5}];g.looted.clear();
+ drive(g,30,()=>worker.militia||g.looted.has(0));
+ assert.equal(worker.militia,true);assert.equal(worker.called?.foodRole,true);
+ assert.equal(g.looted.has(0),false);assert.equal(g.tribe(0).spears,0);
 });
 function overlappingMusters(){
  const g=fixture(),player=resident(g,60);

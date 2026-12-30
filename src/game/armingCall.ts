@@ -5,8 +5,9 @@ import type {Game} from './sim';
 import type {Unit,UnitType} from './types';
 import {UNITS,AGE_STAT} from './constants';
 import {isDependent} from './settlement';
-import {militiaStoresReached} from './demobilization';
-import {supplyDrops} from './campAnchor';
+import {MILITIA_STORE_RADIUS,militiaStoresReached} from './demobilization';
+import {supplyApproach,supplyDrops,type SupplyDrop} from './campAnchor';
+import {connectedForUnit} from './waterTravel';
 import {interruptCampRelocation} from './nomadicCamp';
 import {gunsReady,issueGun} from './arms/issueGun';
 import {LATE_AGE_RULES} from './lateAgeRules';
@@ -14,6 +15,7 @@ import {protectedDefenseDuty} from './defense';
 import {onGuardDuty} from './guardDuty';
 import {livePrisonerGuardIds} from './prisonerGuardQueries';
 import {squadOfUnit} from './squads';
+import {underOrder} from './standingOrder';
 /** Call to arms that finishes itself: adults who had to walk to the stores are remembered and take their weapon on arrival,
  * so the player presses Arm once instead of once per trip. Stock is only ever moved from the tribe store to a person. */
 export type ArmingCall={team:number;ids:number[];since:number;until:number};
@@ -33,7 +35,29 @@ export function armEligible(g:Game,u:Unit,team:number,needStores=true){
   u.carry===0&&!u.expedition&&!u.envoy&&!u.visit&&!u.scout&&!u.weaponWork&&!u.haulageWork&&!u.farmToolWork&&!u.waterWork&&!u.boat&&(!needStores||militiaStoresReached(g,u));
 }
 /** Wider than the strict cache frontage, so a crowd that was sent to the stores does not jam on one spot. */
-export const nearStores=(g:Game,u:Unit)=>militiaStoresReached(g,u)||supplyDrops(g,u.team).some(d=>d.kind==='camp'&&Math.hypot(u.x-d.x,u.z-d.z)<=d.radius+6);
+const campArmingRadius=(camp:Extract<SupplyDrop,{kind:'camp'}>)=>camp.radius+6;
+const armingRadius=(store:SupplyDrop)=>store.kind==='camp'?campArmingRadius(store):MILITIA_STORE_RADIUS;
+export const nearStores=(g:Game,u:Unit)=>militiaStoresReached(g,u)||supplyDrops(g,u.team).some(d=>d.kind==='camp'&&Math.hypot(u.x-d.x,u.z-d.z)<=campArmingRadius(d));
+
+export function armingStores(g:Game,team:number):SupplyDrop[]{
+ const buildings=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&g.finished(b)&&['townhall','warehouse','barracks'].includes(b.type));
+ return [...buildings,...supplyDrops(g,team).filter(drop=>drop.kind==='camp')];
+}
+/** Keep even the outer walkers within pickup range when crowded arrival stops them 2 m short. */
+export function armingDestination(g:Game,u:Unit,stores:readonly SupplyDrop[],index:number){
+ const nearest=[...stores].sort((a,b)=>Number(a.kind==='camp')-Number(b.kind==='camp')||
+  Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z)).slice(0,4);
+ for(const store of nearest){
+  const door=supplyApproach(g,u,store);
+  if(!door)continue;
+  const radius=armingRadius(store)-2.1;
+  const angle=index*2.4,spread=Math.min(4+1.4*Math.floor(index/6),radius);
+  const x=store.x+Math.cos(angle)*spread,z=store.z+Math.sin(angle)*spread;
+  if(g.walkable(x,z)&&connectedForUnit(g,u,x,z)&&g.canStep({...u,x,z,y:g.travelHeight(x,z)},x,z))return {x,z};
+  if(Math.hypot(door.x-store.x,door.z-store.z)<=radius)return door;
+ }
+ return null;
+}
 export const weaponStockTotal=(g:Game,team:number)=>{const t=g.tribe(team);return t?(t.blades||0)+(t.items?.bronzeBlade||0)+(t.items?.ironBlade||0)+(t.items?.steelBlade||0)+(t.bows||0)+(t.spears||0)+gunsReady(g,team):0;};
 /** Take the best available weapon from the tribe store and equip this person. False when the stock is empty. */
 export function armFromStock(g:Game,u:Unit,team=u.team){
@@ -84,6 +108,20 @@ function releaseArmingWalker(g:Game,u:Unit,reason:string){
  u.order='idle';u.workCheckAt=0;u.workReason=reason;
  g.invalidateRoute(u);
 }
+const ARM_WALK='Walking to the stores to take up arms';
+const ARM_ARRIVAL='At your destination — waiting for orders';
+export function isArmingWalk(g:Game,u:Unit){
+ return u.order==='move'&&u.stationOnArrival===true&&u.workReason===ARM_WALK&&!u.emergency&&
+  armingCalls(g.state).some(call=>call.team===u.team&&call.until>g.state.time&&call.ids.includes(u.id));
+}
+function missingArmingRoute(u:Unit,stores:readonly SupplyDrop[]){
+ return !stores.some(store=>Math.hypot(u.tx-store.x,u.tz-store.z)<armingRadius(store));
+}
+function canRecoverArmingWalk(g:Game,u:Unit,custody:ReadonlySet<number>){
+ return !u.called?.told&&u.called?.weaponSource!=='reserve'&&!u.reserve&&!u.emergency&&!u.target&&!u.recalled&&!u.demobilizing&&!u.disbanding&&
+  !u.playerTactical&&!u.conflictIntent&&!u.townGoal&&!u.returnAfterCombat&&u.buildOrder===undefined&&u.shelterId===undefined&&
+  !u.standingGuard&&!onGuardDuty(g,u)&&!custody.has(u.id)&&!squadOfUnit(g,u.id)&&!underOrder(u)&&!protectedDefenseDuty(g,u);
+}
 /** Older saves can retain the walk and saved job after the queue was discarded. */
 export function restoreLostArmingCalls(g:Game){
  const units=g.state.units,pending=new Set(armingCalls(g.state).find(c=>c.team===0)?.ids);
@@ -93,12 +131,10 @@ export function restoreLostArmingCalls(g:Game){
   const call=u.called;
   if(!call||call.told||call.weaponSource==='reserve'||u.jobLock||u.stationOnArrival!==true||pending.has(u.id))continue;
   // The old walk wrote these two states. Ordinary Move clears the saved call.
-  const walking=u.order==='move'&&u.workReason==='Walking to the stores to take up arms';
-  const arrived=u.order==='hold'&&u.workReason==='At your destination — waiting for orders';
+  const walking=u.order==='move'&&u.workReason===ARM_WALK;
+  const arrived=u.order==='hold'&&u.workReason===ARM_ARRIVAL;
   if(!walking&&!arrived)continue;
-  if(!armEligible(g,u,0,false)||u.reserve||u.emergency||u.target||u.recalled||u.demobilizing||u.disbanding||
-     u.playerTactical||u.conflictIntent||u.townGoal||u.returnAfterCombat||u.buildOrder!==undefined||
-     u.standingGuard||onGuardDuty(g,u)||custody.has(u.id)||squadOfUnit(g,u.id)||protectedDefenseDuty(g,u))continue;
+  if(!armEligible(g,u,0,false)||!canRecoverArmingWalk(g,u,custody))continue;
   releaseArmingWalker(g,u,'Arms call ended — returning to work');
   released=true;
  }
@@ -113,7 +149,8 @@ export function tickArmingCall(g:Game){
 }
 function reviewArmingCall(g:Game,c:ArmingCall,live:Map<number,Unit>){
  const expired=g.state.time>=c.until;
- let stock=weaponStockTotal(g,c.team),armed=0,released=0;
+ let stock=weaponStockTotal(g,c.team),armed=0,released=0,unreachable=0;
+ let stores:SupplyDrop[]|undefined,custody:ReturnType<typeof livePrisonerGuardIds>|undefined;
  const keep:number[]=[];
  for(const id of c.ids){
   const u=live.get(id);
@@ -126,13 +163,28 @@ function reviewArmingCall(g:Game,c:ArmingCall,live:Map<number,Unit>){
    released++;
    continue;
   }
-  if(armEligible(g,u,c.team,false)&&nearStores(g,u)&&armFromStock(g,u,c.team)){
-   armed++;stock=weaponStockTotal(g,c.team);continue;
+  if(armEligible(g,u,c.team,false)){
+   if(nearStores(g,u)){
+    if(armFromStock(g,u,c.team)){armed++;stock=weaponStockTotal(g,c.team);continue;}
+   }else if((u.order==='hold'&&u.workReason===ARM_ARRIVAL||
+             u.order==='move'&&u.workReason===ARM_WALK&&missingArmingRoute(u,stores??=armingStores(g,c.team)))&&
+            canRecoverArmingWalk(g,u,custody??=livePrisonerGuardIds(g.state.units))){
+    // A saved outer hold or a lost store can invalidate the original pickup point.
+    const destination=armingDestination(g,u,stores??=armingStores(g,c.team),keep.length);
+    if(!destination){
+     releaseArmingWalker(g,u,'No reachable weapon store — returning to work');
+     unreachable++;
+     continue;
+    }
+    u.tx=destination.x;u.tz=destination.z;u.order='move';u.workReason=ARM_WALK;
+    g.invalidateRoute(u);
+   }
   }
   keep.push(id);
  }
- if(released)g.workBoard.reset();
+ if(released||unreachable)g.workBoard.reset();
  if(released&&c.team===0)g.banner(expired?'Call to arms ended. Waiting villagers return to work.':'No weapons left at the stores. Waiting villagers return to work.',3);
+ else if(unreachable&&c.team===0)g.banner('Villagers who cannot reach the stores return to work.',3);
  else if(armed&&c.team===0)g.banner(`${armed} ${armed===1?'adult takes':'adults take'} up arms at the stores`,2);
  c.ids=keep;
 }
