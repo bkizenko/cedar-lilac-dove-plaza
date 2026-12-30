@@ -178,6 +178,34 @@ function returningWoodcutter(auto=false){
  return {g,u,hall};
 }
 
+scenario('a refused fully staffed Iron seam leaves a former defender delivering locked Wood',()=>{
+ const {g,u,hall}=returningWoodcutter();
+ assert.ok(step(g,90,()=>!u.militia&&u.order==='gather'&&u.node?.kind==='tree'),info(g,u));
+ assert.equal(g.tribe(0).spears,1);assert.equal(g.tribe(0).wood,0);
+ const tree=u.node;
+ g.tribe(0).age=2;
+ const ore={id:g.id(),kind:'iron',x:tree.x+8,z:tree.z,y:4,amount:10,maxAmt:10,regenT:0,rich:1,scale:1};
+ g.state.iron=[ore];
+ for(const offset of [-1,1]){
+  const miner=g.spawnUnit('worker',ore.x+offset,ore.z,0);
+  delete miner.maturesAt;
+  Object.assign(miner,{homeHall:hall.id,job:'iron',jobLock:true,order:'gather',node:ore});
+ }
+ g.clearSelect();g.selectEntity(u);
+ assert.equal(g.issueGather(ore),0);
+ assert.equal(u.job,'wood');assert.equal(u.jobLock,true);assert.equal(u.node,tree);
+ delete g.state.fullAutonomy;
+ const snapshot=encodeGame(g);validateGameSnapshotForWrite(snapshot);
+ const restored=decodeGame(snapshot);restored.state.paused=false;
+ restored.world.heights.fill(4);restored.world.rivers=[];restored.world.features=[];restored.dayPhase=()=>.5;restored.rebuildWalk();
+ const sameWorker=restored.state.units.find(person=>person.id===u.id);
+ const receipt=()=>restored.state.simulationEvents?.recent.find(row=>row.kind==='cargo_delivered'&&row.actorId===u.id&&row.resource==='wood');
+ assert.ok(step(restored,160,()=>!!receipt()),info(restored,sameWorker));
+ assert.equal(receipt().storeId,hall.id);assert.equal(restored.tribe(0).spears,1);
+ assert.equal(sameWorker.job,'wood');assert.equal(sameWorker.jobLock,true);
+ console.log(JSON.stringify({worker:u.id,wood:receipt().amount,spears:restored.tribe(0).spears,store:receipt().storeId}));
+});
+
 scenario('a temporary prisoner guard keeps the loan through Continue and delivers wood after release',()=>{
  const {g:opening,u:resident,hall}=returningWoodcutter();
  const escort=opening.spawnUnit('spearman',resident.x+1,resident.z+2,0);

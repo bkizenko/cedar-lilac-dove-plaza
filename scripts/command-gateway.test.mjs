@@ -39,6 +39,36 @@ test('locked direct Iron preserves a paid haulage assignment without reporting a
  assert.equal(u.order,order);assert.equal(g.tribe(0).wood,wood);
  assert.equal(commandDiagnostics(g).accepted,0,'a blocked target must not report acceptance');
 });
+test('a fully staffed Iron seam refuses direct orders without interrupting the paid worker',()=>{
+ const {g,u,hall}=fixture();
+ assert.ok(beginHaulageWork(g,'sled',0,hall.id,u.id));
+ g.tribe(0).age=2;u.haulageWork.progress=17;
+ const project=g.state.haulageProjects[0],wood=g.tribe(0).wood,order=u.order;
+ const ore={id:g.id(),kind:'iron',x:u.x,z:u.z-2,y:4,amount:10,maxAmt:10,regenT:0,scale:1,rich:1};g.state.iron=[ore];
+ const miners=[g.spawnUnit('worker',u.x-1,u.z,0),g.spawnUnit('worker',u.x+1,u.z,0)];
+ for(const miner of miners){delete miner.maturesAt;Object.assign(miner,{job:'iron',jobLock:true,order:'gather',node:ore});}
+
+ assert.equal(g.issueGather(ore),0);
+ assert.equal(project.actorId,u.id,'a refusal must keep the original paid worker');
+ assert.equal(project.work.progress,17);
+ assert.equal(u.order,order);assert.equal(g.tribe(0).wood,wood);
+ assert.match(g.state.banner,/all iron mining places/i);
+ assert.equal(commandDiagnostics(g).accepted,0);
+ assert.deepEqual(miners.map(miner=>miner.node),[ore,ore]);
+
+ const restored=decodeGame(encodeGame(g)),resident=restored.state.units.find(person=>person.id===u.id);
+ assert.equal(resident.haulageWork.progress,17);
+ assert.equal(restored.state.haulageProjects[0].actorId,u.id);
+ const [first,second]=miners.map(miner=>restored.state.units.find(person=>person.id===miner.id));
+ const sameOre=restored.state.iron.find(resource=>resource.id===ore.id);
+ first.order='hold';first.node=null;
+ restored.clearSelect();restored.selectEntity(resident);
+ assert.equal(restored.issueGather(sameOre),1);
+ assert.equal(resident.node,sameOre);assert.equal(second.node,sameOre);
+ assert.equal(restored.state.haulageProjects[0].work.paused,true);
+ assert.equal(restored.state.haulageProjects[0].work.progress,17);
+ assert.equal(restored.tribe(0).wood,wood);
+});
 test('refused Iron does not take over first-person hands or report helpers',()=>{
  const {g,u}=fixture();g.tribe(0).age=1;u.order='return';u.carryType='wood';u.carry=2;
  const helper=g.spawnUnit('worker',u.x+1,u.z,0);helper.order='idle';delete helper.maturesAt;
