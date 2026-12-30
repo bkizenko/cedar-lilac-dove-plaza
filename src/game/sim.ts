@@ -405,7 +405,7 @@ import {inHost,breakingAway,bluntHand,strickenNotKilled,fallWounded,battleAI,tic
 import {wearFarmTool} from './farmTools';
 import {campFallen} from "./raiderCampAttack";
 import {campaignsAgainst} from "./rivalInvasion";
-import {armyResting,callUp} from "./soldierLife";
+import {armyResting,callUp,standDownKeepArms} from "./soldierLife";
 import {townBlow,leaveToFire,burnOrder} from "./townWar";
 import {toolBite,toolBlow,toolReach,wearToolArm} from "./toolWeapons";
 import {plannedFoodRoom,storeStep} from "./storePlanning";
@@ -3578,9 +3578,31 @@ export class Game {
     );
   }
 
-  assignJob(job: ResKind | "hold" | "hunt" | "drill" | "rest" | "auto") {
+  assignJob(job: ResKind | "hold" | "hunt" | "drill" | "rest" | "auto", {sendSoldiersToWork=false}={}) {
+    const selected=this.selectedUnits();
+    // A rejected order must leave duties, goods and queued work with their current owners.
+    if(job==="iron"&&selected.length){
+      const gate=resolveGate(this,0,'mine:iron');
+      const reason=gate===undefined&&(this.tribe(0)?.age??0)<2?"Iron waits on the Iron Age":gate;
+      if(reason!=null){this.banner(reason,gate===undefined?1.7:3);return reason;}
+    }
+    if(job==="drill"&&selected.some(u=>u.type==="worker")){
+      if(this.tribe(0).age<1){
+        const reason="Villagers hunt and defend together. Dedicated soldiers require the Bronze Age.";
+        this.banner(reason,3);return reason;
+      }
+      if(reserveSeconds(this,0)<420){
+        const reason="Drill waits on a food surplus. Eat first, then train.";
+        this.banner(reason,2);this.onSfx("invalid");return reason;
+      }
+    }
     const civilianOrder=job!=="hold"&&job!=="rest"&&job!=="drill";
-    let units = this.selectedUnits().filter(u=>civilianOrder
+    if(sendSoldiersToWork&&civilianOrder&&!this.fieldOnly){
+      // Borrowed arms stay on the civilian return path, even while custody delays it.
+      const civilians=selected.some(u=>u.militia?u.demobilizing||u.emergency?.autoArmed||u.returnAfterCombat:u.type==='worker');
+      if(selected.length&&!civilians)standDownKeepArms(this,selected);
+    }
+    let units = selected.filter(u=>civilianOrder
       ? civilianWorkEligible(this,u)||(job==="hunt"&&u.militia)
       : u.type==="worker");
     if (!units.length) {
@@ -3601,11 +3623,6 @@ export class Game {
       return acceptWorkerCommand(this,u,`assign:${job}`);
     });
     if (!units.length) return;
-    if(job==="iron"){
-      const gate=resolveGate(this,0,'mine:iron');
-      if(gate!=null){this.banner(gate,3);return;}
-      if(gate===undefined&&(this.tribe(0)?.age??0)<2){this.banner("Iron waits on the Iron Age",1.7);return;}
-    }
     // Update the saved job without cancelling the alarm, movement or weapon loan.
     if(civilianOrder){
       const next=job==="auto"?null:job==="hunt"?"food":job;
@@ -3657,15 +3674,6 @@ export class Game {
       return;
     }
     if (job === "drill") {
-      if (this.tribe(0).age < 1) {
-        this.banner("Villagers hunt and defend together. Dedicated soldiers require the Bronze Age.", 3);
-        return;
-      }
-      if (reserveSeconds(this, 0) < 420) {
-        this.banner("Drill waits on a food surplus. Eat first, then train.", 2);
-        this.onSfx("invalid");
-        return;
-      }
       for (const u of units) {
         if (isDependent(this, u)) continue;
         this.interruptMission(u);

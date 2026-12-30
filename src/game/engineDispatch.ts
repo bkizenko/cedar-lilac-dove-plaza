@@ -518,13 +518,8 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    }
    case 'found-wonder':{const r=foundWonder(g,0,command.family as never,{...(command.x!==undefined&&command.z!==undefined?{site:{x:command.x,z:command.z}}:{}),...(command.look?{look:command.look}:{})});return r.ok?{accepted:true,reason:`Work begins on a ${wonderLabel(command.family)}`}:no(r.reason);}
    case 'assign-job':{if(!selection.selectedUnitIds.length)return no('Select an adult first');applyEngineSelection(g,selection);
-    // Temporary defenders take work through the normal civilian return, including when custody delays it.
-    if(!g.fieldOnly&&!['hold','rest','drill'].includes(command.job)){
-     const own=g.selectedUnits();
-     const civilians=own.some(u=>u.militia?u.demobilizing||u.emergency?.autoArmed||u.returnAfterCombat:u.type==='worker');
-     if(own.length&&!civilians)standDownKeepArms(g,own);
-    }
-    g.assignJob(command.job);const ids=new Set(selection.selectedUnitIds),job=command.job;const ok=g.state.units.some(u=>ids.has(u.id)&&(u.nextManualJob===job|| (job==='auto'||job==='rest'?!u.jobLock:job==='hold'?u.order==='hold':job==='drill'?u.drill!==undefined:u.jobLock&&u.job===(job==='hunt'?'food':job))));return{accepted:ok,reason:ok?'Order issued':g.state.banner||'No selected adult can take this order'};}
+    const job=command.job,blocked=g.assignJob(job,{sendSoldiersToWork:true});if(blocked!==undefined)return no(blocked);
+    const ids=new Set(selection.selectedUnitIds),ok=g.state.units.some(u=>ids.has(u.id)&&(u.nextManualJob===job|| (job==='auto'||job==='rest'?!u.jobLock:job==='hold'?u.order==='hold':job==='drill'?u.drill!==undefined:u.jobLock&&u.job===(job==='hunt'?'food':job))));return{accepted:ok,reason:ok?'Order issued':g.state.banner||'No selected adult can take this order'};}
    case 'mine-node':{const r=mineInspectedNode(g,command.ore,command.nodeId);g.banner(r.reason,4);return {accepted:r.ok,reason:r.reason};}
    case 'make-camp':{const r=makeCamp(g,command.unitIds);g.banner(r.reason,4);return r;}
    case 'leave-camp':{const n=leaveOwnCamp(g,command.buildingId);return{accepted:n>0,reason:n?'They are coming home':'Nobody lives there'};}

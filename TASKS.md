@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 29 · Unavailable Iron and Drill orders preserve patrol duty.** On `75f38a7`, a rejected Iron order removed a lone patrol, a stale Iron lock reported a new rejection as accepted, and blocked Drill cleared another patrol. The command now validates era, method, and Drill food requirements before changing duties, assignments, or weapon custody. Valid paid-soldier work and the temporary defender return still work. The mature C00 and C01 gates remain open.
+
 **Dec 29 · A new civilian order respects the defender’s borrowed weapon.** On `f4fc136`, the new soldier-to-work shortcut turned a solo returning borrower into a reservist and cleared another borrower’s active alarm. A selection with a temporary defender now uses the existing civilian job and weapon-return path. The mature two-town C00 replay and C01 remain open. The separate naval gun-feedback candidate is staged at `6cd60a5` with native coverage and still needs browser and release verification.
 
 **Dec 29 · The Cog’s stairs have a clear landing.** On `ec4f75b`, descending into the Cog placed the player inside the rendered stairs. The same landing is now used by players and boarders, and the treads block walking from the hold. Native checks cover reachable berths, food and hatch exits across the battle fleet, boarding combat and house entrances. The full ship-walk request stays open. Coordinate premature firing feedback next, then test the rails of tall holds such as the carrier. Mature C00 and the C01 matrix remain open.
