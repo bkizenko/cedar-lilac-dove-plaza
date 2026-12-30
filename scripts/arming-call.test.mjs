@@ -1,6 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {encodeGame,decodeGame,openGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';import {ARMING_CALL_RULES,armingCallStatus,nearStores,tickArmingCall,weaponStockReport,weaponStockText} from '../src/game/armingCall.ts';
 import {defenceThreat,tickAutoDefence} from '../src/game/autoDefence.ts';
+import {tickRuins} from '../src/game/ruinsWorld.ts';
 function fixture(){const g=new Game();g.reset(42,10,{size:1040,layout:'pangaea'});g.enterIsland();g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.state.campSites=[{team:0,x:0,z:30}];g.state.units=[];g.state.buildings=[g.makeBld('hut',0,40,0)];for(const k of ['trees','stones','copper','iron','forage','fish','wildlife'])g.state[k]=[];g.state.autoWorkEnabled=false;g.state.conflict='quiet';g.state.visitorTimer=900;g.state.weather='clear';g.state.weatherT=10000;Object.assign(g.tribe(0),{spears:2,bows:1,blades:0});g.rebuildWalk();g.vision.fill(2);return g;}
 function resident(g,x,z=30){const u=g.spawnUnit('worker',x,z,0);u.y=4;u.order='hold';u.jobLock=true;return u;}
 function drive(g,seconds,until=()=>false){const end=g.state.time+seconds;let n=0;while(g.state.time<end&&!until()&&n++<20000){g.state.paused=false;g.step(.1);}assert.deepEqual(g.simulationErrors,[]);}
@@ -238,6 +239,62 @@ test('a caller without a reachable pickup resumes actual Food work',()=>{
  assert.equal(walker.militia,false);
  console.log('unreachable muster food',JSON.stringify({actor:walker.id,hall:hall.id,food:receipt().amount,at:receipt().timeSeconds,stock:r.tribe(0).spears}));
  validateGameSnapshotForWrite(encodeGame(r));
+});
+function armPastRuins(){
+ const g=fixture(),worker=resident(g,-46),warehouse=g.makeBld('warehouse',-15,30,0);
+ warehouse.hp=0;g.state.buildings.push(warehouse);g.world.megaliths=[];
+ g.dayPhase=()=>.5;g.state.raidT=g.state.birthT=g.state.calamityT=1e9;
+ Object.assign(g.tribe(0),{spears:1,bows:0,food:4000,foodLots:{provisions:4000}});
+ if(g.tribe(0).survival)g.tribe(0).survival.waterLiters=100;
+ g.state.forage=[{id:g.id(),kind:'forage',x:17,z:30,y:4,amount:80,maxAmt:80,regenT:0,scale:1,rich:1}];
+ g.rebuildWalk();tickRuins(g,5);
+ const site=g.state.ruins.sites.find(s=>s.src===warehouse.id);
+ assert.ok(site);
+ g.selectEntity(worker);g.assignJob('food');
+ assert.equal(g.callToArms(),0);g.clearSelect();
+ assert.equal(armingCallStatus(g).waiting,1);
+ assert.ok(Math.hypot(worker.tx,worker.tz-30)<=9,'the camp waypoint is still usable');
+ return {g,worker,site};
+}
+test('a saved Arm trip past a ruined warehouse keeps its valid camp pickup and returns to Food',()=>{
+ const {g,worker,site}=armPastRuins();
+ const r=continueMuster(g),walker=r.state.units.find(u=>u.id===worker.id),ruin=r.state.ruins.sites.find(s=>s.id===site.id);
+ r.world.megaliths=[];
+ drive(r,30,()=>walker.militia||ruin.loot.some(find=>find.taken));
+ console.log('arm past ruins',JSON.stringify({actor:walker.id,ruin:site.id,at:r.state.time,order:walker.order,
+  reason:walker.workReason,stock:r.tribe(0).spears,taken:ruin.loot.filter(find=>find.taken).length}));
+ assert.equal(walker.militia,true);assert.equal(walker.called?.foodRole,true);
+ assert.equal(ruin.loot.filter(find=>find.taken).length,0);
+ assert.equal(r.tribe(0).spears,0);assert.equal(armingCallStatus(r).waiting,0);
+ const resumed=continueMuster(r),civilian=resumed.state.units.find(u=>u.id===worker.id);
+ const receipt=()=>resumed.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===civilian.id&&e.resource==='food');
+ drive(resumed,230,()=>!!receipt());
+ assert.ok(receipt());
+ assert.deepEqual([civilian.job,civilian.jobLock,civilian.foodRole,civilian.militia,civilian.reserve?.type,resumed.tribe(0).spears],
+  ['food',true,true,false,'spearman',0]);
+ console.log('ruin bypass food',JSON.stringify({actor:civilian.id,food:receipt().amount,at:receipt().timeSeconds}));
+ validateGameSnapshotForWrite(encodeGame(resumed));
+});
+test('an explicit Move to the ruin replaces Arm and still delivers finite salvage',()=>{
+ const {g,worker,site}=armPastRuins();
+ const r=continueMuster(g),walker=r.state.units.find(u=>u.id===worker.id),ruin=r.state.ruins.sites.find(s=>s.id===site.id);
+ r.world.megaliths=[];
+ r.selectEntity(walker);r.issueMove(ruin.x,ruin.z);
+ assert.equal(armingCallStatus(r).waiting,0);
+ drive(r,35,()=>walker.order==='return'&&walker.carry>0);
+ assert.equal(walker.order,'return');assert.ok(walker.carry>0);assert.ok(ruin.loot.some(find=>find.taken));
+ const amount=walker.carry,resource=walker.carryType;
+ const receipt=()=>r.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===walker.id&&e.resource===resource);
+ drive(r,35,()=>!!receipt());
+ assert.equal(receipt()?.amount,amount);assert.equal(r.tribe(0).spears,1);assert.equal(walker.militia,false);
+ console.log('explicit ruin salvage',JSON.stringify({actor:walker.id,resource,amount,at:receipt().timeSeconds}));
+});
+test('a living Arm call passes a cairn without losing the saved job',()=>{
+ const {g,worker}=armPastRuins();
+ g.world.megaliths=[{x:-36,z:30,ry:0,cache:'stone',amt:5}];g.looted.clear();
+ drive(g,30,()=>worker.militia||g.looted.has(0));
+ assert.equal(worker.militia,true);assert.equal(worker.called?.foodRole,true);
+ assert.equal(g.looted.has(0),false);assert.equal(g.tribe(0).spears,0);
 });
 function overlappingMusters(){
  const g=fixture(),player=resident(g,60);

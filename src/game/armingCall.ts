@@ -110,6 +110,10 @@ function releaseArmingWalker(g:Game,u:Unit,reason:string){
 }
 const ARM_WALK='Walking to the stores to take up arms';
 const ARM_ARRIVAL='At your destination — waiting for orders';
+export function isArmingWalk(g:Game,u:Unit){
+ return u.order==='move'&&u.stationOnArrival===true&&u.workReason===ARM_WALK&&!u.emergency&&
+  armingCalls(g.state).some(call=>call.team===u.team&&call.until>g.state.time&&call.ids.includes(u.id));
+}
 function missingArmingRoute(u:Unit,stores:readonly SupplyDrop[]){
  return !stores.some(store=>Math.hypot(u.tx-store.x,u.tz-store.z)<armingRadius(store));
 }

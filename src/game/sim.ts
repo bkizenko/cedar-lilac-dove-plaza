@@ -293,7 +293,7 @@ import {stepField} from './fieldStep';
 import {guardTurns,handForce,noticeShare} from './fighterHands';
 import {tickFocusMode} from './focusModes';
 import {tickLighting,isLit} from './lighting';
-import {ARMING_CALL_RULES,armingDestination,armingStores,completeWeaponKit,readyWeapon,nearStores,armEligible,armFromStock,weaponStockTotal,rememberArmingCall,armingCallStatus,armingWalkersForReissue,removeArmingCaller,tickArmingCall} from './armingCall';
+import {ARMING_CALL_RULES,armingDestination,armingStores,completeWeaponKit,readyWeapon,nearStores,armEligible,armFromStock,weaponStockTotal,rememberArmingCall,armingCallStatus,armingWalkersForReissue,removeArmingCaller,tickArmingCall,isArmingWalk} from './armingCall';
 import {massRaidAI} from './massRaid';
 import {applyLaborPriority} from "./labor";
 import {noWayIn,reportNoWay,buildingCost,planStatus,siteBlockedWords,fundConstructionPlans,orderConstruction,directedConstruction,assignPlacedConstruction} from "./construction";
@@ -5795,9 +5795,10 @@ export class Game {
       return;
     }
     if (u.order === "move") {
-      if (this.lootMegaliths(u)) return;
+      const canSalvage=!isArmingWalk(this,u);
+      if (canSalvage && this.lootMegaliths(u)) return;
       if (this.steer(u, dt) || this.crowdedArrival(u)) {
-        if (this.lootMegaliths(u)) return;
+        if (canSalvage && this.lootMegaliths(u)) return;
         u.order = u.stationOnArrival ? "hold" : "idle";
         if (u.stationOnArrival) u.workReason = "At your destination — waiting for orders";
         // Keep a requested station distinct from an idle camp hold until the next command.
