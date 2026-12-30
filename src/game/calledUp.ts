@@ -10,7 +10,7 @@ import {isDependent} from './settlement';
 /** People called to arms by the player, and the work they left. Whichever button called them, those who get no order and see no enemy go back to that work,
  * the weapon kept at home. A raid can carry this same assignment until the physical return. */
 type CivilianWork=Pick<Unit,'job'|'foodRole'>&{jobLock:boolean};
-export type CalledUp=CivilianWork&{since:number;/** already shown where to gather */told?:true};
+export type CalledUp=CivilianWork&{since:number;/** absent in older saves */weaponSource?:'stock'|'reserve';/** already shown where to gather */told?:true};
 export const CALLED_RULES={waitSeconds:45,foeMeters:75,gatherBeyond:14,reviewSeconds:1} as const;
 const R=CALLED_RULES;
 /** The work to come back to: remembered from an earlier call or the horn, otherwise what they do now. */
@@ -20,8 +20,8 @@ export function workOf(u:Unit):CivilianWork{
  if(work.job==='food'&&!u.huntOnly&&(u.called?.foodRole||u.foodRole))work.foodRole=true;
  return work;
 }
-export function callAway(g:Game,u:Unit,work:CivilianWork){if(u.team!==0)return;u.called={...work,since:g.state.time};u.jobLock=false;}
-export function validCalledUp(u:Pick<Unit,'called'>):boolean{const c=u.called;return c===undefined||!!c&&typeof c==='object'&&(c.job===null||typeof c.job==='string'&&c.job.length<24)&&typeof c.jobLock==='boolean'&&Number.isFinite(c.since)&&(c.told===undefined||c.told===true)&&(c.foodRole===undefined||c.foodRole===true&&c.job==='food');}
+export function callAway(g:Game,u:Unit,work:CivilianWork,weaponSource:NonNullable<CalledUp['weaponSource']>){if(u.team!==0)return;u.called={...work,since:g.state.time,weaponSource};u.jobLock=false;}
+export function validCalledUp(u:Pick<Unit,'called'>):boolean{const c=u.called;return c===undefined||!!c&&typeof c==='object'&&(c.job===null||typeof c.job==='string'&&c.job.length<24)&&typeof c.jobLock==='boolean'&&Number.isFinite(c.since)&&(c.told===undefined||c.told===true)&&(c.foodRole===undefined||c.foodRole===true&&c.job==='food')&&(c.weaponSource===undefined||c.weaponSource==='stock'||c.weaponSource==='reserve');}
 /** Reasons an armed villager carries when nobody has told them what to do next. Saves from before calls were remembered hold people stuck with one of these. */
 const unasked=/^(Armed civilian|Back under arms|Danger passed|Returning to village work|Militia defending|Alarm|Defense horn|Gathering|Rallied)/;
 const seen=new WeakMap<Unit,number>(),reviewed=new WeakMap<Game,number>();

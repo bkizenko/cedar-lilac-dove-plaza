@@ -2045,10 +2045,10 @@ export class Game {
     const pool = candidates ?? (selected.length ? selected : this.state.units);
     // Those who keep arms at home come first.
     const ready=(candidates?this.state.units:pool).filter(u=>u.team===team&&u.reserve).slice(0,limit===Infinity?undefined:limit),left0=new Map(ready.map(u=>[u,workOf(u)]));
-    n+=callUp(this,ready);if(!candidates)for(const u of ready)if(!u.reserve)callAway(this,u,left0.get(u)!);
+    n+=callUp(this,ready);if(!candidates)for(const u of ready)if(!u.reserve)callAway(this,u,left0.get(u)!,'reserve');
     if(!candidates)for(const u of pool)if(u.team===team&&u.militia&&completeWeaponKit(this,u))n++;
     const workers = pool.filter(u => armEligible(this,u,team,false)&&nearStores(this,u));
-    for (const u of workers) { if (n >= limit || !weaponStockTotal(this,team)) break; const work=workOf(u);this.interruptMission(u); if (!armFromStock(this,u,team)) break; if(!candidates)callAway(this,u,work);n++; }
+    for (const u of workers) { if (n >= limit || !weaponStockTotal(this,team)) break; const work=workOf(u);this.interruptMission(u); if (!armFromStock(this,u,team)) break; if(!candidates)callAway(this,u,work,'stock');n++; }
     // Adults who are not at the stores yet walk there and arm themselves on arrival (no second press needed).
     const left = Math.min(weaponStockTotal(this,team), limit - n);
     if (left > 0) {
@@ -2058,7 +2058,7 @@ export class Game {
       if (far.length) {
         const camp=this.campOf(team);
         far.forEach((u,i)=>{
-          const work=workOf(u);this.interruptMission(u);if(!candidates)callAway(this,u,work);
+          const work=workOf(u);this.interruptMission(u);if(!candidates)callAway(this,u,work,'stock');
           const spot=stores.length?stores.reduce((a,b)=>{const at=doors.get(u)??u;return Math.hypot(at.x-b.x,at.z-b.z)<Math.hypot(at.x-a.x,at.z-a.z)?b:a;}):camp;
           const a=i*2.4,r=4+1.4*Math.floor(i/6),door=doors.get(u),x=spot.x+Math.cos(a)*r,z=spot.z+Math.sin(a)*r,free=!door||this.walkable(x,z)&&this.workBoard.connected(this,u.x,u.z,x,z);
           u.tx=free?x:door!.x;u.tz=free?z:door!.z;u.pillage=-1;u.stationOnArrival=true;
