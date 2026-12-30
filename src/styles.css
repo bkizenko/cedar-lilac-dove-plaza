@@ -244,6 +244,14 @@ canvas:focus-visible {
   width: 60%;
   accent-color: var(--color-bronze);
 }
+.hw-ult-strip>div{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;padding:.45rem .8rem;border:1px solid rgb(248 113 113 / .7);border-radius:.5rem;background:rgb(69 10 10 / .92);color:#fee2e2}
+.hw-ult-strip button{padding:.25rem .7rem;border:1px solid rgb(252 165 165 / .75);border-radius:.4rem;cursor:pointer}
+.hw-ult-strip button:hover{background:rgb(255 255 255 / .12)}
+.ultimatum-dialog .ultimatum-choice{display:grid;gap:.15rem;width:100%;margin:.55rem 0;padding:.7rem .9rem;text-align:left;border:1px solid rgb(255 255 255 / .28);border-radius:.5rem;background:rgb(255 255 255 / .06);cursor:pointer}
+.ultimatum-dialog .ultimatum-choice:hover:enabled{background:rgb(255 255 255 / .13)}
+.ultimatum-dialog .ultimatum-choice:disabled{opacity:.5;cursor:default}
+.ultimatum-dialog .ultimatum-choice span{opacity:.8}
+.ultimatum-dialog .ultimatum-later{margin-top:.3rem;padding:.4rem .9rem;opacity:.85}
 .play-guide a {
   text-decoration: underline;
 }

@@ -25,16 +25,12 @@ export function UltimatumDialog({engine,tick}:{engine:Engine|null;tick?:unknown}
  const mins=Math.floor(p.secondsLeft/60),secs=String(p.secondsLeft%60).padStart(2,'0');
  return <>
   <dialog ref={ref} className="play-guide ultimatum-dialog" aria-labelledby="ultimatum-title" data-ultimatum onCancel={e=>{e.preventDefault();setDismissed(c.id);}}>
-   <h2 id="ultimatum-title" style={{color:'#f1b0a0'}}>{p.rival} sends an ultimatum</h2>
-   <p>Hand over <b>{p.food} food</b> and <b>{p.wood} logs</b>, or face war. You hold {p.holdFood} food and {p.holdWood} logs. {mins}:{secs} left to answer; no answer counts as a refusal.</p>
-   <div style={{display:'grid',gap:'.6rem',margin:'.7rem 0'}}>
-    <section><b>Pay</b><p>The goods leave your stores now. {p.rival} withdraws and keeps the peace for about {p.truceMinutes} minutes.{p.canPay?'':' Your stores cannot cover it.'}</p>
-     <button type="button" disabled={!p.canPay} onClick={()=>answer(true)}>Pay {p.food} food and {p.wood} logs</button></section>
-    <section><b>Refuse</b><p>{p.rival} can march immediately with about {p.hostEstimate} fighters. You have {p.defenders} armed {p.defenders===1?'adult':'adults'}.</p>
-     <button type="button" onClick={()=>answer(false)}>Refuse demand</button></section>
-   </div>
+   <h2 id="ultimatum-title" style={{color:'#f1b0a0'}}>{p.rival} threatens war</h2>
+   <p>They want <b>{p.food} food</b> and <b>{p.wood} logs</b>. You have {p.holdFood} and {p.holdWood}. No answer within {mins}:{secs} means war.</p>
+   <button type="button" className="ultimatum-choice" disabled={!p.canPay} onClick={()=>answer(true)}><b>Pay {p.food} food and {p.wood} logs</b><span>{p.canPay?`Peace for about ${p.truceMinutes} minutes`:'You do not have enough'}</span></button>
+   <button type="button" className="ultimatum-choice" onClick={()=>answer(false)}><b>Refuse</b><span>They can come with about {p.hostEstimate} fighters. You have {p.defenders}</span></button>
    {note&&<p role="status">{note}</p>}
-   <button type="button" onClick={()=>setDismissed(c.id)}>Think it over (the clock keeps running)</button>
+   <button type="button" className="ultimatum-later" onClick={()=>setDismissed(c.id)}>Decide later</button>
   </dialog>
   {!open&&<div role="alert" data-ultimatum-strip className="hw-ult-strip">
    <div className="flex flex-wrap items-center gap-3 rounded-md border border-red-400/70 bg-red-950/90 px-3 py-2 text-sm text-red-100 shadow-lg">

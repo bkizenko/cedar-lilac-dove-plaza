@@ -14,7 +14,7 @@ import {thirst} from './electric/index';
 import {armsWanted} from './electric/air';
 import {ATOMIC_NEEDS,ATOMIC_WORK} from './atomic/work';
 import {INFORMATION_NEEDS,INFORMATION_WORK} from './information/work';
-import {airportIssue,planesWanted,worthAnAirport} from '../liners';
+import {airportIssue,planesWanted,reaches,worthAnAirport} from '../liners';
 import {SOLAR_NEEDS,SOLAR_WORK} from './solar/work';
 
 const n=(c:Look,k:string)=>c.it[k]??0,flows=(c:Look)=>gridOf(c.g,c.team).supply>0,foes=(c:Look)=>peoples(c.g).some(t=>t.id!==c.team&&c.g.isFoe(c.team,t.id));
@@ -73,7 +73,7 @@ const noStrip=new WeakMap<Game['state'],Map<number,number>>();
 export function futureHome(g:Game,team:number,type:string,camp:{x:number;z:number}):{x:number;z:number}|null{
  const seam=FUTURE_SEAMS[type];if(seam)return deposit(g,team,seam)??null;
  if(type==='substation'){const b=outOfReach(g,team);if(!b)return null;const hubs=g.state.buildings.filter(s=>s.team===team&&s.hp>0&&g.finished(s)&&['powerStation','reactor','substation'].includes(s.type)).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)),h=hubs[0];if(!h)return null;const d=Math.hypot(b.x-h.x,b.z-h.z),k=Math.min(.6,(E.gridMetres-18)/d);return{x:h.x+(b.x-h.x)*k,z:h.z+(b.z-h.z)*k};}
- if(type==='airport'){const no=noStrip.get(g.state)?.get(team);if(no!==undefined&&g.state.time<no&&no-g.state.time<=240)return null;for(const r of [62,84,110,140,48,170,200,235])for(let i=0;i<(r>120?24:16);i++){const a=i*Math.PI/(r>120?12:8)+team,p={x:Math.round(camp.x+Math.cos(a)*r),z:Math.round(camp.z+Math.sin(a)*r)};if(g.walkable(p.x,p.z)&&g.workBoard.connected(g,camp.x,camp.z,p.x,p.z)&&!airportIssue(g,p.x,p.z,team)&&!g.placementIssue('airport',p.x,p.z,team))return p;}let m=noStrip.get(g.state);if(!m)noStrip.set(g.state,m=new Map());m.set(team,g.state.time+240);return null;}
+ if(type==='airport'){const no=noStrip.get(g.state)?.get(team);if(no!==undefined&&g.state.time<no&&no-g.state.time<=240)return null;for(const r of [62,84,110,140,48,170,200,235])for(let i=0;i<(r>120?24:16);i++){const a=i*Math.PI/(r>120?12:8)+team,p={x:Math.round(camp.x+Math.cos(a)*r),z:Math.round(camp.z+Math.sin(a)*r)};if(reaches(g,team,p.x,p.z)&&g.walkable(p.x,p.z)&&g.workBoard.connected(g,camp.x,camp.z,p.x,p.z)&&!airportIssue(g,p.x,p.z,team)&&!g.placementIssue('airport',p.x,p.z,team))return p;}let m=noStrip.get(g.state);if(!m)noStrip.set(g.state,m=new Map());m.set(team,g.state.time+240);return null;}
  if(APART.has(type)){for(let i=0;i<8;i++){const a=i*Math.PI/4+team,p={x:camp.x+Math.cos(a)*62,z:camp.z+Math.sin(a)*62};if(g.walkable(p.x,p.z)&&g.workBoard.connected(g,camp.x,camp.z,p.x,p.z))return p;}}
  return camp;
 }

@@ -24,7 +24,7 @@ export type Plane={id:number;team:number;goods?:true;age:number;/** its own airp
  /** in the air or on its way there: since when, to which airport and stand, by which strips */fly?:{since:number;to:number;slot:number;a:Strip;b:Strip};/** the next place, as soon as those who wait are in */bound?:number;/** stands until */wait:number;fire:number;held?:'fuel'|'busy';
  /** a cargo plane: what lies in the hold, and the bargain it flies for */hold?:Freight[];deal?:{to:number;give:Freight;get:Freight;worth:number};runs:number};
 export type Airways={v:1;strips:Strip[];planes:Plane[];/** peoples whose cargo planes trade by themselves: the player says so on the card */open?:number[]};
-export const LINERS={/** nearer than this one walks */least:250,cost:{engineSet:2,steel:6,cloth:2},wood:20,seats:12,/** metres on one measure of motor fuel */fuel:240,stand:12,/** walkers so near an airport are asked */call:85,patience:110,saves:12,/** the cabin's floor over the wheels */floor:1.5,/** a walker's way over land is longer than the straight line */detour:1.25,
+export const LINERS={/** nearer than this one walks */least:220,cost:{engineSet:2,steel:6,cloth:2},wood:20,seats:12,/** metres on one measure of motor fuel */fuel:240,stand:12,/** walkers so near an airport are asked */call:85,patience:110,saves:12,/** the cabin's floor over the wheels */floor:1.5,/** a walker's way over land is longer than the straight line */detour:1.25,
  /** seconds the plane waits once somebody is in */gather:22,/** loads in the hold */room:9,/** seconds between two looks for a bargain */look:20,/** metres that may be cut away or filled up at most, and how far off other buildings must stand */level:6.5,clear:7,links:5} as const;
 export const airwaysOf=(g:Pick<Game,'state'>)=>(g.state as {airways?:Airways}).airways;
 const own=(g:Game)=>((g.state as {airways?:Airways}).airways??={v:1,strips:[],planes:[]});
@@ -53,6 +53,8 @@ export function siteStrip(g:Game,x:number,z:number,ignore=-1):Strip|null{
   s.ka=Math.max(-.045,Math.min(.045,sa/aa));s.kn=Math.max(-.03,Math.min(.03,kn/nn));s.y=mh-s.kn*mn;let up=0,dn=0;for(const [a,q,h] of pts){const e=h-stripY(s,a,q);up=Math.max(up,e);dn=Math.min(dn,e);}
   // half cut, half fill, and well above the water beside it
   s.y+=(up+dn)/2;const work=(up-dn)/2;if(work>LINERS.level||s.y-1.8<sea+.4||rim.some(([a,q,h])=>Math.abs(h-stripY(s,a,q))>LINERS.level+2.5))continue; // no dam across a valley, no wall under a cliff
+  // nobody's walls are left standing over a bank that was cut away under them
+  if(near.some(b=>{const q=ofStrip(s,b),r=Math.max(b.w,b.d)/2,da=Math.max(0,Math.abs(q.a)-STRIP.half-r),dn=Math.max(0,q.n>STRIP.back?q.n-STRIP.back-r:APRON[0]-q.n-r),d=Math.hypot(da,dn);if(d>=STRIP.ramp)return false;const e=stripY(s,Math.max(-STRIP.half,Math.min(STRIP.half,q.a)),Math.max(APRON[0],Math.min(STRIP.back,q.n)));return Math.abs(g.height(b.x,b.z)-e)*(1-d/STRIP.ramp)>1.1;}))continue;
   let trees=0;for(const list of [g.state.trees,g.state.stones])for(const t of list)if(t.amount>0&&Math.abs(t.x-s.x)<50&&Math.abs(t.z-s.z)<50){const q=ofStrip(s,t);if(Math.abs(q.a)<STRIP.half+5&&q.n>APRON[0]-5&&q.n<STRIP.back)trees++;}
   const cost=Math.abs(tilt)*2+Math.abs(slide)*.03+work*3+trees*.08;if(cost<low){low=cost;best=s;}
  }
@@ -98,6 +100,12 @@ export function linksOf(g:Game,b:Building):Building[]{
 export function planesWanted(g:Game,team:number):number{let n=0;for(const b of g.state.buildings)if(b.team===team&&port(g,b.id)){const mine=planesOf(g).filter(p=>p.home===b.id),to=linksOf(g,b);if(to.length&&!mine.some(p=>!p.goods))n++;if(to.some(o=>o.team!==team)&&!mine.some(p=>p.goods))n++;}return n;}
 /** Whether an airport would be of use at all: somebody far enough off, at peace, who could have one. */
 export const worthAnAirport=(g:Game,team:number)=>{const h=g.campOf(team);return g.state.tribes.some(t=>t.id!==team&&t.id!==3&&t.alive&&t.age>=7&&peace(g,team,t.id)&&(s=>!!s&&Math.hypot(s.x-h.x,s.z-h.z)>=LINERS.least)(knownSettlementSite(g,t.id,team)))||g.state.buildings.some(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b)&&Math.hypot(b.x-h.x,b.z-h.z)>=LINERS.least);};
+/** Whether a plane from here would have somewhere to go: the airport of a people at peace, laid out or finished, or else its town, or a town of our own, far enough off. Two peoples that put their airports side by side on the plain between them fly nowhere. */
+export function reaches(g:Game,team:number,x:number,z:number):boolean{
+ const far=(p:{x:number;z:number},more=0)=>Math.hypot(p.x-x,p.z-z)>=LINERS.least+more;let any=false;
+ for(const t of g.state.tribes){if(t.id===team||t.id===3||!t.alive||t.age<7||!peace(g,team,t.id))continue;const ports=g.state.buildings.filter(b=>b.team===t.id&&b.type==='airport'&&b.hp>0);if(ports.length){if(ports.some(b=>far(b)))any=true;continue;}const s=knownSettlementSite(g,t.id,team);if(s&&far(s,30))any=true;}
+ return any||g.state.buildings.some(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&far(b,30));
+}
 /** Whether these trade by plane without being asked each time. */
 export const flysFreely=(g:Game,team:number)=>team!==0||governsItself(g.state,0)||!!airwaysOf(g)?.open?.includes(0);
 function buy(g:Game){

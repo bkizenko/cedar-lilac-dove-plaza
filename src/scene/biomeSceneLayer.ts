@@ -78,6 +78,7 @@ export const DETAILED_GRASS_KINDS:ReadonlySet<string>=new Set(['grass','tallgras
 export function dressingGroundAllowed(game:BiomeSceneGame,x:number,z:number){
  const rules=BIOME_SCENE_RULES,h=game.height(x,z);
  if(Math.abs(x)>game.world.size*.49||Math.abs(z)>game.world.size*.49||h<game.waterAt(x,z)+rules.dryClearanceMetres)return false;
+ if((game.state as {airways?:unknown}).airways&&keptBare(game as never,x,z))return false;
  const grade=Math.max(Math.abs(game.height(x+2,z)-game.height(x-2,z)),Math.abs(game.height(x,z+2)-game.height(x,z-2)))/4;
  if(grade>rules.maximumDressingGrade)return false;
  return !game.state.buildings.some(b=>b.hp>0&&Math.abs(x-b.x)<b.w*.5+rules.buildingMarginMetres&&Math.abs(z-b.z)<b.d*.5+rules.buildingMarginMetres);

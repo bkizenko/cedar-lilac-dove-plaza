@@ -1,5 +1,6 @@
 /** Engines under the carts, for every people. From the Electric age on whoever pulls a sled or a handcart to the stores gets it fitted out there with an engine, once there is an engine set and steel to spare.
  *  It goes faster and holds more, and burns motor fuel; without fuel it is pushed. From the Solar age on it runs on current. */
+import {planesWanted} from './liners';
 import type {Game} from './sim';
 import type {GameState,Unit} from './types';
 import {registerStateSanitizer,registerTickHook} from './extensions';
@@ -11,7 +12,7 @@ export const lorriesWanted=(g:Game,team:number)=>g.tribe(team).age<LORRIES.age?0
 /** At the stores with a load: fuel is taken on, or a cart becomes a lorry. */
 export function atThePump(g:Game,u:Unit){
  const t=g.tribe(u.team);if(!t||t.age<LORRIES.age||u.haulage!=='cart'&&u.haulage!=='sled'||u.haulageWork||u.draftCart)return;const it=items(g,u.team);
- if(!motorOf(u)){const C=LORRIES.cost;if((it.engineSet||0)<C.engineSet||(it.steel||0)<C.steel||!sumAllowed(u))return;it.engineSet-=C.engineSet;it.steel-=C.steel;u.haulage='cart';u.motor=0;g.onSfx('engine',{x:u.x,z:u.z});}
+ if(!motorOf(u)){const C=LORRIES.cost;if((it.engineSet||0)<C.engineSet+/* the engines of a plane that waits for them are not for lorries */2*planesWanted(g,u.team)||(it.steel||0)<C.steel||!sumAllowed(u))return;it.engineSet-=C.engineSet;it.steel-=C.steel;u.haulage='cart';u.motor=0;g.onSfx('engine',{x:u.x,z:u.z});}
  else u.motor=Math.max(0,u.motor!-1);
  if(t.age>=LORRIES.current){u.motor=LORRIES.trips;return;}
  if(u.motor!<1&&(it.motorFuel||0)>=1){it.motorFuel-=1;u.motor=LORRIES.trips;}
