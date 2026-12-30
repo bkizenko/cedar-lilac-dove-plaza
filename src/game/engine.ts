@@ -1733,7 +1733,18 @@ export class Engine {
         if(selected.length)void this.dispatch({kind:'attack',unitIds:selected.map(u=>u.id),targetId:target.id,targetKind:target.kind}).catch(console.error);
         return;
       }
-      const point=this.view.groundAt(cx,cy);if(point&&selected.length)void this.dispatch({kind:'move',unitIds:selected.map(u=>u.id),x:point.x,z:point.z,sent:true}).catch(console.error);return;
+      const point=this.view.groundAt(cx,cy);
+      if(point&&selected.length){
+        if(target?.kind!=='building'&&!selected.every(playerCombatant)){
+          const ore=this.view.pickResource?.(cx,cy,this.game);
+          if(ore?.kind==='iron'){
+            void this.dispatch({kind:'gather-iron',nodeId:ore.id},{selectedUnitIds:selected.map(u=>u.id)}).catch(console.error);
+            return;
+          }
+        }
+        void this.dispatch({kind:'move',unitIds:selected.map(u=>u.id),x:point.x,z:point.z,sent:true}).catch(console.error);
+      }
+      return;
     }
     const g = this.game.selectedBoat!==null ? this.view.waterAt(cx,cy,seaSurfaceY(this.game.world)) : this.view.groundAt(cx, cy);
     if (!g) return;

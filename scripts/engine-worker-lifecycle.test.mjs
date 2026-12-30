@@ -41,3 +41,59 @@ test('real Worker lifecycle preserves original owner, paid Lab goods, metadata-s
   assert.equal(JSON.stringify(f.save),originalText,'authored native source fixture remains unchanged');
  }finally{for(const owner of allHosts)owner.dispose();Game.prototype.step=previous.step;globalThis.localStorage=previous.storage;globalThis.window=previous.window;globalThis.document=previous.document;}
 });
+
+test('worker-host Iron right-click preserves the original paid project when locked',async()=>{
+ const f=nativeDairyVillage(),source=structuredClone(f.save),actor=source.state.units.find(u=>u.id===f.worker);
+ source.state.tribes[0].age=1;
+ const ore=source.state.iron.find(n=>n.amount>0);assert.ok(ore,'fixture needs an existing iron seam');
+ const owner=host();
+ try{
+  await owner.initialize(source);
+  owner.select({selectedUnitIds:[actor.id]});
+  const e=fixture(owner,[owner]);
+  Object.assign(e.view,{pickEntity:()=>null,pickResource:()=>e.game.state.iron.find(n=>n.id===ore.id),groundAt:()=>({x:ore.x,z:ore.z})});
+  e.airClick=()=>false;e.presentationNotice=()=>{};
+  const paid=await e.dispatch({kind:'begin-production',recipe:'fermentMilk',workplaceId:f.hearth,unitId:f.worker});
+  assert.equal(paid.accepted,true,paid.reason);
+  const before=parseStoredSave((await owner.checkpoint()).serialized),initial=before.state.production.projects.find(p=>p.id===paid.projectId);
+  assert.equal(initial.actorId,actor.id);
+  let pending;const dispatch=e.dispatch.bind(e);
+  e.dispatch=(...args)=>(pending=dispatch(...args));
+  e.rightClick(20,20);assert.ok(pending,'the resource click must reach the authoritative worker');
+  const outcome=await pending,after=parseStoredSave((await owner.checkpoint()).serialized);
+  assert.equal(outcome.accepted,false,outcome.reason);assert.match(outcome.reason,/Iron/i);
+  assert.deepEqual(after.state.production.projects.find(p=>p.id===paid.projectId),initial);
+  assert.deepEqual(after.state.tribes[0].items,before.state.tribes[0].items);
+  assert.deepEqual(after.state.units.find(u=>u.id===actor.id),before.state.units.find(u=>u.id===actor.id));
+ }finally{owner.dispose();}
+});
+
+test('worker-host unlocked Iron orders only the captured civilian and never replaces a stale selection',async()=>{
+ const f=nativeDairyVillage(),source=structuredClone(f.save);
+ source.state.tribes[0].age=2;
+ const watcher=source.state.units.find(u=>u.team===0&&u.id!==f.worker&&u.type==='worker');assert.ok(watcher);
+ Object.assign(watcher,{militia:true,standingGuard:true,order:'hold'});
+ const ore=source.state.iron.find(n=>n.amount>0);assert.ok(ore);
+ const owner=host();
+ try{
+  await owner.initialize(source);
+  const command={kind:'gather-iron',nodeId:ore.id};
+  const stale=await owner.dispatch(command,{selectedUnitIds:[999999999,watcher.id]});
+  assert.equal(stale.accepted,false);assert.match(stale.reason,/selected civilian/i);
+  assert.equal(owner.game.state.units.some(u=>u.node?.id===ore.id),false);
+  owner.select({selectedUnitIds:[f.worker,watcher.id]});
+  const e=fixture(owner,[owner]);
+  Object.assign(e.view,{pickEntity:()=>null,pickResource:()=>e.game.state.iron.find(n=>n.id===ore.id),groundAt:()=>({x:ore.x,z:ore.z})});
+  e.airClick=()=>false;e.presentationNotice=()=>{};
+  let pending;const dispatch=e.dispatch.bind(e);
+  e.dispatch=(...args)=>(pending=dispatch(...args));
+  e.rightClick(20,20);assert.ok(pending);
+  const result=await pending;assert.equal(result.accepted,true,result.reason);
+  const raw=parseStoredSave((await owner.checkpoint()).serialized);
+  const assigned=raw.state.units.filter(u=>u.node===`iron:${ore.id}`);
+  assert.deepEqual(assigned.map(u=>u.id),[f.worker]);
+  assert.equal(assigned[0].job,'iron');assert.equal(assigned[0].order,'gather');
+  const guard=raw.state.units.find(u=>u.id===watcher.id);
+  assert.equal(guard.standingGuard,true);assert.equal(guard.militia,true);assert.equal(guard.order,'hold');
+ }finally{owner.dispose();}
+});
