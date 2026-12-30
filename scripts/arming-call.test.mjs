@@ -24,6 +24,56 @@ function continueMuster(g,open=decodeGame){
  r.world.heights.fill(4);r.world.rivers=[];r.world.features=[];r.dayPhase=()=>.5;r.rebuildWalk();
  return r;
 }
+test('reissuing Arm before the expired walk is reviewed lets the original resident deliver food',()=>{
+ const g=fixture(),original=resident(g,60),replacement=resident(g,-53);
+ g.dayPhase=()=>.5;g.state.raidT=g.state.birthT=g.state.calamityT=1e9;
+ const hall=g.makeBld('townhall',0,30,0);g.state.buildings.push(hall);
+ original.homeHall=replacement.homeHall=hall.id;
+ Object.assign(g.tribe(0),{spears:1,bows:0,food:4000,foodLots:{provisions:4000}});
+ if(g.tribe(0).survival)g.tribe(0).survival.waterLiters=100;
+ g.state.forage=[{id:g.id(),kind:'forage',x:36,z:33,y:4,amount:80,maxAmt:80,regenT:0,scale:1,rich:1}];
+ g.rebuildWalk();g.clearSelect();g.selectEntity(original);g.assignJob('food');
+ assert.equal(g.callToArms(),0);assert.equal(original.called?.foodRole,true);
+ g.state.time=g.state.armingCall.until+.1;
+ g.clearSelect();g.selectEntity(replacement);assert.equal(g.callToArms(),0);
+ assert.deepEqual(g.state.armingCall.ids,[replacement.id]);
+ assert.deepEqual([original.order,original.stationOnArrival,original.called,original.job,original.jobLock,original.foodRole],
+  ['idle',undefined,undefined,'food',true,true],'the expired walker must be released before the new call replaces it');
+ const r=continueMuster(g),worker=r.state.units.find(u=>u.id===original.id),other=r.state.units.find(u=>u.id===replacement.id);
+ const receipt=()=>r.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===worker.id&&e.resource==='food');
+ const hasSpear=()=>other.militia||other.reserve?.type==='spearman';
+ drive(r,150,()=>receipt()&&hasSpear());
+ assert.ok(receipt());assert.equal(receipt().storeId,hall.id);
+ assert.equal(worker.foodRole,true);assert.equal(worker.jobLock,true);assert.equal(worker.militia,false);
+ assert.ok(hasSpear());assert.equal(r.tribe(0).spears,0);
+ validateGameSnapshotForWrite(encodeGame(r));
+ console.log('expired call replaced',JSON.stringify({actor:worker.id,replacement:other.id,hall:hall.id,food:receipt().amount,at:receipt().timeSeconds}));
+});
+test('Arm leaves the 201st distant resident on Food until an arming slot opens',()=>{
+ const g=fixture(),cap=ARMING_CALL_RULES.maximumIds;
+ Object.assign(g.tribe(0),{spears:cap+1,bows:0});
+ const first=Array.from({length:cap},(_,i)=>resident(g,70+i%20,20+Math.floor(i/20)*2));
+ const waiting=resident(g,-60);
+ g.clearSelect();g.selectEntity(waiting);g.assignJob('food');g.clearSelect();
+ const originalOrder=waiting.order;
+ assert.equal(waiting.foodRole,true);
+ assert.equal(g.callToArms(),0);assert.equal(armingCallStatus(g).waiting,cap);
+ assert.deepEqual(g.state.armingCall.ids,first.map(u=>u.id));
+ assert.deepEqual([waiting.order,waiting.stationOnArrival,waiting.called,waiting.jobLock,waiting.foodRole],
+  [originalOrder,undefined,undefined,true,true],'an excluded worker must keep the job and order');
+ g.selectEntity(waiting);assert.equal(g.callToArms(),0);
+ assert.equal(waiting.order,originalOrder);assert.equal(waiting.foodRole,true);
+ g.clearSelect();g.selectEntity(first[0]);g.issueMove(first[0].x,first[0].z+5);
+ assert.equal(armingCallStatus(g).waiting,cap-1);assert.equal(first[0].called,undefined);
+ g.clearSelect();g.selectEntity(waiting);assert.equal(g.callToArms(),0);
+ assert.equal(armingCallStatus(g).waiting,cap);assert.equal(waiting.called?.foodRole,true);
+ assert.ok(g.state.armingCall.ids.includes(waiting.id));assert.ok(!g.state.armingCall.ids.includes(first[0].id));
+ assert.equal(g.tribe(0).spears,cap+1);
+ const r=continueMuster(g);
+ assert.equal(armingCallStatus(r).waiting,cap);
+ assert.equal(r.state.units.find(u=>u.id===waiting.id).called?.foodRole,true);
+ assert.equal(r.tribe(0).spears,cap+1);
+});
 function overlappingMusters(){
  const g=fixture(),player=resident(g,60);
  g.state.worldOptions={...g.state.worldOptions,flowFieldVersion:1};
