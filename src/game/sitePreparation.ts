@@ -234,6 +234,14 @@ function recruitClearers(g:Game,b:Building,remaining:ResourceNode[]){
   if(pass.slots<=0)break;
  }
 }
+/** With tractors in the shed nobody grubs out a field by hand for a year: while somebody works on the ground, one of them pulls trees and stones and hauls them to the stores. */
+export const GROUND_MACHINES={/** measures of timber or stone a second */pull:1.1,/** motor fuel for each */fuel:.008} as const;
+function pullWithTractor(g:Game,b:Building,remaining:ResourceNode[],free:Map<number,number>,dt:number){
+ const t=g.tribe(b.team),it=t?.items as Record<string,number|undefined>|undefined;if(!it||dt<=0)return;const left=free.get(b.team)??Math.floor(it.tractor??0);if(left<1||(it.motorFuel??0)<.2){free.set(b.team,left);return;}
+ if(!g.state.units.some(u=>u.sitePreparationId===b.id&&u.hp>0&&Math.hypot(u.x-b.x,u.z-b.z)<Math.max(b.w,b.d)/2+14))return;free.set(b.team,left-1);
+ let can=GROUND_MACHINES.pull*dt;for(const n of [...remaining].sort((x,y)=>x.amount-y.amount||x.id-y.id)){if(can<=0)break;if(!(n.amount>0))continue;if(n.kind==='forage'){can-=1.5;clearWildPlantStanding(g,n);g.state.walkDirty=true;continue;}const got=Math.min(n.amount,can);can-=got;n.amount=n.amount-got<.05?0:n.amount-got;it.motorFuel=Math.max(0,(it.motorFuel??0)-got*GROUND_MACHINES.fuel);
+  if(n.kind==='tree')t.wood+=got;else if(n.kind==='stone')t.stone+=got;if(n.amount===0)g.state.walkDirty=true;}
+}
 export function reviewSitePreparations(g:Game,force=false){
  const clock=preparationClocks.get(g);
  if(!force&&clock?.state===g.state&&clock.next>g.state.time)return;
@@ -242,12 +250,13 @@ export function reviewSitePreparations(g:Game,force=false){
  if(g.state.worldOptions?.flowFieldVersion===1)trimPreparationCrews(g);
  for(const u of g.state.units)if(u.sitePreparationId!==undefined&&(u.hp<=0||!g.state.buildings.some(b=>b.id===u.sitePreparationId&&b.team===u.team&&b.hp>0&&pendingSitePreparation(b))))releaseSitePreparationWorker(g,u);
  // a kitchen first, then ground with a tree or two left on it, then the wide fields: one tree must not hold up an oven for a season
+ const free=new Map<number,number>(),dt=clock&&clock.state===g.state?Math.max(0,Math.min(3,g.state.time-clock.next+1)):0;
  const waiting=g.state.buildings.filter(b=>b.hp>0&&pendingSitePreparation(b)).map((b,i)=>{const status=sitePreparationStatus(g,b);return{b,status,i,turn:b.type==='hearth'||b.type==='oven'?0:status.remaining.length<=2?1:2};}).sort((a,c)=>a.turn-c.turn||a.i-c.i);
  for(const {b,status} of waiting){
   if(!pendingSitePreparation(b)||b.hp<=0)continue;
   if(status.phase==='clearing'){
    if(g.state.worldOptions?.flowFieldVersion===1&&(reviewClearingStall(g,b,status.remaining)||reviewFieldSite(g,b)))continue;
-   recruitClearers(g,b,status.remaining);
+   recruitClearers(g,b,status.remaining);pullWithTractor(g,b,status.remaining,free,dt);
   }else if(status.phase==='ready'){
    b.sitePreparation!.completedAt=g.state.time;
    if(b.type==='farm'){b.build=1;b.hp=b.maxHp;}

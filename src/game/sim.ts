@@ -6268,11 +6268,13 @@ export class Game {
     if(target.kind==='unit'&&!own&&attackerTeam===0&&isRivalTeam(target.team)&&source?.contactAttackTargetId!==target.id&&dmg>=target.hp&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
     // A runner who is caught gives up rather than die, whoever caught them.
     if(target.kind==='unit'&&!own&&isRouted(target)&&source&&attackerTeam!==3&&target.team!==3&&(dmg>=target.hp||target.hp<target.maxHp*.35)&&Math.hypot(source.x-target.x,source.z-target.z)<4&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
-    if(attackerTeam===0&&target.team!==3)this.makeHostile(target.team);
-    if(target.team===0&&attackerTeam!==3)this.makeHostile(attackerTeam);
+    // An arrow or shot meant for a common enemy that strikes a friend in the press is a mishap. It used to set two allies at each other's throats in the middle of their assault.
+    const mishap=!own&&target.kind==='unit'&&(!!bow||!!source&&source.range>=8)&&target.team!==3&&attackerTeam!==3&&!this.isFoe(attackerTeam,target.team)&&(!source||!!source.target&&source.target!==target&&this.isFoe(attackerTeam,source.target.team));
+    if(attackerTeam===0&&target.team!==3&&!mishap)this.makeHostile(target.team);
+    if(target.team===0&&attackerTeam!==3&&!mishap)this.makeHostile(attackerTeam);
     const evidenceSource=source||this.state.buildings.find(b=>b.id===sourceId);
-    if(evidenceSource)recordSocietyAttack(this,evidenceSource,target,Math.min(dmg,target.hp));
-    else if(attackerTeam!==3&&target.team!==3)declareSocietyHostility(this,attackerTeam,target.team);
+    if(evidenceSource&&!mishap)recordSocietyAttack(this,evidenceSource,target,Math.min(dmg,target.hp));
+    else if(!mishap&&attackerTeam!==3&&target.team!==3)declareSocietyHostility(this,attackerTeam,target.team);
     // Most who are struck down in a fight are hurt, not killed: they drop out, their friends see it, and they mend or are taken.
     const down=target.kind==='unit'&&dmg>=target.hp&&!!this.state.combatDoctrine?.counters&&!own&&strickenNotKilled(this,target,!bow&&!!source&&source.range>=8);
     if(down)dmg=Math.max(0,target.hp-Math.max(1,target.maxHp*BATTLE_RULES.woundedHp));

@@ -63,7 +63,8 @@ function lead(g:Game,h:AlliedHost){
   const pts=stagesOf(g,h.id,h,spot),leg=Math.min(h.leg,pts.length-1),p=pts[leg];if(up(p)>=.7||since>R.wait&&up(p)>=.35||since>R.wait*3){h.leg=Math.min(pts.length-1,leg+1);h.at=now;}const to=h.leg>=pts.length-1?spot:pts[h.leg];sendAll(g,l,to,'attackmove','Marching with our allies',hall);return;
  }
  if(h.stage==='camp'){sendAll(g,l,spot,'move','Before the town with our allies',hall);if(dist(heart,spot)>60){h.stage='march';h.at=now;}return;}
- if(Math.floor(now)%4===0){const idle=l.filter(u=>!(u.order==='attack'&&u.target&&u.target.hp>0)&&u.order!=='attackmove'&&u.order!=='return'&&!u.wallStand&&!u.storm);if(idle.length)orderAssault(g,idle,hall);}
+ if(Math.floor(now)%4===0){// nobody hacks at the door of the hall while its people stand behind him with spears
+  const near=foes.length>=2,idle=l.filter(u=>!(u.order==='attack'&&u.target&&u.target.hp>0&&!(near&&u.target.kind==='building'))&&u.order!=='attackmove'&&u.order!=='return'&&!u.wallStand&&!u.storm);if(idle.length)orderAssault(g,idle,near?heartOfHost(foes):hall);}
 }
 const looked=new WeakMap<Game,number>();
 registerTickHook('war:allied',g=>{

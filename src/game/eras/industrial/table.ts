@@ -14,6 +14,9 @@ export const INDUSTRIAL_RECIPE_SPECS={
  millCotton:defineRecipe({name:'Spin and weave cotton by steam',workplace:'cottonMill',inputs:{cotton:12,coal:3},wood:0,water:4,workSeconds:80,outputs:{cloth:14},food:0}),
  millWool:defineRecipe({name:'Spin and weave wool by steam',workplace:'cottonMill',inputs:{cleanWool:12,coal:4},wood:0,water:4,workSeconds:110,outputs:{woolCloth:9},food:0}),
  blowSteel:defineRecipe({name:'Blow pig iron into steel',workplace:'steelworks',inputs:{pigIron:8,coke:1},wood:0,water:0,workSeconds:60,outputs:{steel:7},food:0}),
+ // old iron of every kind goes back into the furnace: how most steel has been made ever since, and how a people without ore of its own gets any
+ meltOldIron:defineRecipe({name:'Melt old iron into steel',workplace:'steelworks',inputs:{ironMetal:12,coke:2},wood:0,water:0,workSeconds:80,outputs:{steel:9},food:0}),
+ recastIron:defineRecipe({name:'Melt old iron for casting',workplace:'ironworks',inputs:{ironMetal:12,coke:2},wood:0,water:0,workSeconds:70,outputs:{pigIron:11},food:0}),
  shortHours:defineRecipe({name:'Agree on shorter hours',workplace:'workersHall',inputs:{},wood:1,water:0,workSeconds:40,outputs:{},food:0}),
  payHands:defineRecipe({name:'Raise pay and end the strike',workplace:'workersHall',inputs:{coins:12},wood:0,water:0,workSeconds:30,outputs:{},food:0}),
  breakStrike:defineRecipe({name:'Break the strike with armed men',workplace:'workersHall',inputs:{},wood:0,water:0,workSeconds:30,outputs:{},food:0}),

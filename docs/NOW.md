@@ -852,3 +852,12 @@ Not done: plain words in the deep screens.
 - Correction to the fifty-fourth update: roads and rail were built in those runs (four roads and two rail lines in one, two roads and a rail line in the other). The report looked at the wrong column.
 - Solar start: all three peoples have a spaceport, two of the AI peoples and the player an airport. No ship has left yet.
 - Open: a host of 24 loses against a town of 12 (allied-hosts test 1, old); second people of the Atomic start stays near 56 people.
+
+## Fifty-sixth update (late starts at ages 8, 9 and 10)
+
+- 08:11 Boris: "Why smaller armies and slower modernization???" Answer: modernization is faster, not slower. Smaller armies was the wrong cure for hunger and is taken back: a third of the grown people in peace again, and a well-fed people always keeps nearly that many. He wants bigger armies: do not cut them again; feed them.
+- Fields: clearing trees by hand took most of a year, so a people in the woods starved. With a tractor and fuel in the shed they are pulled in a fraction of it. The second people on seed 4204 has 99 people where it had 56.
+- Allies fought each other: one arrow that went astray in the press set them at war in the middle of their assault. A mishap is no longer a declaration of war (the same between the player and his friends). Allies also turn on the defenders before they hack at the hall. `allied-hosts` 4 of 4, broken for a long time.
+- Steel: a late start had no way to make any, so planes, lorries and ships stopped when the first store was used up. Steelworks are among the first works now; old iron is melted into steel, and into iron for casting; hands go for iron when it runs low.
+- Planes fly from the Atomic start: all three peoples own one. AI peoples founded one and two colonies from the Solar start.
+- Open: the iron seams of a world run dry within a year or two of late play; there must be deep mines for iron.

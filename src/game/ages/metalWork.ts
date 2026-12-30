@@ -16,7 +16,7 @@ const big=(c:Look)=>c.done('bloomery')||c.done('blastForge');
 export const METAL_WORK:Readonly<Record<string,Batch[]>>={
  kiln:[{recipe:'smeltCopper',want:c=>n(c,'copperOre')>=8&&copperWanted(c)},{recipe:'cokeCoal',want:c=>n(c,'coke')<20&&n(c,'coal')>=16&&(c.done('ironworks')||c.done('steelworks'))}],
  forge:[{recipe:'consolidateIron',want:c=>!big(c)&&n(c,'ironBloom')>=4&&ironWanted(c)},{recipe:'smeltIron',want:c=>!big(c)&&n(c,'ironOre')>=8&&n(c,'ironBloom')<12&&ironWanted(c)}],
- ironworks:[{recipe:'puddleIron',want:c=>n(c,'pigIron')>=14&&ironWanted(c)},{recipe:'castSteamEngine',want:c=>n(c,'steamEngine')<2+Math.floor(c.pop/150)},{recipe:'smeltPigIron',want:c=>n(c,'pigIron')<24}],
+ ironworks:[{recipe:'puddleIron',want:c=>n(c,'pigIron')>=14&&ironWanted(c)},{recipe:'castSteamEngine',want:c=>n(c,'steamEngine')<2+Math.floor(c.pop/150)},{recipe:'smeltPigIron',want:c=>n(c,'pigIron')<24},{recipe:'recastIron',want:c=>n(c,'pigIron')<24&&n(c,'ironOre')<8&&c.iron>=60&&!ironWanted(c)}],
  brickworks:[{recipe:'fireBricks',want:c=>n(c,'brick')<(c.g.tribe(c.team).age>=6?50:24)}],
  colliery:[{recipe:'windDeepCoal',want:c=>n(c,'coal')<40+c.pop*.2}],
 };

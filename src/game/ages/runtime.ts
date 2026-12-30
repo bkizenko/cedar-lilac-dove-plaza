@@ -22,7 +22,7 @@ import {foodInventory} from '../pantry';
 import {ageCostFor} from '../ladder/ladderE';
 import {societyMaySpend} from '../societyRuntime';
 import {autoMayStartBuilding,wallSite} from '../autoScope';
-import {ironOreEnabled} from '../ironMetallurgy';
+import {ironOreEnabled,knownIronSources} from '../ironMetallurgy';
 import {CHARCOAL_RULES} from '../charcoal';
 import {AGE_BUILDINGS,AGE_RULES as R,AGE_SERVICES,AGE_TYPES,isAgeBuilding,isAgeService,type AgeBldType,type AgeServiceId} from './table';
 import type {AgeRecipe} from './recipes';
@@ -172,10 +172,11 @@ function newestFirst(age:number):readonly AgeBldType[]{
  if(age<6)return AGE_TYPES;let o=orders.get(age);if(!o){const of=(x:AgeBldType)=>AGE_BUILDINGS[x].age??0;orders.set(age,o=AGE_TYPES.map((x,i)=>[x,i] as const).sort((a,b)=>of(b[0])-of(a[0])||a[1]-b[1]).map(e=>e[0]));}return o;
 }
 /** What everything else of the late ages hangs on: iron, bricks, current, engines. A people that was taught them on the way has them; one that lost them, or began late, builds them like any other house. */
-const BACKBONE:readonly {type:'ironworks'|'powerStation'|'machineShop'|'brickworks'|'telegraphOffice';age:number;need:Need}[]=[
+const BACKBONE:readonly {type:'steelworks'|'ironworks'|'powerStation'|'machineShop'|'brickworks'|'telegraphOffice';age:number;need:Need}[]=[
  {type:'powerStation',age:7,need:c=>c.pop>=20&&(c.it.dynamo??0)>=1},
  {type:'machineShop',age:7,need:c=>c.pop>=22&&(c.it.copperWire??0)>=3&&gridOf(c.g,c.team).supply>0},
  {type:'ironworks',age:6,need:c=>c.pop>=20&&((c.it.coke??0)>=4||(c.it.coal??0)>=16)},
+ {type:'steelworks',age:6,need:c=>c.pop>=30&&(c.it.steamEngine??0)>c.has('cottonMill')+c.has('steelworks')&&(c.it.coke??0)>=4&&((c.it.pigIron??0)>=16||c.iron>=100)},
  {type:'brickworks',age:6,need:c=>c.pop>=36&&(c.it.brick??0)<40&&(c.it.clay??0)>=8},
  {type:'telegraphOffice',age:7,need:c=>c.pop>=45&&(c.it.telegraphSet??0)>=1&&c.done('machineShop')},
 ];
@@ -223,7 +224,7 @@ export function planAgeBuilding(g:Game,team:number):AgeBldType|null{
 /* ---------------- work ---------------- */
 /** The recipes of older shops may be named too (eras/work.ts). */
 export type Batch={recipe:AgeRecipe|LadderWork;want:Need};
-type LadderWork='drawCopperWire'|'castDynamo'|'makeArcLamp'|'smeltCopper'|'cokeCoal'|'consolidateIron'|'smeltIron'|'puddleIron'|'castSteamEngine'|'smeltPigIron'|'fireBricks'|'windDeepCoal';
+type LadderWork='drawCopperWire'|'castDynamo'|'makeArcLamp'|'smeltCopper'|'cokeCoal'|'consolidateIron'|'smeltIron'|'puddleIron'|'castSteamEngine'|'smeltPigIron'|'fireBricks'|'windDeepCoal'|'recastIron';
 const bare=(c:Look,...tools:string[])=>tools.reduce((n,k)=>n+(c.it[k]??0),0);
 /** Nails and tools leave the last charcoal to an armoury that still has swords to forge. */
 const coalFree=(c:Look)=>!(c.has('armoury')&&swords(c)<soldiersWanted(c))||(c.it.charcoal??0)>=5;
@@ -302,6 +303,16 @@ export function workAgeBuildings(g:Game,team:number):ProductionRecipe|null{
 }
 /** People to one more batch begun at each look: a city's shops do not wait in one line. */
 const STARTS=120;
+/** The ages of steel live on iron: when the store runs low a few hands go to the nearest seam they know, one in twenty-five. */
+export const IRON_CREW={keep:120,each:.6,peoplePerHand:25,most:8,reach:280} as const;
+export function sendForIron(g:Game,team:number):number{
+ const t=g.tribe(team),pop=g.popNow(team);if(t.age<6||g.state.away||(t.iron||0)+((t.items??{}).ironOre??0)>=IRON_CREW.keep+pop*IRON_CREW.each||reserveSeconds(g,team)<AGE_PLAN.workReserve)return 0;
+ const want=Math.min(IRON_CREW.most,Math.ceil(pop/IRON_CREW.peoplePerHand)),out=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.job==='iron').length;if(out>=want)return 0;
+ const c=g.campOf(team),seams=knownIronSources(g,team).filter(n=>Math.hypot(n.x-c.x,n.z-c.z)<=IRON_CREW.reach&&g.workBoard.connected(g,c.x,c.z,n.x,n.z)).sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z));if(!seams.length)return 0;
+ const n=seams[0],hands=g.state.units.filter(u=>spare(g,u,team)&&u.job!=='food').sort((a,b)=>Math.hypot(a.x-n.x,a.z-n.z)-Math.hypot(b.x-n.x,b.z-n.z)).slice(0,want-out);
+ for(const u of hands){g.interruptMission(u);u.node=n;u.job='iron';u.jobLock=false;u.order='gather';u.tx=n.x;u.tz=n.z;u.workReason='Going for iron';g.invalidateRoute(u);}
+ if(hands.length)g.workBoard.reset();return hands.length;
+}
 /** A paid site that nobody has worked on for two minutes is given hands again. People take the site nearest to them, so one that lies farther out was never begun while nearer ones kept coming. */
 const FORGOTTEN=120,idleSites=new WeakMap<Building,{build:number;at:number}>();
 function rememberSites(g:Game,team:number){
@@ -315,5 +326,5 @@ registerTickHook('ages:buildings',g=>{
  const s=g.state;let c=clocks.get(s);if(!c)clocks.set(s,c={build:0,work:0});if(s.time<c.work)return;
  const build=s.time>=c.build;c.work=s.time+AGE_PLAN.workEvery;if(build)c.build=s.time+AGE_PLAN.buildEvery;
  for(const t of s.tribes){if(!t.alive||t.id===3||t.age<1||t.id===0&&s.autoWorkEnabled!==true)continue;
-  g.quietly(()=>{for(let n=1+Math.floor(g.popNow(t.id)/STARTS);n>0&&workAgeBuildings(g,t.id);n--);if(build){rememberSites(g,t.id);planAgeBuilding(g,t.id);}});}
+  g.quietly(()=>{for(let n=1+Math.floor(g.popNow(t.id)/STARTS);n>0&&workAgeBuildings(g,t.id);n--);if(build){rememberSites(g,t.id);sendForIron(g,t.id);planAgeBuilding(g,t.id);}});}
 });

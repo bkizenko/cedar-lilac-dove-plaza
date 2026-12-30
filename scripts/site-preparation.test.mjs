@@ -22,3 +22,14 @@ test('site clearers keep clearing when the stores are already full, so the build
  for(let i=0;i<400&&(rock.amount>0||u.carry>0);i++){g.state.time+=.1;g.navBudget=4;g.workerAI(u,.1);assert.doesNotMatch(String(u.workReason||''),/Stores full/);}
  assert.equal(rock.amount,0,'the reserved site is cleared even though the stone store is full');assert.equal(sitePreparationStatus(g,b).phase,'ready');assert.equal(g.tribe(0).stone,full+2,'the cleared stone is delivered, never destroyed');
 });
+test('with a tractor, fuel and somebody on the ground a field is cleared far sooner, and the timber is in the stores; without fuel nothing is pulled',async()=>{
+ const {reviewSitePreparations,GROUND_MACHINES}=await import('../src/game/sitePreparation.ts');
+ for(const fuel of [5,0]){const{g,b,n}=fixture();const tree={...n,id:g.id(),kind:'tree',amount:30,maxAmt:30,x:0,z:0};g.state.trees=[tree];g.state.stones=[];g.state.forage=[];assert.ok(reserveSitePreparation(g,b));g.state.buildings=[b];g.rebuildWalk();const u=g.spawnUnit('worker',0,b.d/2+2,0);u.order='hold';u.sitePreparationId=b.id;const t=g.tribe(0);t.items={tractor:1,motorFuel:fuel};const wood=t.wood;
+  for(let i=0;i<12;i++){g.state.time+=1;u.sitePreparationId=b.id;reviewSitePreparations(g);}
+  if(fuel){assert.ok(tree.amount<=30-GROUND_MACHINES.pull*9,'pulled: '+tree.amount);assert.ok(Math.abs(t.wood-wood-(30-tree.amount))<.01);assert.ok(t.items.motorFuel<fuel);}else assert.equal(tree.amount,30);}
+});
+test('berries and herbs on the ground go down with their own record, so the village can be saved',async()=>{
+ const {reviewSitePreparations}=await import('../src/game/sitePreparation.ts'),{encodeGame,decodeGame}=await import('../src/game/persistence.ts');const g=new Game();g.reset(4204,3);g.enterIsland();g.vision.fill(2);const t=g.tribe(0);Object.assign(t,{wood:900,stone:900,seeds:200,food:3000});t.items={...(t.items??{}),tractor:2,motorFuel:20};
+ const c=g.campOf(0);let site;for(const n of g.state.forage.filter(n=>n.amount>0).sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z)).slice(0,60)){const b=g.makeBld('hut',n.x,n.z,0);b.build=0;if(reserveSitePreparation(g,b)){g.state.buildings.push(b);site=[b,n];break;}}assert.ok(site,'a plant on ground that can be built on');
+ const u=g.state.units.find(u=>u.team===0&&u.type==='worker');for(let i=0;i<20;i++){g.state.time+=1;u.x=site[0].x+site[0].w/2+2;u.z=site[0].z;u.sitePreparationId=site[0].id;reviewSitePreparations(g);}assert.equal(site[1].amount,0);assert.ok(decodeGame(JSON.parse(JSON.stringify(encodeGame(g)))));
+});
