@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 30 · Repeating Arm accounts for store arrivals and weapons already spoken for.** On `b2a954f`, a selected worker was refused at the queue limit even after an earlier caller reached the store. Another repeat called two distant workers for one spear. The ready caller now collects and frees the place on the same press. With the last spear already promised, the other resident keeps locked Food and delivers 40 berries after Continue. Next check whether large-group routes can end outside pickup range, then measure the unequal-force flank under C01. The original mature two-town C00 replay is still open.
+
 **Dec 30 · Repeated Arm orders preserve civilian work at expiry and capacity.** On `20466b9`, repeating Arm before the expiry review stranded the original Food specialist, and a 201st caller lost their job without a queue entry. The original specialist now resumes locked Food and delivers 40 berries after Continue. The extra resident stays at work until a slot opens. The original mature two-town C00 replay stays open. Next check a slot freed by a resident reaching the store, then the unequal-force flank trial under C01.
 
 **Dec 30 · A player Arm order preserves the rival’s walk to the store.** On `d800bb6`, native rival Auto sent a resident for a spear and ordinary player Arm immediately replaced that call. Both walks now survive Continue and collect one spear each from their own society. A newer player Move cancels only the player’s pending walk. The mature two-town C00 case stays open. Next test repeated same-society calls near expiry and the 200-resident limit.

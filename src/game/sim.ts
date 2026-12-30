@@ -2052,7 +2052,8 @@ export class Game {
     // Adults who are not at the stores yet walk there and arm themselves on arrival (no second press needed).
     const pending = armingWalkersForReissue(this,team);
     const slots = ARMING_CALL_RULES.maximumIds - pending.size;
-    const left = Math.min(weaponStockTotal(this,team), limit - n, slots);
+    const stock = weaponStockTotal(this,team);
+    const left = Math.min(stock - pending.size, limit - n, slots);
     if (left > 0) {
       const stores=this.state.buildings.filter(b=>b.team===team&&b.hp>0&&this.finished(b)&&['townhall','warehouse','barracks'].includes(b.type)),doors=new Map<Unit,{x:number;z:number}>();
       // Only stores they can walk to: those overseas, or cut off, are not called.
@@ -2072,6 +2073,7 @@ export class Game {
       }
     }
     if (team===0 && !n && slots<=0) this.banner(`${ARMING_CALL_RULES.maximumIds} villagers are already walking to the stores`,3);
+    else if (team===0 && !n && stock>0 && stock<=pending.size) this.banner("The weapons in store are already spoken for",3);
     else if (team===0 && !n && !armingCallStatus(this,team).waiting) this.banner(left>0?"No free adults are available to arm":"Craft weapons first; the stores are empty",3);
     if (team === 0 && n) this.banner(n + " villagers take up arms", 1.8);
     return n;
