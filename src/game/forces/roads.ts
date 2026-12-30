@@ -63,7 +63,7 @@ export function forcesRoadsTick(g:Game,dt:number){
  let done=false;
  for(const c of routeCorridors(g)){const s=c.surface;if(!s)continue;
   if(s.hands&&s.progress<s.need)continue; // laid by the people sent to it (roadCrews.ts)
-  if(s.progress>=s.need){if(s.rail&&tickRailWork(c,acc)){done=true;if(s.rail.team===0)g.banner?.('Rail laid. A train runs as soon as an engine, 8 pig iron and 24 logs are in store',4);}continue;}
+  if(s.progress>=s.need){if(s.rail&&tickRailWork(c,acc)){done=true;if(s.rail.team===0)g.banner?.('Rail laid. A train runs as soon as an engine, 8 iron and 24 logs are in store',4);}continue;}
   s.progress=Math.min(s.need,s.progress+acc);
   if(s.progress>=s.need){done=true;if(s.team===0)g.banner?.('Road surfaced: carts keep their pace here in any weather',4);}}
  if(done)touchRoutes(g);

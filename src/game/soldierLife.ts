@@ -9,6 +9,7 @@ import {isDependent,reserveSeconds} from './settlement';
 import {releaseGuardDuty} from './guardDuty';
 import {finishStandDown,queueStandDown} from './demobilization';
 import {warUnderWay,governsItself} from './warLead';
+import {hasPrisonerGuardDuty} from './prisonerGuardQueries';
 import {buildingQuarterTurns} from './footprints';
 import {armsLevel,armsSkillOf,learnArms} from './armsSkill';
 import {hasShield} from './arms/shields';
@@ -137,6 +138,23 @@ function layOutGround(g:Game,team:number,soldiers:number){
  const c=g.campOf(team),spot=c&&g.findOpenSpot(c.x,c.z,'trainingGround',team);return !!spot&&g.placeBuilding('trainingGround',spot.x,spot.z,team);
 }
 const reviewed=new WeakMap<Game,number>();
+/** Bread before parades: when a people that leads itself eats its last stores and no enemy is about, most of its soldiers hang up their arms at home and work. They take them up again
+ *  when an enemy comes near, or a few at a time when the stores are full. The same for the player's people on Auto, except for those he placed himself. */
+export const HUNGRY_ARMY={every:5,/** seconds of eating left */hungry:300,full:1100,keepShare:.25,keepLeast:3,foe:95,atOnce:6,back:2} as const;
+const fedAt=new WeakMap<Game,number>();
+export function tickHungryArmy(g:Game){
+ const H=HUNGRY_ARMY,now=g.state.time;if(g.fieldOnly||now<(fedAt.get(g)??0)&&(fedAt.get(g)??0)-now<=H.every)return;fedAt.set(g,now+H.every);
+ for(const t of g.state.tribes){
+  if(!t?.alive||t.id===3||!governsItself(g.state,t.id)||t.id===0&&g.state.autoWorkEnabled!==true)continue;const c=g.campOf(t.id);if(!c)continue;
+  const mine=g.state.units.filter(u=>u.team===t.id&&soldier(u)&&u.type!=='tank'),kept=g.state.units.filter(u=>u.team===t.id&&u.reserve&&u.hp>0&&!u.prisoner&&!u.boat);if(mine.length<=H.keepLeast&&!kept.length)continue;
+  const danger=warUnderWay(g.state,t.id)||g.state.units.some(e=>e.hp>0&&!e.prisoner&&e.team!==t.id&&Math.hypot(e.x-c.x,e.z-c.z)<H.foe&&(e.team===3||e.militia||e.type!=='worker')&&g.isFoe(t.id,e.team)),food=reserveSeconds(g,t.id);
+  if(danger){if(kept.length&&t.id!==0)callUp(g,kept);continue;}
+  if(food<H.hungry){
+   const keep=Math.max(H.keepLeast,Math.ceil((mine.length+kept.length)*H.keepShare)),free=mine.filter(u=>['idle','hold','move'].includes(u.order)&&!u.target&&u.pillage<0&&!u.standingGuard&&!u.wallStand&&!u.ride&&u.gunId===undefined&&!u.selected&&!u.playerTactical&&!u.societyMissionId&&!u.conflictIntent&&u.escortId===undefined&&!u.demobilizing&&!u.recalled&&!u.seaRaid&&u.massRaidTarget===undefined&&!u.returnAfterCombat&&u.host===undefined&&!u.expedition&&!u.scout&&!u.envoy&&!u.emergency&&!hasPrisonerGuardDuty(g,u.id)&&Math.hypot(u.x-c.x,u.z-c.z)<H.foe&&(t.id!==0||!u.stationOnArrival&&!u.called));
+   const n=Math.min(H.atOnce,mine.length-keep,free.length);if(n>0){const go=free.slice(0,n);for(const u of go)delete u.drilling;standDownKeepArms(g,go,true);for(const u of go)u.workReason='Home from the army to help with the food';}}
+  else if(food>H.full&&kept.length&&t.id!==0)callUp(g,kept.slice(0,H.back));
+ }
+}
 /** Peoples that lead themselves drill their idle fighters while times are quiet and food allows. */
 export function tickSelfDrill(g:Game){
  if(g.fieldOnly)return; // nobody practises in the middle of a battle

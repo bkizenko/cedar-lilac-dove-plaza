@@ -22,7 +22,7 @@ import {combatLevel} from './warfare';
 import {barred} from './breakIn';
 import {isDependent} from './settlement';
 import {campWorkDone,tickCampClearing} from './raiderCampAttack';
-import {drillGroundAI,tickSelfDrill} from './soldierLife';
+import {drillGroundAI,tickHungryArmy,tickSelfDrill} from './soldierLife';
 import {warUnderWay} from './warLead';
 import {toolArm,BARE_HANDS} from './toolWeapons';
 import {frontierClan} from './frontierRaids';
@@ -566,7 +566,7 @@ const judged=new WeakMap<Game,number>();
 /** Once per tick; costs nothing while nobody fights. */
 export function tickBattle(g:Game,dt:number){
  if(!(dt>0))return;
- const t=g.state.time;tickSelfDrill(g);tickWinterTraining(g);tickCampClearing(g);
+ const t=g.state.time;tickSelfDrill(g);tickHungryArmy(g);tickWinterTraining(g);tickCampClearing(g);
  if(t-(judged.get(g)??-1e9)>=R.judgeSeconds||t<(judged.get(g)??0)){judged.set(g,t);judgeBands(g);}
  const acc=(clocks.get(g)??0)+dt;if(acc<R.reviewSeconds){clocks.set(g,acc);return;}clocks.set(g,0);
  const first=!hot.has(g),warm=t-(hot.get(g)??-1e9)<R.hotSeconds;

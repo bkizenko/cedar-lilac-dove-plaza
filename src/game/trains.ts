@@ -5,7 +5,7 @@
 import type {Game} from './sim';
 import type {GameState,Unit} from './types';
 import {corridorLine,routeCorridors,type Corridor} from './routeWear';
-import {railLaid} from './ladder/rail';
+import {payRailMetal,railLaid,railMetal} from './ladder/rail';
 import {bedAt,cuttings,gradeOf,inBore} from './railGrade';
 import {registerTickHook} from './extensions';
 import {eachNear} from './strike';
@@ -63,8 +63,8 @@ function tidy(g:Game,c:Corridor,cars:number,team:number){
 function fit(g:Game){
  const s=g.state as GameState&{trains?:TrainState};
  for(const c of routeCorridors(g)){if(!railLaid(c)||c.len<TRAINS.least||s.trains?.list.some(t=>t.line===c.id))continue;
-  const team=c.surface!.rail!.team,t=g.tribe(team),it=items(g,team),C=TRAINS.cost;if(!t?.alive||(it.steamEngine||0)<C.steamEngine||(it.pigIron||0)<C.pigIron||(t.wood||0)<C.wood)continue;
-  it.steamEngine=(it.steamEngine||0)-C.steamEngine;it.pigIron=(it.pigIron||0)-C.pigIron;g.spend(team,{wood:C.wood});
+  const team=c.surface!.rail!.team,t=g.tribe(team),it=items(g,team),C=TRAINS.cost;if(!t?.alive||(it.steamEngine||0)<C.steamEngine||railMetal(g,team)<C.pigIron||(t.wood||0)<C.wood)continue;
+  it.steamEngine=(it.steamEngine||0)-C.steamEngine;payRailMetal(g,team,C.pigIron);g.spend(team,{wood:C.wood});
   const cars=Math.max(1,Math.min(TRAINS.most,Math.floor((c.len-TRAINS.engine-34)/18)));
   tidy(g,c,cars,team);
   (s.trains??={version:1,list:[]}).list.push({id:g.id(),line:c.id,team,at:TRAINS.inset,way:1,v:0,wait:TRAINS.stand,cars,age:t.age,run:0,fire:0});

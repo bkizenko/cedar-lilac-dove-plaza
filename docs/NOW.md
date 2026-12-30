@@ -797,3 +797,16 @@ Not done: plain words in the deep screens.
 - Train carriages have an inside: the old ones oak, plush benches, racks with luggage, curtains, lamps, a stove, a clock and a map; the fast ones shells, wing seats, tables, screens, light lines. Passengers sit on the benches, and the benches face the way the train runs. One sees through the whole train.
 - Lorries on one way drive one behind the other, two and a half metres apart at the least when abreast; they never stop for each other.
 - Roads and rail by the AI peoples were there already. New: the council of any people that wants a road lays rail on a surfaced one when an engine stands ready.
+
+## Asked 29 Dec, 22:01
+
+- [x] "u can start game at later ages". The long games are started at a late age from now on, not run from the Paleolithic.
+- [x] "Mac online now". Round 50 installed there.
+
+## Fifty-first update (all found by starting at the Industrial and Electric age)
+
+- No people but the player's ever laid rail, and the player's Auto left no iron for the train. Rails and trains take pig iron first, then worked iron; rail is not begun without iron for a train to run on it.
+- From the Industrial age on a people joins its own towns, and a known neighbour it is at peace with, without waiting for a worn track.
+- The road planner gave up when a hall stood in a nook or was shut in by houses and slopes. It now starts from open ground and may end at the edge of the town.
+- AI peoples starved with half their adults standing under arms. Hungry and with no enemy about, most idle soldiers go home to work, arms kept; an enemy near the hall brings them back.
+- A soldier with a repeating rifle half through his magazine made the save complain and lost that detail. Fixed.

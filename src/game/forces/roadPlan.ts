@@ -12,10 +12,11 @@ import {reserveSeconds} from '../settlement';
 import {rivalTradeReserve} from '../rivalTrade';
 import {yearSecondsOf} from '../calendarPacing';
 import {UNITS} from '../constants';
+import {societyRelation} from '../societyRelations';
 import {slopeOfLine} from '../walkSlope';
 
 export const ROAD_PLAN_RULES={/** a walk ends in the yard of a hall, or beside a quarry or landing */hallYard:45,workYard:22,/** nearer than this is one place */leastMetres:28,mostMetres:700,
- /** more than one journey within living memory */townTrips:1.2,/** seconds before a way that could not be planned is looked at again */tryAgain:240,plansPerReview:2,cacheSeconds:30} as const;
+ /** more than one journey within living memory */townTrips:1.2,/** from this age towns are joined unasked, as far as this */engineAge:6,neighbourMetres:330,/** seconds before a way that could not be planned is looked at again */tryAgain:240,plansPerReview:2,cacheSeconds:30} as const;
 const R=ROAD_PLAN_RULES;
 type Pt={x:number;z:number};
 export type Place=Pt&{id:number;kind:'hall'|'quarry'|'landing';team:number};
@@ -51,6 +52,11 @@ export function roadWorth(g:Game,team:number,metres:number,trips:number,slope:{d
  const q=roadQuote(metres);return{savedPerYear:trips*Math.LN2/ROUTE_RULES.halfLifeSeconds*metres*(savedPerMetre(g,team)+slope.saved/UNITS.worker.speed)*yearSecondsOf(g.state),cost:q.work*slope.digging+(q.stone+q.wood)*ROAD_CREW_RULES.materialSeconds};
 }
 const joined=(g:Game,a:Place,b:Place)=>roadJoins(g,a,b,Math.min(yard(a),yard(b)));
+/** A people of engines does not wait until a track is worn: it joins its own towns, and the town of a neighbour it knows and is not at odds with. Counted as a few journeys. */
+function opensUp(g:Game,team:number,to:Place,metres:number){
+ if(g.tribe(team).age<R.engineAge||metres>R.neighbourMetres||to.kind!=='hall')return 0;if(to.team===team)return R.townTrips+.3;
+ const a=societyRelation(g,team,to.team),b=societyRelation(g,to.team,team);return a.known&&!a.hostile&&!b.hostile&&a.trust>=.05&&a.grievance<.15&&b.grievance<.15?R.townTrips+.3:0;
+}
 /** Pairs people travel between, each with what a road there is worth (1 and over is worth it). Halls first, then work. */
 function pairs(g:Game,team:number){
  const places=roadPlaces(g,team),mine=places.filter(p=>p.kind==='hall'&&p.team===team),out:{from:Place;to:Place;score:number}[]=[];
@@ -59,7 +65,7 @@ function pairs(g:Game,team:number){
   const d=gap(from,to);if(d<R.leastMetres||d>R.mostMetres)continue;
   // a quarry or landing is served from the hall it lies nearest
   if(to.kind!=='hall'&&mine.some(h=>gap(h,to)<d))continue;
-  const trips=tripsBetween(g,from,to);if(trips<R.townTrips)continue;
+  const trips=Math.max(tripsBetween(g,from,to),opensUp(g,team,to,d));if(trips<R.townTrips)continue;
   const w=roadWorth(g,team,d,trips,slopeOfLine(g,waysBetween(g,from,to))),paid=w.savedPerYear*ROAD_CREW_RULES.paybackYears/w.cost;
   out.push({from,to,score:to.kind==='hall'?1+trips*.05+paid:paid});}
  return out.sort((a,b)=>b.score-a.score||a.from.id-b.from.id||a.to.id-b.to.id);
@@ -84,7 +90,7 @@ export function roadWish(g:Game,team:number):{choice?:RoadChoice;why:string}{
   if(p.score<=1)break;if(joined(g,p.from,p.to))continue;
   const key=`${p.from.id}:${p.to.id}`;if((failed.get(key)??-1)>g.state.time)continue;
   if(plans++>=R.plansPerReview)break;
-  const from=startOf(g,p.from,p.to),to=startOf(g,p.to,from),plan=planDrawnRoad(g,[from,to],team,R.mostMetres);
+  const from=startOf(g,p.from,p.to),to=startOf(g,p.to,from),plan=planDrawnRoad(g,[from,to],team,R.mostMetres,R.hallYard-8);
   if(plan.issue===null&&!plan.note){
    if(t.stone-plan.stone<rivalTradeReserve(g,team,'stone')*.5||t.wood-plan.wood<rivalTradeReserve(g,team,'wood')*.5){wish.why='a road there would take stone or timber we need';continue;}
    wish.choice={...p,plan};wish.why='';break;}

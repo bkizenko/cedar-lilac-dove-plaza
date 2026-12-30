@@ -66,7 +66,7 @@ function spendRound(u:Unit,f:Firearm,pull=1):boolean{
  const perLoad=f.perLoad??1,spent=(u.gunLoadSpent??0)+pull;
  for(let n=Math.floor(spent/perLoad);n>0&&arrowsOf(u)>0;n--)spendArrow(u);
  const rest=spent%perLoad;
- if(rest>0&&arrowsOf(u)>0)u.gunLoadSpent=rest;else delete u.gunLoadSpent;
+ if(rest>0&&arrowsOf(u)>0){u.arrows=arrowsOf(u);u.gunLoadSpent=rest;}else delete u.gunLoadSpent;
  return true;
 }
 /** After a pull: time to the next one, or a fresh magazine. */
