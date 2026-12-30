@@ -4672,7 +4672,10 @@ export class Game {
         return true;
   }
 
+  /** Families of a small village try again before long when the larder was thin at the turn; the other peoples always did (rivalGrowth.ts). */
+  private familiesAgainAt?: number;
   tickPeople(dt: number) {
+    if(this.familiesAgainAt!==undefined&&this.state.time>=this.familiesAgainAt){const mine=this.tribe(0);this.familiesAgainAt=undefined;if(mine?.alive&&this.popNow(0)<20&&!this.attemptBirth(mine))this.familiesAgainAt=this.state.time+45;}
     this.state.birthT -= dt;
     if (this.state.birthT <= 0) {
       let richest = 0;
@@ -4695,7 +4698,8 @@ export class Game {
         // POP1: one birth round per 200-255 s clock tick capped a stocked village of 40-90 at about one child a minute and a half, however much food it held. In shared-routes worlds the player's village
         // gets one more round per 20 residents, and rivals the same (rivalBirthInterval): each round still has to pass housing, the ready reserve, the family food floor and the child ratio.
         const extra = tr.id === 0 && this.state.worldOptions?.flowFieldVersion === 1 ? Math.floor(this.popNow(0) / BIRTH_EXTRA_ROUND_PEOPLE) : 0;
-        for (let round = 0; round < rounds + extra; round++) this.attemptBirth(tr);
+        let born=false;for (let round = 0; round < rounds + extra; round++) born=this.attemptBirth(tr)||born;
+        if(tr.id===0&&this.state.worldOptions?.flowFieldVersion===1)this.familiesAgainAt=born||this.popNow(0)>=20||this.popNow(0)<2?undefined:this.state.time+45;
         // Hard and above: settled rivals also draw in migrant families (same physical welcomeSoul path), so ages' population gates are reachable.
         const migrantGrowth = difficulty(this).rivalGrowth; // difficulty alone draws migrants; a rival's own competence only speeds its births, it never conjures newcomers
         if (migrantGrowth > 1 && this.popNow(tr.id) + this.queued(tr.id) < this.popCap(tr.id) && reserveSeconds(this, tr.id) >= 900 && Math.random() < (migrantGrowth - 1) * 0.5) {

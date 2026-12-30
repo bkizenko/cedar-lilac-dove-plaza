@@ -1,3 +1,4 @@
+import {FIRST_YEARS} from './firstYears';
 import {wishOf} from './ages/metalWork';
 // AUTO5 (BT9-7): Auto work left wood and stone starved. BT9 seed 178642132: jobs were 24-30 food of 30-37, 0-6 wood, 0-2 stone from t2754 on, a lookout trial waited on 2 stone for 4000 s,
 // and in winter 15 of 37 were cold. The work board scores timber at 95 - 0.35 x stock and stone at 65 - 0.4 x stock against forage at 80+, so a village with a hundred logs and a few
@@ -128,6 +129,8 @@ function crewBoosts(g:Game,u:Unit,reserve:number,waits:{wood:boolean;stone:boole
  const {adults,wood,stone}=crew;
  // hands the years ahead have no better use for go to timber and rock when a work of the plan lacks them
  const spare=savingFor(g,team)?Math.min(.7,handsToSpare(g,team)*.8):0;
+ // Under ten adults and less than a season's bread: three on timber out of six is why a camp stood still at eight people for a year. One in four, then.
+ const few=adults<FIRST_YEARS.hands&&reserve<480&&g.popCap(team)>g.popNow(team);if(few)return {wood:wantWood&&wood<Math.ceil(adults/4)?R.boost:0,stone:wantStone&&stone<1&&!(wantWood&&wood<Math.ceil(adults/4))?R.boost:0,build};
  const S=SITE_LABOUR_RULES,woodCap=Math.max(waits.wood?S.minCrew:1,Math.ceil(adults*Math.max(waits.wood?spare:0,waits.wood?S.woodShare:R.woodShare))),stoneCap=Math.max(waits.stone?S.minCrew:1,Math.ceil(adults*Math.max(waits.stone?spare*.7:0,waits.stone?S.stoneShare:R.stoneShare)));
  return {wood:wantWood&&wood<woodCap?R.boost:0,stone:wantStone&&stone<stoneCap?R.boost:0,build};
 }

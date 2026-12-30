@@ -13,3 +13,6 @@ test('engines at the face: a load takes less time, more so in later ages, and on
 test('power saws come with small engines, from age 7',async()=>{
  const {sawPace,SAWS}=await import('../src/game/deepMines.ts');const {g}=world(8,{engineSet:1});assert.equal(sawPace(g,1),SAWS[8]);g.tribe(1).items={};assert.equal(sawPace(g,1),1);g.tribe(1).age=6;g.tribe(1).items={engineSet:2};assert.equal(sawPace(g,1),1);
 });
+test('a deposit two hundred and fifty metres off is out of reach for smiths and in reach for people with lorries',async()=>{
+ const {reachOf}=await import('../src/game/ladder/ground.ts');assert.ok(reachOf(3)<250);assert.ok(reachOf(6)>reachOf(5));assert.ok(reachOf(7)>=300);
+});

@@ -303,10 +303,20 @@ export function societyMissionAI(g:Game,u:Unit,dt:number){
  const refused=societyRelation(g,m.partner,m.team).grievance>.85||g.state.units.some(p=>p.team===m.partner&&p.hp>0&&p.order==='attack'&&p.target===u&&distance(p,u)<RIVAL_ACTIVITY_RULES.contactMeters);
  m.resolved=!refused&&acceptSocietyPeace(g,u,receiver);recordRivalActivity(g,{team:m.team,partner:m.partner,kind:m.kind,stage:'resolved',missionId:m.id,reason:m.resolved?'Truce accepted at physical contact':'Local representatives refused the proposal'});returnMission(g,m,m.resolved?'Truce witnessed — carrying the result home':'Peace refused — returning with remaining provisions');return true;
 }
+/** An alarm or a rout breaks off a journey. Once it is over nobody gives another people's folk the word to go home, so they stood where they rallied until they starved. */
+const brokenOff=new WeakMap<object,number>();
+function takeUpAgain(g:Game,m:RivalMission){
+ if(m.team===0||m.phase!=='suspended'){brokenOff.delete(m);return;}
+ const alive=m.actors.flatMap(a=>{const u=a.lost||a.returned?undefined:g.state.units.find(u=>u.id===a.id&&u.hp>0&&u.team===m.team&&!u.prisoner);return u?[u]:[];});
+ const busy=!alive.length||alive.some(u=>u.emergency||u.rout||u.target||u.jobLock||u.conflictIntent==='occupy'||u.conflictIntent==='capture'||!['idle','hold'].includes(u.order)||hasTaskCommitment({...u,societyMissionId:undefined} as RivalActivityUnit));
+ if(busy){brokenOff.delete(m);return;}
+ const since=brokenOff.get(m);if(since===undefined||since>g.state.time){brokenOff.set(m,g.state.time);return;}
+ if(g.state.time-since>=15){brokenOff.delete(m);returnMission(g,m,'The danger is past — going home');}
+}
 /** Observe executor outcomes rather than counting utility calculations as raids. */
 export function tickRivalActivity(g:Game){
  tickDiplomaticKnowledge(g);tickStructureKnowledge(g);
- for(const m of state(g).rivalMissions||[]){if(!active(m))continue;
+ for(const m of state(g).rivalMissions||[]){if(!active(m))continue;takeUpAgain(g,m);
   const target=g.state.buildings.find(b=>b.id===m.targetId),targetWitnessed=m.kind==='raid'&&m.actors.some(a=>{const u=g.state.units.find(u=>u.id===a.id&&u.team===m.team&&u.hp>0&&!u.prisoner);return !!u&&!!m.targetSite&&distance(u,m.targetSite)<=26;});
   for(const a of m.actors){if(a.lost||a.returned)continue;const u=g.state.units.find(u=>u.id===a.id&&u.hp>0&&u.team===m.team);
    if(!u){const captured=g.state.units.find(person=>person.id===a.id&&person.hp>0&&person.prisoner);if(m.kind!=='raid'&&captured?.prisoner){(captured as RivalActivityUnit).societyMissionId=undefined;captured.prisoner.food+=m.food;captured.prisoner.waterLiters+=m.waterLiters;const stock=g.tribe(m.team).survival;if(stock)stock.waterLostLiters+=m.waterLiters;m.food=0;m.waterLiters=0;}a.lost=true;recordRivalActivity(g,{team:m.team,partner:m.partner,kind:m.kind,stage:'actors_lost',missionId:m.id,actorIds:[a.id],reason:captured?'The same captured person retains carried provisions':'Actor died or is missing'});continue;}

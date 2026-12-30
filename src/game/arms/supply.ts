@@ -1,3 +1,4 @@
+import {breadFirst} from '../firstYears';
 import type {Game} from '../sim';
 import type {Unit} from '../types';
 import {isDependent,reserveSeconds} from '../settlement';
@@ -29,7 +30,7 @@ export function tickArmsSupply(g:Game,spare:(g:Game,u:Unit)=>boolean){
   for(const u of men){if(!drops.some(d=>Math.hypot(d.x-u.x,d.z-u.z)<14))continue;if(bowman(u))fillQuiver(g,u);else takeShield(s,u);}
   if(!governsItself(g.state,t.id))continue;
   const war=g.state.units.some(e=>e.hp>0&&e.team!==t.id&&(e.militia||e.type!=='worker')&&g.isFoe(t.id,e.team)&&men.some(u=>Math.hypot(u.x-e.x,u.z-e.z)<60)),food=reserveSeconds(g,t.id);
-  if(food<(war?ARMS_SUPPLY.warFood:ARMS_SUPPLY.peaceFood)||(t.wood||0)<ARMS_SUPPLY.woodFloor)continue;
+  if(food<(war?ARMS_SUPPLY.warFood:ARMS_SUPPLY.peaceFood)||(t.wood||0)<ARMS_SUPPLY.woodFloor||!war&&breadFirst(g,t.id))continue;
   const making=(k:string)=>mine.filter(u=>u.weaponWork?.kind===k).length;
   const bows=men.filter(bowman).length+Math.min(6,t.bows||0),towers=g.state.buildings.filter(b=>b.team===t.id&&b.hp>0&&b.type==='watchtower'&&g.finished(b)).length;
   const want=Math.min(ARMS_SUPPLY.mostArrows,bows*QUIVER_RULES.perBow+towers*QUIVER_RULES.perTower);

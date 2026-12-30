@@ -1,3 +1,4 @@
+import {breadFirst} from './firstYears';
 import {reserveSeconds} from './settlement.ts';
 import {doing} from './strategy/state';
 import {posture} from './fieldIntel';
@@ -72,7 +73,7 @@ export function rivalCastBronze(g:Game,team:number):boolean{
 }
 /** Make finite weapons, then equip existing adults; never spawn a soldier. */
 export function prepareRivalDefense(g:Game,team:number,reserve:number){
- const t=g.tribe(team);
+ const t=g.tribe(team);if(breadFirst(g,team))return false;
  if(reserve<450/Math.max(1,rivalDifficulty(g,team).aggression))return false;
  const armedCount=g.state.units.filter(u=>u.team===team&&u.hp>0&&armed(u)&&u.type!=='leader').length;
  if(armedCount>=rivalMilitaryTarget(g,team))return false;

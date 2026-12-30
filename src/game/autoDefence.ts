@@ -1,4 +1,4 @@
-import {FIRST_YEARS} from './firstYears';
+import {FIRST_YEARS,breadFirst} from './firstYears';
 import {placeInPlan} from './mind/ahead';
 import {collectedWaterDemand,emergencyWaterHand,SURVIVAL_RULES} from './survivalNeeds';
 import {sharedAuto} from './autoScope';
@@ -182,7 +182,7 @@ export function autoDefenceBuildWants(g:Game,team=0):BldType[]{
 export const spareHand=(g:Game,u:Unit)=>u.type==='worker'&&!u.militia&&!isDependent(g,u)&&!u.haulage&&u.enslavedFrom===undefined&&
  u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction&&u.job!=='food'&&!u.foodRole&&!u.target&&freeDefender(u)&&availableToPlanner(u);
 function craftWeapons(g:Game,team:number,want:number,urgent:boolean){
- const c=clock(g,team);if(g.state.time<(c.craft.get(team)??-Infinity))return;
+ const c=clock(g,team);if(g.state.time<(c.craft.get(team)??-Infinity)||!urgent&&breadFirst(g,team))return;
  const t=g.tribe(team),have=armedNow(g,team)+weaponStockTotal(g,team),making=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.weaponWork).length;
  const queued=team===0?g.state.equipmentOrders?.filter(o=>o.kind==='spear'||o.kind==='bow'||o.kind==='blade').length??0:0;
  if(have+making+queued>=want||making>=(urgent?2:1))return;

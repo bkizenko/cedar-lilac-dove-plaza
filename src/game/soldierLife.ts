@@ -1,3 +1,4 @@
+import {FIRST_YEARS,grownHands} from './firstYears';
 import {rivalMilitaryTarget} from './rivalOperations';
 import {raisedBy} from './raisedBy';
 import type {Game} from './sim';
@@ -147,13 +148,13 @@ export function tickHungryArmy(g:Game){
  const H=HUNGRY_ARMY,now=g.state.time;if(g.fieldOnly||now<(fedAt.get(g)??0)&&(fedAt.get(g)??0)-now<=H.every)return;fedAt.set(g,now+H.every);
  for(const t of g.state.tribes){
   if(!t?.alive||t.id===3||!governsItself(g.state,t.id)||t.id===0&&g.state.autoWorkEnabled!==true)continue;const c=g.campOf(t.id);if(!c)continue;
-  const mine=g.state.units.filter(u=>u.team===t.id&&soldier(u)&&u.type!=='tank'),kept=g.state.units.filter(u=>u.team===t.id&&u.reserve&&u.hp>0&&!u.prisoner&&!u.boat);if(mine.length<=H.keepLeast&&!kept.length)continue;
+  const mine=g.state.units.filter(u=>u.team===t.id&&soldier(u)&&u.type!=='tank'),kept=g.state.units.filter(u=>u.team===t.id&&u.reserve&&u.hp>0&&!u.prisoner&&!u.boat);const grown=grownHands(g,t.id),least=grown<FIRST_YEARS.hands?Math.floor(grown/5):H.keepLeast;if(mine.length<=least&&!kept.length)continue; // three on watch out of six leave three to feed six
   const danger=warUnderWay(g.state,t.id)||g.state.units.some(e=>e.hp>0&&!e.prisoner&&e.team!==t.id&&Math.hypot(e.x-c.x,e.z-c.z)<H.foe&&(e.team===3||e.militia||e.type!=='worker')&&g.isFoe(t.id,e.team)),food=reserveSeconds(g,t.id);
   if(danger){if(kept.length&&t.id!==0)callUp(g,kept);continue;}
   // more at arms than a people at peace can carry (gun crews and tanks come on top of the riflemen): the rest go back to work, their arms at home
   const most=t.id===0?Infinity:rivalMilitaryTarget(g,t.id),over=mine.length+g.state.units.filter(u=>u.team===t.id&&u.type==='tank'&&u.hp>0).length-most;
   if(food<H.hungry||over>1){
-   const keep=food>=H.hungry?mine.length-over:Math.max(H.keepLeast,Math.ceil((mine.length+kept.length)*H.keepShare)),free=mine.filter(u=>['idle','hold','move'].includes(u.order)&&!(t.id===0&&(u.jobLock||u.huntOnly))/* the player gave him that work himself */&&!u.target&&u.pillage<0&&!u.standingGuard&&!u.wallStand&&!u.ride&&u.gunId===undefined&&!u.selected&&!u.playerTactical&&!u.societyMissionId&&!u.conflictIntent&&u.escortId===undefined&&!u.demobilizing&&!u.caravanArmed&&!u.recalled&&!u.seaRaid&&u.massRaidTarget===undefined&&!u.returnAfterCombat&&u.host===undefined&&!u.expedition&&!u.scout&&!u.envoy&&!u.emergency&&!hasPrisonerGuardDuty(g,u.id)&&Math.hypot(u.x-c.x,u.z-c.z)<H.foe&&(t.id!==0||!u.stationOnArrival&&!u.called));
+   const keep=food>=H.hungry?mine.length-over:Math.max(least,Math.ceil((mine.length+kept.length)*H.keepShare)),free=mine.filter(u=>['idle','hold','move'].includes(u.order)&&!(t.id===0&&(u.jobLock||u.huntOnly))/* the player gave him that work himself */&&!u.target&&u.pillage<0&&!u.standingGuard&&!u.wallStand&&!u.ride&&u.gunId===undefined&&!u.selected&&!u.playerTactical&&!u.societyMissionId&&!u.conflictIntent&&u.escortId===undefined&&!u.demobilizing&&!u.caravanArmed&&!u.recalled&&!u.seaRaid&&u.massRaidTarget===undefined&&!u.returnAfterCombat&&u.host===undefined&&!u.expedition&&!u.scout&&!u.envoy&&!u.emergency&&!hasPrisonerGuardDuty(g,u.id)&&Math.hypot(u.x-c.x,u.z-c.z)<H.foe&&(t.id!==0||!u.stationOnArrival&&!u.called));
    const n=Math.min(H.atOnce,mine.length-keep,free.length);if(n>0){const go=free.slice(0,n);for(const u of go)delete u.drilling;standDownKeepArms(g,go,true);for(const u of go)u.workReason='Home from the army to help with the food';}}
   else if(food>H.full&&kept.length&&t.id!==0&&over<0)callUp(g,kept.slice(0,Math.min(H.back,-over)));
  }

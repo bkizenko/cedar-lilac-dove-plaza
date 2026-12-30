@@ -38,7 +38,8 @@ export function autoBirthHorizon(g:Game){return g.state.worldOptions?.flowFieldV
 export const BIRTH_EXTRA_ROUND_PEOPLE=20;
 export const BIRTH_RESERVE_SECONDS=480,BIRTH_RESERVE_RICH_SECONDS=300,BIRTH_RICH_FOOD_FACTOR=2;
 export function birthReserveOpen(g:Game,team:number,reserve:number,food:number,need:()=>number):boolean{
-  if(!roomForMore(g,team))return false;
+  // Few people with two seasons of food in store have children whatever the look ahead fears: five pairs of hands are the greater danger.
+  if(!roomForMore(g,team)&&!(g.popNow(team)<20&&reserve>=900))return false;
   if(reserve>=BIRTH_RESERVE_SECONDS)return true;
   if(g.state.worldOptions?.flowFieldVersion!==1)return false;
   if(FAM6_RULES.births&&sharedAuto(g,team)&&Math.max(reserve,storedSeconds(g,team))>=birthLarder(g.popNow(team)))return true;

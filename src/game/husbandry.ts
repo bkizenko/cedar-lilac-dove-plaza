@@ -1,3 +1,4 @@
+import {reached} from './reached';
 import {cullPlan,cullsNow,harvestEnabled,staffPen} from './penPolicy';
 import {RANGE_RULES,grassEater,grazeOutside,hydratedAtGrass,milkingHour,shepherdAI,startGrazing,tickGrazing} from './grazing';
 import {penStep,noteAttack} from './animalBehaviour';
@@ -293,7 +294,7 @@ export function husbandryAI(g:Game,u:Unit,dt:number) {
    resumeCare(w);return true;
   }
   if(action==='slaughter'&&a.hp>0&&!insidePen(pen,a.x,a.z)){u.workReason='Waiting for the grazing animal to return';return true;}
-  if((action==='shear'||w.harvest)&&Math.hypot(u.x-a.x,u.z-a.z)>2.4){u.tx=a.x;u.tz=a.z;g.steer(u,dt);u.workReason=action==='shear'?'Reaching the sheep to remove its fleece':'Reaching the surplus animal';return true;}
+  if((action==='shear'||w.harvest)&&reached(u,a,2.4,g.state.time)!=='there'){u.tx=a.x;u.tz=a.z;g.steer(u,dt);u.workReason=action==='shear'?'Reaching the sheep to remove its fleece':'Reaching the surplus animal';return true;}
   if(a.hp>0&&(action==='shear'||w.harvest==='shear'))atAnimal(g,u,a,dt,'Shearing the sheep');
   w.progress+=dt;if(w.progress<(action==='shear'?SHEEP_RULES.shearSeconds:action==='pack'&&a.packHarness?PACK_HARNESS_RULES.refitSeconds:30))return true;
   if(action==='shear'){if(a.species!=='sheep'||!a.fleece){finish(g,u);return true;}const n=Math.floor(a.fleece.units);if(n<1){finish(g,u);return true;}a.fleece.units-=n;a.fleece.shearedUnits+=n;a.fleece.lastShearedAt=g.state.time;(u.itemCargo??={}).rawWool=(u.itemCargo?.rawWool||0)+n;w.phase='deliver';w.progress=0;u.workReason='Carrying the actual clipped wool to storage';return true;}

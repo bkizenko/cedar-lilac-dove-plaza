@@ -1,3 +1,4 @@
+import {campaignsAgainst} from './rivalInvasion';
 import type {Game} from './sim';
 import type {BldType} from './types';
 import {sharedAuto} from './autoScope';
@@ -14,3 +15,5 @@ export function mayWait(g:Game,team:number,type:BldType):boolean{
  if(type==='pen')return true; // a herd wants two people every day of the year
  return !FIRST_WORKS.has(type)&&reserveSeconds(g,team)<FIRST_YEARS.larder;
 }
+/** Hungry and few: nobody can be spared for a bow, a quiver or a shield while no host is coming. Boris wants big armies; they are fed first. */
+export const breadFirst=(g:Game,team:number)=>sharedAuto(g,team)&&grownHands(g,team)<FIRST_YEARS.hands&&reserveSeconds(g,team)<FIRST_YEARS.larder&&!campaignsAgainst(g,team).length;

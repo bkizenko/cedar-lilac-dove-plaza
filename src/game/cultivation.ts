@@ -1,3 +1,4 @@
+import {reached} from './reached';
 import {noteStay} from './strayPeople';
 import {rivalKnowsFn} from './rivalDevelopment';
 import {siteBlocksRegrowth} from './sitePreparation';
@@ -223,7 +224,7 @@ export function cropStudyAI(g:Game,u:Unit,dt:number){
   if(!workplace){if(inherited?.anchor||t.cropTrial?.anchor){u.workReason="Seed trial paused — original paid building is missing, unfinished or belongs to another community";return true;}u.studyCrop=undefined;u.order="idle";return false;}
   const spot=supplyApproach(g,u,workplace),place=workplace.kind==='camp'?'camp seed patch':'hearth';
   if(!spot){u.workReason=`Cultivation trial needs a reachable ${place}`;return true;}
-  if(Math.hypot(u.x-spot.x,u.z-spot.z)>1){u.tx=spot.x;u.tz=spot.z;g.steer(u,dt);u.workReason=`Bringing cultivation work to the ${place}`;return true;}
+  if(reached(u,spot,1,g.state.time)!=='there'){u.tx=spot.x;u.tz=spot.z;g.steer(u,dt);u.workReason=`Bringing cultivation work to the ${place}`;return true;}
   if(reserveSeconds(g,u.team)<60){u.workReason="Cultivation paused — food for the village comes first";u.studyCrop=undefined;u.order="idle";return false;}
   // Each real participant works only after reaching the same hearth. Stable
   // diminishing shares bound the benefit; extra samples are not charged.
@@ -372,7 +373,7 @@ export function plantingAI(g:Game,u:Unit,dt:number){
  const n=g.state.trees.find(n=>n.id===work.treeId);
  if(!n||n.amount>0||n.planted){cancelPlanting(g,u);return false;}
  if(Math.hypot(u.x-n.x,u.z-n.z)>2&&(siteBlocksRegrowth(g,n)||!g.walkable(n.x,n.z)||noteStay(g,u)>20)){cancelPlanting(g,u);return false;} // built over since, or no way there
- if(Math.hypot(u.x-n.x,u.z-n.z)>2){u.tx=n.x;u.tz=n.z;u.workReason='Taking a seed basket to the planting site';g.steer(u,dt);return true;}
+ if(reached(u,n,2,g.state.time)!=='there'){u.tx=n.x;u.tz=n.z;u.workReason='Taking a seed basket to the planting site';g.steer(u,dt);return true;}
  u.vx=0;u.vz=0;u.stride+=dt*5;u.workReason='Planting a sapling';work.progress=Math.min(12,work.progress+dt);
  if(work.progress>=12){n.planted=true;n.regenT=120;u.plantingWork=undefined;u.jobLock=false;u.order='idle';g.workBoard.reset();}
  return true;

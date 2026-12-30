@@ -1,5 +1,6 @@
 /** Hens. The flock belongs to its hen house (a count, not single animals): it lives on scraps and chaff, lays by season, breeds slowly, and has enemies.
  * A keeper comes by for the eggs and carries them to the pantry; when people starve the flock is thinned for meat. Every people alike. */
+import {reached} from './reached';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {BUILDINGS} from './constants';
@@ -110,7 +111,7 @@ export function henTripAI(g:Game,u:Unit,dt:number){
   if(g.buildingWorkReached(u,t.b)){const h=henState(t.b);if(h.hens<R.capacity){h.hens++;h.fed=1;if(h.hens===1)say(g,t.b,'The first fowl is in the hen house');}if(h.hens<R.founders){Object.assign(t,{bird:false,work:0,until:g.state.time+240});return true;}return end();}
   const s=g.interactionSpot(u,t.b);if(!s)return end();u.order='move';u.tx=s.x;u.tz=s.z;u.workReason='Bringing a fowl home';g.steer(u,dt);return true;
  }
- if(Math.hypot(u.x-t.x,u.z-t.z)>2.5){u.order='move';u.tx=t.x;u.tz=t.z;u.workReason='Going to catch wild fowl';g.steer(u,dt);return true;}
+ if(reached(u,t,2.5,g.state.time)!=='there'){u.order='move';u.tx=t.x;u.tz=t.z;u.workReason='Going to catch wild fowl';g.steer(u,dt);return true;}
  u.order='hold';u.workReason='Catching wild fowl';t.work+=dt;
  if(t.work>=R.catchSeconds){t.work=0;if((hash32('fowl',u.id,Math.floor(g.state.time))%1000)/1000<R.catchChance)t.bird=true;}
  return true;
