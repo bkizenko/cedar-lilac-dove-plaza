@@ -810,3 +810,13 @@ Not done: plain words in the deep screens.
 - The road planner gave up when a hall stood in a nook or was shut in by houses and slopes. It now starts from open ground and may end at the edge of the town.
 - AI peoples starved with half their adults standing under arms. Hungry and with no enemy about, most idle soldiers go home to work, arms kept; an enemy near the hall brings them back.
 - A soldier with a repeating rifle half through his magazine made the save complain and lost that detail. Fixed.
+
+## Fifty-second update (late starts at ages 8, 9 and 10)
+
+- From the Industrial age on a people builds what is newest first. Before, Solar towns laid out salt pans and moot halls and never came to solar fields.
+- AI towns starved on full granaries: a storehouse that could not be widened was ordered anew every twenty seconds and took the turn of every kitchen. Asked once now, not repeated for a while, and with nothing to eat a fire or an oven comes before it.
+- Sites that wait for trees to be cleared no longer block all others; kitchens and nearly clear ground are cleared first.
+- The least army goes by how many live there, not by age alone. Still too large: a third to a half of the AI peoples (37 of 77).
+- Quarries have a look for each of the later ages, with the mine mouth in all of them.
+- A caravan guard is not sent home as a worker (it made the save complain).
+- Open: AI armies, AI peoples slower with new buildings than the player's Auto, no plane seen flying in a long run, late start age 7.

@@ -11,7 +11,7 @@ import {foodDemand} from './settlement';
 import {ageCostFor} from './ladder/ladderE';
 import {yearScaleOf,seasonSecondsOf} from './calendarPacing';
 import {plotArea} from './plots';
-import {growOption,orderGrowth} from './biggerTaller';
+import {growOption,growthWished,lately,orderGrowth} from './biggerTaller';
 import {resourceCap} from './storageCaps';
 import {FOOD_ROOM,homeKeepsFood,storeArea,storeFoodRoom} from './storeRoom';
 import {LOFT_SHARE} from './homeFloors';
@@ -47,7 +47,7 @@ export function storesAllowed(g:Game,team:number){
 /** Is more shared storage worth having now? `ahead`: plan for the year's aim before the larder fills (rivals and long-minded rulers); otherwise only as it fills. */
 export function storeRoomWanted(g:Game,team:number,ahead=false){
  const t=g.tribe(team);if(!t?.alive)return false;
- if(g.state.buildings.some(b=>b.team===team&&b.hp>0&&b.type==='warehouse'&&(!g.finished(b)||b.expansion||b.frameJob==='raise')))return false; // one at a time
+ if(g.state.buildings.some(b=>b.team===team&&b.hp>0&&b.type==='warehouse'&&(!g.finished(b)||b.expansion||b.frameJob==='raise'||growthWished(b))))return false; // one at a time
  const room=plannedFoodRoom(g,team);
  if(room<storageTarget(g,team)&&(ahead||(t.food||0)>=room*R.fullAt))return true;
  const plenty=R.rawBase+R.rawPerPerson*g.popNow(team);
@@ -57,7 +57,7 @@ export type StoreStep={kind:'enlarge';b:Building;axis:'w'|'d'}|{kind:'raise';b:B
 /** Next step for more room: enlarge a store, raise it a floor where it cannot spread, lay out a new one, or save up for the enlargement (`save`: a store can grow here once the logs are in). Null when neither is right. */
 export function storeStep(g:Game,team:number):StoreStep|null{
  const base=BUILDINGS.warehouse,stores=mine(g,team).filter(b=>b.type==='warehouse');
- let saving=false;const ready=stores.filter(b=>g.finished(b)&&!b.expansion&&!b.repair&&!b.renovation).sort((a,c)=>storeArea(a)-storeArea(c)||a.id-c.id);
+ let saving=false;const ready=stores.filter(b=>g.finished(b)&&!b.expansion&&!b.repair&&!b.renovation&&!growthWished(b)&&!lately(g,b)).sort((a,c)=>storeArea(a)-storeArea(c)||a.id-c.id);
  for(const b of ready)
   for(const axis of (b.w/base.w<=b.d/base.d?['w','d']:['d','w']) as ('w'|'d')[]){
    const o=growOption(g,b,axis==='w'?'wider':'deeper',team);if(o.why!==null)continue;

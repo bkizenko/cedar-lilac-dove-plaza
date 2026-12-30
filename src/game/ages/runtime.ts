@@ -10,6 +10,7 @@ import type {Building,GameState,Unit} from '../types';
 import {registerProductionPracticeHook,registerStateSanitizer,registerStorageLossModifier,registerTickHook} from '../extensions';
 import {beginProduction,productionIssue,resumeProduction,type ProductionRecipe} from '../production';
 import {buildingCost} from '../construction';
+import {sitesInHand} from '../sitePreparation';
 import {buildingEraIssue} from '../methodGates';
 import {isDependent,reserveSeconds,storedSeconds} from '../settlement';
 import {freshWaterNearby} from '../waterNearby';
@@ -163,15 +164,20 @@ const workOf=(t:string):Batch[]|undefined=>(AGE_WORK as Record<string,Batch[]>)[
 export const buildLarder=(pop:number)=>Math.min(AGE_PLAN.reserve,birthLarder(pop)*.75);
 /** Sites open at once besides walls and fields: a village sees to one, a town of hundreds to several. */
 export const sitesAtOnce=(pop:number)=>1+Math.floor(pop/60);
+/** A people of engines builds what its own age brought before it thinks of moot halls and salt pans; earlier peoples go by the old order. */
+const orders=new Map<number,readonly AgeBldType[]>();
+function newestFirst(age:number):readonly AgeBldType[]{
+ if(age<6)return AGE_TYPES;let o=orders.get(age);if(!o){const of=(x:AgeBldType)=>AGE_BUILDINGS[x].age??0;orders.set(age,o=AGE_TYPES.map((x,i)=>[x,i] as const).sort((a,b)=>of(b[0])-of(a[0])||a[1]-b[1]).map(e=>e[0]));}return o;
+}
 /** Lay out the next building of the later ages that this people needs and can pay for. */
 export function planAgeBuilding(g:Game,team:number):AgeBldType|null{
  const t=g.tribe(team);if(!t?.alive||t.age<1||g.state.ended||!g.state.away&&storedSeconds(g,team)<buildLarder(g.popNow(team)))return null; // without air the works ARE the larder: hunger is a reason to build and work, not to wait
  const own=g.state.buildings.filter(b=>b.team===team&&b.hp>0);if(!own.some(b=>b.type==='townhall'&&g.finished(b)))return null;
- if(own.filter(b=>!g.finished(b)&&!wallSite(b)&&b.type!=='farm'&&!b.planPaused).length>=sitesAtOnce(g.popNow(team)))return null;
+ if(sitesInHand(g,own.filter(b=>!g.finished(b)&&!wallSite(b)&&b.type!=='farm'&&!b.planPaused))>=sitesAtOnce(g.popNow(team)))return null;
  if(team===0&&!autoMayStartBuilding(g,0))return null;
  const c=look(g,team);if(c.pop<AGE_PLAN.minPop)return null;
  const next=team===0?undefined:ageCostFor(g,t.age+1),camp=g.campOf(team);let wish:Wish|undefined,least=Infinity;
- for(const type of g.state.away?[...AGE_TYPES].sort((a,b)=>Number(b==='dome')-Number(a==='dome')):AGE_TYPES){ // without air a bed comes before anything else
+ for(const type of g.state.away?[...AGE_TYPES].sort((a,b)=>Number(b==='dome')-Number(a==='dome')):newestFirst(t.age)){ // without air a bed comes before anything else
   const home=type==='lighthouse'?own.find(b=>b.type==='dock')??camp:type==='bloomery'?woodedPlace(g,team,camp):type==='pumpHouse'?wetPits(g,team)[0]??camp:isFutureBuilding(type)?MORE_ROWS.home?.(g,team,type,camp):camp;
   if(c.has(type)>=(g.state.away?type==='dome'?99:1+Math.floor(c.pop/16):allowed(c.pop,type))||buildingEraIssue(g,type,team)||!needOf(type)?.(c))continue;
   const place=erasHome(g,team,type);if(place===null||!home)continue;const cost=buildingCost(type,g,team);

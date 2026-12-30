@@ -30,7 +30,7 @@ export const rivalArmyScale=(g:Game,team:number)=>{const a=rivalDifficulty(g,tea
 export function rivalMilitaryTarget(g:Game,team:number){
  const t=g.tribe(team),pop=g.state.units.filter(u=>u.team===team&&u.hp>0&&adult(g,u)).length;
  // Equipment and training still cost real goods and take an existing adult out of work.
- const base=Math.min(Math.max(0,pop-4),Math.ceil(Math.max(3+t.age*2,Math.ceil(pop*(.12+.14*t.aggro+.06*t.tension)))*rivalArmyScale(g,team))+militaryBonus(g,team));
+ const base=Math.min(Math.max(0,pop-4),Math.ceil(Math.max(Math.min(3+t.age*2,Math.max(6,Math.ceil(pop*.24))),Math.ceil(pop*(.12+.14*t.aggro+.06*t.tension)))*rivalArmyScale(g,team))+militaryBonus(g,team));
  // War footing (rivalInvasion.ts): a society preparing or fighting a campaign arms a larger share of its adults, still keeping two at work.
  return Math.max(base,Math.min(Math.max(0,pop-2),invasionArmyBonus(g,team)));
 }

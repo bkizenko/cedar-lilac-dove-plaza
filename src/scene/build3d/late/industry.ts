@@ -154,3 +154,24 @@ export function airport(c:C):Made{const {k,w,d,age}=c,late=age>=8,W=w*.64,x=w*.1
  k.body(M.wall,w*.26,1.9,d*.4,-w*.33,0,d*.2,{f:{k:'bayDoor',n:2,frame:'green'}},2);k.flat(M.trim,M.concrete,w*.26,d*.4,-w*.33,1.9,d*.2,.16);
  k.cyl(M.pale,.46,.08,x,3.3+(late?0:.1),z+D/2+.1,1,16,.46,[Math.PI/2,0,0]);k.box(M.accent,W*.5,.34,.08,x+W*.2,2.47,z+D/2+1.05,1);
  k.box(M.concrete,w*.94,.05,d*.22,0,0,d*.37,2);k.row(3,x-W*.2,x+W*.36,s=>{k.box('woodMid',1.1,.45,.36,s,.04,z+D/2+.7,1);k.box('woodMid',1.1,.36,.06,s,.48,z+D/2+.55,1);});return E(x,z+D/2+.4,2.1);}
+/** The quarry of the later ages: benches cut into the rock, and in the middle of them the way into the hill (+z), which one can walk through. Timber and dressed stone, then an engine house and
+ *  a headframe, then steel, belts and lamps, last a clean drift that works by itself. */
+export function quarry(c:C):Made{const {k,w,d,age}=c,steam=age>=6,steel=age>=7,clean=age>=9,rock=M.base,frame:Mat=clean?M.pale:steel?M.concrete:steam?M.brick:M.trim,zb=-d/2+.1,H=2.15,z1=d*.13;
+ // three benches on each side of the way in, the back one the highest
+ for(const s of [-1,1])for(let i=0;i<3;i++){const h=[2.7,1.8,.9][i],dd=d*.19,z=zb+dd*(i+.5),W=w*.5-1.25,x=s*(1.2+W/2);k.box(i%2?M.concrete:rock,W,h,dd,x,0,z,2);k.box(rock,W,.07,.1,x,h-.02,z+dd/2-.02,1);k.row(3,x-W*.32,x+W*.32,q=>k.box(M.dark,.04,h*.8,.04,q,.05,z+dd/2,1));}
+ // the hill over the gallery and the mouth itself
+ const deep=z1-zb,mid=(z1+zb)/2;for(const s of [-1,1])k.box(rock,.55,H+.3,deep,s*1.1,0,mid,2);k.box(rock,2.75,.75,deep,0,H+.05,mid,2);k.box(M.concrete,2,.45,deep*.6,.1,H+.8,mid-.3,1);
+ k.box(M.dark,1.66,H,.06,0,0,z1-.9,2);k.box(M.dark,1.66,.03,.9,0,.01,z1-.45,1);
+ for(const s of [-1,1])k.box(frame,.34,H+.1,.36,s*.96,0,z1+.06,2);k.box(frame,2.3,.36,.4,0,H,z1+.06,2);
+ if(!steel)k.box(M.accent,.5,.24,.06,0,H+.06,z1+.29,1);else{k.box(M.accent,1.3,.22,.06,0,H+.07,z1+.29,1);for(const s of [-1,1])k.box('fire',.16,.12,.12,s*.62,H-.16,z1+.14,1);}
+ // the way of the ore: planks, then rails with a tub
+ if(age>=5){for(let i=0;i<5;i++)k.box(M.timber,1.1,.05,.14,0,.02,z1+.2+i*.42,1);for(const s of [-1,1])k.box(M.metal,.05,.07,d/2-z1-.25,s*.34,.06,z1+(d/2-z1)/2,1);const m=clean?M.pale:steel?M.metal:M.board;k.box(m,.8,.46,.86,0,.26,z1+.95,2);k.box(rock,.62,.16,.66,0,.66,z1+.95,1);for(const s of [-1,1])for(const q of [-.26,.26])k.cyl(M.metal,.26,.07,s*.38+.035,.17,z1+.95+q,1,8,.26,[0,0,Math.PI/2]);}
+ else for(let i=0;i<4;i++)k.box(M.board,1,.05,.24,0,.02,z1+.3+i*.46,1);
+ if(steam){sheave(c,w*.31,zb+d*.14,steel?5.4:5,steel?M.metal:M.timber);
+  // the engine house beside it
+  const X=-w*.32,Z=zb+d*.13;k.body(clean?M.pale:steel?M.sheet:M.brick,w*.26,1.7,d*.24,X,2.68,Z,{all:{k:clean?'ribbon':'steelWindow',n:1}},1);k.flat(M.trim,clean?M.solar:M.concrete,w*.26,d*.24,X,4.38,Z,.14);if(!steel)k.stack(M.brick,X-w*.06,Z,4.4,1.6,.42,8,M.trim);k.beam(M.metal,[X+w*.12,4.2,Z],[w*.29,steel?5.2:4.8,Z],.05,1);}
+ else{const X=-w*.33,Z=d*.16;for(const s of [-1,1])k.beam(M.timber,[X+s*.55,0,Z+.1],[X,2.7,Z],.14,2);k.beam(M.timber,[X,2.6,Z],[X+.75,2.15,Z+.5],.1,1);k.box(M.metal,.03,.8,.03,X+.72,1.35,Z+.48,1);k.box(M.trim,.5,.4,.42,X+.72,.95,Z+.48,1);k.cyl(M.board,1.3,.22,X-.35,.7,Z,1,10,1.3,[0,0,Math.PI/2]);}
+ // what has been won: a belt to the heap, or blocks on the ground
+ if(steel){k.beam(clean?M.pale:M.metal,[w*.24,.35,z1+.1],[w*.36,1.75,d*.36],.3,2);k.post(M.metal,w*.33,d*.27,0,1.4,.08);k.cyl(rock,1.5,.95,w*.37,0,d*.4,1,9,.2);}
+ k.row(steel?2:3,-w*.42,-w*.24,(q,i)=>{k.box(i%2?M.trim:M.concrete,.62,.42,.8,q,0,d*.4,1);if(i<2)k.box(M.trim,.6,.38,.7,q+.1,.42,d*.4,1);});
+ return E(0,z1+.4,1.7);}

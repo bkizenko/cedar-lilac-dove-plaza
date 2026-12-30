@@ -171,6 +171,12 @@ export function releaseSitePreparationWorker(g:Game,u:PreparationWorker){release
  if(u.militia&&g.state.autoWorkEnabled===true&&g.state.worldOptions?.flowFieldVersion===1){u.order='hold';u.workReason='Armed civilian — ready to defend or raid';}else u.order=g.state.autoWorkEnabled===false?'hold':'idle';}}
 
 export function pendingSitePreparation(b:Building){return !!b.sitePreparation&&b.sitePreparation.completedAt===undefined&&b.sitePreparation.cancelledAt===undefined;}
+/** A site whose ground has waited this long to be cleared, or an outpost far off, is no reason to lay out nothing else; past a handful they count again. */
+export const HELD_UP={seconds:240,most:5} as const;
+export function sitesInHand(g:Game,open:readonly Building[]):number{
+ let held=0;for(const b of open)if(b.type==='cornerstone'||pendingSitePreparation(b)&&g.state.time-b.sitePreparation!.createdAt>HELD_UP.seconds)held++;
+ return open.length-Math.min(held,HELD_UP.most);
+}
 function canPrepare(g:Game,u:Unit,b:Building){
  if(b.settlerOrigin!==undefined&&u.homeHall!==b.id&&!u.constructionQueue?.sites.includes(b.id))return false;
  return u.team===b.team&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.prisoner&&!u.militia&&!u.emergency&&!u.recalled&&!u.resting&&!u.shelterId&&!u.jobLock&&!u.buildOrder&&(!u.constructionQueue||!u.constructionQueue.paused&&u.constructionQueue.sites.includes(b.id))&&!u.stationOnArrival&&!u.scout&&!u.expedition&&!u.envoy&&!u.visit&&!u.trade&&!u.foundingJourney&&!u.tributeJourney&&u.drill==null&&u.escortId===undefined&&!hasTaskCommitment(u)&&u.carry===0&&!Object.values(u.itemCargo||{}).some(n=>n>0)&&['idle','hold','gather'].includes(u.order);}
@@ -235,9 +241,10 @@ export function reviewSitePreparations(g:Game,force=false){
  giveUpStalledFoundings(g);reviewStuckSites(g);
  if(g.state.worldOptions?.flowFieldVersion===1)trimPreparationCrews(g);
  for(const u of g.state.units)if(u.sitePreparationId!==undefined&&(u.hp<=0||!g.state.buildings.some(b=>b.id===u.sitePreparationId&&b.team===u.team&&b.hp>0&&pendingSitePreparation(b))))releaseSitePreparationWorker(g,u);
- for(const b of g.state.buildings){
+ // a kitchen first, then ground with a tree or two left on it, then the wide fields: one tree must not hold up an oven for a season
+ const waiting=g.state.buildings.filter(b=>b.hp>0&&pendingSitePreparation(b)).map((b,i)=>{const status=sitePreparationStatus(g,b);return{b,status,i,turn:b.type==='hearth'||b.type==='oven'?0:status.remaining.length<=2?1:2};}).sort((a,c)=>a.turn-c.turn||a.i-c.i);
+ for(const {b,status} of waiting){
   if(!pendingSitePreparation(b)||b.hp<=0)continue;
-  const status=sitePreparationStatus(g,b);
   if(status.phase==='clearing'){
    if(g.state.worldOptions?.flowFieldVersion===1&&(reviewClearingStall(g,b,status.remaining)||reviewFieldSite(g,b)))continue;
    recruitClearers(g,b,status.remaining);

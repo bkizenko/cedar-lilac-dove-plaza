@@ -111,9 +111,13 @@ export function orderGrowth(g:Game,id:number,kind:GrowKind,team=0):{accepted:boo
  if(b.repair){b.growWish={v:1,kind,at:g.state.time};return{accepted:true,reason:growStatus(g,b),blockers:[]};}
  let short=growShort(g,o,team);if(short.length&&!o.clear.length&&borrow(g,b,short))short=[];
  if(!o.clear.length&&!short.length&&o.run!()){delete b.growWish;return{accepted:true,reason:`${kind==='taller'?'One floor higher':'Bigger'}: people go to build it`,blockers:[]};}
- b.growWish={v:1,kind,at:g.state.time};push(g,b);
+ if(b.growWish?.kind!==kind)b.growWish={v:1,kind,at:g.state.time};push(g,b); // asked again it does not begin to wait anew
  return{accepted:true,reason:growStatus(g,b),blockers:[]};
 }
+const gaveUp=new WeakMap<Building,number>();
+/** Auto does not ask again soon for what could not be done; the player may. */
+export const lately=(g:Game,b:Building)=>{const at=gaveUp.get(b);return at!==undefined&&g.state.time>=at&&g.state.time-at<R.patience*3;};
+export const growthWished=(b:Building)=>!!(b as Wishing).growWish;
 export function dropGrowth(g:Game,b:Building){delete (b as Wishing).growWish;release(g,b.id);}
 /** One short line on what a wish is waiting for. */
 export function growStatus(g:Game,b:Building):string{
@@ -151,7 +155,7 @@ function source(g:Game,b:Building,kind:'wood'|'stone'){let best:ResourceNode|nul
 function push(g:Game,b:Wishing){
  const w=b.growWish!;if(b.expansion||b.renovation||b.repair||b.frameJob)return;
  const o=growOption(g,b,w.kind,b.team);
- if(o.why!==null||g.state.time-w.at>R.patience){dropGrowth(g,b);if(b.team===0)g.banner(o.why??`The ${BUILDINGS[b.type].name.toLowerCase()} could not be made bigger: goods never came`,5);return;}
+ if(o.why!==null||g.state.time-w.at>R.patience){gaveUp.set(b,g.state.time);dropGrowth(g,b);if(b.team===0)g.banner(o.why??`The ${BUILDINGS[b.type].name.toLowerCase()} could not be made bigger: goods never came`,5);return;}
  if(o.clear.length){send(g,b,o.clear.slice(0,R.hands).map(node=>({node,n:1})));return;}
  let short=growShort(g,o,b.team);if(short.length&&borrow(g,b,short))short=[];
  if(!short.length){release(g,b.id);delete b.growWish;if(!o.run!())b.growWish=w;else if(b.team===0)g.banner(`${BUILDINGS[b.type].name}: goods are ready, building begins`,3);return;}

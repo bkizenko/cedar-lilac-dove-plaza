@@ -1,3 +1,4 @@
+import {sitesInHand} from './sitePreparation';
 import {foresightOf,layingBy,byForesight,whyNow,KIND_OF} from './mind/ahead';
 import {mayLeave,seasonSafe,byReturn,settled,worthOf,saveFor,putBy} from './autoWorth';
 import {henhouseWanted} from './hens';
@@ -114,7 +115,7 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  // STAB1 (BT4-2): a real new game has no building at all; Auto work lays the first hearth and hut itself around the band's camp (team 0 only).
  const every=full(g,team);if(!hall&&!every)return out;
  const has=(type:BldType,all=true)=>g.state.buildings.some(b=>b.team===team&&b.type===type&&b.hp>0&&(all||g.finished(b)));
- const open=capitalWorksites(g.state,team).filter(b=>!g.finished(b)&&b.type!=='farm'&&!wallSite(b)&&!b.planPaused&&!b.sitePreparation?.paused).length;if(open>=R.maxOpenSites)return out;
+ const open=sitesInHand(g,capitalWorksites(g.state,team).filter(b=>!g.finished(b)&&b.type!=='farm'&&!wallSite(b)&&!b.planPaused&&!b.sitePreparation?.paused));if(open>=R.maxOpenSites)return out;
  if(isStoneCamp(g.state,team))return (['hearth','hut'] as const).filter(type=>!has(type));
  // AUTO5 / BT9-4: a workplace Auto work pulled down because its entrance was sealed is laid out again first (shared-routes worlds only; empty otherwise).
  const rebuild=every?rebuildWants(g,team):[];
@@ -262,7 +263,9 @@ export function planAutoGrowth(g:Game,team=0){
  if(!reviews.due(g.state,team,(team!==0||g.state.fullAutonomy)&&isStoneCamp(g.state,team)?6:R.reviewSeconds))return false;
  const hall=g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b))??(full(g,team)?g.campOf(team):undefined);if(!hall)return false;
  withdrawStuckStore(g,team);
- if(planFacilityScale(g,team))return true;
+ // grain in heaps and nothing to eat: a fire or an oven comes before any bigger store or shop
+ const kitchens=reserveSeconds(g,team)<R.minReserve/2&&hearthBacklog(g,team)>=R.rawBacklog;
+ if(!kitchens&&planFacilityScale(g,team))return true;
  if(full(g,team))reviewSealedWorkplaces(g,team); // AUTO5 / BT9-4: a boxed-in workplace is pulled down and re-laid (shared-routes worlds, Auto work on)
  if(full(g,team)){diversifyFields(g,team);seekSecondCrop(g,team);}if(team===0)planStoneScout(g); // CROP1: the crop spread and the second crop were never wired into the Auto tick
  // FOOD2: try every want the stores can pay for, in order. The first one used to be the only one tried, so a want that cannot be placed (no spot for the
@@ -276,7 +279,8 @@ export function planAutoGrowth(g:Game,team=0){
  const aim=best&&value>=1&&!g.canAfford(team,buildingCost(best,g,team))?best:null,bar=value*.6;saveFor(g,team,aim,R.woodSlack);
  // Where the people looks ahead (mind/ahead.ts) its first work names what is laid by, and nothing that serves it less takes the goods that work still lacks.
  if(lay&&((stock0.wood||0)<lay.wood+R.woodSlack||(stock0.stone||0)<lay.stone))putBy(g,team,(lay.kind==='wall'?'palisade':lay.as) as BldType,lay.wood+R.woodSlack,lay.stone);
- for(const type of seen?byForesight(g,team,wants):sharedAuto(g,team)?byReturn(g,team,wants):wants){
+ const order=seen?byForesight(g,team,wants):sharedAuto(g,team)?byReturn(g,team,wants):wants,cook=(x:BldType)=>x==='hearth'||x==='oven';
+ for(const type of kitchens?[...wants.filter(cook),...order.filter(x=>!cook(x))]:order){
   if(lay&&KIND_OF[type]!==lay.kind){const c=buildingCost(type,g,team),t=g.tribe(team);if((c.wood||0)>0&&(t.wood||0)-(c.wood||0)<lay.wood||(c.stone||0)>0&&(t.stone||0)-(c.stone||0)<lay.stone)continue;}
   if(team!==0&&!ESSENTIAL.has(type)&&!societyMaySpend(g,team,type))continue; // what the ruler has set aside for a plan is not spent on extras
   if(type==='palisade'&&mindOn(g)){if(g.popCap(team)-g.popNow(team)>=2&&stepRing(g,team))return true;continue;} // society mind: a practice section is the next section of the town wall ring, never a stray one
