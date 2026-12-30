@@ -4,6 +4,7 @@ import {Game} from '../src/game/sim.ts';
 import {beginHaulageWork} from '../src/game/haulage.ts';
 import {commandDiagnostics,COMMAND_RULES,acceptWorkerCommand} from '../src/game/commandGateway.ts';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
+import {callHands,doDeed,lookedAt} from '../src/game/walkTarget.ts';
 function fixture(){
  const g=new Game();g.reset(123456);g.enterIsland();g.world.heights.fill(4);g.vision.fill(2);
  g.state.buildings=[g.makeBld('townhall',0,38,0)];g.state.units=[];
@@ -26,6 +27,39 @@ test('drill suspends paid work rather than leaving a competing active owner',()=
  const {g,u,hall}=fixture();assert.equal(beginHaulageWork(g,'sled',0,hall.id,u.id),true);
  g.tribe(0).age=1;g.tribe(0).food=10000;g.assignJob('drill');
  assert.equal(u.drill,0);assert.equal(u.haulageWork,undefined);assert.equal(g.state.haulageProjects[0].work.paused,true);assert.equal(g.state.haulageProjects[0].actorId,null);
+});
+test('locked direct Iron preserves a paid haulage assignment without reporting acceptance',()=>{
+ const {g,u,hall}=fixture();assert.ok(beginHaulageWork(g,'sled',0,hall.id,u.id));
+ g.tribe(0).age=1;u.haulageWork.progress=17;
+ const project=g.state.haulageProjects[0],wood=g.tribe(0).wood,order=u.order;
+ const ore={id:g.id(),kind:'iron',x:u.x,z:u.z-2,y:4,amount:10,maxAmt:10,regenT:0,scale:1,rich:1};g.state.iron=[ore];
+ g.issueGather(ore);
+ assert.match(g.state.banner,/Iron Age/i);
+ assert.equal(project.actorId,u.id);assert.equal(project.work.paused,undefined);assert.equal(project.work.progress,17);
+ assert.equal(u.order,order);assert.equal(g.tribe(0).wood,wood);
+ assert.equal(commandDiagnostics(g).accepted,0,'a blocked target must not report acceptance');
+});
+test('refused Iron does not take over first-person hands or report helpers',()=>{
+ const {g,u}=fixture();g.tribe(0).age=1;u.order='return';u.carryType='wood';u.carry=2;
+ const helper=g.spawnUnit('worker',u.x+1,u.z,0);helper.order='idle';delete helper.maturesAt;
+ const ore={id:g.id(),kind:'iron',x:u.x,z:u.z-2,y:4,amount:10,maxAmt:10,regenT:0,scale:1,rich:1};g.state.iron=[ore];
+ const seen={deed:'mine',word:'Mine iron',can:true,id:ore.id,node:ore};let began=false;
+ assert.equal(doDeed(g,u,seen,()=>{began=true;}),false);
+ assert.equal(began,false);assert.equal(u.order,'return');assert.equal(u.carry,2);
+ assert.equal(callHands(g,u,seen),0);assert.equal(helper.order,'idle');assert.equal(helper.node,null);
+ assert.equal(u.selected,true);assert.equal(helper.selected,false);
+});
+test('the Iron prompt and the first-person orders open together',()=>{
+ const {g,u}=fixture();g.tribe(0).age=1;
+ g.state.trees=[];g.state.stones=[];g.state.copper=[];g.state.forage=[];g.state.fish=[];g.state.wildlife=[];g.state.buildings=[];
+ const helper=g.spawnUnit('worker',u.x+4,u.z,0);helper.order='idle';delete helper.maturesAt;
+ const ore={id:g.id(),kind:'iron',x:u.x,z:u.z-2,y:4,amount:10,maxAmt:10,regenT:0,scale:1,rich:1};g.state.iron=[ore];
+ const see=()=>lookedAt(g,u,{x:u.x,y:4.8,z:u.z},0,0);
+ const blocked=see();assert.equal(blocked.id,ore.id);assert.equal(blocked.can,false);assert.match(blocked.word,/Iron Age/);
+ g.tribe(0).age=2;
+ const open=see();assert.equal(open.can,true);assert.equal(open.word,'Mine iron');
+ let began=false;assert.equal(doDeed(g,u,open,()=>{began=true;}),true);assert.equal(began,true);assert.equal(u.node,ore);
+ assert.equal(callHands(g,u,open),1);assert.equal(helper.node,ore);
 });
 test('incapacitated residents reject land orders with a reason and bounded diagnostics',()=>{
  const {g,u}=fixture();u.hp=0;u.order='hold';assert.equal(acceptWorkerCommand(g,u,'assign:wood'),false);assert.equal(u.order,'hold');

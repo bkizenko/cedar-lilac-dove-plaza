@@ -3579,13 +3579,18 @@ export class Game {
     );
   }
 
+  ironMiningIssue(): string | null {
+    const gate=resolveGate(this,0,'mine:iron');
+    if(gate!==undefined)return gate;
+    return (this.tribe(0)?.age??0)<2?"Iron waits on the Iron Age":null;
+  }
+
   assignJob(job: ResKind | "hold" | "hunt" | "drill" | "rest" | "auto", {sendSoldiersToWork=false}={}) {
     const selected=this.selectedUnits();
     // A rejected order must leave duties, goods and queued work with their current owners.
     if(job==="iron"&&selected.length){
-      const gate=resolveGate(this,0,'mine:iron');
-      const reason=gate===undefined&&(this.tribe(0)?.age??0)<2?"Iron waits on the Iron Age":gate;
-      if(reason!=null){this.banner(reason,gate===undefined?1.7:3);return reason;}
+      const reason=this.ironMiningIssue();
+      if(reason!==null){this.banner(reason,3);return reason;}
     }
     if(job==="drill"&&selected.some(u=>u.type==="worker")){
       if(this.tribe(0).age<1){
@@ -3741,15 +3746,21 @@ export class Game {
     return best;
   }
 
-  issueGather(node: ResourceNode | Building | Critter) {
+  /** Number of residents actually assigned to this target. */
+  issueGather(node: ResourceNode | Building | Critter): number {
     const animal="species" in node;
-    if (animal ? !huntable(this,node,0)||(node.hp>0?!this.visibleAt(node.x,node.z):!this.exploredAt(node.x,node.z)) : !this.exploredAt(node.x,node.z)) {this.banner(animal?"Choose an actual visible animal or an explored usable carcass":"Explore this resource first",3);return;}
-    if("kind" in node&&node.kind==="flint"&&!flintOpen(this,0,node as ResourceNode)){this.banner("This flint must be dug: build a quarry beside it",4);this.onSfx("invalid");return;}
+    if (animal ? !huntable(this,node,0)||(node.hp>0?!this.visibleAt(node.x,node.z):!this.exploredAt(node.x,node.z)) : !this.exploredAt(node.x,node.z)) {this.banner(animal?"Choose an actual visible animal or an explored usable carcass":"Explore this resource first",3);return 0;}
+    if("kind" in node&&node.kind==="flint"&&!flintOpen(this,0,node as ResourceNode)){this.banner("This flint must be dug: build a quarry beside it",4);this.onSfx("invalid");return 0;}
+    const job=this.resKind(node);
+    if(job==="iron"){
+      const reason=this.ironMiningIssue();
+      if(reason!==null){this.banner(reason,3);this.onSfx("invalid");return 0;}
+    }
     const fish="kind" in node&&node.kind==="fish";
     if(fish&&node.amount<1){
       this.banner(`Fishing ground depleted · first catch in about ${Math.max(1,Math.ceil(fishRecoveryEstimateSeconds(this,node)/60))} min`,4);
       this.onSfx("invalid");
-      return;
+      return 0;
     }
     let workers = this.selectedUnits().filter((u) => u.type === "worker"||(animal&&u.militia));
     const fromIdle=workers.length===0;
@@ -3757,32 +3768,22 @@ export class Game {
     if (!workers.length) {
       this.banner("Select an available worker to gather here", 2);
       this.onSfx("invalid");
-      return;
+      return 0;
     }
     if(fish){
       workers=workers.filter(u=>!!fishingBank(this,u,node));
       if(!workers.length){
         this.banner("No reachable fishing bank for these workers · try another shore",4);
         this.onSfx("invalid");
-        return;
+        return 0;
       }
     }
     if(fromIdle)workers=workers.slice(0,4);
     workers = workers.filter(u=>acceptWorkerCommand(this,u,"gather"));
-    if (!workers.length) return;
-    const job = this.resKind(node);
+    if (!workers.length) return 0;
     if (!job) {
       this.issueMove(node.x, node.z);
-      return;
-    }
-
-    if (job === "iron" && (resolveGate(this,0,'mine:iron')??null)!==null) {
-      this.banner(resolveGate(this,0,'mine:iron')!,3);return;
-    }
-    if (job === "iron" && resolveGate(this,0,'mine:iron')===undefined && (this.tribe(0)?.age ?? 0) < 2) {
-      this.banner("Dark iron — the Iron Age, then haul the dark rock. A forge turns it to blades", 2.4);
-      this.onSfx("invalid");
-      return;
+      return 0;
     }
     const capacity="species" in node&&node.hp>0?1:"type" in node&&node.type==="farm"?handsOn(this,node):isRockFace(node)?Math.max(1,facePlaces(this,node,0)):2;
     let slots = Math.max(0, capacity - this.state.units.filter(u => !workers.includes(u) && u.hp > 0 && u.node === node && u.order === "gather" && !onGuardDuty(this, u)).length);
@@ -3804,6 +3805,7 @@ export class Game {
 
     for(const u of workers)if(u.node)commandIssued(this,u,'gather',u.node,priorOwners.get(u.id)??null);
     this.onSfx("move");
+    return workers.filter(u=>u.node===node&&u.order==="gather").length;
   }
 
   issueExplore() {
