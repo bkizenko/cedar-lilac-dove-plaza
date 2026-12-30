@@ -10,6 +10,7 @@ import {dutyOf} from '../src/game/guardDuty.ts';
 import {takeUpArms,tickSelfDrill} from '../src/game/soldierLife.ts';
 import {combatPractice} from '../src/game/warfare.ts';
 import {gameSnapshot,validateGameSave} from '../src/game/persistence.ts';
+import {ensureMethodRecord} from '../src/game/methods/state.ts';
 const seeded=fn=>{const old=Math.random;Math.random=mulberry32(5);try{return fn();}finally{Math.random=old;}};
 /** 22 people under arms of every kind: early paid spears, militia of three weapons, heavy foot, a rider, one standing guard, one squad. */
 function company(auto=true){
@@ -74,4 +75,62 @@ test('A job given to soldiers sends them home, arms kept, and to that work; in a
  const r=applyEngineCommand(g,{kind:'assign-job',job:'wood'},pick(some));assert.equal(r.accepted,true,r.reason);
  for(const u of some){assert.equal(u.type,'worker');assert.ok(u.reserve,'arms kept');assert.equal(u.job,'wood');}
  const w=g.spawnUnit('worker',h.x+18,h.z+18,0);delete w.maturesAt;const s=men[10];applyEngineCommand(g,{kind:'assign-job',job:'food'},pick([w,s]));assert.equal(w.job,'food');assert.ok(armed(s),'the soldier keeps his place');
+}));
+
+test('locked Iron work leaves a lone paid patrol on duty',()=>seeded(()=>{
+ const {g,men}=company(false),patrol=men[0];
+ g.tribe(0).age=1;
+ assert.equal(order(g,[patrol.id],'patrol').accepted,true);
+ const duty=dutyOf(g,patrol),kit=[patrol.type,patrol.militia,patrol.range],weapons=g.tribe(0).spears;
+ const result=applyEngineCommand(g,{kind:'assign-job',job:'iron'},{selectedUnitIds:[patrol.id]});
+ assert.equal(result.accepted,false);
+ assert.match(result.reason,/Iron Age/i);
+ assert.deepEqual(dutyOf(g,patrol),duty,'the rejected order released the patrol');
+ assert.deepEqual([patrol.type,patrol.militia,patrol.range],kit);
+ assert.equal(patrol.reserve,undefined);
+ assert.equal(g.tribe(0).spears,weapons);
+}));
+
+test('locked Iron work preserves a mixed selection and rejects a stale Iron assignment',()=>seeded(()=>{
+ const {g,h,men}=company(false),patrol=men[18],civilian=g.spawnUnit('worker',h.x+12,h.z+9,0);
+ delete civilian.maturesAt;
+ g.tribe(0).age=1;
+ assert.equal(order(g,[patrol.id],'patrol').accepted,true);
+ civilian.job='iron';civilian.jobLock=true;civilian.nextManualJob='wood';civilian.standingGuard=true;
+ const duty=dutyOf(g,patrol);
+ const result=applyEngineCommand(g,{kind:'assign-job',job:'iron'},{selectedUnitIds:[patrol.id,civilian.id]});
+ assert.equal(result.accepted,false,'the old Iron lock must not report the new order as accepted');
+ assert.match(result.reason,/Iron Age/i);
+ assert.equal(civilian.nextManualJob,'wood');
+ assert.equal(civilian.standingGuard,true);
+ assert.deepEqual(dutyOf(g,patrol),duty);
+ assert.equal(patrol.reserve,undefined);
+}));
+
+test('blocked Drill preserves the patrol before Bronze and without a food surplus',()=>seeded(()=>{
+ for(const [age,reason] of [[0,/Bronze Age/i],[1,/food surplus/i]]){
+  const {g,men}=company(false),patrol=men[0],tribe=g.tribe(0);
+  tribe.age=age;tribe.food=0;tribe.foodLots={};
+  assert.equal(order(g,[patrol.id],'patrol').accepted,true);
+  const duty=dutyOf(g,patrol);
+  const result=applyEngineCommand(g,{kind:'assign-job',job:'drill'},{selectedUnitIds:[patrol.id]});
+  assert.equal(result.accepted,false);assert.match(result.reason,reason);
+  assert.deepEqual(dutyOf(g,patrol),duty);
+  assert.equal(patrol.drill,undefined);assert.equal(patrol.reserve,undefined);
+ }
+}));
+
+test('Iron work respects a tracked method before and after it works',()=>seeded(()=>{
+ const {g,men}=company(false),patrol=men[0],selection={selectedUnitIds:[patrol.id]};
+ g.state.methods={version:1,teams:{0:{}},problems:[],bounties:[]};
+ const bloomery=ensureMethodRecord(g,0,'metal.ironSmelting');
+ g.tribe(0).age=3;
+ assert.equal(order(g,[patrol.id],'patrol').accepted,true);
+ const blocked=applyEngineCommand(g,{kind:'assign-job',job:'iron'},selection);
+ assert.equal(blocked.accepted,false);assert.match(blocked.reason,/iron bloomery/i);
+ assert.equal(dutyOf(g,patrol)?.kind,'patrol');assert.equal(patrol.reserve,undefined);
+ bloomery.stage='working';g.tribe(0).age=1;
+ const allowed=applyEngineCommand(g,{kind:'assign-job',job:'iron'},selection);
+ assert.equal(allowed.accepted,true,allowed.reason);
+ assert.equal(patrol.job,'iron');assert.equal(patrol.jobLock,true);assert.ok(patrol.reserve);
 }));
