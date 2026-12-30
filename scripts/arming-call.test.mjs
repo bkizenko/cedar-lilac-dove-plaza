@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {encodeGame,decodeGame,openGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';import {ARMING_CALL_RULES,armingCallStatus,nearStores,tickArmingCall,weaponStockReport,weaponStockText} from '../src/game/armingCall.ts';
 import {defenceThreat,tickAutoDefence} from '../src/game/autoDefence.ts';
-import {tickRuins} from '../src/game/ruinsWorld.ts';
+import {lootRuins,tickRuins} from '../src/game/ruinsWorld.ts';
 function fixture(){const g=new Game();g.reset(42,10,{size:1040,layout:'pangaea'});g.enterIsland();g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.state.campSites=[{team:0,x:0,z:30}];g.state.units=[];g.state.buildings=[g.makeBld('hut',0,40,0)];for(const k of ['trees','stones','copper','iron','forage','fish','wildlife'])g.state[k]=[];g.state.autoWorkEnabled=false;g.state.conflict='quiet';g.state.visitorTimer=900;g.state.weather='clear';g.state.weatherT=10000;Object.assign(g.tribe(0),{spears:2,bows:1,blades:0});g.rebuildWalk();g.vision.fill(2);return g;}
 function resident(g,x,z=30){const u=g.spawnUnit('worker',x,z,0);u.y=4;u.order='hold';u.jobLock=true;return u;}
 function drive(g,seconds,until=()=>false){const end=g.state.time+seconds;let n=0;while(g.state.time<end&&!until()&&n++<20000){g.state.paused=false;g.step(.1);}assert.deepEqual(g.simulationErrors,[]);}
@@ -295,6 +295,130 @@ test('a living Arm call passes a cairn without losing the saved job',()=>{
  drive(g,30,()=>worker.militia||g.looted.has(0));
  assert.equal(worker.militia,true);assert.equal(worker.called?.foodRole,true);
  assert.equal(g.looted.has(0),false);assert.equal(g.tribe(0).spears,0);
+});
+function legacyArmSalvage(){
+ const {g,worker,site}=armPastRuins();
+ // Replay the old opportunistic collection path with its original Arm record.
+ worker.x=site.x-2;worker.z=site.z;
+ assert.equal(lootRuins(g,worker),true);
+ assert.equal(worker.order,'return');assert.equal(worker.carryType,'stone');assert.equal(worker.carry,18);
+ assert.equal(worker.called?.foodRole,true);assert.equal(worker.jobLock,false);
+ return {g,worker,site};
+}
+for(const stillQueued of [false,true])test(`legacy Arm salvage delivers before restored Food work with the old queue ${stillQueued?'retained':'gone'}`,()=>{
+ const {g,worker,site}=legacyArmSalvage();
+ if(!stillQueued)tickArmingCall(g);
+ assert.equal(armingCallStatus(g).waiting,stillQueued?1:0);
+ const r=continueMuster(g),carrier=r.state.units.find(u=>u.id===worker.id),before=r.tribe(0).stone;
+ assert.deepEqual([carrier.order,carrier.recalled,carrier.stationOnArrival,carrier.carry,carrier.carryType],
+  ['return',true,false,18,'stone']);
+ const receipts=resource=>r.state.simulationEvents?.recent.filter(e=>e.kind==='cargo_delivered'&&e.actorId===carrier.id&&e.resource===resource)??[];
+ drive(r,45,()=>receipts('stone').length>0);
+ const stoneReceipt=receipts('stone')[0];
+ assert.equal(stoneReceipt?.amount,18);
+ assert.equal(r.tribe(0).stone,before+18);
+ drive(r,230,()=>receipts('food').length>0);
+ console.log('legacy Arm salvage work',JSON.stringify({stillQueued,actor:carrier.id,stone:stoneReceipt.amount,
+  stoneAt:stoneReceipt.timeSeconds,food:receipts('food')[0]?.amount,foodAt:receipts('food')[0]?.timeSeconds,
+  job:carrier.job,lock:carrier.jobLock,stock:r.tribe(0).spears}));
+ assert.equal(r.tribe(0).stone,before+18);
+ assert.ok(receipts('food')[0]?.amount>0);
+ assert.ok(stoneReceipt.timeSeconds<receipts('food')[0].timeSeconds);
+ assert.deepEqual([carrier.job,carrier.jobLock,carrier.foodRole,carrier.called,carrier.militia,r.tribe(0).spears],
+  ['food',true,true,undefined,false,1]);
+ assert.equal(armingCallStatus(r).waiting,0);
+ assert.equal(r.state.ruins.sites.find(s=>s.id===site.id).loot.filter(l=>l.taken).length,1);
+ const final=continueMuster(r);
+ assert.equal(final.tribe(0).stone,before+18);
+ assert.equal(final.state.units.find(u=>u.id===worker.id).foodRole,true);
+});
+test('a newer explicit Food-to-Wood order takes precedence over a legacy salvage trip',()=>{
+ const {g,worker}=legacyArmSalvage();
+ g.selectEntity(worker);g.assignJob('wood');g.clearSelect();
+ assert.equal(armingCallStatus(g).waiting,0);
+ const r=continueMuster(g),carrier=r.state.units.find(u=>u.id===worker.id);
+ assert.deepEqual([carrier.job,carrier.jobLock,carrier.foodRole,carrier.called],['wood',true,undefined,undefined]);
+ assert.equal(r.tribe(0).spears,1);
+});
+function cutOffMuster(keepAlternate,blocksEndpoint=true){
+ const {g,hall,worker}=armWalkFixture();
+ drive(g,1);
+ const alternate=keepAlternate?g.makeBld('townhall',-94,55,0):undefined;
+ if(alternate)g.state.buildings.push(alternate);
+ const r=continueMuster(g),walker=r.state.units.find(u=>u.id===worker.id);
+ // Model a physical barrier that the coarse navigation grid still sees as open.
+ const canStep=r.canStep.bind(r);
+ r.canStep=(unit,x,z)=>(unit.id!==walker.id||x<-34||!blocksEndpoint&&x>-29)&&canStep(unit,x,z);
+ assert.equal(walker.order,'move');
+ assert.ok(Math.hypot(walker.tx-hall.x,walker.tz-hall.z)<20);
+ assert.equal(r.workBoard.connected(r,walker.x,walker.z,walker.tx,walker.tz),true);
+ return {r,walker,alternate,hall};
+}
+test('a physically blocked Arm walk reaches the owned hall on the near side after Continue',()=>{
+ const {r,walker,alternate}=cutOffMuster(true),deadline=r.state.armingCall.until;
+ const original=[walker.tx,walker.tz];
+ drive(r,45,()=>walker.tx!==original[0]||walker.tz!==original[1]);
+ assert.notDeepEqual([walker.tx,walker.tz],original);
+ assert.equal(r.state.armingCall?.until,deadline);
+ drive(r,60,()=>walker.militia);
+ console.log('blocked Arm alternate',JSON.stringify({actor:walker.id,alternate:alternate.id,at:r.state.time,
+  destination:[walker.tx,walker.tz],position:[walker.x,walker.z],order:walker.order,stuck:walker.stuckT,
+  deadline,waiting:armingCallStatus(r).waiting,stock:r.tribe(0).spears}));
+ assert.equal(walker.militia,true);
+ assert.ok(Math.hypot(walker.x-alternate.x,walker.z-alternate.z)<20);
+ assert.equal(walker.called?.foodRole,true);
+ assert.equal(r.tribe(0).spears,0);assert.equal(armingCallStatus(r).waiting,0);
+ validateGameSnapshotForWrite(encodeGame(r));
+});
+test('a physically blocked Arm walk with no alternate releases the Food assignment before expiry',()=>{
+ const {r,walker,hall}=cutOffMuster(false),deadline=r.state.armingCall.until;
+ drive(r,45,()=>!walker.called);
+ console.log('blocked Arm release',JSON.stringify({actor:walker.id,at:r.state.time,deadline,
+  order:walker.order,stuck:walker.stuckT,waiting:armingCallStatus(r).waiting,stock:r.tribe(0).spears}));
+ assert.deepEqual([walker.job,walker.jobLock,walker.foodRole,walker.called,walker.militia],
+  ['food',true,true,undefined,false]);
+ assert.ok(r.state.time>=ARMING_CALL_RULES.stalledWalkSeconds&&r.state.time<deadline);
+ assert.equal(armingCallStatus(r).waiting,0);assert.equal(r.tribe(0).spears,1);
+ // Restore the crossing and check actual work from the released resident after another Continue.
+ const resumed=continueMuster(r),worker=resumed.state.units.find(u=>u.id===walker.id);
+ const receipt=()=>resumed.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===worker.id&&e.resource==='food');
+ drive(resumed,210,()=>!!receipt());
+ assert.ok(receipt());assert.equal(receipt().storeId,hall.id);assert.equal(resumed.tribe(0).spears,1);
+ console.log('blocked Arm food',JSON.stringify({actor:worker.id,hall:hall.id,food:receipt().amount,at:receipt().timeSeconds}));
+ validateGameSnapshotForWrite(encodeGame(resumed));
+});
+test('a stalled Arm walk with a clear pickup tries the other owned hall after Continue',()=>{
+ const {r,walker,alternate}=cutOffMuster(true,false),deadline=r.state.armingCall.until;
+ const original=[walker.tx,walker.tz];
+ assert.equal(r.canStep({...walker,x:walker.tx,z:walker.tz,y:4},walker.tx,walker.tz),true);
+ drive(r,50,()=>walker.tx!==original[0]||walker.tz!==original[1]);
+ console.log('clear pickup stalled walk',JSON.stringify({actor:walker.id,at:r.state.time,
+  stuck:walker.stuckT,waypoint:[walker.tx,walker.tz],waiting:armingCallStatus(r).waiting,stock:r.tribe(0).spears}));
+ assert.notDeepEqual([walker.tx,walker.tz],original);
+ assert.ok(Math.hypot(walker.tx-alternate.x,walker.tz-alternate.z)<20);
+ assert.equal(r.state.armingCall?.until,deadline);assert.equal(r.tribe(0).spears,1);
+ drive(r,60,()=>walker.militia);
+ assert.equal(walker.militia,true);assert.equal(r.tribe(0).spears,0);
+ assert.equal(walker.called?.foodRole,true);
+ console.log('clear pickup alternate',JSON.stringify({actor:walker.id,hall:alternate.id,at:r.state.time,stock:r.tribe(0).spears}));
+ validateGameSnapshotForWrite(encodeGame(r));
+});
+test('a second Arm approach stall returns the caller to saved Food instead of cycling between halls',()=>{
+ const {r,walker,hall}=cutOffMuster(true,false),original=[walker.tx,walker.tz];
+ drive(r,50,()=>walker.tx!==original[0]||walker.tz!==original[1]);
+ assert.notDeepEqual([walker.tx,walker.tz],original);
+ const retried=continueMuster(r),caller=retried.state.units.find(u=>u.id===walker.id),canStep=retried.canStep.bind(retried);
+ retried.canStep=(unit,x,z)=>(unit.id!==caller.id||((x<-65||x>-59)&&(x<-34||x>-29)))&&canStep(unit,x,z);
+ drive(retried,65,()=>!caller.called);
+ assert.deepEqual([caller.job,caller.jobLock,caller.foodRole,caller.called,caller.militia],
+  ['food',true,true,undefined,false]);
+ assert.equal(armingCallStatus(retried).waiting,0);assert.equal(retried.tribe(0).spears,1);
+ const releasedAt=retried.state.time,resumed=continueMuster(retried),worker=resumed.state.units.find(u=>u.id===walker.id);
+ const receipt=()=>resumed.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===worker.id&&e.resource==='food');
+ drive(resumed,210,()=>!!receipt());
+ assert.ok(receipt());assert.equal(receipt().storeId,hall.id);assert.equal(resumed.tribe(0).spears,1);
+ console.log('clear pickup stall food',JSON.stringify({actor:worker.id,hall:hall.id,releasedAt,food:receipt().amount,at:receipt().timeSeconds}));
+ validateGameSnapshotForWrite(encodeGame(resumed));
 });
 function overlappingMusters(){
  const g=fixture(),player=resident(g,60);

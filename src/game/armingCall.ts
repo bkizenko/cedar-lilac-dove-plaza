@@ -19,7 +19,7 @@ import {underOrder} from './standingOrder';
 /** Call to arms that finishes itself: adults who had to walk to the stores are remembered and take their weapon on arrival,
  * so the player presses Arm once instead of once per trip. Stock is only ever moved from the tribe store to a person. */
 export type ArmingCall={team:number;ids:number[];since:number;until:number};
-export const ARMING_CALL_RULES={version:1,reviewSeconds:.5,maximumSeconds:240,maximumIds:200} as const;
+export const ARMING_CALL_RULES={version:1,reviewSeconds:.5,maximumSeconds:240,maximumIds:200,stalledWalkSeconds:15} as const;
 const lastReview=new WeakMap<Game,number>();
 function armingCalls(s:Game['state']):ArmingCall[]{
  return [...(s.armingCall?[s.armingCall]:[]),...s.otherArmingCalls??[]];
@@ -37,6 +37,9 @@ export function armEligible(g:Game,u:Unit,team:number,needStores=true){
 /** Wider than the strict cache frontage, so a crowd that was sent to the stores does not jam on one spot. */
 const campArmingRadius=(camp:Extract<SupplyDrop,{kind:'camp'}>)=>camp.radius+6;
 const armingRadius=(store:SupplyDrop)=>store.kind==='camp'?campArmingRadius(store):MILITIA_STORE_RADIUS;
+function reachableArmingPoint(g:Game,u:Unit,x:number,z:number){
+ return g.walkable(x,z)&&connectedForUnit(g,u,x,z)&&g.canStep({...u,x,z,y:g.travelHeight(x,z)},x,z);
+}
 export const nearStores=(g:Game,u:Unit)=>militiaStoresReached(g,u)||supplyDrops(g,u.team).some(d=>d.kind==='camp'&&Math.hypot(u.x-d.x,u.z-d.z)<=campArmingRadius(d));
 
 export function armingStores(g:Game,team:number):SupplyDrop[]{
@@ -44,8 +47,10 @@ export function armingStores(g:Game,team:number):SupplyDrop[]{
  return [...buildings,...supplyDrops(g,team).filter(drop=>drop.kind==='camp')];
 }
 /** Keep even the outer walkers within pickup range when crowded arrival stops them 2 m short. */
-export function armingDestination(g:Game,u:Unit,stores:readonly SupplyDrop[],index:number){
- const nearest=[...stores].sort((a,b)=>Number(a.kind==='camp')-Number(b.kind==='camp')||
+export function armingDestination(g:Game,u:Unit,stores:readonly SupplyDrop[],index:number,avoid?:{x:number;z:number}){
+ const fromStalledPoint=(x:number,z:number)=>avoid?Math.hypot(x-avoid.x,z-avoid.z):Infinity;
+ const nearest=[...stores].sort((a,b)=>Number(fromStalledPoint(a.x,a.z)<armingRadius(a))-Number(fromStalledPoint(b.x,b.z)<armingRadius(b))||
+  Number(a.kind==='camp')-Number(b.kind==='camp')||
   Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z)).slice(0,4);
  for(const store of nearest){
   const door=supplyApproach(g,u,store);
@@ -53,8 +58,8 @@ export function armingDestination(g:Game,u:Unit,stores:readonly SupplyDrop[],ind
   const radius=armingRadius(store)-2.1;
   const angle=index*2.4,spread=Math.min(4+1.4*Math.floor(index/6),radius);
   const x=store.x+Math.cos(angle)*spread,z=store.z+Math.sin(angle)*spread;
-  if(g.walkable(x,z)&&connectedForUnit(g,u,x,z)&&g.canStep({...u,x,z,y:g.travelHeight(x,z)},x,z))return {x,z};
-  if(Math.hypot(door.x-store.x,door.z-store.z)<=radius)return door;
+  if(fromStalledPoint(x,z)>2&&reachableArmingPoint(g,u,x,z))return {x,z};
+  if(fromStalledPoint(door.x,door.z)>2&&Math.hypot(door.x-store.x,door.z-store.z)<=radius&&reachableArmingPoint(g,u,door.x,door.z))return door;
  }
  return null;
 }
@@ -102,25 +107,35 @@ export function removeArmingCaller(g:Game,id:number){
  for(const c of calls)if(c.ids.includes(id)){c.ids=c.ids.filter(actor=>actor!==id);removed=true;}
  if(removed)setArmingCalls(g.state,calls.filter(c=>c.ids.length>0));
 }
-function releaseArmingWalker(g:Game,u:Unit,reason:string){
+function restoreArmingWork(u:Unit){
  if(u.called){u.job=u.called.job;u.jobLock=u.called.jobLock;u.foodRole=u.called.foodRole;delete u.called;}
+}
+function releaseArmingWalker(g:Game,u:Unit,reason:string){
+ restoreArmingWork(u);
  delete u.stationOnArrival;
  u.order='idle';u.workCheckAt=0;u.workReason=reason;
  g.invalidateRoute(u);
 }
 const ARM_WALK='Walking to the stores to take up arms';
+const ARM_ALTERNATE_WALK='Walking to a different store to take up arms';
 const ARM_ARRIVAL='At your destination — waiting for orders';
+const isArmingTravel=(u:Unit)=>u.order==='move'&&(u.workReason===ARM_WALK||u.workReason===ARM_ALTERNATE_WALK);
 export function isArmingWalk(g:Game,u:Unit){
- return u.order==='move'&&u.stationOnArrival===true&&u.workReason===ARM_WALK&&!u.emergency&&
+ return isArmingTravel(u)&&u.stationOnArrival===true&&!u.emergency&&
   armingCalls(g.state).some(call=>call.team===u.team&&call.until>g.state.time&&call.ids.includes(u.id));
 }
 function missingArmingRoute(u:Unit,stores:readonly SupplyDrop[]){
  return !stores.some(store=>Math.hypot(u.tx-store.x,u.tz-store.z)<armingRadius(store));
 }
-function canRecoverArmingWalk(g:Game,u:Unit,custody:ReadonlySet<number>){
- return !u.called?.told&&u.called?.weaponSource!=='reserve'&&!u.reserve&&!u.emergency&&!u.target&&!u.recalled&&!u.demobilizing&&!u.disbanding&&
+function canRecoverArmingWork(g:Game,u:Unit,custody:ReadonlySet<number>){
+ return !u.called?.told&&u.called?.weaponSource!=='reserve'&&!u.reserve&&!u.emergency&&!u.target&&!u.demobilizing&&!u.disbanding&&
   !u.playerTactical&&!u.conflictIntent&&!u.townGoal&&!u.returnAfterCombat&&u.buildOrder===undefined&&u.shelterId===undefined&&
   !u.standingGuard&&!onGuardDuty(g,u)&&!custody.has(u.id)&&!squadOfUnit(g,u.id)&&!underOrder(u)&&!protectedDefenseDuty(g,u);
+}
+function carriesLegacyArmSalvage(u:Unit){
+ return u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!u.repatriating&&
+  u.order==='return'&&u.recalled===true&&u.stationOnArrival===false&&u.carry>0&&!!u.carryType&&
+  ['a ruin','an old site','a fallen great work'].some(site=>u.workReason===`Salvage from ${site}: ${u.carry} ${u.carryType}`);
 }
 /** Older saves can retain the walk and saved job after the queue was discarded. */
 export function restoreLostArmingCalls(g:Game){
@@ -129,12 +144,20 @@ export function restoreLostArmingCalls(g:Game){
  let released=false;
  for(const u of units){
   const call=u.called;
-  if(!call||call.told||call.weaponSource==='reserve'||u.jobLock||u.stationOnArrival!==true||pending.has(u.id))continue;
+  if(!call||call.told||call.weaponSource==='reserve'||u.jobLock)continue;
+  // Older Arm trips could be interrupted by ruin salvage. The recall still has to deliver that load.
+  if(carriesLegacyArmSalvage(u)&&!isDependent(g,u)&&canRecoverArmingWork(g,u,custody)){
+   restoreArmingWork(u);
+   removeArmingCaller(g,u.id);
+   released=true;
+   continue;
+  }
+  if(u.recalled||u.stationOnArrival!==true||pending.has(u.id))continue;
   // The old walk wrote these two states. Ordinary Move clears the saved call.
-  const walking=u.order==='move'&&u.workReason===ARM_WALK;
+  const walking=isArmingTravel(u);
   const arrived=u.order==='hold'&&u.workReason===ARM_ARRIVAL;
   if(!walking&&!arrived)continue;
-  if(!armEligible(g,u,0,false)||!canRecoverArmingWalk(g,u,custody))continue;
+  if(!armEligible(g,u,0,false)||!canRecoverArmingWork(g,u,custody))continue;
   releaseArmingWalker(g,u,'Arms call ended — returning to work');
   released=true;
  }
@@ -164,19 +187,22 @@ function reviewArmingCall(g:Game,c:ArmingCall,live:Map<number,Unit>){
    continue;
   }
   if(armEligible(g,u,c.team,false)){
+   const walking=isArmingTravel(u),stalled=walking&&u.stuckT>ARMING_CALL_RULES.stalledWalkSeconds;
    if(nearStores(g,u)){
     if(armFromStock(g,u,c.team)){armed++;stock=weaponStockTotal(g,c.team);continue;}
    }else if((u.order==='hold'&&u.workReason===ARM_ARRIVAL||
-             u.order==='move'&&u.workReason===ARM_WALK&&missingArmingRoute(u,stores??=armingStores(g,c.team)))&&
-            canRecoverArmingWalk(g,u,custody??=livePrisonerGuardIds(g.state.units))){
-    // A saved outer hold or a lost store can invalidate the original pickup point.
-    const destination=armingDestination(g,u,stores??=armingStores(g,c.team),keep.length);
+             walking&&(stalled||missingArmingRoute(u,stores??=armingStores(g,c.team))))&&
+            !u.recalled&&canRecoverArmingWork(g,u,custody??=livePrisonerGuardIds(g.state.units))){
+    // Native steering has already tried to recover this walk. Give a sustained stall one distinct pickup.
+    const triedAlternate=u.workReason===ARM_ALTERNATE_WALK;
+    const avoid=stalled?{x:u.tx,z:u.tz}:undefined;
+    const destination=stalled&&triedAlternate?null:armingDestination(g,u,stores??=armingStores(g,c.team),keep.length,avoid);
     if(!destination){
      releaseArmingWalker(g,u,'No reachable weapon store — returning to work');
      unreachable++;
      continue;
     }
-    u.tx=destination.x;u.tz=destination.z;u.order='move';u.workReason=ARM_WALK;
+    u.tx=destination.x;u.tz=destination.z;u.order='move';u.workReason=stalled||triedAlternate?ARM_ALTERNATE_WALK:ARM_WALK;
     g.invalidateRoute(u);
    }
   }
