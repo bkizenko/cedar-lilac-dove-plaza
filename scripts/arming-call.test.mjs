@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {Game} from '../src/game/sim.ts';import {encodeGame,decodeGame} from '../src/game/persistence.ts';import {armingCallStatus,weaponStockReport,weaponStockText} from '../src/game/armingCall.ts';
+import {Game} from '../src/game/sim.ts';import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';import {ARMING_CALL_RULES,armingCallStatus,nearStores,tickArmingCall,weaponStockReport,weaponStockText} from '../src/game/armingCall.ts';
 function fixture(){const g=new Game();g.reset(42,10,{size:1040,layout:'pangaea'});g.enterIsland();g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.state.campSites=[{team:0,x:0,z:30}];g.state.units=[];g.state.buildings=[g.makeBld('hut',0,40,0)];for(const k of ['trees','stones','copper','iron','forage','fish','wildlife'])g.state[k]=[];g.state.autoWorkEnabled=false;g.state.conflict='quiet';g.state.visitorTimer=900;g.state.weather='clear';g.state.weatherT=10000;Object.assign(g.tribe(0),{spears:2,bows:1,blades:0});g.rebuildWalk();g.vision.fill(2);return g;}
 function resident(g,x,z=30){const u=g.spawnUnit('worker',x,z,0);u.y=4;u.order='hold';u.jobLock=true;return u;}
 function drive(g,seconds,until=()=>false){const end=g.state.time+seconds;let n=0;while(g.state.time<end&&!until()&&n++<20000){g.state.paused=false;g.step(.1);}assert.deepEqual(g.simulationErrors,[]);}
@@ -16,6 +16,69 @@ test('pending call survives save and load, and stock is never created',()=>{
  const g=fixture();Object.assign(g.tribe(0),{spears:1,bows:0});const far=resident(g,70,30);g.callToArms();assert.equal(armingCallStatus(g).waiting,1);
  const r=decodeGame(encodeGame(g));r.world.heights.fill(4);r.world.rivers=[];r.world.features=[];for(const u of r.state.units)u.y=4;for(const b of r.state.buildings)b.y=4;r.rebuildWalk();assert.equal(armingCallStatus(r).waiting,1);
  drive(r,80,()=>r.state.units.find(u=>u.id===far.id).militia);assert.ok(r.state.units.find(u=>u.id===far.id).militia);assert.equal(r.tribe(0).spears,0);
+});
+function continueMuster(g){
+ const save=encodeGame(g);validateGameSnapshotForWrite(save);
+ const r=decodeGame(save);
+ r.world.heights.fill(4);r.world.rivers=[];r.world.features=[];r.dayPhase=()=>.5;r.rebuildWalk();
+ return r;
+}
+for(const ending of ['last spear taken','call expires'])test(`a waiting Food worker delivers after ${ending} across Continue`,()=>{
+ const g=fixture();
+ g.dayPhase=()=>.5;g.state.raidT=g.state.birthT=g.state.calamityT=1e9;
+ const hall=g.makeBld('townhall',0,30,0);g.state.buildings.push(hall);
+ Object.assign(g.tribe(0),{spears:1,bows:0,food:4000,foodLots:{provisions:4000}});
+ if(g.tribe(0).survival)g.tribe(0).survival.waterLiters=100;
+ const far=resident(g,60),near=resident(g,3);
+ far.homeHall=near.homeHall=hall.id;
+ g.state.forage=[{id:g.id(),kind:'forage',x:26,z:33,y:4,amount:80,maxAmt:80,regenT:0,scale:1,rich:1}];
+ g.rebuildWalk();
+ g.selectEntity(far);g.assignJob('food');
+ assert.equal(far.foodRole,true);
+ assert.equal(g.callToArms(),0);assert.equal(armingCallStatus(g).waiting,1);
+ assert.equal(far.called?.foodRole,true);
+ g.clearSelect();
+ drive(g,2);
+ if(ending==='last spear taken'){
+  g.selectEntity(near);assert.equal(g.callToArms(),1);assert.equal(g.tribe(0).spears,0);assert.ok(near.militia);
+ }else{
+  // Continue a pending call saved before weapon origins were recorded.
+  delete far.called.weaponSource;
+  g.state.time=g.state.armingCall.since+ARMING_CALL_RULES.maximumSeconds+.1;
+ }
+ const r=continueMuster(g),worker=r.state.units.find(u=>u.id===far.id),holder=r.state.units.find(u=>u.id===near.id);
+ const receipt=()=>r.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===far.id&&e.resource==='food');
+ drive(r,155,()=>!!receipt());
+ assert.ok(receipt(),JSON.stringify({id:worker.id,order:worker.order,job:worker.job,called:worker.called,station:worker.stationOnArrival,reason:worker.workReason,spears:r.tribe(0).spears}));
+ assert.equal(receipt().storeId,hall.id);assert.ok(r.tribe(0).foodLots.berries>0);
+ assert.equal(worker.called,undefined);assert.equal(worker.stationOnArrival,undefined);
+ assert.equal(worker.job,'food');assert.equal(worker.jobLock,true);assert.equal(worker.foodRole,true);
+ assert.equal(worker.militia,false);assert.equal(worker.reserve,undefined);
+ assert.equal(armingCallStatus(r).waiting,0);assert.equal(r.tribe(0).spears,ending==='last spear taken'?0:1);
+ if(ending==='last spear taken')assert.ok(holder.militia||holder.reserve);
+ validateGameSnapshotForWrite(encodeGame(r));
+ console.log('canceled arms run',JSON.stringify({ending,actor:worker.id,hall:hall.id,food:receipt().amount,at:receipt().timeSeconds,spears:r.tribe(0).spears}));
+});
+test('a new alarm takes over a waiting store trip without the old queue erasing it',()=>{
+ const g=fixture(),far=resident(g,60);
+ const hall=g.makeBld('townhall',0,30,0);g.state.buildings.push(hall);g.rebuildWalk();
+ Object.assign(g.tribe(0),{spears:1,bows:0});g.state.raidT=1e9;
+ g.selectEntity(far);g.assignJob('food');
+ assert.equal(g.callToArms(),0);assert.equal(armingCallStatus(g).waiting,1);
+ g.clearSelect();
+ const r=continueMuster(g),u=r.state.units.find(person=>person.id===far.id);
+ // Reach the broad muster radius before the next review, still short of the physical counter.
+ u.x=18;u.z=30;r.invalidateRoute(u);assert.ok(nearStores(r,u));
+ const raider=r.spawnUnit('spearman',u.x+3,u.z,3);
+ raider.order='attack';raider.target=u;r.updateVision();
+ r.soundDefenseHorn(hall.id);
+ assert.equal(u.emergency?.job,'food');assert.equal(u.target,raider);
+ assert.equal(u.militia,false);assert.equal(r.tribe(0).spears,1);
+ tickArmingCall(r);
+ assert.equal(u.emergency?.job,'food');assert.equal(u.target,raider);
+ assert.equal(u.militia,false);assert.equal(r.tribe(0).spears,1);
+ assert.equal(armingCallStatus(r).waiting,0);
+ validateGameSnapshotForWrite(encodeGame(r));
 });
 test('old saves without a call load and an empty store arms nobody',()=>{
  const g=fixture();Object.assign(g.tribe(0),{spears:0,bows:0,blades:0});const u=resident(g,4,30);assert.equal(g.callToArms(),0);assert.equal(armingCallStatus(g).waiting,0);assert.ok(!u.militia);

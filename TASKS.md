@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 30 · An empty store sends waiting villagers back to work.** On `ac8640f`, the Food specialist walked to the store and waited indefinitely after someone else took the last spear or the call expired. The same specialist now keeps the saved assignment and delivers berries after Continue. A renewed alarm takes over from the old store order. C00’s mature two-town replay stays open. Next test older saves made after the queue was already lost, then a retreating raider at the quiet review.
+
 **Dec 30 · An alarm keeps borrowed and personal spears in the right hands.** On `f446da2`, a horn one second before the quiet Arm review left a borrowed spear in personal reserve. A direct hit put a deliberately kept spear into communal stock. Both routes now preserve the weapon’s origin through Continue. The borrower returned one spear to the hall, and both workers delivered 40 berries. The mature two-town C00 replay remains open. Next check a pending Arm order when another resident takes the final weapon, then a retreating raider at the quiet review.
 
 **Dec 30 · A temporary guard keeps the saved Food specialization.** On `1524d96`, a called Food specialist accepted a surrender and kept the job label but lost the specialization. The custody transition now keeps the saved specialization through Continue. After release, the same worker returned one spear and delivered 40 berries to the hall. The original mature two-town C00 replay remains open. Next check a renewed alarm at the quiet call-up review, then the unequal-force C01 flank trial.

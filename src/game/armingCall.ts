@@ -50,14 +50,32 @@ export function cancelArmingCall(g:Game){delete st(g).armingCall;}
 export function tickArmingCall(g:Game){
  const s=st(g),c=s.armingCall;if(!c)return;
  if(g.state.time<(lastReview.get(g)??0))return;lastReview.set(g,g.state.time+ARMING_CALL_RULES.reviewSeconds);
- if(g.state.time>=c.until||!weaponStockTotal(g,c.team)){delete s.armingCall;return;}
- const live=new Map(g.state.units.map(u=>[u.id,u]));let armed=0;const keep:number[]=[];
+ const expired=g.state.time>=c.until;
+ let stock=weaponStockTotal(g,c.team),armed=0,released=0;
+ const live=new Map(g.state.units.map(u=>[u.id,u])),keep:number[]=[];
  for(const id of c.ids){
-  const u=live.get(id);if(!u||u.hp<=0||u.team!==c.team||u.militia||u.prisoner||u.expedition||u.boat)continue;
-  if(armEligible(g,u,c.team,false)&&nearStores(g,u)&&armFromStock(g,u,c.team)){armed++;continue;}
+  const u=live.get(id);
+  // A newer command clears the queue entry. An alarm takes over the trip
+  // itself and must keep its saved work and the existing weapon issue path.
+  if(!u||u.hp<=0||u.team!==c.team||u.type!=='worker'||u.militia||u.emergency||u.prisoner||u.expedition||u.boat||
+     !u.stationOnArrival||(u.order!=='move'&&u.order!=='hold'))continue;
+  if(expired||!stock){
+   if(u.called){u.job=u.called.job;u.jobLock=u.called.jobLock;u.foodRole=u.called.foodRole;delete u.called;}
+   delete u.stationOnArrival;
+   u.order='idle';u.workCheckAt=0;
+   u.workReason=expired?'Call to arms ended — returning to work':'No weapons left at the stores — returning to work';
+   g.invalidateRoute(u);
+   released++;
+   continue;
+  }
+  if(armEligible(g,u,c.team,false)&&nearStores(g,u)&&armFromStock(g,u,c.team)){
+   armed++;stock=weaponStockTotal(g,c.team);continue;
+  }
   keep.push(id);
  }
- if(armed&&c.team===0)g.banner(`${armed} ${armed===1?'adult takes':'adults take'} up arms at the stores`,2);
+ if(released)g.workBoard.reset();
+ if(released&&c.team===0)g.banner(expired?'Call to arms ended. Waiting villagers return to work.':'No weapons left at the stores. Waiting villagers return to work.',3);
+ else if(armed&&c.team===0)g.banner(`${armed} ${armed===1?'adult takes':'adults take'} up arms at the stores`,2);
  if(keep.length)c.ids=keep;else delete s.armingCall;
 }
 export function validArmingCall(s:any){
