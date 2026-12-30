@@ -340,7 +340,7 @@ test('a newer explicit Food-to-Wood order takes precedence over a legacy salvage
  assert.deepEqual([carrier.job,carrier.jobLock,carrier.foodRole,carrier.called],['wood',true,undefined,undefined]);
  assert.equal(r.tribe(0).spears,1);
 });
-function cutOffMuster(keepAlternate){
+function cutOffMuster(keepAlternate,blocksEndpoint=true){
  const {g,hall,worker}=armWalkFixture();
  drive(g,1);
  const alternate=keepAlternate?g.makeBld('townhall',-94,55,0):undefined;
@@ -348,7 +348,7 @@ function cutOffMuster(keepAlternate){
  const r=continueMuster(g),walker=r.state.units.find(u=>u.id===worker.id);
  // Model a physical barrier that the coarse navigation grid still sees as open.
  const canStep=r.canStep.bind(r);
- r.canStep=(unit,x,z)=>(unit.id!==walker.id||x<-34)&&canStep(unit,x,z);
+ r.canStep=(unit,x,z)=>(unit.id!==walker.id||x<-34||!blocksEndpoint&&x>-29)&&canStep(unit,x,z);
  assert.equal(walker.order,'move');
  assert.ok(Math.hypot(walker.tx-hall.x,walker.tz-hall.z)<20);
  assert.equal(r.workBoard.connected(r,walker.x,walker.z,walker.tx,walker.tz),true);
@@ -385,6 +385,39 @@ test('a physically blocked Arm walk with no alternate releases the Food assignme
  drive(resumed,210,()=>!!receipt());
  assert.ok(receipt());assert.equal(receipt().storeId,hall.id);assert.equal(resumed.tribe(0).spears,1);
  console.log('blocked Arm food',JSON.stringify({actor:worker.id,hall:hall.id,food:receipt().amount,at:receipt().timeSeconds}));
+ validateGameSnapshotForWrite(encodeGame(resumed));
+});
+test('a stalled Arm walk with a clear pickup tries the other owned hall after Continue',()=>{
+ const {r,walker,alternate}=cutOffMuster(true,false),deadline=r.state.armingCall.until;
+ const original=[walker.tx,walker.tz];
+ assert.equal(r.canStep({...walker,x:walker.tx,z:walker.tz,y:4},walker.tx,walker.tz),true);
+ drive(r,50,()=>walker.tx!==original[0]||walker.tz!==original[1]);
+ console.log('clear pickup stalled walk',JSON.stringify({actor:walker.id,at:r.state.time,
+  stuck:walker.stuckT,waypoint:[walker.tx,walker.tz],waiting:armingCallStatus(r).waiting,stock:r.tribe(0).spears}));
+ assert.notDeepEqual([walker.tx,walker.tz],original);
+ assert.ok(Math.hypot(walker.tx-alternate.x,walker.tz-alternate.z)<20);
+ assert.equal(r.state.armingCall?.until,deadline);assert.equal(r.tribe(0).spears,1);
+ drive(r,60,()=>walker.militia);
+ assert.equal(walker.militia,true);assert.equal(r.tribe(0).spears,0);
+ assert.equal(walker.called?.foodRole,true);
+ console.log('clear pickup alternate',JSON.stringify({actor:walker.id,hall:alternate.id,at:r.state.time,stock:r.tribe(0).spears}));
+ validateGameSnapshotForWrite(encodeGame(r));
+});
+test('a second Arm approach stall returns the caller to saved Food instead of cycling between halls',()=>{
+ const {r,walker,hall}=cutOffMuster(true,false),original=[walker.tx,walker.tz];
+ drive(r,50,()=>walker.tx!==original[0]||walker.tz!==original[1]);
+ assert.notDeepEqual([walker.tx,walker.tz],original);
+ const retried=continueMuster(r),caller=retried.state.units.find(u=>u.id===walker.id),canStep=retried.canStep.bind(retried);
+ retried.canStep=(unit,x,z)=>(unit.id!==caller.id||((x<-65||x>-59)&&(x<-34||x>-29)))&&canStep(unit,x,z);
+ drive(retried,65,()=>!caller.called);
+ assert.deepEqual([caller.job,caller.jobLock,caller.foodRole,caller.called,caller.militia],
+  ['food',true,true,undefined,false]);
+ assert.equal(armingCallStatus(retried).waiting,0);assert.equal(retried.tribe(0).spears,1);
+ const releasedAt=retried.state.time,resumed=continueMuster(retried),worker=resumed.state.units.find(u=>u.id===walker.id);
+ const receipt=()=>resumed.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===worker.id&&e.resource==='food');
+ drive(resumed,210,()=>!!receipt());
+ assert.ok(receipt());assert.equal(receipt().storeId,hall.id);assert.equal(resumed.tribe(0).spears,1);
+ console.log('clear pickup stall food',JSON.stringify({actor:worker.id,hall:hall.id,releasedAt,food:receipt().amount,at:receipt().timeSeconds}));
  validateGameSnapshotForWrite(encodeGame(resumed));
 });
 function overlappingMusters(){
