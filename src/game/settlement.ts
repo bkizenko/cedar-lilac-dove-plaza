@@ -1386,6 +1386,8 @@ export function planPlayerQuarry(g:Game,manualAllowed=false,team=0){
   if(!quarryReviews.due(g.state,team,STONE_SUPPLY_RULES.reviewSeconds))return false;
   if(!stoneShortage(g,team)||workedOutcropExists(g,team))return false; // AUTO5: a village short of stone for its own floor lays a quarry too
   if(g.state.buildings.some(b=>b.team===team&&b.hp>0&&b.type==='quarry'&&!g.finished(b)))return false;
+  // Nobody at the face is no reason for another quarry: one that still holds stone serves a dozen people (a camp of seven once dug six).
+  if(!manualAllowed&&g.state.buildings.filter(b=>b.team===team&&b.hp>0&&b.type==='quarry'&&quarryAvailable(g,b)).length>=1+Math.floor(g.popNow(team)/12))return false;
   const far=stoneReach(g,STONE_SUPPLY_RULES.quarryRange,undefined,manualAllowed,team);if(!far)return false;
   const spot=g.findOpenSpot(far.node.x,far.node.z,'quarry',team);if(!spot)return false;
   const before=g.state.buildings.length;

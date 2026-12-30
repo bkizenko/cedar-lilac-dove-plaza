@@ -31,7 +31,7 @@ type Kind='roof'|'wall'|'post'|'floor'|'upper'|'gone';
 function classify(p:Part):Kind{
  if(GONE_MAT.includes(p.mat))return 'gone';
  const b=partBounds(p),h=b.maxY-b.minY;
- if(ROOF_MAT.includes(p.mat)&&b.minY>.5||(['prism','hip','wedge','pyramid','cone'].includes(p.shape)&&b.minY>1.2))return 'roof';
+ if(ROOF_MAT.includes(p.mat)&&(b.minY>.5||p.pos[1]>.5)||(['prism','hip','wedge','pyramid','cone'].includes(p.shape)&&b.minY>1.2))return 'roof';
  if(b.maxY<=.6)return 'floor';
  if(b.minY>.6||!yawOnly(p))return 'upper';
  if(p.ends||(h>=.9&&Math.min(p.size[0],p.size[2])<.25))return 'post';

@@ -1,3 +1,4 @@
+import {FIRST_YEARS} from './firstYears';
 import {placeInPlan} from './mind/ahead';
 import {collectedWaterDemand,emergencyWaterHand,SURVIVAL_RULES} from './survivalNeeds';
 import {sharedAuto} from './autoScope';
@@ -279,7 +280,7 @@ export function tickAutoDefence(g:Game,team=0){
  const pressure=raidPressure(g),A=adultsOf(g,team).length;
  if(pressure>0&&A>=R.minAdults&&seasonSafe(g,team,450))craftWeapons(g,team,Math.max(want,Math.ceil(A*Math.min(.75,.35*pressure))),pressure>=1.3); // where raids are hard two sit at the bench, and the last logs go to spears
  // Looking ahead, spears may be the best use of the next hands even before anybody has come (mind/ahead.ts).
- if(A>=4&&placeInPlan(g,team,'arms')>=0&&mayLeave(g,team,240,1,40))craftWeapons(g,team,have+weaponStockTotal(g,team)+2,false);
+ if(A>=4&&placeInPlan(g,team,'arms')>=0&&mayLeave(g,team,A<FIRST_YEARS.hands?FIRST_YEARS.larder:240,1,40))craftWeapons(g,team,have+weaponStockTotal(g,team)+2,false);
  // Another people's standing force, its peace and its wars are its ruler's (rivalOperations.ts, strategy). What every village does alike: arm against a host that is coming,
  // meet raiders, sound the alarm, and let its best hand learn to build.
  if(team!==0){

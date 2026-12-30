@@ -167,7 +167,7 @@ export class Kit{
  tank(m:Mat,dia:number,h:number,x:number,y:number,z:number,lod:LodTier=2,sides=10,cap:'cone'|'dome'|'flat'='cone'){
   this.cyl(m,dia,h,x,y,z,lod,sides);if(cap==='cone')this.shape('cone',m,dia+.06,dia*.22,dia+.06,x,y+h,z,lod,undefined,sides);else if(cap==='dome')this.dome(m,dia,x,y+h-.02,z,.5,lod,0,sides);
  }
- lamp(x:number,z:number,h=2.6,m:Mat='iron'){this.cyl(m,.1,h,x,0,z,1,5,.07);this.box('fire',.2,.26,.2,x,h,z,1);this.box(m,.28,.07,.28,x,h+.26,z,0);}
+ lamp(x:number,z:number,h=2.6,m:Mat='iron'){this.cyl(m,.1,h+.26,x,0,z,1,5,.07);this.box('fire',.2,.26,.2,x,h,z,1);this.box(m,.28,.07,.28,x,h+.26,z,0);}
  /** Lattice mast: four legs that close in, with braces. */
  mast(m:Mat,x:number,z:number,y0:number,h:number,w0:number,w1:number,levels=4,lod:LodTier=2){
   for(const sx of [-1,1])for(const sz of [-1,1])this.beam(m,[x+sx*w0/2,y0,z+sz*w0/2],[x+sx*w1/2,y0+h,z+sz*w1/2],Math.max(.06,w0*.07),lod);

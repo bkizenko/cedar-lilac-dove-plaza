@@ -878,3 +878,14 @@ Not done: plain words in the deep screens.
 - A person of ours aboard a foreign plane saw no plane round him over unseen land. Fixed.
 - Speed: the profile of late play is flat, no single thing costs more than 7 in 100. Needs another way (fewer steps for people far off), and his own Speed test numbers.
 - Open: a grey stone beside one airport stands on its tip.
+
+## Fifty-ninth update (30 Dec)
+
+- The opening, for the player's Full autonomy and every other people alike: a handful of people used to spend itself on six quarries, a pen, a potter's shed and three fires, and stayed at 4 to 9 hungry people for a year and a half (one test village died out). Now: one fire, then a roof, then food; sheds wait for a full larder, a pen for ten grown people, and one quarry serves a dozen (`firstYears.ts`, test `first-years`). Same seeds after a year and a half: 11 to 16 people, a town hall in every one.
+- The first roof no longer waits for levelling stone.
+- Stone: drills, crushers and winding engines at the face from the age of steam (`drillPace`); power saws in the woods from age 7 (`sawPace`). Late run 4206: stone 367 and 233 in store in two of three peoples (was 0 to 40), the third still 22; logs run low there now.
+- Speed: in a world of 220 people or more, those out of sight, or at work standing still, take every second turn for two (`calmTurns.ts`, test `calm-turns`). 93 to about 80 ms a step in a world of 437 people here.
+- First steps card: the fire comes before the hut, for raw food feeds nobody. Shorter words for "nobody is working", newcomers and lighter graphics. No "the ruler is dead" card in a camp of a few families.
+- Ruins: a fallen arsenal kept its whole vault; lamps lost their caps. Fixed, `ruins` passes.
+- Tests changed on purpose: `auto-raid-guard` 1 to 3 (one sentry only where he is one of ten, a rule since long; one spare spear on the bench), `stone-camp` 4 (fire first; the guide says "Make a fire").
+- Known: `stab1-start` 1 and 3 expect Auto work alone to build huts; since 9 December only Full autonomy starts new buildings.

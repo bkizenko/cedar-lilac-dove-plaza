@@ -7,3 +7,9 @@ test('no engines, no shaft; with engines the pit fills to what it held and no fu
  const slow=shaftPace(g,n);g.tribe(1).age=9;assert.ok(shaftPace(g,n)>slow);assert.ok(DEEP_MINES.perThousand[10]>DEEP_MINES.perThousand[7]);assert.equal(shaftPace(g,{x:n.x+900,z:n.z}),0);
  g.tribe(1).age=5;assert.ok(decodeGame(JSON.parse(JSON.stringify(encodeGame(g)))));
 });
+test('engines at the face: a load takes less time, more so in later ages, and only with engines',async()=>{
+ const {drillPace,DRILLS}=await import('../src/game/deepMines.ts');const {g}=world(6,{steamEngine:1});assert.equal(drillPace(g,1),DRILLS[6]);g.state.time+=10;g.tribe(1).age=9;assert.equal(drillPace(g,1),DRILLS[9]);g.state.time+=10;g.tribe(1).items={};assert.equal(drillPace(g,1),1);g.state.time+=10;g.tribe(1).age=4;g.tribe(1).items={steamEngine:3};assert.equal(drillPace(g,1),1);
+});
+test('power saws come with small engines, from age 7',async()=>{
+ const {sawPace,SAWS}=await import('../src/game/deepMines.ts');const {g}=world(8,{engineSet:1});assert.equal(sawPace(g,1),SAWS[8]);g.tribe(1).items={};assert.equal(sawPace(g,1),1);g.tribe(1).age=6;g.tribe(1).items={engineSet:2};assert.equal(sawPace(g,1),1);
+});

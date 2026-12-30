@@ -172,7 +172,7 @@ export function tickIdleRescue(g:Game):number{
  rescueBuilders(g);rescueMaterials(g);
  const waiting=waitingAdults(g);
  const everyone=waiting.length>0&&waiting.length>=adultCount(g);
- if(everyone&&st.time>=R.alertAfter&&!alerted.has(st)){alerted.add(st);g.banner(`Nobody is working: Auto work is off. Select your people and press Food (keep one on Village > Work > Collect water), or turn Auto work on.`,10);}
+ if(everyone&&st.time>=R.alertAfter&&!alerted.has(st)){alerted.add(st);g.banner(`Nobody is working. Turn Auto work on, or select your people and press Food.`,10);}
  if((lastRescue.get(st)??-Infinity)+R.rescueEvery>st.time)return 0;
  const needs=rescueNeeds(g);
  if(!needs.water&&!needs.wood&&!needs.food)return 0;

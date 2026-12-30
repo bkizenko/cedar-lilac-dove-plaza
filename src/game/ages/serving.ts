@@ -38,4 +38,6 @@ export const bellHelp=(g:Game,x:number,z:number,team?:number)=>g.state.buildings
 /** What later ages add to the pace of every workshop (computers, robots). Factors multiply. */
 const paces=new Map<string,(g:Game,team:number)=>number>();
 export const registerPace=(id:string,fn:(g:Game,team:number)=>number)=>{paces.set(id,fn);};
-export const eraPace=(g:Game,team:number)=>{let f=1;for(const fn of paces.values())f*=fn(g,team);return f;};
+const paced=new WeakMap<Game,{at:number;n:number;by:Map<number,number>}>();
+/** Asked for every workshop in every step; the answer holds until the clock or the building list moves. */
+export const eraPace=(g:Game,team:number)=>{let c=paced.get(g);if(!c||c.at!==g.state.time||c.n!==g.state.buildings.length)paced.set(g,c={at:g.state.time,n:g.state.buildings.length,by:new Map()});let f=c.by.get(team);if(f===undefined){f=1;for(const fn of paces.values())f*=fn(g,team);c.by.set(team,f);}return f;};

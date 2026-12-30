@@ -1,3 +1,4 @@
+import {mayWait} from './firstYears';
 import {sitesInHand} from './sitePreparation';
 import {foresightOf,layingBy,byForesight,whyNow,KIND_OF} from './mind/ahead';
 import {mayLeave,seasonSafe,byReturn,settled,worthOf,saveFor,putBy} from './autoWorth';
@@ -216,6 +217,8 @@ function payableSpot(g:Game,type:BldType,team:number,hall:{x:number;z:number},c:
   if(!a?.ok)return spot;
   if((t.stone||0)>=(c.stone||0)+(a.extraStone||0)&&(t.wood||0)>=(c.wood||0)+(a.extraWood||0)+(a.aisle?.wood||0)+(g.state.fullAutonomy&&(type==='hearth'||type==='hut')?0:R.woodSlack))return spot;
  }
+ // The first roof does not wait for levelling stone: the site is laid out and the stone is fetched for it.
+ if(first&&(type==='hut'||type==='house')&&!g.state.buildings.some(b=>b.team===team&&b.hp>0&&(b.type==='hut'||b.type==='house')))return first;
  return null;
 }
 /** AUTO7 (BT11b-4): the watchtower waited for the stone stock to reach its whole bill before it was even laid out, and the stone floor never counted it, so a village that quarried out its near outcrops
@@ -281,6 +284,7 @@ export function planAutoGrowth(g:Game,team=0){
  if(lay&&((stock0.wood||0)<lay.wood+R.woodSlack||(stock0.stone||0)<lay.stone))putBy(g,team,(lay.kind==='wall'?'palisade':lay.as) as BldType,lay.wood+R.woodSlack,lay.stone);
  const order=seen?byForesight(g,team,wants):sharedAuto(g,team)?byReturn(g,team,wants):wants,cook=(x:BldType)=>x==='hearth'||x==='oven';
  for(const type of kitchens?[...wants.filter(cook),...order.filter(x=>!cook(x))]:order){
+  if(mayWait(g,team,type))continue;
   if(lay&&KIND_OF[type]!==lay.kind){const c=buildingCost(type,g,team),t=g.tribe(team);if((c.wood||0)>0&&(t.wood||0)-(c.wood||0)<lay.wood||(c.stone||0)>0&&(t.stone||0)-(c.stone||0)<lay.stone)continue;}
   if(team!==0&&!ESSENTIAL.has(type)&&!societyMaySpend(g,team,type))continue; // what the ruler has set aside for a plan is not spent on extras
   if(type==='palisade'&&mindOn(g)){if(g.popCap(team)-g.popNow(team)>=2&&stepRing(g,team))return true;continue;} // society mind: a practice section is the next section of the town wall ring, never a stray one

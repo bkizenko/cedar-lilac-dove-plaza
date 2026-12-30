@@ -37,11 +37,11 @@ export const arrivalRoll=(seed:number,count:number,season:number)=>makeRng(hash3
 
 export type ArrivalDef={kind:ArrivalKind;label:string;motives:readonly MotiveId[];behaviour:string;options:string};
 export const ARRIVAL_DEFS:Readonly<Record<ArrivalKind,ArrivalDef>>={
- landSeekers:{kind:'landSeekers',label:'Land seekers',motives:['land','famine'],behaviour:'families who ask for or take open land; peaceful if received',options:'grant land, host them, or refuse'},
- tradersPost:{kind:'tradersPost',label:'Traders\' post',motives:['metal','port'],behaviour:'a small post at a harbour or on a route; wants a specific good',options:'grant a quarter beside your hall, tax it, or refuse'},
+ landSeekers:{kind:'landSeekers',label:'Land seekers',motives:['land','famine'],behaviour:'families looking for open land, peaceful if welcomed',options:'grant land, host them, or refuse'},
+ tradersPost:{kind:'tradersPost',label:'Traders\' post',motives:['metal','port'],behaviour:'a small post at a harbour or on a road, after one good',options:'grant a quarter beside your hall, tax it, or refuse'},
  exiles:{kind:'exiles',label:'Exiles',motives:['exile'],behaviour:'a defeated house with a claim against a known rival',options:'shelter them, or send them on'},
  seaRaiders:{kind:'seaRaiders',label:'Raiders by sea',motives:['prestige'],behaviour:'hit the richest undefended coast, then may settle',options:'fight, pay off, or hire'},
- veteransColony:{kind:'veteransColony',label:'Veterans\' colony',motives:['defence'],behaviour:'plant a fortified hall on a contested frontier',options:'dispute the claim through the frontier messages'},
+ veteransColony:{kind:'veteransColony',label:'Veterans\' colony',motives:['defence'],behaviour:'plant a fortified hall on a contested frontier',options:'dispute their claim or accept it'},
 };
 /** Relative weights of each kind for this world right now (never negative; zero where the kind cannot happen). */
 export function kindWeights(i:ArrivalInputs):[ArrivalKind,number][]{

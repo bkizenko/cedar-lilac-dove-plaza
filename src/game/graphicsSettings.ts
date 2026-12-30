@@ -113,7 +113,7 @@ export function rememberChoice(knob:Knob,value:GraphicsChoice|DrawChoice|TreeCho
 export const initialEffective=(storage:StorageLike|null=defaultStorage()):Effective=>resolveChoices(loadChoices(storage));
 
 // ----- the notice -----
-export type EaseNotice={kind:'auto'|'safety';knob:Knob;from:string;to:string;reason:string;/** one line for the screen */text:string};
+export type EaseNotice={kind:'auto'|'safety';knob:Knob;from:string;to:string;reason:string;/** one line for the settings panel */text:string;/** what a player is told in passing */say:string};
 const labelOf=(knob:Knob,v:string|number)=>knob==='graphics'?GRAPHICS_LABELS[v as GraphicsChoice]:knob==='draw'?DRAW_LABELS[v as DrawChoice]:`${TREE_DETAIL[v as TreeStep].label} (${v}/5)`;
 export const KNOB_NAMES:Record<Knob,string>={graphics:'Graphics',draw:'Draw distance',trees:'Tree detail'};
 
@@ -184,7 +184,8 @@ export class GraphicsSettings{
  private ease(knob:Knob,to:Effective,reason:string,kind:'auto'|'safety'){
   const from=this.effective[knob],now=to[knob];this.effective=to;this.over=this.sum=this.count=this.longFrames=0;this.settle=SETTINGS_RULES.settleSeconds;
   const text=`${kind==='auto'?'Eased by Auto':'Lowered for safety'}: ${KNOB_NAMES[knob]} ${labelOf(knob,from)} to ${labelOf(knob,now)} (${reason}).`;
-  this.notice={kind,knob,from:String(from),to:String(now),reason,text};this.apply(this.effective,[knob]);return this.notice;
+  const say=kind==='safety'?'The picture was made simpler: the graphics card had trouble.':knob==='trees'?'Fewer trees are drawn, to keep the game smooth.':knob==='draw'?'The far land is drawn less far, to keep the game smooth.':'The picture is simpler, to keep the game smooth.';
+  this.notice={kind,knob,from:String(from),to:String(now),reason,text,say};this.apply(this.effective,[knob]);return this.notice;
  }
  /** GPU context lost or repeated render errors: lower the effective graphics tier one step even on an explicit choice, say so, never persist it, and offer Restore. */
  safetyDowngrade(reason:string):EaseNotice|null{

@@ -15,6 +15,7 @@ const lastDeath=(log:string[],name:string)=>[...log].reverse().find(l=>l.include
 export function describeRulerChange(prev:Seen,c:CouncilModel):Omit<Event,'id'>|null{
  if(!c.enabled||!c.ruler||!c.house)return null;
  if(prev.ruler===c.ruler.name&&prev.generation===c.house.generation)return null;
+ if(c.polity?.tier==='band')return null; // a camp of a few families has no throne; the Council keeps the line
  const line=lastDeath(c.log,prev.ruler);
  const how=c.handover?.regent?`${c.handover.regent} rules as regent for now.`:`${c.ruler.name}, ${c.ruler.age}, takes the seat. ${c.ruler.headline}.`;
  return {tone:line?'mourning':'rise',title:line?`${prev.ruler} is dead`:`New ruler of House ${c.house.name}`,body:`${line?line.replace(/^\d+:\s*/,'')+'. ':''}${how}`};

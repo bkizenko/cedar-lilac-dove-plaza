@@ -21,8 +21,9 @@ export function firstHourGuide(s:{time:number;difficulty?:string;buildings:reado
  }
  if(steps&&!steps.gathered&&!s.buildings.some(b=>b.team===0&&b.hp>0&&b.type!=='townhall'&&finished(b)))out.push({action:'work',label:'Gather food and wood',classic:'Collect food and wood — select people, right-click a bush or tree'});
  if(isStoneCamp(s)){
-  if(!has(['hut']))out.push({action:'hut',label:'Build a shelter',classic:'Build a shelter — choose Hut in Build'});
+  // The fire first: raw food feeds nobody until it is cooked, and a camp starves beside a full heap.
   if(!has(['hearth']))out.push({action:'hearth',label:'Build a hearth',classic:'Build a cooking hearth for warmth and meals'});
+  if(!has(['hut']))out.push({action:'hut',label:'Build a shelter',classic:'Build a shelter — choose Hut in Build'});
  }else{
   if(!has(['hut','house']))out.push({action:'hut',label:'Build a shelter',classic:'Build a first shelter — Build › Village'});
   if(!has(['warehouse']))out.push({action:'warehouse',label:'Build a storehouse',classic:'Build a storehouse so food keeps — Build › Village'});

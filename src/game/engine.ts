@@ -2327,7 +2327,7 @@ export class Engine {
     const n = this.gfx.safetyDowngrade(reason);
     if (n) { try { this.game.banner(n.text, 4); } catch { /* the banner is a courtesy */ } }
   }
-  private noticeBanner() { if (this.gfx.notice) { try { this.game.banner(this.gfx.notice.text, 4); } catch { /* courtesy */ } } }
+  private noticeBanner() { if (this.gfx.notice) { try { this.game.banner(this.gfx.notice.say, 4); } catch { /* courtesy */ } } }
   /** Put the effective tiers in force. Never stores anything: persistence belongs to chooseX only. */
   private applyEffective(e: Effective, changed: readonly Knob[]) {
     if (changed.includes('draw')) this.view.setEffectiveDrawDistance(e.draw);

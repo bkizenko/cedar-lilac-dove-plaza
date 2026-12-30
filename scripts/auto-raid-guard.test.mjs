@@ -18,7 +18,7 @@ function camp(n=6){
  return {g,t,hands,hall};
 }
 test('full autonomy crafts, delivers and equips one real weapon before the first invasion',()=>{
- const {g,t,hands,hall}=camp(4);
+ const {g,t,hands,hall}=camp(10); // one sentry only where he is one of ten or more (the rule in wantedArmed)
  assert.equal(wantedArmed(g),1);
  tickAutoDefence(g);
  const maker=hands.find(u=>u.weaponWork);assert.equal(maker?.weaponWork.kind,'spear');
@@ -28,10 +28,11 @@ test('full autonomy crafts, delivers and equips one real weapon before the first
  assert.equal(t.spears,1);assert.ok(!maker.weaponWork);
  g.state.time+=11;tickAutoDefence(g);
  const guards=hands.filter(u=>u.militia);assert.equal(guards.length,1);assert.equal(guards[0].order,'hold');
- g.state.time+=31;tickAutoDefence(g);assert.deepEqual([t.spears,t.wood,t.stone],[0,68,8]);
+ g.state.time+=31;tickAutoDefence(g);assert.deepEqual([t.spears,t.wood,t.stone],[0,66,7]);
+ assert.equal(hands.filter(u=>u.weaponWork).length,1,'one spare spear is on the bench, looking ahead (mind/ahead.ts), and no more');
 });
 test('the early watch requires adequate food, hands, active council and non-peaceful settings',()=>{
- const {g,t,hands}=camp(4);
+ const {g,t,hands}=camp(10);
  delete g.state.fullAutonomy;assert.equal(wantedArmed(g),0);g.state.fullAutonomy=true;
  g.state.conflict='quiet';assert.equal(wantedArmed(g),0);g.state.conflict='balanced';
  g.state.difficulty='super-easy';assert.equal(wantedArmed(g),0);g.state.difficulty='normal';
@@ -40,7 +41,7 @@ test('the early watch requires adequate food, hands, active council and non-peac
  t.wood=60;t.food=0;t.foodLots={};assert.equal(wantedArmed(g),0);
 });
 test('the watch repels a visible raid before the emergency horn, stopping at fog or a new player order',()=>{
- const {g,hall,t}=camp();t.spears=1;tickAutoDefence(g);const guard=g.state.units.find(u=>u.militia);assert.ok(guard);
+ const {g,hall,t}=camp(10);t.spears=1;tickAutoDefence(g);const guard=g.state.units.find(u=>u.militia);assert.ok(guard);
  const foe=g.spawnUnit('spearman',hall.x+58,hall.z,3);foe.homeCamp=123;
  assert.equal(defenceThreat(g).level,0);delete foe.homeCamp;
  foe.seaRaid={phase:'retreat'};assert.equal(defenceThreat(g).level,0);foe.seaRaid.phase='raid';

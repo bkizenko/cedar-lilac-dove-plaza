@@ -18,3 +18,13 @@ export function deepen(g:Game,dt:number){
 registerTickHook('deep-mines',(g:Game)=>{
  if(g.state.away||g.fieldOnly||!g.state.tribes.some(t=>t.alive&&t.age>=6))return;const now=g.state.time,last=at.get(g.state);if(last!==undefined&&now>=last&&now-last<DEEP_MINES.look)return;at.set(g.state,now);if(last===undefined||now<last)return;deepen(g,Math.min(30,now-last));
 });
+/** Power saws in the woods, once there are small engines to drive them. */
+export const SAWS:Readonly<Record<number,number>>={7:.8,8:.6,9:.5,10:.45};
+export const sawPace=(g:Game,team:number):number=>{const t=g.tribe(team);return t&&t.age>=7&&((t.items?.engineSet??0)>=1||(t.items?.tractor??0)>=1)?SAWS[Math.min(10,t.age)]??1:1;};
+/** Drills, crushers and a winding engine at the face: how much of the time a load of stone or ore still takes. */
+export const DRILLS:Readonly<Record<number,number>>={6:.65,7:.5,8:.42,9:.38,10:.35};
+const drills=new WeakMap<Game['state'],{at:number;by:Map<number,number>}>();
+export function drillPace(g:Game,team:number):number{
+ const t=g.tribe(team);if(!t||t.age<6)return 1;let c=drills.get(g.state);if(!c||g.state.time-c.at>5||g.state.time<c.at)drills.set(g.state,c={at:g.state.time,by:new Map()});let f=c.by.get(team);
+ if(f===undefined){f=(t.items?.steamEngine??0)>=1||t.age>=7&&g.state.buildings.some(b=>b.team===team&&b.hp>0&&b.type==='powerStation'&&g.finished(b))?DRILLS[Math.min(10,t.age)]??1:1;c.by.set(team,f);}return f;
+}

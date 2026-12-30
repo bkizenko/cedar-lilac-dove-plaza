@@ -1,3 +1,5 @@
+import {drillPace,sawPace} from './deepMines';
+import {calmTurns,restsThisTurn,turnLength} from './calmTurns';
 import {shapeBuilding,shapeUnit} from './shapes';
 import {trainAI} from './trains';
 import {nameOfAge} from './naming/ageNames';
@@ -5155,6 +5157,8 @@ export class Game {
     }
     if (job === "food" && u.node && "kind" in u.node && u.node.kind === "forage") m /= habitat.forage;
     if (job === "stone" && !this.hasBld(u.team, "quarry")) m *= 2.8;
+    if (job === "stone" || job === "copper" || job === "iron") m *= drillPace(this, u.team);
+    if (job === "wood") m *= sawPace(this, u.team);
     const want =
       job === "wood"
         ? "lumber"
@@ -7453,6 +7457,7 @@ export class Game {
   }
 
   /** One slice of the world. It may be left at any `yield` and taken up again in the next picture; nothing may change the world in between. */
+  private calmTurn=0;
   private *stepSlice(dt:number,phaseProfile?:SimulationPhaseProfile):Generator<void,void>{
     const phases=phaseProfile?.begin();
     beginFoodDemandTick(this);
@@ -7542,7 +7547,11 @@ export class Game {
         yield;phases?.mark('people');
         beginPrisonerGuardQueries(this);beginBuildingQueries(this);beginDefenseNeighbors(this);beginSharedRoutes(this);
         this.workBoard.beginResidentTurns();let turns=0;
+        const tick=sdt,calm=calmTurns(this,tick);this.calmTurn^=1;
         for (const u of this.state.units) {
+          // in a big world whoever is out of sight or stands at his work takes every other turn, twice as long
+          const late=calm&&restsThisTurn(this,u,this.calmTurn,tick);if(late){if((++turns&3)===0)yield;continue;}
+          const sdt=calm?turnLength(u,tick):tick;
           if(u.draftCartOrder||u.draftCartPartner)draftCartAI(this,u,0);
           if(u.packPastureOrder)packPastureAI(this,u,0);
           if (u.hp <= 0) continue;

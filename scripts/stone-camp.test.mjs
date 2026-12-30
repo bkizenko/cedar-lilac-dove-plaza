@@ -85,11 +85,11 @@ test('a legacy Stone settlement keeps the workshop goal and an older society kee
 test('first steps and the existing tutorial switch from hut to hearth, then storehouse',()=>{
  const g=camp(),s=g.state;
  const guide=()=>firstHourGuide({...s,tutorial:undefined},b=>g.finished(b),()=>false).map(x=>x.action);
- assert.deepEqual(guide().slice(0,2),['hut','hearth']);
+ assert.deepEqual(guide().slice(0,2),['hearth','hut']); // the fire first: raw food feeds nobody (round 59)
  const t=startTutorial(s);t.step=TUTORIAL_STEPS.findIndex(x=>x.id==='shelter');
  assert.match(currentStep(t,s).goal,/hut/);
  add(g,'hut');advanceTutorial(s);
- assert.match(currentStep(t,s).goal,/hearth/);
+ assert.match(currentStep(t,s).goal,/hearth|fire/); // 'Make a fire' in the plain words of the guide
  assert.equal(guide()[0],'hearth');
  add(g,'hearth');updateStoneStages(g);advanceTutorial(s);
  assert.equal(currentStep(t,s).id,'storage');

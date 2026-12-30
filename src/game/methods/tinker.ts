@@ -8,6 +8,7 @@
  *  - when they know enough and the stuff is there, they try it for real (trial.ts), which costs goods and can fail.
  * With nobody practised in a craft, or nobody to spare, nothing happens.
  */
+import {mayWait} from '../firstYears';
 import type {Game} from '../sim';
 import type {BldType,ResourceNode,Unit} from '../types';
 import {hasTaskCommitment,keptHome} from '../workCommitments';
@@ -93,6 +94,7 @@ function aimAt(g:Game,team:number,type:BldType,c:{wood?:number;stone?:number}){
 }
 const fetching=new WeakSet<Game>();
 function place(g:Game,team:number,type:BldType):boolean{
+ if(mayWait(g,team,type))return false;
  if(NO_SITE.has(type)||buildingEraIssue(g,type,team)||g.state.buildings.filter(b=>b.team===team&&b.hp>0&&!g.finished(b)&&(b.type===type||!['hut','house','farm','palisade','stonewall','gate'].includes(b.type))).length>=(g.state.buildings.some(b=>b.team===team&&b.hp>0&&!g.finished(b)&&b.type===type)?1:Math.max(1,Math.ceil(g.popNow(team)/40))))return false;
  const t=g.tribe(team),c=buildingCost(type,g,team);if(!g.canAfford(team,c)||t.wood-(c.wood||0)<TINKER.woodSlack){aimAt(g,team,type,c);/* its metal too: a village once saved logs and stone for a forge for years beside a copper lode nobody was sent to */if(!fetching.has(g)){fetching.add(g);try{for(const[k,n]of[['ironMetal',c.iron||0],['copperMetal',c.copper||0]] as const)if(held(g,team,k)<n&&!obtain(g,team,k,TINKER.deep)){const d=methodForRecipe(k==='copperMetal'?'smeltCopper':'smeltIron');/* a people that builds a forge before it can smelt learns to smelt next */if(d&&!methodWorking(g,team,d.id)&&methodAdjacent(g,team,d.id))stepToward(g,team,d);}}finally{fetching.delete(g);}}return false;}
  const h=g.campOf(team),p=g.findOpenSpot(h.x,h.z,type,team);const done=!!p&&!!g.placeBuilding(type,p.x,p.z,team),own=craftStuff.get(g)?.get(team);if(done&&own?.aim?.type===type)delete own.aim;return done;
