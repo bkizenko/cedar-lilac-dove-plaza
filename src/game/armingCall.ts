@@ -19,7 +19,7 @@ import {underOrder} from './standingOrder';
 /** Call to arms that finishes itself: adults who had to walk to the stores are remembered and take their weapon on arrival,
  * so the player presses Arm once instead of once per trip. Stock is only ever moved from the tribe store to a person. */
 export type ArmingCall={team:number;ids:number[];since:number;until:number};
-export const ARMING_CALL_RULES={version:1,reviewSeconds:.5,maximumSeconds:240,maximumIds:200} as const;
+export const ARMING_CALL_RULES={version:1,reviewSeconds:.5,maximumSeconds:240,maximumIds:200,stalledWalkSeconds:15} as const;
 const lastReview=new WeakMap<Game,number>();
 function armingCalls(s:Game['state']):ArmingCall[]{
  return [...(s.armingCall?[s.armingCall]:[]),...s.otherArmingCalls??[]];
@@ -37,6 +37,9 @@ export function armEligible(g:Game,u:Unit,team:number,needStores=true){
 /** Wider than the strict cache frontage, so a crowd that was sent to the stores does not jam on one spot. */
 const campArmingRadius=(camp:Extract<SupplyDrop,{kind:'camp'}>)=>camp.radius+6;
 const armingRadius=(store:SupplyDrop)=>store.kind==='camp'?campArmingRadius(store):MILITIA_STORE_RADIUS;
+function reachableArmingPoint(g:Game,u:Unit,x:number,z:number){
+ return g.walkable(x,z)&&connectedForUnit(g,u,x,z)&&g.canStep({...u,x,z,y:g.travelHeight(x,z)},x,z);
+}
 export const nearStores=(g:Game,u:Unit)=>militiaStoresReached(g,u)||supplyDrops(g,u.team).some(d=>d.kind==='camp'&&Math.hypot(u.x-d.x,u.z-d.z)<=campArmingRadius(d));
 
 export function armingStores(g:Game,team:number):SupplyDrop[]{
@@ -53,8 +56,8 @@ export function armingDestination(g:Game,u:Unit,stores:readonly SupplyDrop[],ind
   const radius=armingRadius(store)-2.1;
   const angle=index*2.4,spread=Math.min(4+1.4*Math.floor(index/6),radius);
   const x=store.x+Math.cos(angle)*spread,z=store.z+Math.sin(angle)*spread;
-  if(g.walkable(x,z)&&connectedForUnit(g,u,x,z)&&g.canStep({...u,x,z,y:g.travelHeight(x,z)},x,z))return {x,z};
-  if(Math.hypot(door.x-store.x,door.z-store.z)<=radius)return door;
+  if(reachableArmingPoint(g,u,x,z))return {x,z};
+  if(Math.hypot(door.x-store.x,door.z-store.z)<=radius&&reachableArmingPoint(g,u,door.x,door.z))return door;
  }
  return null;
 }
@@ -183,9 +186,10 @@ function reviewArmingCall(g:Game,c:ArmingCall,live:Map<number,Unit>){
    if(nearStores(g,u)){
     if(armFromStock(g,u,c.team)){armed++;stock=weaponStockTotal(g,c.team);continue;}
    }else if((u.order==='hold'&&u.workReason===ARM_ARRIVAL||
-             u.order==='move'&&u.workReason===ARM_WALK&&missingArmingRoute(u,stores??=armingStores(g,c.team)))&&
+             u.order==='move'&&u.workReason===ARM_WALK&&(missingArmingRoute(u,stores??=armingStores(g,c.team))||
+               u.stuckT>ARMING_CALL_RULES.stalledWalkSeconds&&!reachableArmingPoint(g,u,u.tx,u.tz)))&&
             !u.recalled&&canRecoverArmingWork(g,u,custody??=livePrisonerGuardIds(g.state.units))){
-    // A saved outer hold or a lost store can invalidate the original pickup point.
+    // A saved outer hold, a lost store or a physical blockage can invalidate the original pickup point.
     const destination=armingDestination(g,u,stores??=armingStores(g,c.team),keep.length);
     if(!destination){
      releaseArmingWalker(g,u,'No reachable weapon store — returning to work');

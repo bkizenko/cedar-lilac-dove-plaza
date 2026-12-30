@@ -340,6 +340,53 @@ test('a newer explicit Food-to-Wood order takes precedence over a legacy salvage
  assert.deepEqual([carrier.job,carrier.jobLock,carrier.foodRole,carrier.called],['wood',true,undefined,undefined]);
  assert.equal(r.tribe(0).spears,1);
 });
+function cutOffMuster(keepAlternate){
+ const {g,hall,worker}=armWalkFixture();
+ drive(g,1);
+ const alternate=keepAlternate?g.makeBld('townhall',-94,55,0):undefined;
+ if(alternate)g.state.buildings.push(alternate);
+ const r=continueMuster(g),walker=r.state.units.find(u=>u.id===worker.id);
+ // Model a physical barrier that the coarse navigation grid still sees as open.
+ const canStep=r.canStep.bind(r);
+ r.canStep=(unit,x,z)=>(unit.id!==walker.id||x<-34)&&canStep(unit,x,z);
+ assert.equal(walker.order,'move');
+ assert.ok(Math.hypot(walker.tx-hall.x,walker.tz-hall.z)<20);
+ assert.equal(r.workBoard.connected(r,walker.x,walker.z,walker.tx,walker.tz),true);
+ return {r,walker,alternate,hall};
+}
+test('a physically blocked Arm walk reaches the owned hall on the near side after Continue',()=>{
+ const {r,walker,alternate}=cutOffMuster(true),deadline=r.state.armingCall.until;
+ const original=[walker.tx,walker.tz];
+ drive(r,45,()=>walker.tx!==original[0]||walker.tz!==original[1]);
+ assert.notDeepEqual([walker.tx,walker.tz],original);
+ assert.equal(r.state.armingCall?.until,deadline);
+ drive(r,60,()=>walker.militia);
+ console.log('blocked Arm alternate',JSON.stringify({actor:walker.id,alternate:alternate.id,at:r.state.time,
+  destination:[walker.tx,walker.tz],position:[walker.x,walker.z],order:walker.order,stuck:walker.stuckT,
+  deadline,waiting:armingCallStatus(r).waiting,stock:r.tribe(0).spears}));
+ assert.equal(walker.militia,true);
+ assert.ok(Math.hypot(walker.x-alternate.x,walker.z-alternate.z)<20);
+ assert.equal(walker.called?.foodRole,true);
+ assert.equal(r.tribe(0).spears,0);assert.equal(armingCallStatus(r).waiting,0);
+ validateGameSnapshotForWrite(encodeGame(r));
+});
+test('a physically blocked Arm walk with no alternate releases the Food assignment before expiry',()=>{
+ const {r,walker,hall}=cutOffMuster(false),deadline=r.state.armingCall.until;
+ drive(r,45,()=>!walker.called);
+ console.log('blocked Arm release',JSON.stringify({actor:walker.id,at:r.state.time,deadline,
+  order:walker.order,stuck:walker.stuckT,waiting:armingCallStatus(r).waiting,stock:r.tribe(0).spears}));
+ assert.deepEqual([walker.job,walker.jobLock,walker.foodRole,walker.called,walker.militia],
+  ['food',true,true,undefined,false]);
+ assert.ok(r.state.time>=ARMING_CALL_RULES.stalledWalkSeconds&&r.state.time<deadline);
+ assert.equal(armingCallStatus(r).waiting,0);assert.equal(r.tribe(0).spears,1);
+ // Restore the crossing and check actual work from the released resident after another Continue.
+ const resumed=continueMuster(r),worker=resumed.state.units.find(u=>u.id===walker.id);
+ const receipt=()=>resumed.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===worker.id&&e.resource==='food');
+ drive(resumed,210,()=>!!receipt());
+ assert.ok(receipt());assert.equal(receipt().storeId,hall.id);assert.equal(resumed.tribe(0).spears,1);
+ console.log('blocked Arm food',JSON.stringify({actor:worker.id,hall:hall.id,food:receipt().amount,at:receipt().timeSeconds}));
+ validateGameSnapshotForWrite(encodeGame(resumed));
+});
 function overlappingMusters(){
  const g=fixture(),player=resident(g,60);
  g.state.worldOptions={...g.state.worldOptions,flowFieldVersion:1};
