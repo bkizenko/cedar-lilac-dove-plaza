@@ -91,6 +91,39 @@ for(const [source,alarm] of [['stock','horn'],['reserve','horn'],['reserve','dir
  console.log('alarm near call expiry',JSON.stringify({source,alarm,foodAt:receipt().timeSeconds,food:receipt().amount,spears:g.tribe(0).spears,returned}));
 });
 
+scenario('a visible withdrawing raider does not hold the quiet caller away from delivered timber through Continue',()=>{
+ const {g:opening,u:resident,hall}=fixture();
+ opening.assignJob('wood');assert.equal(opening.callToArms(),1);opening.clearSelect();
+ opening.revealMap=true;
+ step(opening,16);
+ assert.equal(resident.order,'hold');assert.ok(resident.called?.told);assert.equal(resident.emergency,undefined);
+ const enemy=raider(opening,resident.x,resident.z+67);
+ enemy.speed=.035;
+ enemy.seaRaid.x=enemy.x;enemy.seaRaid.z=enemy.z+100;
+ enemy.seaRaid.departAt=opening.state.time;
+ assert.ok(step(opening,3,()=>withdrawingRaider(enemy)),info(opening,resident));
+ assert.ok(enemy.hp>0);assert.equal(enemy.order,'move');assert.equal(enemy.target,null);
+ delete opening.state.fullAutonomy;
+ const save=encodeGame(opening);validateGameSnapshotForWrite(save);
+ const g=decodeGame(save);
+ g.state.paused=false;g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.dayPhase=()=>.5;g.revealMap=true;g.rebuildWalk();g.updateVision();
+ const u=g.state.units.find(person=>person.id===resident.id),runner=g.state.units.find(person=>person.id===enemy.id);
+ const distance=()=>Math.hypot(u.x-runner.x,u.z-runner.z);
+ assert.ok(withdrawingRaider(runner)&&g.visibleAt(runner.x,runner.z)&&distance()<CALLED_RULES.foeMeters);
+ const started=g.state.time;
+ const receipt=()=>g.state.simulationEvents?.recent.find(row=>row.kind==='cargo_delivered'&&row.actorId===u.id&&row.resource==='wood');
+ assert.ok(step(g,CALLED_RULES.waitSeconds+12,()=>!u.militia),
+  JSON.stringify({order:u.order,reason:u.workReason,since:u.called?.since,now:g.state.time,dist:distance(),withdrawing:withdrawingRaider(runner)}));
+ const releasedAt=g.state.time;
+ assert.ok(withdrawingRaider(runner)&&runner.hp>0&&g.visibleAt(runner.x,runner.z)&&distance()<CALLED_RULES.foeMeters);
+ assert.ok(step(g,155,()=>!!receipt()),info(g,u));
+ assert.equal(receipt().storeId,hall.id);assert.ok(receipt().amount>0);
+ assert.equal(u.job,'wood');assert.equal(u.jobLock,true);assert.equal(u.called,undefined);
+ assert.equal(g.tribe(0).spears,0);assert.equal(u.reserve?.type,'spearman');
+ validateGameSnapshotForWrite(encodeGame(g));
+ console.log('withdrawal quiet review',JSON.stringify({actor:u.id,raider:runner.id,hall:hall.id,started,releasedAt,wood:receipt().amount,deliveredAt:receipt().timeSeconds}));
+});
+
 scenario('quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber',()=>{
  const {g,u,hall,tree}=fixture();g.assignJob('wood');assert.equal(u.job,'wood');assert.equal(u.jobLock,true);
  assert.equal(applyEngineCommand(g,{kind:'arm-town',hall:hall.id,empire:false}).accepted,true);

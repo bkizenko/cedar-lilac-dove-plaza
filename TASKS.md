@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 30 · A withdrawing raider no longer stalls quiet stand-down.** On `3d5ae84`, a visible raider within 75 metres kept resetting the timer after the raid had switched to retreat. After Continue, the same villager now resumes locked Wood, delivers 28 timber and keeps the finite spear in the existing reserve. Live threats and orders still take priority. The mature two-town C00 replay stays open. Next compare passive scouts and peaceful visitors with those who turn and attack.
+
 **Dec 30 · Continue recovers saved Arm walks whose queue was already lost.** On `e40ed5a`, a save with the old lost-queue state still left the worker waiting after Continue. Both a saved walk and a saved store hold now restore locked Food, and the same resident delivers 40 berries with the sole spear still accounted for. Active calls and newer orders remain protected. The original mature two-town C00 stays open. Next compare a withdrawing raider with an active threat at the quiet stand-down review.
 
 **Dec 30 · An empty store sends waiting villagers back to work.** On `ac8640f`, the Food specialist walked to the store and waited indefinitely after someone else took the last spear or the call expired. The same specialist now keeps the saved assignment and delivers berries after Continue. A renewed alarm takes over from the old store order. C00’s mature two-town replay stays open. Next test older saves made after the queue was already lost, then a retreating raider at the quiet review.

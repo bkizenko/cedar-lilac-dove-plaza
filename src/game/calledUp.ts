@@ -6,6 +6,7 @@ import {campaignsAgainst} from './rivalInvasion';
 import {warUnderWay} from './warLead';
 import {squadOfUnit} from './squads';
 import {isDependent} from './settlement';
+import {withdrawingFromDefense} from './demobilization';
 
 /** People called to arms by the player, and the work they left. Whichever button called them, those who get no order and see no enemy go back to that work,
  * the weapon kept at home. A raid can carry this same assignment until the physical return. */
@@ -31,7 +32,7 @@ const waiting=(g:Game,u:Unit)=>u.team===0&&u.hp>0&&!!u.militia&&u.type!=='leader
 export function tickCalledUp(g:Game,/** how many Auto keeps under arms */autoWants:(g:Game)=>number){
  const now=g.state.time;if(now<(reviewed.get(g)??0)&&(reviewed.get(g)??0)-now<=R.reviewSeconds)return;reviewed.set(g,now+R.reviewSeconds);
  const some=g.state.units.filter(u=>waiting(g,u)&&(u.called||(!u.stationOnArrival||u.workReason?.startsWith('Rallied'))&&unasked.test(u.workReason??'')));if(!some.length)return;
- const foes=g.state.units.filter(e=>e.hp>0&&e.team!==0&&!e.prisoner&&(e.team===3||e.militia||e.type!=='worker')&&g.isFoe(0,e.team)&&g.visibleAt(e.x,e.z));
+ const foes=g.state.units.filter(e=>e.hp>0&&e.team!==0&&!e.prisoner&&(e.team===3||e.militia||e.type!=='worker')&&g.isFoe(0,e.team)&&g.visibleAt(e.x,e.z)&&!withdrawingFromDefense(e));
  const besieged=campaignsAgainst(g,0).some(c=>c.phase==='marching'||c.phase==='siege'),army=new Set(warUnderWay(g.state,0)?.armyIds??[]);
  const home:Unit[]=[];let spare=g.state.autoWorkEnabled===true?g.state.units.filter(u=>u.team===0&&u.hp>0&&u.militia&&!u.prisoner).length-autoWants(g):Infinity;
  for(const u of some){
