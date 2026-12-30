@@ -74,6 +74,57 @@ test('Arm leaves the 201st distant resident on Food until an arming slot opens',
  assert.equal(r.state.units.find(u=>u.id===waiting.id).called?.foodRole,true);
  assert.equal(r.tribe(0).spears,cap+1);
 });
+test('an unselected store arrival frees a queue place on the next Arm press',()=>{
+ const g=fixture(),cap=ARMING_CALL_RULES.maximumIds;
+ Object.assign(g.tribe(0),{spears:cap+1,bows:0});
+ const first=Array.from({length:cap},(_,i)=>resident(g,70+i%20,20+Math.floor(i/20)*2));
+ const arriving=first[0],waiting=resident(g,-60);
+ for(const u of [arriving,waiting]){g.clearSelect();g.selectEntity(u);g.assignJob('food');}
+ g.clearSelect();
+ assert.equal(g.callToArms(),0);
+ assert.equal(armingCallStatus(g).waiting,cap);
+ const remaining=first.slice(1),routes=remaining.map(u=>[u.tx,u.tz]);
+ // The first worker enters camp frontage between the regular queue reviews.
+ arriving.x=4;arriving.z=30;
+ assert.equal(nearStores(g,arriving),true);
+ g.selectEntity(waiting);g.callToArms();
+ assert.equal(arriving.militia,true,'the earlier caller already at the store must collect');
+ assert.equal(arriving.called?.foodRole,true);
+ assert.equal(waiting.called?.foodRole,true,'the newly selected worker takes the freed place');
+ assert.deepEqual(g.state.armingCall.ids,[...remaining.map(u=>u.id),waiting.id]);
+ assert.deepEqual(remaining.map(u=>[u.tx,u.tz]),routes);
+ assert.equal(g.tribe(0).spears,cap);
+ const resumed=continueMuster(g),after=resumed.state.units.find(u=>u.id===arriving.id);
+ assert.equal(after.militia,true);assert.equal(after.called?.foodRole,true);
+ assert.equal(armingCallStatus(resumed).waiting,cap);
+ assert.equal(resumed.tribe(0).spears,cap);
+});
+test('a repeated Arm leaves a distant Food specialist working when the lone spear already has a walker',()=>{
+ const g=fixture(),first=resident(g,60),specialist=resident(g,-43);
+ const hall=g.makeBld('townhall',0,30,0);g.state.buildings.push(hall);
+ first.homeHall=specialist.homeHall=hall.id;
+ g.dayPhase=()=>.5;g.state.raidT=g.state.birthT=g.state.calamityT=1e9;
+ Object.assign(g.tribe(0),{spears:1,bows:0,food:4000,foodLots:{provisions:4000}});
+ if(g.tribe(0).survival)g.tribe(0).survival.waterLiters=100;
+ g.state.forage=[{id:g.id(),kind:'forage',x:-36,z:33,y:4,amount:80,maxAmt:80,regenT:0,scale:1,rich:1}];
+ g.rebuildWalk();
+ g.selectEntity(first);assert.equal(g.callToArms(),0);
+ const route=[first.tx,first.tz,g.state.armingCall.until];
+ g.clearSelect();g.selectEntity(specialist);g.assignJob('food');
+ const order=specialist.order;
+ assert.equal(g.callToArms(),0);
+ assert.deepEqual(g.state.armingCall.ids,[first.id],'the same spear must not send a second worker away');
+ assert.deepEqual([first.tx,first.tz,g.state.armingCall.until],route);
+ assert.deepEqual([specialist.order,specialist.called,specialist.jobLock,specialist.foodRole],[order,undefined,true,true]);
+ g.clearSelect();
+ const resumed=continueMuster(g),holder=resumed.state.units.find(u=>u.id===first.id);
+ const receipt=()=>resumed.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===specialist.id&&e.resource==='food');
+ drive(resumed,170,()=>receipt()&&(holder.militia||holder.reserve?.type==='spearman'));
+ assert.ok(receipt());assert.equal(receipt().storeId,hall.id);
+ assert.ok(holder.militia||holder.reserve?.type==='spearman');assert.equal(resumed.tribe(0).spears,0);
+ validateGameSnapshotForWrite(encodeGame(resumed));
+ console.log('earmarked spear',JSON.stringify({actor:specialist.id,holder:holder.id,hall:hall.id,food:receipt().amount,at:receipt().timeSeconds}));
+});
 function overlappingMusters(){
  const g=fixture(),player=resident(g,60);
  g.state.worldOptions={...g.state.worldOptions,flowFieldVersion:1};
