@@ -10,6 +10,10 @@ import {supplyDrops} from './campAnchor';
 import {interruptCampRelocation} from './nomadicCamp';
 import {gunsReady,issueGun} from './arms/issueGun';
 import {LATE_AGE_RULES} from './lateAgeRules';
+import {protectedDefenseDuty} from './defense';
+import {onGuardDuty} from './guardDuty';
+import {livePrisonerGuardIds} from './prisonerGuardQueries';
+import {squadOfUnit} from './squads';
 /** Call to arms that finishes itself: adults who had to walk to the stores are remembered and take their weapon on arrival,
  * so the player presses Arm once instead of once per trip. Stock is only ever moved from the tribe store to a person. */
 export type ArmingCall={team:number;ids:number[];since:number;until:number};
@@ -47,6 +51,33 @@ export function rememberArmingCall(g:Game,team:number,ids:readonly number[]){
 }
 export const armingCallStatus=(g:Game,team=0)=>{const c=st(g).armingCall;return c&&c.team===team&&c.until>g.state.time?{waiting:c.ids.length,until:c.until}:{waiting:0,until:0};};
 export function cancelArmingCall(g:Game){delete st(g).armingCall;}
+function releaseArmingWalker(g:Game,u:Unit,reason:string){
+ if(u.called){u.job=u.called.job;u.jobLock=u.called.jobLock;u.foodRole=u.called.foodRole;delete u.called;}
+ delete u.stationOnArrival;
+ u.order='idle';u.workCheckAt=0;u.workReason=reason;
+ g.invalidateRoute(u);
+}
+/** Older saves can retain the walk and saved job after the queue was discarded. */
+export function restoreLostArmingCalls(g:Game){
+ const units=g.state.units,queue=st(g).armingCall;
+ const pending=new Set(queue?.team===0?queue.ids:[]);
+ const custody=livePrisonerGuardIds(units);
+ let released=false;
+ for(const u of units){
+  const call=u.called;
+  if(!call||call.told||call.weaponSource==='reserve'||u.jobLock||u.stationOnArrival!==true||pending.has(u.id))continue;
+  // The old walk wrote these two states. Ordinary Move clears the saved call.
+  const walking=u.order==='move'&&u.workReason==='Walking to the stores to take up arms';
+  const arrived=u.order==='hold'&&u.workReason==='At your destination — waiting for orders';
+  if(!walking&&!arrived)continue;
+  if(!armEligible(g,u,0,false)||u.reserve||u.emergency||u.target||u.recalled||u.demobilizing||u.disbanding||
+     u.playerTactical||u.conflictIntent||u.townGoal||u.returnAfterCombat||u.buildOrder!==undefined||
+     u.standingGuard||onGuardDuty(g,u)||custody.has(u.id)||squadOfUnit(g,u.id)||protectedDefenseDuty(g,u))continue;
+  releaseArmingWalker(g,u,'Arms call ended — returning to work');
+  released=true;
+ }
+ if(released)g.workBoard.reset();
+}
 export function tickArmingCall(g:Game){
  const s=st(g),c=s.armingCall;if(!c)return;
  if(g.state.time<(lastReview.get(g)??0))return;lastReview.set(g,g.state.time+ARMING_CALL_RULES.reviewSeconds);
@@ -60,11 +91,7 @@ export function tickArmingCall(g:Game){
   if(!u||u.hp<=0||u.team!==c.team||u.type!=='worker'||u.militia||u.emergency||u.prisoner||u.expedition||u.boat||
      !u.stationOnArrival||(u.order!=='move'&&u.order!=='hold'))continue;
   if(expired||!stock){
-   if(u.called){u.job=u.called.job;u.jobLock=u.called.jobLock;u.foodRole=u.called.foodRole;delete u.called;}
-   delete u.stationOnArrival;
-   u.order='idle';u.workCheckAt=0;
-   u.workReason=expired?'Call to arms ended — returning to work':'No weapons left at the stores — returning to work';
-   g.invalidateRoute(u);
+   releaseArmingWalker(g,u,expired?'Call to arms ended — returning to work':'No weapons left at the stores — returning to work');
    released++;
    continue;
   }
