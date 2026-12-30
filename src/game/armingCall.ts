@@ -5,8 +5,9 @@ import type {Game} from './sim';
 import type {Unit,UnitType} from './types';
 import {UNITS,AGE_STAT} from './constants';
 import {isDependent} from './settlement';
-import {militiaStoresReached} from './demobilization';
-import {supplyDrops} from './campAnchor';
+import {MILITIA_STORE_RADIUS,militiaStoresReached} from './demobilization';
+import {supplyApproach,supplyDrops,type SupplyDrop} from './campAnchor';
+import {connectedForUnit} from './waterTravel';
 import {interruptCampRelocation} from './nomadicCamp';
 import {gunsReady,issueGun} from './arms/issueGun';
 import {LATE_AGE_RULES} from './lateAgeRules';
@@ -33,7 +34,28 @@ export function armEligible(g:Game,u:Unit,team:number,needStores=true){
   u.carry===0&&!u.expedition&&!u.envoy&&!u.visit&&!u.scout&&!u.weaponWork&&!u.haulageWork&&!u.farmToolWork&&!u.waterWork&&!u.boat&&(!needStores||militiaStoresReached(g,u));
 }
 /** Wider than the strict cache frontage, so a crowd that was sent to the stores does not jam on one spot. */
-export const nearStores=(g:Game,u:Unit)=>militiaStoresReached(g,u)||supplyDrops(g,u.team).some(d=>d.kind==='camp'&&Math.hypot(u.x-d.x,u.z-d.z)<=d.radius+6);
+const campArmingRadius=(camp:Extract<SupplyDrop,{kind:'camp'}>)=>camp.radius+6;
+export const nearStores=(g:Game,u:Unit)=>militiaStoresReached(g,u)||supplyDrops(g,u.team).some(d=>d.kind==='camp'&&Math.hypot(u.x-d.x,u.z-d.z)<=campArmingRadius(d));
+
+export function armingStores(g:Game,team:number):SupplyDrop[]{
+ const buildings=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&g.finished(b)&&['townhall','warehouse','barracks'].includes(b.type));
+ return [...buildings,...supplyDrops(g,team).filter(drop=>drop.kind==='camp')];
+}
+/** Keep even the outer walkers within pickup range when crowded arrival stops them 2 m short. */
+export function armingDestination(g:Game,u:Unit,stores:readonly SupplyDrop[],index:number){
+ const nearest=[...stores].sort((a,b)=>Number(a.kind==='camp')-Number(b.kind==='camp')||
+  Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z)).slice(0,4);
+ for(const store of nearest){
+  const door=supplyApproach(g,u,store);
+  if(!door)continue;
+  const radius=(store.kind==='camp'?campArmingRadius(store):MILITIA_STORE_RADIUS)-2.1;
+  const angle=index*2.4,spread=Math.min(4+1.4*Math.floor(index/6),radius);
+  const x=store.x+Math.cos(angle)*spread,z=store.z+Math.sin(angle)*spread;
+  if(g.walkable(x,z)&&connectedForUnit(g,u,x,z)&&g.canStep({...u,x,z,y:g.travelHeight(x,z)},x,z))return {x,z};
+  if(Math.hypot(door.x-store.x,door.z-store.z)<=radius)return door;
+ }
+ return null;
+}
 export const weaponStockTotal=(g:Game,team:number)=>{const t=g.tribe(team);return t?(t.blades||0)+(t.items?.bronzeBlade||0)+(t.items?.ironBlade||0)+(t.items?.steelBlade||0)+(t.bows||0)+(t.spears||0)+gunsReady(g,team):0;};
 /** Take the best available weapon from the tribe store and equip this person. False when the stock is empty. */
 export function armFromStock(g:Game,u:Unit,team=u.team){

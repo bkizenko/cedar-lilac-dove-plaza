@@ -125,6 +125,51 @@ test('a repeated Arm leaves a distant Food specialist working when the lone spea
  validateGameSnapshotForWrite(encodeGame(resumed));
  console.log('earmarked spear',JSON.stringify({actor:specialist.id,holder:holder.id,hall:hall.id,food:receipt().amount,at:receipt().timeSeconds}));
 });
+for(const store of ['camp','hall'])test(`outer callers in a large ${store} muster reach the weapons after Continue`,()=>{
+ const g=fixture(),count=store==='camp'?25:73;
+ if(store==='hall')g.state.buildings.push(g.makeBld('townhall',0,30,0));
+ Object.assign(g.tribe(0),{spears:count,bows:0,food:4000,foodLots:{provisions:4000}});
+ if(g.tribe(0).survival)g.tribe(0).survival.waterLiters=100;
+ g.dayPhase=()=>.5;g.state.raidT=g.state.birthT=g.state.calamityT=1e9;
+ const bearing=(count-1)*2.4;
+ for(let i=0;i<count-1;i++){
+  const side=bearing+Math.PI+(i%11-5)*.075,range=36+Math.floor(i/11)*3;
+  resident(g,Math.cos(side)*range,30+Math.sin(side)*range);
+ }
+ const outer=resident(g,Math.cos(bearing)*43,30+Math.sin(bearing)*43);
+ g.selectEntity(outer);g.assignJob('food');g.clearSelect();g.rebuildWalk();
+ assert.equal(g.callToArms(),0);
+ assert.equal(armingCallStatus(g).waiting,count);
+ const travelRadius=Math.hypot(outer.tx,outer.tz-30);
+ const r=continueMuster(g),walker=r.state.units.find(u=>u.id===outer.id);
+ drive(r,40,()=>walker.militia);
+ const armed=r.state.units.filter(u=>u.team===0&&(u.militia||u.reserve?.type==='spearman')).length;
+ console.log('outer muster',JSON.stringify({store,actor:walker.id,travelRadius,arrivalRadius:Math.hypot(walker.x,walker.z-30),
+  at:r.state.time,order:walker.order,armed,stock:r.tribe(0).spears}));
+ assert.equal(walker.militia,true,'the outer caller must collect without another press');
+ assert.equal(walker.called?.foodRole,true);assert.equal(walker.called?.jobLock,true);
+ assert.equal(armed+r.tribe(0).spears,count);
+ drive(r,40,()=>r.tribe(0).spears===0);
+ assert.equal(r.tribe(0).spears,0,'all callers reach pickup');
+ assert.equal(r.state.units.filter(u=>u.team===0&&(u.militia||u.reserve?.type==='spearman')).length,count);
+ validateGameSnapshotForWrite(encodeGame(r));
+});
+test('a blocked nearest hall sends the caller to the reachable alternate',()=>{
+ const g=fixture(),blocked=g.makeBld('townhall',0,30,0),alternate=g.makeBld('townhall',43,90,0),worker=resident(g,43);
+ g.state.buildings.push(blocked,alternate);g.rebuildWalk();
+ Object.assign(g.tribe(0),{spears:1,bows:0});
+ const approach=g.interactionSpot.bind(g);
+ g.interactionSpot=(unit,store)=>store===blocked?null:approach(unit,store);
+ g.selectEntity(worker);g.assignJob('food');
+ assert.equal(g.callToArms(),0);assert.equal(armingCallStatus(g).waiting,1);
+ assert.ok(Math.hypot(worker.tx-alternate.x,worker.tz-alternate.z)<20);
+ const r=continueMuster(g),walker=r.state.units.find(u=>u.id===worker.id);
+ drive(r,50,()=>walker.militia);
+ assert.equal(walker.militia,true);
+ assert.ok(Math.hypot(walker.x-alternate.x,walker.z-alternate.z)<20);
+ assert.equal(walker.called?.foodRole,true);
+ assert.equal(r.tribe(0).spears,0);
+});
 function overlappingMusters(){
  const g=fixture(),player=resident(g,60);
  g.state.worldOptions={...g.state.worldOptions,flowFieldVersion:1};

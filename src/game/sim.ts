@@ -293,7 +293,7 @@ import {stepField} from './fieldStep';
 import {guardTurns,handForce,noticeShare} from './fighterHands';
 import {tickFocusMode} from './focusModes';
 import {tickLighting,isLit} from './lighting';
-import {ARMING_CALL_RULES,completeWeaponKit,readyWeapon,nearStores,armEligible,armFromStock,weaponStockTotal,rememberArmingCall,armingCallStatus,armingWalkersForReissue,removeArmingCaller,tickArmingCall} from './armingCall';
+import {ARMING_CALL_RULES,armingDestination,armingStores,completeWeaponKit,readyWeapon,nearStores,armEligible,armFromStock,weaponStockTotal,rememberArmingCall,armingCallStatus,armingWalkersForReissue,removeArmingCaller,tickArmingCall} from './armingCall';
 import {massRaidAI} from './massRaid';
 import {applyLaborPriority} from "./labor";
 import {noWayIn,reportNoWay,buildingCost,planStatus,siteBlockedWords,fundConstructionPlans,orderConstruction,directedConstruction,assignPlacedConstruction} from "./construction";
@@ -2055,19 +2055,21 @@ export class Game {
     const stock = weaponStockTotal(this,team);
     const left = Math.min(stock - pending.size, limit - n, slots);
     if (left > 0) {
-      const stores=this.state.buildings.filter(b=>b.team===team&&b.hp>0&&this.finished(b)&&['townhall','warehouse','barracks'].includes(b.type)),doors=new Map<Unit,{x:number;z:number}>();
-      // Only stores they can walk to: those overseas, or cut off, are not called.
-      const far:Unit[]=[];for(const u of pool){if(far.length>=left)break;if(pending.has(u.id)||!armEligible(this,u,team,false)||nearStores(this,u))continue;if(stores.length){let door:{x:number;z:number}|null=null;for(const b of [...stores].sort((a,b)=>Math.hypot(u.x-a.x,u.z-a.z)-Math.hypot(u.x-b.x,u.z-b.z)).slice(0,4))if(door=this.interactionSpot(u,b))break;if(!door)continue;doors.set(u,door);}far.push(u);}
+      const stores=armingStores(this,team),far:{unit:Unit;destination:{x:number;z:number}}[]=[];
+      // Validate a reachable pickup point before interrupting any civilian work.
+      for(const u of pool){
+        if(far.length>=left)break;
+        if(pending.has(u.id)||!armEligible(this,u,team,false)||nearStores(this,u))continue;
+        const destination=armingDestination(this,u,stores,far.length);
+        if(destination)far.push({unit:u,destination});
+      }
       if (far.length) {
-        const camp=this.campOf(team);
-        far.forEach((u,i)=>{
+        for(const {unit:u,destination} of far){
           const work=workOf(u);this.interruptMission(u);if(!candidates)callAway(this,u,work,'stock');
-          const spot=stores.length?stores.reduce((a,b)=>{const at=doors.get(u)??u;return Math.hypot(at.x-b.x,at.z-b.z)<Math.hypot(at.x-a.x,at.z-a.z)?b:a;}):camp;
-          const a=i*2.4,r=4+1.4*Math.floor(i/6),door=doors.get(u),x=spot.x+Math.cos(a)*r,z=spot.z+Math.sin(a)*r,free=!door||this.walkable(x,z)&&this.workBoard.connected(this,u.x,u.z,x,z);
-          u.tx=free?x:door!.x;u.tz=free?z:door!.z;u.pillage=-1;u.stationOnArrival=true;
+          u.tx=destination.x;u.tz=destination.z;u.pillage=-1;u.stationOnArrival=true;
           u.workReason="Walking to the stores to take up arms";u.order="move";u.attackDestination=null;u.target=null;u.node=null;
-        });
-        rememberArmingCall(this,team,far.map(u=>u.id));
+        }
+        rememberArmingCall(this,team,far.map(({unit})=>unit.id));
         this.state.walkDirty=true;
         if (team===0) this.banner((n?n+" villagers take up arms; ":"")+far.length+" more are walking to the stores and will arm on arrival.",4);
       }
