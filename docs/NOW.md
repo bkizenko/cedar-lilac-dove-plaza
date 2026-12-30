@@ -830,3 +830,14 @@ Not done: plain words in the deep screens.
 - Rails are rolled from worked iron when there is plenty; pig iron is left for engines and dynamos.
 - A beast led away by nomads is no longer shorn at the same time (a save lost its record of the beast).
 - Open: no plane has flown in a late run, since nobody but the player's people builds an airport.
+
+## Fifty-fourth update (late starts at ages 8 and 9)
+
+- Planes fly by themselves: started in the Information Age, all three peoples built an airport within the first year and owned two planes each. What stood in the way: no airport fits hilly land (more earth is moved now, 6.5 m instead of 4.5), nobody knew where the others live (a people on the wireless is now known to everybody with current), two peoples put their airports side by side (one now asks first whether there is anywhere to fly to), and lorries took every engine.
+- The AI peoples that stayed behind: a rule for stone-age larders silently refused every works. With it out of the way for the works of the engine ages they have 10 to 22 modern buildings in a year instead of 1 to 14.
+- Rail in war: enemies at a line tear up a rail. The train stops before the gap, her men mend it for two metal, not while the enemy is there. Torn up right before a fast train: she is wrecked. Test: `trains`.
+- Peacetime armies count their gun crews and tanks, and the rest go back to work with their arms at home.
+- The war demand: two clear choices, fewer words; the strip on top has a frame and a button again.
+- Loose stones and plants no longer lie on the runway; no building is left hanging over a bank cut away for it.
+- A road guard given a gun was dropped from a save. He is kept.
+- Open: no road or rail wish came true in these runs; a spaceport and colonies by AI peoples not seen yet.
