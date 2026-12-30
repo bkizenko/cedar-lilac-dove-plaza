@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {encodeGame,decodeGame,openGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';import {ARMING_CALL_RULES,armingCallStatus,nearStores,tickArmingCall,weaponStockReport,weaponStockText} from '../src/game/armingCall.ts';
 import {defenceThreat,tickAutoDefence} from '../src/game/autoDefence.ts';
-import {tickRuins} from '../src/game/ruinsWorld.ts';
+import {lootRuins,tickRuins} from '../src/game/ruinsWorld.ts';
 function fixture(){const g=new Game();g.reset(42,10,{size:1040,layout:'pangaea'});g.enterIsland();g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.state.campSites=[{team:0,x:0,z:30}];g.state.units=[];g.state.buildings=[g.makeBld('hut',0,40,0)];for(const k of ['trees','stones','copper','iron','forage','fish','wildlife'])g.state[k]=[];g.state.autoWorkEnabled=false;g.state.conflict='quiet';g.state.visitorTimer=900;g.state.weather='clear';g.state.weatherT=10000;Object.assign(g.tribe(0),{spears:2,bows:1,blades:0});g.rebuildWalk();g.vision.fill(2);return g;}
 function resident(g,x,z=30){const u=g.spawnUnit('worker',x,z,0);u.y=4;u.order='hold';u.jobLock=true;return u;}
 function drive(g,seconds,until=()=>false){const end=g.state.time+seconds;let n=0;while(g.state.time<end&&!until()&&n++<20000){g.state.paused=false;g.step(.1);}assert.deepEqual(g.simulationErrors,[]);}
@@ -295,6 +295,50 @@ test('a living Arm call passes a cairn without losing the saved job',()=>{
  drive(g,30,()=>worker.militia||g.looted.has(0));
  assert.equal(worker.militia,true);assert.equal(worker.called?.foodRole,true);
  assert.equal(g.looted.has(0),false);assert.equal(g.tribe(0).spears,0);
+});
+function legacyArmSalvage(){
+ const {g,worker,site}=armPastRuins();
+ // Replay the old opportunistic collection path with its original Arm record.
+ worker.x=site.x-2;worker.z=site.z;
+ assert.equal(lootRuins(g,worker),true);
+ assert.equal(worker.order,'return');assert.equal(worker.carryType,'stone');assert.equal(worker.carry,18);
+ assert.equal(worker.called?.foodRole,true);assert.equal(worker.jobLock,false);
+ return {g,worker,site};
+}
+for(const stillQueued of [false,true])test(`legacy Arm salvage delivers before restored Food work with the old queue ${stillQueued?'retained':'gone'}`,()=>{
+ const {g,worker,site}=legacyArmSalvage();
+ if(!stillQueued)tickArmingCall(g);
+ assert.equal(armingCallStatus(g).waiting,stillQueued?1:0);
+ const r=continueMuster(g),carrier=r.state.units.find(u=>u.id===worker.id),before=r.tribe(0).stone;
+ assert.deepEqual([carrier.order,carrier.recalled,carrier.stationOnArrival,carrier.carry,carrier.carryType],
+  ['return',true,false,18,'stone']);
+ const receipts=resource=>r.state.simulationEvents?.recent.filter(e=>e.kind==='cargo_delivered'&&e.actorId===carrier.id&&e.resource===resource)??[];
+ drive(r,45,()=>receipts('stone').length>0);
+ const stoneReceipt=receipts('stone')[0];
+ assert.equal(stoneReceipt?.amount,18);
+ assert.equal(r.tribe(0).stone,before+18);
+ drive(r,230,()=>receipts('food').length>0);
+ console.log('legacy Arm salvage work',JSON.stringify({stillQueued,actor:carrier.id,stone:stoneReceipt.amount,
+  stoneAt:stoneReceipt.timeSeconds,food:receipts('food')[0]?.amount,foodAt:receipts('food')[0]?.timeSeconds,
+  job:carrier.job,lock:carrier.jobLock,stock:r.tribe(0).spears}));
+ assert.equal(r.tribe(0).stone,before+18);
+ assert.ok(receipts('food')[0]?.amount>0);
+ assert.ok(stoneReceipt.timeSeconds<receipts('food')[0].timeSeconds);
+ assert.deepEqual([carrier.job,carrier.jobLock,carrier.foodRole,carrier.called,carrier.militia,r.tribe(0).spears],
+  ['food',true,true,undefined,false,1]);
+ assert.equal(armingCallStatus(r).waiting,0);
+ assert.equal(r.state.ruins.sites.find(s=>s.id===site.id).loot.filter(l=>l.taken).length,1);
+ const final=continueMuster(r);
+ assert.equal(final.tribe(0).stone,before+18);
+ assert.equal(final.state.units.find(u=>u.id===worker.id).foodRole,true);
+});
+test('a newer explicit Food-to-Wood order takes precedence over a legacy salvage trip',()=>{
+ const {g,worker}=legacyArmSalvage();
+ g.selectEntity(worker);g.assignJob('wood');g.clearSelect();
+ assert.equal(armingCallStatus(g).waiting,0);
+ const r=continueMuster(g),carrier=r.state.units.find(u=>u.id===worker.id);
+ assert.deepEqual([carrier.job,carrier.jobLock,carrier.foodRole,carrier.called],['wood',true,undefined,undefined]);
+ assert.equal(r.tribe(0).spears,1);
 });
 function overlappingMusters(){
  const g=fixture(),player=resident(g,60);
