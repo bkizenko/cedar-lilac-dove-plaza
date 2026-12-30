@@ -250,7 +250,7 @@ const fliers=(g:Game,b:Building)=>g.state.units.filter(u=>u.team===0&&u.hp>0&&u.
 const num=(n:unknown,a=-1e7,b=1e9)=>typeof n==='number'&&Number.isFinite(n)&&n>=a&&n<=b;
 const goodStrip=(s:unknown):s is Strip=>{const q=s as Strip;return !!q&&typeof q==='object'&&Number.isSafeInteger(q.id)&&num(q.x,-1e5,1e5)&&num(q.z,-1e5,1e5)&&num(q.yaw,-100,100)&&(q.side===1||q.side===-1)&&num(q.y,-1e4,1e4)&&num(q.ka,-1,1)&&num(q.kn,-1,1)&&(q.hx===undefined||num(q.hx,-1e5,1e5)&&num(q.hz,-1e5,1e5));};
 const goodLevel=(l:unknown)=>{const q=l as LevelGround;return !!q&&typeof q==='object'&&Number.isSafeInteger(q.id)&&(q.side===1||q.side===-1)&&[q.x,q.z,q.y].every(n=>num(n,-1e5,1e5))&&num(q.yaw,-100,100)&&[q.a0,q.a1,q.n0,q.n1].every(n=>num(n,-300,300))&&num(q.ka,-1,1)&&num(q.kn,-1,1)&&num(q.ramp,1,60);};
-registerStateSanitizer('levels',(s:GameState)=>{if(s.levels===undefined)return;s.levels=Array.isArray(s.levels)?s.levels.filter(goodLevel).slice(0,200):[];if(!s.levels.length)delete s.levels;});
+registerStateSanitizer('levels',(s:GameState)=>{if(s.levels===undefined)return;s.levels=Array.isArray(s.levels)?s.levels.filter(goodLevel).slice(0,700):[];if(!s.levels.length)delete s.levels;});
 const goodFreight=(f:unknown)=>{const q=f as Freight;return !!q&&typeof q==='object'&&typeof q.kind==='string'&&Object.hasOwn(TRADE_GOODS,q.kind)&&num(q.amount,0,1e5);};
 registerStateSanitizer('liners',(s:GameState)=>{
  const o=s as GameState&{airways?:unknown},a=o.airways as Airways|undefined;if(a===undefined)return;if(!a||typeof a!=='object'||a.v!==1||!Array.isArray(a.strips)||!Array.isArray(a.planes)){delete o.airways;return;}

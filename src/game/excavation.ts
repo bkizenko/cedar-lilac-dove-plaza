@@ -5,7 +5,7 @@ import {canalBreachPermit,breachPredecessorCuts,canalBreachCommitAllowed} from '
 export const EXCAVATION_RULES={version:1,depths:[.5,1,1.5,2] as readonly number[],defaultDepth:1,maximumBankGrade:.30,subdivisions:16,coarseCellsPerTile:2,maximumTiles:512,maximumCuts:512,workSecondsPerCubicMeter:6,minimumWorkSeconds:18,waterClearanceMeters:.35,maximumNaturalGrade:.24} as const;
 export type TerrainCut={version:1;id:number;buildingId:number;team:number;x:number;z:number;w:number;d:number;depth:number;volumeCubicMeters:number;workSeconds:number;legacyPaid?:boolean};
 /** Ground made level by cutting and filling, for good: a slightly leaning plane over a box along its own way, and round it a slope that runs out into the land. Only ever added to. */
-export type LevelGround={id:number;x:number;z:number;yaw:number;side:1|-1;/** the box: along, and across towards `side` */a0:number;a1:number;n0:number;n1:number;y:number;ka:number;kn:number;ramp:number};
+export type LevelGround={id:number;/** a cutting of this railway line */rail?:number;x:number;z:number;yaw:number;side:1|-1;/** the box: along, and across towards `side` */a0:number;a1:number;n0:number;n1:number;y:number;ka:number;kn:number;ramp:number};
 type ExcavationState={excavations?:TerrainCut[];levels?:LevelGround[];excavationDepth?:number};
 type Works={excavations?:TerrainCut[];levels?:LevelGround[]};
 /** How much of the land has been moved: a number that only grows, and what the pictures compare. */

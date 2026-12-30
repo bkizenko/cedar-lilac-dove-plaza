@@ -146,7 +146,7 @@ export function cottonGround(c:C):Made{const {k,w,d}=c;k.box(M.soil,w*.86,.08,d*
 /** The house of an airport, its glass towards the planes (+z): a hall under one long curved roof, a tower with a glass head, a clock, a lower wing for the bags. */
 export function airport(c:C):Made{const {k,w,d,age}=c,late=age>=8,W=w*.64,x=w*.1,z=-d*.08,D=d*.56;
  k.body(late?M.pale:M.wall,W,2.9,D,x,0,z,{f:{k:'glassWall',bay:1.3,frame:late?'black':'white'},all:{k:late?'ribbon':'steelWindow',bay:1.6}},1);
- if(late)k.vault(M.sheet,W*1.04,D*1.16,x,2.86,z,'x',.42,2,14);else{k.flat(M.trim,M.concrete,W,D,x,2.9,z,.35);k.body(M.wall,W*.34,1.3,D*.7,x,3.2,z,{all:{k:'steelWindow',bay:1.1}},1);k.flat(M.trim,M.concrete,W*.34,D*.7,x,4.5,z,.2);}
+ if(late)k.vault(M.sheet,W*1.04,D*1.16,x,2.86,z,'x',.42,2,14);else{k.flat(M.trim,M.concrete,W,D,x,2.9,z,.35);k.body(M.wall,W*.34,1.52,D*.7,x,2.98,z,{all:{k:'steelWindow',bay:1.1}},1);k.flat(M.trim,M.concrete,W*.34,D*.7,x,4.5,z,.2);}
  // the roof over those who wait
  k.box(M.trim,W*.96,.14,1.1,x,2.35,z+D/2+.55,1);k.row(4,x-W*.42,x+W*.42,q=>k.post(M.metal,q,z+D/2+1,0,2.35,.06));
  // the tower

@@ -212,7 +212,7 @@ export const BUILDINGS: Record<
     hint: "Fires on enemies in range.",
   },
   temple: {
-    name: "Temple",
+    name: "Church",
     w: 8.4,
     d: 8,
     food: 40,

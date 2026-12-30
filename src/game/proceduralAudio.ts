@@ -5,6 +5,7 @@ import {MomentGate,momentRecipe,type MomentKind} from './momentAudio';
 import {FightMixer,FIGHT_MIX,fightEvent,type FightDetail,type FightEvent} from './fightSounds';
 import {FIGHT_FILE,FIGHT_TYPES,FIGHT_SCALE} from './fightClips';
 import {WORLD_FILE,WORLD_TYPES,WORLD_SCALE,WORLD_CLIPS,type WorldClip} from './worldClips';
+import {LorryVoice,type LorryHeard} from './lorrySound';
 import {PlaneVoice,type PlaneHeard} from './planeSound';
 import {TrainVoice,type TrainHeard} from './trainSound';
 import type {GatheringSite} from '../scene/gatheringMusic';
@@ -187,6 +188,8 @@ export class ProceduralAudio{
 
  private train:TrainVoice|null=null;
  /** The nearest train, once a picture; nothing is made until there is one. */
+ private lorry:LorryVoice|null=null;
+ lorryNear(h:LorryHeard|null,paused:boolean){const ctx=this.ctx,b=this.buses;if(!ctx||!b||!this.noise||!this.active||ctx.state!=='running'||!h&&!this.lorry)return;(this.lorry??=new LorryVoice(ctx,b.sfx,this.noise)).update(h,paused);}
  private plane:PlaneVoice|null=null;
  planeNear(h:PlaneHeard|null,paused:boolean){const ctx=this.ctx,b=this.buses;if(!ctx||!b||!this.noise||!this.active||ctx.state!=='running'||!h&&!this.plane)return;(this.plane??=new PlaneVoice(ctx,b.sfx,this.noise)).update(h,paused);}
  trainNear(h:TrainHeard|null,paused:boolean){const ctx=this.ctx,b=this.buses;if(!ctx||!b||!this.noise||!this.active||ctx.state!=='running'||!h&&!this.train)return;(this.train??=new TrainVoice(ctx,b.sfx,this.noise)).update(h,paused);}

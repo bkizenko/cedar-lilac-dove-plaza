@@ -6,6 +6,7 @@ import type {Game} from './sim';
 import type {GameState,Unit} from './types';
 import {corridorLine,routeCorridors,type Corridor} from './routeWear';
 import {railLaid} from './ladder/rail';
+import {bedAt,cuttings,gradeOf,inBore} from './railGrade';
 import {registerTickHook} from './extensions';
 import {eachNear} from './strike';
 export type Train={id:number;line:number;team:number;/** metres along the line of the end of the train that looks to `a` */at:number;way:1|-1;v:number;/** seconds it still stands */wait:number;cars:number;age:number;run:number;fire:number;held?:'fuel'|'war'};
@@ -38,12 +39,13 @@ export function stationsOf(g:Game,c:Corridor,cars:number):{a:P&{s:number;yaw:num
  const mid=(L-TRAINS.engine)/2;return{a:at(TRAINS.inset+mid),b:at(t.len-TRAINS.inset-L+mid)};
 }
 /** Height of the rails: on the ground, and over water on a trestle. The rise is spread over the way there, so no train climbs a step. */
-const tops=new WeakMap<Track,{rev:number;y:Float64Array}>();
-export function railY(g:Game,t:Track,s:number):number{
- const N=Math.max(2,Math.ceil(t.len/3)+1);let had=tops.get(t);const rev=Math.floor(g.state.time/40);
- if(!had||had.rev!==rev){const y=new Float64Array(N);for(let i=0;i<N;i++){const p=onTrack(t,i/(N-1)*t.len),w=g.waterAt(p.x,p.z),h=g.travelHeight(p.x,p.z);y[i]=Number.isFinite(w)&&w>g.height(p.x,p.z)-.05?Math.max(h,w+.7):h;}
-  const rise=.16*3;for(let i=1;i<N;i++)y[i]=Math.max(y[i],y[i-1]-rise);for(let i=N-2;i>=0;i--)y[i]=Math.max(y[i],y[i+1]-rise);const q=y.slice();for(let i=1;i<N-1;i++)y[i]=Math.max(q[i],(q[i-1]+q[i]*2+q[i+1])/4);tops.set(t,had={rev,y});}
- const f=Math.max(0,Math.min(N-1.001,s/t.len*(N-1))),i=Math.floor(f);return had.y[i]+(had.y[i+1]-had.y[i])*(f-i)+.34;
+export const railY=(g:Game,t:Track,s:number):number=>bedAt(gradeOf(g,t),s)+.34;
+/** The hills in the way are opened, once for each line; whoever stands there goes down with the ground. */
+const opened=new WeakMap<Corridor,object>();
+export function openHills(g:Game){
+ for(const c of routeCorridors(g)){if(!railLaid(c)||opened.get(c)===g.world)continue;opened.set(c,g.world);const l=g.state.levels??[];if(l.some(q=>q.rail===c.id)||l.length>500)continue;
+  const t=trackOf(g,c),cut=cuttings(t,gradeOf(g,t),c.id,()=>g.id());if(!cut.length)continue;g.state.levels=[...l,...cut];
+  const near=(o:{x:number;z:number})=>cut.some(q=>Math.abs(q.x-o.x)<12&&Math.abs(q.z-o.z)<12);for(const list of [g.state.trees,g.state.stones,g.state.forage,g.state.copper,g.state.iron,g.state.lodes??[]])for(const o of list)if(near(o))o.y=g.height(o.x,o.z);for(const u of g.state.units)if(!u.ride&&!u.boat&&near(u))u.y=g.travelHeight(u.x,u.z);g.state.walkDirty=true;g.workBoard.reset();}
 }
 /* ---------- who runs one ---------- */
 const hallAt=(g:Game,p:P)=>{let best,d=110;for(const b of g.state.buildings){if(b.type!=='townhall'||b.hp<=0||!g.finished(b))continue;const q=Math.hypot(b.x-p.x,b.z-p.z);if(q<d){d=q;best=b;}}return best;};
@@ -163,7 +165,7 @@ export const toGo=(g:Pick<Game,'state'>,t:Train)=>{const c=lineOf(g,t);return c?
 const patient=new WeakMap<Train,number>();
 /** Nobody is run over: who stands on the rails jumps aside. */
 function clear(g:Game,t:Train,c:Corridor){
- const nose=t.way>0?t.at+trainLength(t):t.at,p=onTrack(trackOf(g,c),nose+t.way*4),nx=Math.cos(p.yaw),nz=-Math.sin(p.yaw);
+ const nose=t.way>0?t.at+trainLength(t):t.at;if(inBore(gradeOf(g,trackOf(g,c)),nose+t.way*4))return;/* the hill is over it */const p=onTrack(trackOf(g,c),nose+t.way*4),nx=Math.cos(p.yaw),nz=-Math.sin(p.yaw);
  const push=(u:{x:number;z:number})=>{const dx=u.x-p.x,dz=u.z-p.z,off=dx*nx+dz*nz,on=dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw);if(Math.abs(on)>6||Math.abs(off)>2)return null;const k=(off>=0?1:-1)*2.3-off;return{x:u.x+nx*k,z:u.z+nz*k};};
  eachNear(g,p.x,p.z,7,u=>{if(u.ride||u.type==='tank')return;const q=push(u);if(q&&g.canStep(u,q.x,q.z)){u.x=q.x;u.z=q.z;u.y=g.travelHeight(q.x,q.z);}});
  for(const list of [g.state.wildlife,g.state.livestock??[]])for(const a of list)if(a.hp>0&&Math.abs(a.x-p.x)<7&&Math.abs(a.z-p.z)<7){const q=push(a);if(q&&g.walkable(q.x,q.z)){a.x=q.x;a.z=q.z;}}
@@ -186,7 +188,7 @@ function run(g:Game,t:Train,c:Corridor,dt:number){
 const slow=new WeakMap<Game,number>();
 registerTickHook('trains',(g,dt)=>{
  if(g.state.ladderE!==1||!(dt>0))return;const s=(g.state as {trains?:TrainState}).trains,now=g.state.time,sec=Math.floor(now),every=slow.get(g)!==sec;
- if(every){slow.set(g,sec);if(sec%10===0)fit(g);if(sec%TRAINS.tidy===0&&s)for(const t of s.list){const c=lineOf(g,t);if(c)tidy(g,c,t.cars,t.team);}}
+ if(every){slow.set(g,sec);if(sec%10===0){openHills(g);fit(g);}if(sec%TRAINS.tidy===0&&s)for(const t of s.list){const c=lineOf(g,t);if(c)tidy(g,c,t.cars,t.team);}}
  if(!s)return;
  for(const t of [...s.list]){const c=lineOf(g,t);if(!c||!railLaid(c)||!g.tribe(t.team)?.alive){for(const u of riders(g,t.id))alight(g,u,null);s.list.splice(s.list.indexOf(t),1);continue;}run(g,t,c,dt);if(every&&!t.held)call(g,t,c);}
 });

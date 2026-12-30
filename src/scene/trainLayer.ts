@@ -6,9 +6,10 @@ import {railLaid} from '../game/ladder/rail';
 import {TRAINS,railY,lineOf,onTrack,stationsOf,trackOf,trainKind,trainLength,trainsOf,coachesOf,type Track} from '../game/trains';
 import {TEAM_STYLE} from '../game/constants';
 import {trainShapes,type TrainShape} from './trainModels';
+import {gradeOf,inBore,mouths} from '../game/railGrade';
 import {trainPace} from './trainPace';
 const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),P=new THREE.Vector3(),S=new THREE.Vector3(),C=new THREE.Color(),FAR=420;
-const FIXED:ReadonlySet<string>=new Set(['track','bent','stop','halt','haltPaint']);
+const FIXED:ReadonlySet<string>=new Set(['track','bent','stop','halt','haltPaint','portal','bore']);
 export const railsAbout=(g:Game)=>g.state.ladderE===1&&routeCorridors(g).some(railLaid);
 const T=new THREE.Quaternion(),Z=new THREE.Vector3(0,0,1);
 /** a soft, uneven ball of steam */
@@ -30,6 +31,8 @@ export class TrainLayer{
   for(const k of FIXED)this.counts.set(k,0);
   for(const c of lines){const t=trackOf(g,c);for(let s=1.5;s<t.len;s+=3){const q=this.on(g,t,s,1.5);if(!g.exploredAt(q.x,q.z))continue;this.pose(q.x,q.y,q.z,q.yaw,q.pitch);this.put('track');const deep=q.y-.3-g.height(q.x,q.z);if(deep>.55){M.compose(P.set(q.x,q.y-.3,q.z),Q.setFromEuler(E.set(0,q.yaw,0,'YXZ')),S.set(1,deep+.3,1));this.put('bent');}}
    for(const e of [0,1]){const p=onTrack(t,e?t.len-.6:.6);if(!g.exploredAt(p.x,p.z))continue;this.pose(p.x,railY(g,t,e?t.len-.6:.6),p.z,p.yaw+(e?Math.PI:0));this.put('stop');}
+   const q=gradeOf(g,t);for(const m of mouths(t,q))if(g.exploredAt(m.x,m.z)){this.pose(m.x,m.y+.34,m.z,m.yaw);this.put('portal');}
+   for(const b of q.bores){const n=Math.max(1,Math.round((b.s1-b.s0)/3)),l=(b.s1-b.s0)/n;for(let i=0;i<n;i++){const s=b.s0+(i+.5)*l,o=this.on(g,t,s,l/2);this.pose(o.x,o.y,o.z,o.yaw,o.pitch);this.put('bore');}}
    const tr=trainsOf(g).find(t=>t.line===c.id);if(tr)this.halts(g,c,tr.cars,tr.team);}
   for(const k of FIXED)this.done(k);
  }
@@ -49,7 +52,7 @@ export class TrainLayer{
    if(kind===0){const q=this.on(g,track,front+2.65,1.4);this.pose(q.x,q.y,q.z,q.yaw,q.pitch);this.put('tender');this.put('tenderPaint',color);bogies(q,[-1.35,1.35]);
     const e=this.on(g,track,front+9.75,2.2);this.pose(e.x,e.y,e.z,e.yaw,e.pitch);this.put('steam');this.put('steamPaint',color);for(const z of [-.95,-2.85])wheel(e,z,.78,'driver');for(const z of [1.6,2.7])wheel(e,z,.4,'wheel');
     const a=dist/.78,r=this.local(e,0,.78+Math.cos(a)*.33,-1.9+Math.sin(a)*.33);this.pose(r.x,r.y,r.z,e.yaw,e.pitch);this.put('rod');
-    if(!g.state.paused&&!t.held){const f=this.last.get(t.id),every=t.v>1?1.05/Math.max(3,t.v):.45,s=this.local(e,0,3.95,2.6);if(!f||now<f.at||now-f.at>2)this.last.set(t.id,{...s,at:now});else if(now-f.at>every){const n=Math.min(24,Math.floor((now-f.at)/every));/* all that left the chimney since the last picture, along the way she came */for(let i=1;i<=n;i++){const q=i/n;this.puffs.push({x:f.x+(s.x-f.x)*q,y:f.y+(s.y-f.y)*q,z:f.z+(s.z-f.z)*q,at:f.at+(now-f.at)*q,k:(t.v>1?1:.55)*(.8+((this.n=(this.n*7+3)%11)/11)*.5),a:this.n});}while(this.puffs.length>420)this.puffs.shift();this.last.set(t.id,{...s,at:now});}}
+    if(!g.state.paused&&!t.held&&!inBore(gradeOf(g,track),front+12,2)){const f=this.last.get(t.id),every=t.v>1?1.05/Math.max(3,t.v):.45,s=this.local(e,0,3.95,2.6);if(!f||now<f.at||now-f.at>2)this.last.set(t.id,{...s,at:now});else if(now-f.at>every){const n=Math.min(24,Math.floor((now-f.at)/every));/* all that left the chimney since the last picture, along the way she came */for(let i=1;i<=n;i++){const q=i/n;this.puffs.push({x:f.x+(s.x-f.x)*q,y:f.y+(s.y-f.y)*q,z:f.z+(s.z-f.z)*q,at:f.at+(now-f.at)*q,k:(t.v>1?1:.55)*(.8+((this.n=(this.n*7+3)%11)/11)*.5),a:this.n});}while(this.puffs.length>420)this.puffs.shift();this.last.set(t.id,{...s,at:now});}}
    }else{const q=this.on(g,track,front+7.2,4.2);this.pose(q.x,q.y,q.z,q.yaw,q.pitch);const k=kind===1?'diesel':'fast';this.put(k);this.put(kind===1?'dieselPaint':'fastPaint',color);if(kind===1)this.put('dieselTrim');bogies(q,kind===1?[-4.2,4.2]:[-4.4,4]);}
   }
   for(const k of this.meshes.keys())if(!FIXED.has(k))this.done(k);this.steam(now,eye);

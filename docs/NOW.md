@@ -781,3 +781,13 @@ Not done: plain words in the deep screens.
 - The jobs stand over the army bar as well, where they were hidden.
 - Trees no longer grow back on a runway; none is laid over the first camp fire.
 - Next: tunnels.
+
+## Forty-ninth update
+
+- Rail goes through hills: cuttings are dug, and where the hill is too high the line runs in a lined tunnel with stone mouths. No smoke inside.
+- Mines to walk into: every quarry has a timbered mouth and a gallery behind it, with props, a sledge path, wooden and then iron rails, a tub, candles and then lamps, and those at work at the face.
+- The player's temple is called Church; other peoples' keep Temple. The icon over its door is an icon.
+- A church set on fire by hand in the real page: it catches, burns and is scorched. One has to stay by it while kindling.
+- Lorries are heard, by their age; two that wait do not stand in each other. Two that drive the same way still can.
+- The upper floor of the first airport no longer hangs over its roof (missed in the 47th; the building test found it).
+- Next: coach interiors, AI peoples and the council laying roads and rail.

@@ -36,7 +36,10 @@ export function churchBody(c:C,x:number,z:number,w:number,d:number,five:boolean,
  if(five)for(const sx of [-1,1])for(const sz of [-1,1])cupola(c,x+sx*N*.35,.5+low,cz+sz*D*.33,N*.2,1.25*tall);
  // the porch across the front, the door under its arch, the icon over it
  const p=d*.15,pz=f+p/2;k.body(M.wall,N*.94,low*.84,p,x,.3,pz,{f:{k:'openArch',n:3},l:{k:'arched',n:1},r:{k:'arched',n:1}},1);k.box(M.trim,N,.14,p+.16,x,.3+low*.84,pz,1);k.shape('hip',M.roof,N,.55,p+.2,x,.42+low*.84,pz,2);
- k.door(M.timber,M.trim,x,pz+p/2+.03,1.15,2);k.cyl(M.accent,.86,.07,x,.3+low*.84+.52,pz+p/2+.02,1,14,.86,[Math.PI/2,0,0]);k.cyl(M.cloth,.6,.09,x,.3+low*.84+.52,pz+p/2+.03,1,14,.6,[Math.PI/2,0,0]);
+ k.door(M.timber,M.trim,x,pz+p/2+.03,1.15,2);
+ {const y=.3+low*.84+.52,z=pz+p/2+.12,disc=(m:string,r:number,dy:number,out:number)=>k.cyl(m as typeof M.wall,r,.05,x,y+dy,z+out,1,16,r,[Math.PI/2,0,0]);
+  // the Mother of God, half length: a gold ground, a halo, the dark mantle, the face
+  disc(M.trim,1.02,0,.01);disc(M.accent,.9,0,.035);disc(M.trim,.5,.1,.06);disc(M.accent,.44,.1,.075);disc(M.solar,.48,-.19,.085);disc(M.solar,.32,.09,.095);disc(M.trim,.18,.08,.12);}
  k.box(M.base,1.9,.18,.5,x,0,pz+p/2+.3,1);return pz+p/2;
 }
 function belfry(c:C,x:number,z:number,s:number,h:number){const {k}=c;k.body(M.wall,s,h,s,x,0,z,{all:{k:'slit',n:1}},2);k.box(M.trim,s*1.14,.14,s*1.14,x,h,z,1);for(const a of [-1,1])for(const b of [-1,1])k.box(M.wall,s*.22,1.5,s*.22,x+a*s*.37,h+.12,z+b*s*.37,2);k.lathe(M.accent,[[.36,0],[.27,.16],[.2,.46],[.08,.56],[0,.58]],x,h+.62,z,10,1);k.box(M.timber,s*.9,.09,.09,x,h+1.24,z,1);k.box(M.trim,s*1.14,.14,s*1.14,x,h+1.6,z,1);cupola(c,x,h+1.72,z,s*.72,.5);}

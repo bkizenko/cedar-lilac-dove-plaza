@@ -97,5 +97,17 @@ export const trainShapes={
   for(const z of [-7.2,7.2]){k.block(.1,2.9,.1,.7,-.1,z,IRON);k.block(.26,.36,.26,.7,2.8,z,LAMP);k.taper(.4,.4,.1,.1,.16,.7,3.16,z,IRON);}
   k.pair(.08,1.5,.08,.85,.65,5.7,IRON);k.block(.62,.5,.62,.6,-.1,-5.9,'#7a5630');k.block(.5,.42,.5,.62,.4,-5.85,WOOD);k.cyl(.24,.2,.5,.1,-.1,-6.3,CANVAS,9);k.cyl(.3,.3,.7,.8,-.1,6.3,WOOD,10);}),
  haltPaint:kit(k=>{k.box(.08,.5,2.6,.75,2.3,0,WHITE);k.box(.05,.16,10.2,-1.38,2.72,0,WHITE);k.box(.14,.5,8.4,1.12,.2,0,WHITE);}),
+ /** The mouth of a bore: courses of stone round an arch, a cornice, walls that hold the banks. +z goes into the hill; y=0 is the top of the rail. */
+ portal:kit(k=>{const W=4.8,R=2.35,Y=2.35,H=7,tone=['#958f83','#8a8478','#9f998c'];
+  for(let r=0,y=-.55;y<H-.4;r++,y+=.5){const m=y+.25,o=m<Y?R:Math.sqrt(Math.max(0,(R+.3)**2-(m-Y)**2)),n=3;if(m-Y>R+.3){for(let i=0;i<7;i++)k.box(2*W/7-.03,.47,.7,-W+2*W*(i+.5)/7+(r%2?.12:-.12),m,0,tone[(i+r)%3]);continue;}for(const s of [-1,1]){const w=(W-o)/n;for(let i=0;i<n;i++)k.box(w-.03,.47,.7,s*(o+w*(i+.5)),m,0,tone[(i+r+(s>0?1:0))%3]);}}
+  for(let i=0;i<13;i++){const a=(i+.5)/13*Math.PI;k.box(.62,.6,.95,Math.cos(a)*(R+.3),Y+Math.sin(a)*(R+.3),-.08,i===6?'#c2bba9':i%2?'#b3ac9c':'#a7a091',{rz:a-Math.PI/2});}for(const s of [-1,1])for(let i=0;i<6;i++)k.box(i%2?.78:.6,.46,.95,s*(R+(i%2?.36:.28)),-.3+i*.49,-.08,i%2?'#b3ac9c':'#a7a091');
+  k.box(2*W+.5,.26,1.05,0,H-.2,-.06,'#b8b1a1');k.box(2*W+.2,.42,.8,0,H+.12,0,'#a09a8d');for(const s of [-1,1]){k.box(.9,H+.9,1,s*(W-.35),H/2-.2,-.05,'#928c80');k.block(1.1,.3,1.15,s*(W-.35),H+.25,-.05,'#b8b1a1');k.dome(.34,s*(W-.35),H+.55,-.05,'#a7a091');
+   // the banks before it are held by walls that step down
+   for(let i=0;i<5;i++){const h=5.6-i*1.02;k.box(.5,h,1.02,s*(W-.75+i*.12),h/2-.55,-.85-i,tone[i%3]);k.box(.66,.14,1.06,s*(W-.75+i*.12),h-.5,-.85-i,'#b8b1a1');}}
+  // what covers the open earth behind the face
+  k.box(2*R+1.6,.4,4.6,0,Y+R+.75,2.4,'#6d675d');for(const s of [-1,1])k.box(.5,Y+R+1.2,4.6,s*(R+.5),(Y+R)/2,2.4,'#6d675d');}),
+ /** three metres of the lining, seen from within */
+ bore:kit(k=>{const R=2.35,Y=2.35,n=9;for(let i=0;i<n;i++){const a=(i+.5)/n*Math.PI,l=Math.PI*R/n*1.12;k.box(l,.12,2.98,Math.cos(a)*(R+.06),Y+Math.sin(a)*(R+.06),0,i%2?'#4c463e':'#453f38',{rz:a-Math.PI/2});}for(const s of [-1,1]){k.box(.12,Y+.6,2.98,s*(R+.06),Y/2-.3,0,'#4a443c');k.box(.05,.05,3,s*(R-.04),1.9,0,DARK);}
+  k.box(.24,.14,.24,R-.2,3.1,0,LAMP);k.box(.3,.05,.3,R-.2,3.2,0,IRON);k.box(2*R,.1,3,0,-.5,0,'#3a352f');for(const a of [.02,Math.PI*.5,Math.PI*.98])k.box(.3,.2,.3,Math.cos(a)*(R-.05),Y+Math.sin(a)*(R-.05),1.45,'#5a5348',{rz:a});}),
 };
 export type TrainShape=keyof typeof trainShapes;

@@ -70,7 +70,7 @@ function personSeen(g:Game,u:Unit,o:Unit,d:number):Cast{
 /** Nobody under arms keeps the door of a hostile house. */
 const unguarded=(g:Game,b:Building)=>!g.state.units.some(o=>o.team===b.team&&o.hp>0&&!o.prisoner&&!o.shelterId&&(o.militia||o.type!=='worker')&&Math.hypot(o.x-b.x,o.z-b.z)<b.w/2+9);
 function houseSeen(g:Game,u:Unit,b:Building,hands:boolean,d:number):Cast{
- const name=b.ownCamp?'Camp':BUILDINGS[b.type]?.name??b.type,only:Cast={deed:'name',word:name,can:false,id:b.id,node:b};
+ const name=b.ownCamp?'Camp':b.type==='temple'&&b.team!==0?'Temple':BUILDINGS[b.type]?.name??b.type,only:Cast={deed:'name',word:name,can:false,id:b.id,node:b};
  if(d<=R.reach&&TORCH.has(u)&&takesTorch(b)&&g.finished(b)&&!isBurning(g,b.id))return{deed:'fire',word:(kindlingOf(g,b.id)?'Go on with the fire':'Set fire to the '+name.toLowerCase()),can:true,id:b.id,node:b,offer:torchWork(g,u,b)};
  // before the door one goes in; the work of the house is taken up at any other side
  if(atDoor(g,u,b)&&canEnter(g,b)&&!isBurning(g,b.id)&&(b.team===0||!g.isFoe(0,b.team)||unguarded(g,b))&&!(u.carry>0&&atSupplyDrop(g,u)))return{deed:'enter',word:'Go in',can:true,id:b.id,node:b};
@@ -89,7 +89,7 @@ function houseSeen(g:Game,u:Unit,b:Building,hands:boolean,d:number):Cast{
 /** The torch is held to the house until it burns. Whoever of one's own stands by with nothing better to do holds theirs to it too. */
 function torchWork(g:Game,u:Unit,b:Building):NonNullable<Seen['offer']>{
  let last=0;return{deed:'fire',word:'Set fire to it',begin:()=>{const why=willNotBurn(g,b);if(why){g.banner(why,2);return false;}last=g.state.time;return true;},busy:()=>{
-  if(b.hp<=0||isBurning(g,b.id))return false;const now=g.state.time,dt=Math.max(0,Math.min(.5,now-last));last=now;if(u.order!=='hold'){u.order='hold';u.target=null;}u.stationOnArrival=true;if(dt<=0)return true;
+  if(b.hp<=0||isBurning(g,b.id)||Math.hypot(u.x-b.x,u.z-b.z)>Math.hypot(b.w,b.d)/2+4)return false;const now=g.state.time,dt=Math.max(0,Math.min(.5,now-last));last=now;if(u.order!=='hold'){u.order='hold';u.target=null;}u.stationOnArrival=true;if(dt<=0)return true;
   const reach=Math.max(b.w,b.d)/2+7;for(const o of g.state.units)if(o!==u&&o.team===u.team&&o.hp>0&&!o.prisoner&&!o.boat&&!o.rout&&!o.withdraw&&(!o.target||o.target.kind==='building')&&!isDependent(g,o)&&(o.militia||o.type!=='worker')&&Math.hypot(o.x-b.x,o.z-b.z)<reach&&Math.hypot(o.vx,o.vz)<.6){o.facing=Math.atan2(b.x-o.x,b.z-o.z);o.workReason=KINDLE_WORDS;kindle(g,o.id,b,dt);if(isBurning(g,b.id))break;}
   if(isBurning(g,b.id)||kindle(g,u.id,b,dt)){if(b.team!==0){u.prowl={deed:'burn',building:b.id,owner:b.team,phase:'home',t:0};lookRound(g,u,b.team,'burn',4);}return false;}return !willNotBurn(g,b);}};
 }

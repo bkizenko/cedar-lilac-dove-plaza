@@ -168,18 +168,26 @@ export const quarry:Generator=(ctx,r)=>{
     for(let b=0;b<blocks;b++)for(let k=0;k<3;k++)parts.push(part('box','iron',[.06,.04,.04],[-bw/2+(b+.5)*bw/blocks+(k-1)*.12,h*.7,z+stepD/2+.01],0));
     parts.push(part('box','stoneDark',[bw,.06,.08],[0,h,z+stepD/2],0));}
   const frontZ=-d/2+stepD*steps+.1;
-  for(let i=0;i<6;i++){const s=range(r,.4,.7);parts.push(part('box','stoneDark',[s,s*.7,s],[-w/2+.8+i*(w-1.6)/5,0,frontZ+.2+range(r,0,.4)],0,[0,range(r,0,1.5),0]));}
+  for(let i=0;i<6;i++){const s=range(r,.4,.7),at=-w/2+.8+i*(w-1.6)/5;parts.push(part('box','stoneDark',[s,s*.7,s],[Math.abs(at)<1.35?Math.sign(at)*1.45:at,0,frontZ+.2+range(r,0,.4)],0,[0,range(r,0,1.5),0]));}
   // sledge on rollers with a dressed block
-  parts.push(part('wedge','woodMid',[1.5,.5,2.2],[w/2-1.2,0,frontZ+.3],1,[0,Math.PI,0]));
-  parts.push(part('box','stone',[.9,.6,1.2],[w/2-1.2,.52,frontZ+.9],1),part('box','stoneDark',[.92,.05,1.22],[w/2-1.2,.5,frontZ+.9],0));
-  for(let i=0;i<3;i++)parts.push(part('cylinder','woodDark',[.2,1.1,.2],[w/2-1.2,.1,frontZ+.3+i*.7],0,[0,0,Math.PI/2],6));
-  for(let i=0;i<3;i++)parts.push(part('box','stone',[.8,.38,.55],[w/2-2.4,i*.38,frontZ+1.7],1));
+  parts.push(part('wedge','woodMid',[1.5,.5,2.2],[w/2-.85,0,frontZ+.3],1,[0,Math.PI,0]));
+  parts.push(part('box','stone',[.9,.6,1.2],[w/2-.85,.52,frontZ+.9],1),part('box','stoneDark',[.92,.05,1.22],[w/2-.85,.5,frontZ+.9],0));
+  for(let i=0;i<3;i++)parts.push(part('cylinder','woodDark',[.2,1.1,.2],[w/2-.85,.1,frontZ+.3+i*.7],0,[0,0,Math.PI/2],6));
+  for(let i=0;i<3;i++)parts.push(part('box','stone',[.8,.38,.55],[-w/2+2,i*.38,frontZ+2],1));
   if(ctx.era>=1){const cx=-w/2+1.1,cz2=frontZ+.1;
     for(const s of[-1,1])parts.push(beam('woodDark',[cx+s*.55,0,cz2+.2],[cx,2.6,cz2],.14,1));
     parts.push(part('box','woodDark',[1.5,.14,.14],[cx,2.6,cz2],1),part('cylinder','woodMid',[1.4,.3,1.4],[cx,.7,cz2+.02],1,[0,0,Math.PI/2],10));
     for(let i=0;i<8;i++){const a=i/8*TAU;parts.push(part('box','woodLight',[.32,.06,.08],[cx+Math.sin(a)*.0,.7+Math.cos(a)*.6,cz2+.02+Math.sin(a)*.6],0,[a,0,0]));}
-    parts.push(beam('woodLight',[cx,2.6,cz2],[cx+1.4,2,cz2+.5],.08,0),beam('iron',[cx+1.4,2,cz2+.5],[cx+1.4,1.2,cz2+.5],.02,0),part('box','iron',[.18,.2,.1],[cx+1.4,1.0,cz2+.5],0));}
-  {const hx=w/2-1.0,hz=-d/2+.9;void hx;void hz;}
+    parts.push(beam('woodLight',[cx,2.6,cz2],[cx+.5,2,cz2+.5],.08,0),beam('iron',[cx+.5,2,cz2+.5],[cx+.5,1.2,cz2+.5],.02,0),part('box','iron',[.18,.2,.1],[cx+.5,1.0,cz2+.5],0));}
+  // the way into the hill: a gallery driven under the benches, framed with timber, dark behind, planks and a lantern at its mouth
+  {const zb=-d/2+.12,z1=frontZ+.95,deep=z1-zb,H=2.05;
+    for(const s of[-1,1])parts.push(part('box','stoneDark',[.62,H+.25,deep],[s*1.07,0,(zb+z1)/2],2),part('box','stone',[.5,.6,.5],[s*1.5,0,z1-.15],1,[0,s*.5,0]));
+    parts.push(part('box','stoneDark',[2.76,.5,deep],[0,H+.02,(zb+z1)/2],2),part('box','stone',[2.1,.4,deep*.7],[.12,H+.48,(zb+z1)/2-.3],2),part('box','stoneDark',[1.2,.3,deep*.5],[-.2,H+.86,(zb+z1)/2-.5],1));
+    parts.push(part('box','recess',[1.54,H,.06],[0,0,z1-.88],0),part('box','recess',[1.54,.04,.88],[0,.01,z1-.44],0));
+    for(const s of[-1,1])parts.push(part('box','woodDark',[.2,H,.2],[s*.74,0,z1+.06],2),part('box','woodDark',[.16,H,.16],[s*.72,0,z1-.55],0),beam('woodMid',[s*.68,H-.42,z1+.08],[s*.3,H-.03,z1+.08],.1,0));
+    parts.push(part('box','woodDark',[1.98,.24,.26],[0,H-.02,z1+.06],2),part('box','woodDark',[1.6,.18,.18],[0,H-.1,z1-.55],0));
+    for(let i=0;i<4;i++)parts.push(part('box','woodMid',[1,.05,.2],[0,.03,z1+.35+i*.42],0));
+    parts.push(part('box','iron',[.16,.22,.16],[.95,H-.42,z1+.14],0),part('box','fire',[.1,.13,.18],[.95,H-.38,z1+.15],0));}
   barrel(parts,-w/2+.5,0,d/2-.5,1);bucket(parts,-w/2+1.0,0,d/2-.5);
   return {parts,entry:{x:0,z:Math.min(d/2-.2,frontZ+1),width:2}};
 };

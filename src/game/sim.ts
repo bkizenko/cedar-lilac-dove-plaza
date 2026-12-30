@@ -7895,7 +7895,7 @@ export class Game {
         if (b.queue.length > 1) info += " (+" + (b.queue.length - 1) + ")";
       }
       selection = {
-        name: b.raiderCamp ? "Raider camp" : b.ownCamp ? "Camp" : b.type==="hut"&&b.tier==="large"?"Longhouse":b.type==="hut"&&b.tier==="medium"?"Family lodge":BUILDINGS[b.type]?.name || b.type,
+        name: b.raiderCamp ? "Raider camp" : b.ownCamp ? "Camp" : b.type==="temple"&&b.team!==0?"Temple":b.type==="hut"&&b.tier==="large"?"Longhouse":b.type==="hut"&&b.tier==="medium"?"Family lodge":BUILDINGS[b.type]?.name || b.type,
         info,
         hp: b.hp,
         maxHp: b.maxHp,

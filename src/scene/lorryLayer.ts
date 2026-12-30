@@ -5,7 +5,7 @@ import type {Unit} from '../game/types';
 import {TEAM_STYLE} from '../game/constants';
 import {LORRY,lorryKind,lorryShapes,lorryWheel,type LorryShape} from './lorryModels';
 const M=new THREE.Matrix4(),W=new THREE.Matrix4(),L=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),P=new THREE.Vector3(),S=new THREE.Vector3(1,1,1),C=new THREE.Color();
-const BACK=3.2;
+const BACK=3.2,/** between the middles of two that wait, m */ROOM=3;
 type Stand={x:number;z:number;yaw:number;/** 0 parked behind him, 1 he is in it */in:number;roll:number;seen:number;stopped:number};
 const stands=new WeakMap<Unit,Stand>();
 /** Is he at the wheel, and how high he sits? Null when he is on foot. */
@@ -20,7 +20,8 @@ export class LorryLayer{
    f.instanceMatrix.setUsage(THREE.DynamicDrawUsage);f.frustumCulled=false;f.castShadow=f.receiveShadow=true;f.raycast=()=>{};f.name='lorry-'+k;if(q){this.scene.remove(q);q.dispose();}this.scene.add(f);this.meshes.set(k,f);q=f;}
   q.setMatrixAt(i,m);q.setColorAt(i,C.set(color));this.n.set(k,i+1);
  }
- begin(){this.n.clear();}
+ private here:Stand[]=[];
+ begin(){this.n.clear();this.here.length=0;}
  /** Draws his lorry and says where it is, for what lies on it. */
  draw(g:Game,u:Unit,dt:number):{m:THREE.Matrix4;bed:(typeof LORRY)['lorry']['bed']}{
   const age=g.tribe(u.team)?.age??7,kind=lorryKind(age),d=LORRY[kind],now=g.state.time;let s=stands.get(u);
@@ -30,6 +31,9 @@ export class LorryLayer{
   const px=s.x,pz=s.z;
   if(riding){s.yaw+=Math.max(-3.4*dt,Math.min(3.4*dt,turn(s.yaw,u.facing)));const b=BACK*(1-s.in),x=u.x-Math.sin(s.yaw)*b,z=u.z-Math.cos(s.yaw)*b;s.x=x;s.z=z;}
   else{const b=BACK*(1-s.in);const x=u.x-Math.sin(s.yaw)*b,z=u.z-Math.cos(s.yaw)*b;if(s.in>.03||Math.hypot(x-s.x,z-s.z)>4){s.x=x;s.z=z;}}
+  // one that waits makes room for those that stand there before it
+  if(!riding&&s.in<=.03)for(const o of this.here){let dx=s.x-o.x,dz=s.z-o.z,r=Math.hypot(dx,dz);if(r>=ROOM)continue;if(r<.05){dx=Math.cos(o.yaw);dz=-Math.sin(o.yaw);r=1;}const k=Math.min(ROOM-r,1.4*Math.max(0,dt))/r,x=s.x+dx*k,z=s.z+dz*k;if(Math.abs(g.height(x,z)-g.height(s.x,s.z))<.4&&Math.hypot(x-u.x,z-u.z)<8.5){s.x=x;s.z=z;}}
+  this.here.push(s);
   const fx=Math.sin(s.yaw),fz=Math.cos(s.yaw),ahead=(s.x-px)*fx+(s.z-pz)*fz;if(d.r&&Math.abs(ahead)<4)s.roll+=ahead/d.r;
   const h=(a:number,r=0)=>g.travelHeight(s.x+fx*a+fz*r,s.z+fz*a-fx*r),front=h(1.2),rear=h(-2.4),side=h(-.6,.8)-h(-.6,-.8),lift=kind==='hover'?.1+Math.sin(now*2+u.id)*.03:0;
   M.compose(P.set(s.x,rear+(front-rear)*(2.4/3.6)+.03+lift,s.z),Q.setFromEuler(E.set(-Math.max(-.4,Math.min(.4,Math.atan2(front-rear,3.6))),s.yaw,-Math.max(-.3,Math.min(.3,Math.atan2(side,1.6))),'YXZ')),S);

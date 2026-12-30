@@ -7,13 +7,13 @@ import {buildingQuarterTurns} from './footprints';
 import {HOME_SIZE,houseHome,roundHome,type HomePlan,type HomeThing} from './homeRooms';
 import {CIVIC_SIZE,civicRoom,type CivicKind,type CivicThing} from './civicRooms';
 import {WORK_ROOMS,WORK_SIZE,layRoom,type WorkRoom,type WorkThing} from './workRooms';
-export type RoomKind='cabin'|'home'|'store'|'hall'|'shop'|'barracks'|'holy'|/** a workplace: workRooms.ts */'craft'|'works'|'public';
+export type RoomKind='cabin'|'home'|'store'|'hall'|'shop'|'barracks'|'holy'|/** a gallery under a quarry */'mine'|/** a workplace: workRooms.ts */'craft'|'works'|'public';
 export type ThingKind='fire'|'bed'|'shelf'|'jar'|'sack'|'crate'|'logs'|'stones'|'table'|'bench'|'rack'|'seat'|'banner'|'anvil'|'bigfire'|'altar'|'candle'|'lamp'|'chest'|'basket'|'loom'|'hide'|'stove'|'sofa'|'desk'|'screen'|'plant'|ShipThing|WorkThing|HomeThing|CivicThing;
 /** What stands only in ships (ships/below.ts, drawn in scene/shipRoom.ts). */
 export type ShipThing='gun'|'hammock'|'barrel'|'casks'|'coil'|'sailroll'|'bale'|'oarbench'|'drum'|'shields'|'ballast'|'fishline'|'ramhead'|'pump'|'capstan'|'mast'|'shot'|'keg'|'maptable'|'cookbox'|'millstone'|'pen'|'boiler'|'coal'|'steamengine'|'pipes'|'gauges'|'bunks'|'toolbench'|'container'|'pallet'|'drums'|'net'|'shipladder'|'heavygun'|'shells'|'lockers'|'radio'|'depth'|'torpedo'|'barbette'|'trolley'|'powdercase'|'aircraft'|'lift'|'bombs'|'propeller'|'tubes'|'cots'|'periscope'|'valves'|'diesel'|'console'|'holotable'|'bigscreen'|'capacitor'|'conduit'|'core'|'slugs'|'loader'|'garden'|'pod'|'reactordoor';
 export type Thing={k:ThingKind;x:number;z:number;/** quarter turns */r?:number;/** how many spears in the rack, jars on the shelf */n?:number;/** what the eye reads */word?:string;/** its own footprint, as a wall has */w?:number;d?:number};
 export type RoomPlan={/** a dwelling: its openings, roof and chamber (homeRooms.ts) */home?:HomePlan;/** the inside of a ship: its sides are her hull */hull?:import('./ships/below').HullLook;kind:RoomKind;round:boolean;w:number;d:number;h:number;age:number;name:string;things:Thing[];people:{id:number;x:number;z:number;yaw:number;does:string;/** somebody who means one harm */foe?:true;/** where he is in the motion, when it is not simply time */beat?:number}[]};
-const KINDS:Record<string,RoomKind>={hut:'home',house:'home',warehouse:'store',raisedGranary:'store',titheBarn:'store',coldStore:'store',smokehouse:'store',townhall:'hall',workshop:'shop',tailor:'shop',forge:'shop',smithy:'shop',armoury:'barracks',barracks:'barracks',temple:'holy',monastery:'holy',market:'store',inn:'hall',guildHall:'hall',school:'hall',library:'hall',stables:'store'};
+const KINDS:Record<string,RoomKind>={hut:'home',house:'home',warehouse:'store',raisedGranary:'store',titheBarn:'store',coldStore:'store',smokehouse:'store',townhall:'hall',workshop:'shop',tailor:'shop',forge:'shop',smithy:'shop',armoury:'barracks',barracks:'barracks',temple:'holy',monastery:'holy',market:'store',inn:'hall',guildHall:'hall',school:'hall',library:'hall',stables:'store',quarry:'mine'};
 export const roomKind=(b:Pick<Building,'type'>):RoomKind|undefined=>KINDS[b.type]??WORK_ROOMS[b.type]?.look;
 export const canEnter=(g:Game,b:Building)=>!!roomKind(b)&&b.hp>0&&g.finished(b)&&!b.plannedCost;
 /** Quarter turns of a front as it is drawn: the turn it was given, or, for a home nobody turned, toward the hall (scene/world.ts dwellingYaw reckons the same). */
@@ -32,6 +32,7 @@ export const SIZE:Record<ThingKind,[number,number]>={...WORK_SIZE,...HOME_SIZE,.
 export function halfAt(p:RoomPlan,z:number){const X=p.w/2,h=p.hull;if(!h||h.bow>=1)return X;const t=Math.max(0,Math.min(1,(-z-p.d*.08)/(p.d*.42)));return X*(1-(1-h.bow)*t*t);}
 export const sizeOf=(t:Thing):[number,number]=>{const [w,d]=t.w!==undefined?[t.w,t.d??.16]:SIZE[t.k];return (t.r??0)%2?[d,w]:[w,d];};
 export function roomPlan(g:Game,b:Building):RoomPlan|null{
+ if((b.type as string)==='quarry')return minePlan(g,b);
  const work=WORK_ROOMS[b.type];if(work)return workPlan(g,b,work);if((b.type as string)==='hut'||(b.type as string)==='house')return homePlan(g,b);
  const kind=roomKind(b),as=CIVIC[b.type]??(kind==='store'?'store':kind==='hall'?'hall':undefined);if(!kind||!as)return null;const t=g.tribe(b.team),age=Math.min(10,t?.age??0),low=as==='tailor'||as==='joiner'||as==='smith',w=Math.max(low?5.8:6.4,Math.min(13,b.w*1.12)),d=Math.max(low?6.2:6.6,Math.min(13,b.d*1.12)),h=as==='hall'?age===3?5:age>=8?3.6:age>=5?4.6:3.1:as==='holy'?age===3?5:age>=9?3.8:4.2:as==='store'||as==='market'?age>=7?4.2:3:low?2.9:3;
  const items=(t?.items??{}) as Record<string,number>,n=(v:number|undefined)=>Math.floor(v??0),home=civicRoom(as,age,w,d,h,{food:n(t?.food),wood:n(t?.wood),stone:n(t?.stone),ore:n(t?.copper)+n(t?.iron),clothes:n(items.lightClothes)+n(items.woolCoat)+n(items.leatherClothes),arms:age>=6?n(items.rifle):n(t?.spears)+n(t?.blades)+n(t?.bows),mine:b.team===0,gun:age>=6},b.team===0),things=home.things,people:RoomPlan['people']=[],plan:RoomPlan={kind,round:false,w,d,h,age,name:b.team===0&&as==='holy'?b.type==='monastery'?'Monastery':'Church':BUILDINGS[b.type]?.name??b.type,things,people,home};
@@ -48,7 +49,13 @@ function homePlan(g:Game,b:Building):RoomPlan{
  const fire=things.find(q=>['hearthstone','longhearth','brazier','brickhearth','inglenook','range','tilefire','settee','cornersofa','roundtable'].includes(q.k)),free=(x:number,z:number)=>(round?Math.hypot(x,z)<home.w/2-.6:Math.abs(x)<home.w/2-.5&&Math.abs(z)<home.d/2-.6)&&!people.some(p=>Math.hypot(p.x-x,p.z-z)<.6)&&!things.some(q=>{const [w,d]=sizeOf(q);return w>0&&Math.abs(q.x-x)<w/2+.25&&Math.abs(q.z-z)<d/2+.25;});
  let seat=0;for(const u of g.state.units.filter(u=>u.team===b.team&&u.hp>0&&!u.prisoner&&u.shelterId===b.id).slice(0,8)){const bed=night?beds.shift():undefined;if(bed){people.push({id:u.id,x:bed.x,z:bed.z,yaw:(bed.r??0)%2?Math.PI/2:0,does:'sleep'});continue;}
   for(let i=0;i<40;i++){const a=.7+(seat+i)*2.4,R=1.25+(i%5)*.35,x=(fire?.x??0)+Math.sin(a)*R,z=(fire?.z??0)+Math.cos(a)*R;if(!free(x,z))continue;people.push({id:u.id,x,z,yaw:Math.atan2((fire?.x??0)-x,(fire?.z??0)-z),does:(['sitTalk','sit','eat'] as const)[seat%3]});break;}seat++;}
- return{kind:'home',round,w:home.w,d:home.d,h:home.h,age,name:BUILDINGS[b.type]?.name??b.type,things,people,home};
+ return{kind:'home',round,w:home.w,d:home.d,h:home.h,age,name:b.type==='temple'&&b.team!==0?'Temple':BUILDINGS[b.type]?.name??b.type,things,people,home};
+}
+/** The gallery driven in from the quarry: props, a way for the ore, the face at the far end where people are at it. */
+function minePlan(g:Game,b:Building):RoomPlan{
+ const age=Math.min(10,g.tribe(b.team)?.age??0),w=4.4,d=17,things:Thing[]=[{k:'stones',x:-1.35,z:-5.6,word:'Broken rock'},{k:age>=5?'crate':'basket',x:1.6,z:-3.4,word:'Tools'},{k:'stones',x:1.45,z:2.6},{k:age>=7?'barrel':'jar',x:-1.75,z:4.6,word:age>=7?'Water for the drills':'Water'},{k:'logs',x:1.5,z:5.6,r:1,word:'Pit props'}],people:RoomPlan['people']=[];
+ const here=g.state.units.filter(u=>u.team===b.team&&u.hp>0&&!u.prisoner&&!u.boat&&(u.node?.id===b.id||u.shelterId===b.id));for(const [i,u] of here.slice(0,4).entries())people.push({id:u.id,x:[-.85,.85,0,-1.5][i],z:[-7.1,-6.9,-5.4,-1.5][i],yaw:[Math.PI,Math.PI,Math.PI*.9,Math.PI/2][i],does:'smith'});
+ return{kind:'mine',round:false,w,d,h:2.5,age,name:'Mine',things,people};
 }
 /** The inside of a workplace, with those who are at work there now. */
 function workPlan(g:Game,b:Building,r:WorkRoom):RoomPlan{
@@ -60,7 +67,7 @@ function workPlan(g:Game,b:Building,r:WorkRoom):RoomPlan{
  // walls, windows and roof of its age: high ones for works and public halls
  const windows:HomePlan['windows']=[],tall=r.look==='craft'?.9:r.look==='public'?1.3:1.1,sill=r.look==='craft'?1.35:Math.min(r.h-tall-.45,r.look==='works'?2.1:1.5),old=age<=3;for(let z=-d/2+1.5;z<=d/2-1.3;z+=2.6)for(const s of [-1,1] as const)windows.push({s,at:z,y:old?1.7:sill,w:old?.7:r.look==='works'?1.5:1,h:old?.5:tall});
  const home:HomePlan={w,d,h:r.h,rise:age>=8||age===3||r.look==='works'&&age>=6?0:Math.min(3.4,w*.3),windows:things.some(t=>t.k==='reactordoor'||t.k==='cell')?[]:windows,things,beds:[],bedY:.5};
- return{kind:r.look,round:false,w,d,h:r.h,age,name:BUILDINGS[b.type]?.name??b.type,things,people,home};
+ return{kind:r.look,round:false,w,d,h:r.h,age,name:b.type==='temple'&&b.team!==0?'Temple':BUILDINGS[b.type]?.name??b.type,things,people,home};
 }
 // The seven overlapping tread footprints in shipRoom.ts extend to the stern walking limit.
 const STAIR_HALF_WIDTH=.4,STAIR_REACH=.15+.95*6.7/7.4+.12;

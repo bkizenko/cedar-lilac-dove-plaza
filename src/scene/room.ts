@@ -72,7 +72,8 @@ export class Room{
   this.scene.background=new THREE.Color('#120d09');
   const mat=(k:Old,c:string,u:number,v:number,side:THREE.Side=THREE.FrontSide)=>{const like=p.hull&&p.hull.shape!=='wood'||k==='panel'&&p.kind==='works'&&p.age<10,to=(k==='panel'?p.age>=10&&!p.hull?'pod':'steel':k) as Skin,kind:Skin=like&&(k==='panel'||k==='plaster')?c===L.fc||c===p.hull?.floor?'grate':'steel':to,d=skin(kind,c),tex=(rgb:boolean)=>{const t=new THREE.CanvasTexture(d.map);if(rgb)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;t.repeat.set(u,v);this.textures.push(t);return t;},m=new THREE.MeshStandardMaterial({map:tex(true),bumpMap:tex(false),bumpScale:d.bump*2,roughness:kind==='steel'||kind==='grate'?.6:.93,metalness:kind==='steel'||kind==='grate'?.25:0,side});this.trash.push(m);return m;},mesh=(geo:G,m:THREE.Material,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.receiveShadow=true;this.trash.push(geo);this.scene.add(o);return o;};
   if(p.home){this.home(pile,tint,day);this.scene.add(this.people.root);this.dress(g);return;}
-  if(p.hull)hullShell(p,pile,(geo,m)=>{mesh(geo,m);},(k,c)=>mat(k,c,1,1,THREE.DoubleSide),c=>{const m=new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide});this.trash.push(m);return m;},day);
+  if(p.kind==='mine')this.mine(p,pile,(geo,m,x,y,z,rx,ry)=>{mesh(geo,m,x,y,z,rx,ry);},(k,c,u,v)=>mat(k,c,u,v,THREE.DoubleSide),lights);
+  else if(p.hull)hullShell(p,pile,(geo,m)=>{mesh(geo,m);},(k,c)=>mat(k,c,1,1,THREE.DoubleSide),c=>{const m=new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide});this.trash.push(m);return m;},day);
   else if(p.round){
    mesh(new THREE.CircleGeometry(X,28),mat(L.floor,L.fc,2,2),0,0,0,-Math.PI/2);mesh(new THREE.CylinderGeometry(X,X,1.75,28,1,true),mat(L.wall,L.wc,7,1,THREE.BackSide),0,.87);mesh(new THREE.ConeGeometry(X+.02,1.75,28,1,true),mat('thatch',L.roof,8,2,THREE.BackSide),0,1.75+.87);
    pile.at(0,0);for(let i=0;i<9;i++){const a=(i+.5)/9*TAU;pile.rod(L.beam,.05,.05,1.75,Math.cos(a)*(X-.06),.87,Math.sin(a)*(X-.06));const l=Math.hypot(X,1.75);pile.at(0,0,a);pile.rod(L.beam,.045,.035,l,X/2,1.75+.85,0,0,0,Math.atan2(X,1.75));pile.at(0,0);}
@@ -103,6 +104,25 @@ if(p.hull&&!p.hull.lamps){const bulb=new THREE.MeshBasicMaterial({color:'#ffd58a
   {const q=this.glow[0];if(q){this.hearth=q;q.castShadow=true;q.shadow.mapSize.set(512,512);q.shadow.bias=-.004;q.shadow.normalBias=.05;q.shadow.camera.near=.15;q.shadow.camera.far=16;this.trash.push(q.shadow as unknown as {dispose():void});}for(const q of this.glow)if(p.hull){q.intensity*=1.35;q.userData.at=q.intensity;}}
   this.scene.add(new THREE.HemisphereLight(day?'#e6e8ea':'#7d86a5','#6b5a48',(day?1.15:.6)*(p.hull?.shape==='wood'||p.age<8&&['craft','works','public'].includes(p.kind)?1.35:1)));const out=new THREE.PointLight(day?'#ffe9c2':'#6e83b8',day?7:2,7,1.6);out.position.set(0,p.hull?H-.4:1.6,Z-.7);this.scene.add(out);
   this.scene.add(this.people.root);this.dress(g);
+ }
+ /** A gallery: rough rock close about, a set of props every two steps, the seam in the face. */
+ private mine(p:RoomPlan,pile:Pile,mesh:(g:THREE.BufferGeometry,m:THREE.Material,x?:number,y?:number,z?:number,rx?:number,ry?:number)=>void,mat:(k:Old,c:string,u:number,v:number)=>THREE.Material,lights:Light[]){
+  const X=p.w/2,Z=p.d/2,H=p.h,age=p.age,rough=(a:number,b:number)=>{const s=Math.sin(a*12.98+b*78.23)*43758.5;return s-Math.floor(s);};
+  // one skin of rock round the gallery, from foot to foot over the crown
+  const N=11,M=26,v:number[]=[],uv:number[]=[],ix:number[]=[];for(let j=0;j<=M;j++)for(let i=0;i<=N;i++){const a=i/N*Math.PI,z=-Z-.4+j/M*(p.d+.4),q=(rough(i,j)-.5)*.34*(i===0||i===N?.3:1),c=Math.cos(a),s=Math.sin(a);v.push(Math.sign(c)*Math.abs(c)**.55*(X+.12+q),Math.abs(s)**.6*(H+.12+q),z+(rough(j,i+40)-.5)*.3);uv.push(i/N*3,j/M*6);if(i<N&&j<M){const k=j*(N+1)+i;ix.push(k,k+N+1,k+1,k+1,k+N+1,k+N+2);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);const flat=g.toNonIndexed();flat.computeVertexNormals();g.dispose();mesh(flat,mat('earth','#857c70',1,1));
+  mesh(new THREE.PlaneGeometry(p.w+.6,p.d+.6),mat('earth','#6f6457',2,6),0,0,0,-Math.PI/2);mesh(new THREE.PlaneGeometry(p.w+.8,H+.6),mat('earth','#6c655c',1.4,1),0,H/2,-Z+.05);
+  const beam=age>=8?'#8a9196':'#6d4d2e';pile.at(0,0);
+  for(let i=0;i<8;i++){const z=-Z+1.7+i*2.05;for(const s of[-1,1])pile.rod(beam,.085,.1,H-.12,s*(X-.2),(H-.12)/2,z,0,0,s*.05);pile.box(beam,p.w-.1,.2,.2,0,H-.1,z);if(age<8){for(const s of[-1,1])pile.box('#5a3f26',.1,.1,.55,s*(X-.5),H-.36,z,0,0,s*.75);for(let k=0;k<4;k++)pile.box(k%2?'#7a5836':'#664628',.2,.05,2.05,(k-1.5)*.82,H+.04,z+1);}}
+  // the seam runs down the face and along one wall
+  for(let i=0;i<16;i++){const c=['#b06a3c','#8a5a44','#5f8f7a','#caa24a'][(i*7)%4],r=.09+.12*rough(i,3);pile.ball(c,r,-1.7+i*.23,1.35+Math.sin(i*.5)*.38+rough(i,9)*.2,-Z+.12,.8,5);}for(let i=0;i<14;i++)pile.ball(['#8a5a44','#b06a3c'][i%2],.07+.08*rough(i,5),-X+.02,1.2+Math.sin(i*.45)*.3,-Z+1+i*.62,.8,5);
+  for(let i=0;i<10;i++)pile.box(['#7d766b','#6a6359','#8d8578'][i%3],.2+.2*rough(i,1),.16,.22,(rough(i,2)-.5)*(p.w-1),.07,-Z+.5+rough(i,4)*1.3,0,rough(i,6)*3,0);
+  // the way out for the ore: a sledge path of boards, wooden rails, then iron ones with a tub
+  if(age<3)for(let i=0;i<14;i++)pile.box(i%2?'#6b4c2d':'#765637',1,.05,.34,0,.03,-Z+2.4+i*1.02);
+  else{for(let i=0;i<22;i++)pile.box('#55391f',1.15,.07,.16,0,.035,-Z+1.6+i*.7);for(const s of[-1,1])pile.box(age>=5?'#8f969a':'#7a5836',.06,.08,p.d-1.6,s*.36,.1,.6);
+   const c=age>=5?'#565c60':'#6b4c2d',z=-1.4;pile.box(c,.86,.5,1.25,0,.56,z);pile.box(c,.95,.07,1.35,0,.83,z);for(const s of[-1,1])for(const q of[-.4,.4])pile.rod('#2e3032',.17,.17,.07,s*.4,.24,z+q,0,0,Math.PI/2,12);for(let i=0;i<9;i++)pile.box(['#8a5a44','#7d766b','#b06a3c'][i%3],.24,.2,.26,(i%3-1)*.25,.92+(i>5?.12:0),z-.4+Math.floor(i/3)*.4,rough(i,7),i,0);}
+  if(age>=7)pile.box('#2b2d30',.03,.03,p.d-1,-X+.35,H-.3,0);
+  for(const [x,z] of[[-X+.32,-4.9],[X-.32,.1],[-X+.32,5.1]]as const){if(age>=7){pile.ball('#ffe2a0',.09,x,H-.42,z);pile.rod('#3a3c3e',.1,.05,.1,x,H-.3,z);}else{pile.box('#4a3320',.12,.05,.12,x,1.52,z);pile.rod('#8a6a3a',.03,.04,.14,x,1.6,z);}lights.push({x,y:age>=7?H-.42:1.78,z,steady:true,...(age>=7?{bare:true}:{})} as Light);}
  }
  /** A house as it is lived in: walls with openings, the sun through them, a fire that throws shadows. */
  private sun:THREE.DirectionalLight|null=null;private sky:THREE.HemisphereLight|null=null;private bounce:THREE.PointLight|null=null;private beams:THREE.Object3D[]=[];private hearth:THREE.PointLight|null=null;private shade=-1;private level=[0,0,0];
