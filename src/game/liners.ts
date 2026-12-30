@@ -25,7 +25,7 @@ export type Plane={id:number;team:number;goods?:true;age:number;/** its own airp
  /** a cargo plane: what lies in the hold, and the bargain it flies for */hold?:Freight[];deal?:{to:number;give:Freight;get:Freight;worth:number};runs:number};
 export type Airways={v:1;strips:Strip[];planes:Plane[];/** peoples whose cargo planes trade by themselves: the player says so on the card */open?:number[]};
 export const LINERS={/** nearer than this one walks */least:250,cost:{engineSet:2,steel:6,cloth:2},wood:20,seats:12,/** metres on one measure of motor fuel */fuel:240,stand:12,/** walkers so near an airport are asked */call:85,patience:110,saves:12,/** the cabin's floor over the wheels */floor:1.5,/** a walker's way over land is longer than the straight line */detour:1.25,
- /** seconds the plane waits once somebody is in */gather:22,/** loads in the hold */room:9,/** seconds between two looks for a bargain */look:20,/** metres that may be cut away or filled up at most, and how far off other buildings must stand */level:4.5,clear:7,links:5} as const;
+ /** seconds the plane waits once somebody is in */gather:22,/** loads in the hold */room:9,/** seconds between two looks for a bargain */look:20,/** metres that may be cut away or filled up at most, and how far off other buildings must stand */level:6.5,clear:7,links:5} as const;
 export const airwaysOf=(g:Pick<Game,'state'>)=>(g.state as {airways?:Airways}).airways;
 const own=(g:Game)=>((g.state as {airways?:Airways}).airways??={v:1,strips:[],planes:[]});
 export const planesOf=(g:Pick<Game,'state'>):readonly Plane[]=>airwaysOf(g)?.planes??[];

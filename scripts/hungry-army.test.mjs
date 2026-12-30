@@ -13,3 +13,7 @@ test('hungry: most idle soldiers go to work with the arms kept; a foe near the h
  const foe=g.spawnUnit('spearman',c.x+40,c.z,3);foe.militia=true;beat();assert.equal(armed(),12,'back under arms');foe.hp=0;
 });
 test('a repeater half through its magazine can be saved',()=>{assert.ok(validQuiver({firearm:'repeater',arrows:QUIVER_RULES.full,gunLoadSpent:2}));});
+test('a road guard who was given a gun since is kept in a save',async()=>{
+ const {Game}=await import('../src/game/sim.ts'),{encodeGame,decodeGame}=await import('../src/game/persistence.ts');const g=new Game();g.reset(345,2);g.enterIsland();
+ const u=g.spawnUnit('rifleman',g.campOf(0).x+4,g.campOf(0).z+4,0);u.caravanArmed=true;u.militia=true;const h=decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));const v=(h.game??h).state.units.find(o=>o.id===u.id);assert.ok(v,'he is still there');assert.equal(v.caravanArmed,undefined);
+});

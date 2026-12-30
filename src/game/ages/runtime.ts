@@ -213,7 +213,7 @@ export function planAgeBuilding(g:Game,team:number):AgeBldType|null{
   if(!g.state.away&&(t.wood||0)-(cost.wood||0)<AGE_PLAN.woodLeft||!societyMaySpend(g,team,type))continue;
   // a rival saving for its next age spends no more than half of what it has put by
   if(type!=='plantation'&&next&&(['wood','stone'] as const).some(k=>(t[k]||0)-(cost[k]||0)<(next[k]||0)*.5))continue;
-  const p=g.findOpenSpot((place??home).x,(place??home).z,type,team);if(!p||!g.placeBuilding(type,p.x,p.z,team))continue;
+  const seat=place??home,p=type==='airport'&&g.placementValid(type,seat.x,seat.z,team)?{x:seat.x,z:seat.z}:g.findOpenSpot(seat.x,seat.z,type,team);if(!p||!g.placeBuilding(type,p.x,p.z,team))continue;
   if(team===0)g.banner(`Auto work laid out ${/^[AEIOU]/.test(AGE_BUILDINGS[type].name)?'an':'a'} ${AGE_BUILDINGS[type].name.toLowerCase()}`,4);
   return type;
  }

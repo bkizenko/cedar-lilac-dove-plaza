@@ -77,5 +77,6 @@ export function sanitizeRail(s:GameState){
   const r=sf.rail as Record<string,unknown>|null,done=typeof sf.progress==='number'&&typeof sf.need==='number'&&sf.progress>=sf.need;
   const ok=on&&done&&!!r&&typeof r==='object'&&Number.isSafeInteger(r.team)&&typeof r.need==='number'&&Number.isFinite(r.need)&&r.need>0&&typeof r.progress==='number'&&Number.isFinite(r.progress);
   if(!ok){delete sf.rail;continue;}
-  sf.rail={team:r!.team,need:r!.need,progress:Math.max(0,Math.min(r!.need as number,r!.progress as number))};}
+  const gap=typeof r!.gap==='number'&&Number.isFinite(r!.gap)&&r!.gap>0?{gap:r!.gap}:{};
+  sf.rail={...gap,team:r!.team,need:r!.need,progress:Math.max(0,Math.min(r!.need as number,r!.progress as number))};}
 }

@@ -52,6 +52,8 @@ export function introduceEveryone(g:Game){
   for(const [from,to]of [[0,t.id],[t.id,0]]){const r=edit(g,from,to);if(!r.known){r.known=true;r.lastContactSeconds=g.state.time;}}
  }
 }
+/** Two peoples that hear each other's wireless know of each other. */
+export function heardOf(g:Game,a:number,b:number){if(!validPair(g,a,b))return;for(const [from,to]of [[a,b],[b,a]]){const r=edit(g,from,to);if(!r.known){r.known=true;r.lastContactSeconds=g.state.time;}}}
 /** A gift that really arrived is remembered. */
 export function rememberGift(g:Game,receiver:number,giver:number){
  if(!validPair(g,receiver,giver))return;const r=edit(g,receiver,giver);r.known=true;r.lastContactSeconds=g.state.time;r.trust=Math.min(1,(r.trust||0)+.12);r.grievance=Math.max(0,r.grievance-.1);

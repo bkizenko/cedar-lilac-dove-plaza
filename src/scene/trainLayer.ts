@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type {Game} from '../game/sim';
 import {routeCorridors,routeRevision,type Corridor} from '../game/routeWear';
 import {railLaid} from '../game/ladder/rail';
+import {gapOf} from '../game/railWar';
 import {TRAINS,railY,lineOf,onTrack,stationsOf,trackOf,trainKind,trainLength,trainsOf,coachesOf,type Track} from '../game/trains';
 import {TEAM_STYLE} from '../game/constants';
 import {trainShapes,type TrainShape} from './trainModels';
@@ -29,9 +30,12 @@ export class TrainLayer{
  private on(g:Game,t:Track,s:number,half:number){const a=onTrack(t,s-half),b=onTrack(t,s+half),ya=railY(g,t,s-half),yb=railY(g,t,s+half),dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||1;return{x:(a.x+b.x)/2,y:(ya+yb)/2,z:(a.z+b.z)/2,yaw:Math.atan2(dx,dz),pitch:-Math.atan2(yb-ya,d)};}
  private local(p:{x:number;y:number;z:number;yaw:number;pitch:number},x:number,y:number,z:number){const c=Math.cos(p.yaw),s=Math.sin(p.yaw);return{x:p.x+c*x+s*z,y:p.y+y-Math.sin(p.pitch)*z,z:p.z-s*x+c*z};}
  private lay(g:Game){
-  const lines=routeCorridors(g).filter(railLaid),key=routeRevision(g)+':'+lines.map(c=>c.id).join()+':'+trainsOf(g).map(t=>t.line+'.'+t.cars+'.'+t.team).join()+':'+Math.floor(g.state.time/30);if(key===this.laid)return;this.laid=key;
+  const lines=routeCorridors(g).filter(railLaid),key=routeRevision(g)+':'+lines.map(c=>c.id).join()+':'+trainsOf(g).map(t=>t.line+'.'+t.cars+'.'+t.team).join()+':'+lines.map(c=>gapOf(c)??'').join()+':'+Math.floor(g.state.time/30);if(key===this.laid)return;this.laid=key;
   for(const k of FIXED)this.counts.set(k,0);
-  for(const c of lines){const t=trackOf(g,c);for(let s=1.5;s<t.len;s+=3){const q=this.on(g,t,s,1.5);if(!g.exploredAt(q.x,q.z))continue;this.pose(q.x,q.y,q.z,q.yaw,q.pitch);this.put('track');const deep=q.y-.3-g.height(q.x,q.z);if(deep>.55){M.compose(P.set(q.x,q.y-.3,q.z),Q.setFromEuler(E.set(0,q.yaw,0,'YXZ')),S.set(1,deep+.3,1));this.put('bent');}}
+  for(const c of lines){const t=trackOf(g,c),gap=gapOf(c);for(let s=1.5;s<t.len;s+=3){const q=this.on(g,t,s,1.5);if(!g.exploredAt(q.x,q.z))continue;
+    // torn up: that length lies askew beside the bed
+    if(gap!==undefined&&Math.abs(s-gap)<=1.5){this.pose(q.x+Math.cos(q.yaw)*1.9,g.height(q.x+Math.cos(q.yaw)*1.9,q.z-Math.sin(q.yaw)*1.9)+.28,q.z-Math.sin(q.yaw)*1.9,q.yaw+.5,q.pitch+.07);this.put('track');continue;}
+    this.pose(q.x,q.y,q.z,q.yaw,q.pitch);this.put('track');const deep=q.y-.3-g.height(q.x,q.z);if(deep>.55){M.compose(P.set(q.x,q.y-.3,q.z),Q.setFromEuler(E.set(0,q.yaw,0,'YXZ')),S.set(1,deep+.3,1));this.put('bent');}}
    for(const e of [0,1]){const p=onTrack(t,e?t.len-.6:.6);if(!g.exploredAt(p.x,p.z))continue;this.pose(p.x,railY(g,t,e?t.len-.6:.6),p.z,p.yaw+(e?Math.PI:0));this.put('stop');}
    const q=gradeOf(g,t);for(const m of mouths(t,q))if(g.exploredAt(m.x,m.z)){this.pose(m.x,m.y+.34,m.z,m.yaw);this.put('portal');}
    for(const b of q.bores){const n=Math.max(1,Math.round((b.s1-b.s0)/3)),l=(b.s1-b.s0)/n;for(let i=0;i<n;i++){const s=b.s0+(i+.5)*l,o=this.on(g,t,s,l/2);this.pose(o.x,o.y,o.z,o.yaw,o.pitch);this.put('bore');}}

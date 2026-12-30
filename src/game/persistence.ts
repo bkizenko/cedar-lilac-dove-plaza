@@ -861,6 +861,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     if (u.sickUntil !== undefined && !num(u.sickUntil)) fail("u.sickUntil !== undefined && !num(u.sickUntil)");
     if (u.pregnantUntil !== undefined && !num(u.pregnantUntil)) fail("u.pregnantUntil !== undefined && !num(u.pregnantUntil)");
     if(u.escortId!==undefined&&(!Number.isSafeInteger(u.escortId)||u.escortId<1||u.escortId===u.id))fail("u.escortId!==undefined&&(!Number.isSafeInteger(u.escortId)||u.escortId<1||u.esco…");
+    if(u.caravanArmed===true&&!["worker","spearman","archer","swordsman"].includes(u.type))delete u.caravanArmed; // a guard who was given a gun since: the loan is over, the man stays
     if(u.caravanArmed!==undefined&&(typeof u.caravanArmed!=="boolean"||(u.caravanArmed&&(!u.militia||!["spearman","archer","swordsman"].includes(u.type)))))fail("u.caravanArmed!==undefined&&(typeof u.caravanArmed!==boolean||(u.caravanArmed&…");
     if(u.buildOrder!==undefined&&(!Number.isSafeInteger(u.buildOrder)||u.buildOrder<1))fail("u.buildOrder!==undefined&&(!Number.isSafeInteger(u.buildOrder)||u.buildOrder<1)");
     if(u.constructionQueue!==undefined&&u.team!==0)delete u.constructionQueue; // someone who changed sides leaves the player's building list behind; it refused whole villages

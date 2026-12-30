@@ -6,6 +6,8 @@
  *  Dark:  pumps, cold stores and radios stop with the current. Engine sets keep the most needed going while fuel lasts.
  *  War:   planes carry it home: one blow on a power station, a switch house or a store of shells does more than an army at the wall.
  * Sources and what is a guess: docs/eras/electric.md. All amounts are game units. */
+import {rememberSettlement,witnessOf} from '../../settlementKnowledge';
+import {heardOf} from '../../societyRelations';
 import type {Game} from '../../sim';
 import type {Building} from '../../types';
 import {registerCropYearHook,registerFarmWorkHook,registerFarmYieldModifier,registerProductionPracticeHook,registerRecipeIssue,registerStorageLossModifier,registerTickHook} from '../../extensions';
@@ -79,7 +81,16 @@ registerTickHook('electric:engines',g=>{
  for(const u of g.state.units){if(u.type!=='tank'||u.hp<=0)continue;const full=UNITS.tank.speed,has=stock(g,u.team,'motorFuel')>.2;u.speed=has?full:full*ELECTRIC.stalled;
   if(has&&(u.order==='move'||u.order==='attack'||Math.hypot(u.tx-u.x,u.tz-u.z)>4)){const it=itemsOf(g,u.team),n=ELECTRIC.tankFuel*dt/100;it.motorFuel=Math.max(0,it.motorFuel-n);futureState(g.state).burnt+=n;}}
  for(const t of peoples(g)){const s=t.survival;if(!s||t.age<7)continue;const n=serviceSites(g,t.id,'runPumps').length;if(n&&s.waterLiters<ELECTRIC.pumpRoom*n){const l=ELECTRIC.pumpLitres*n*dt;s.waterLiters+=l;s.waterDeliveredLiters+=l;}}
+ wireless(g);
 });
+const listened=new WeakMap<Game['state'],number>();
+/** A people that speaks on the wireless says where it lives: everybody with current in the house learns of its chief town, whoever they are. */
+export function wireless(g:Game){
+ const now=g.state.time;if(now<(listened.get(g.state)??0))return;listened.set(g.state,now+45);
+ for(const a of peoples(g)){if(!radioOn(g,a.id))continue;const hall=g.state.buildings.find(b=>b.team===a.id&&b.type==='townhall'&&b.hp>0&&g.finished(b));if(!hall)continue;
+  for(const b of peoples(g)){if(b.id===a.id||b.age<7||!g.state.buildings.some(q=>q.team===b.id&&q.hp>0&&(q.type==='powerStation'||q.type==='radioStation')&&g.finished(q)))continue;const witnessId=witnessOf(g.state,b.id);if(witnessId===undefined)continue;
+   rememberSettlement(g.state,{version:1,observer:b.id,owner:a.id,siteId:hall.id,x:hall.x,z:hall.z,observedAt:now,witnessId,active:true});heardOf(g,a.id,b.id);}}
+}
 
 /* ---------- the tap ---------- */
 /** How far short of motor fuel this people is, 0 to 1, and only where it has engines that need it. */

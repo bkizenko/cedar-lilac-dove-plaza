@@ -7,9 +7,10 @@ import type {GameState,Unit} from './types';
 import {corridorLine,routeCorridors,type Corridor} from './routeWear';
 import {payRailMetal,railLaid,railMetal} from './ladder/rail';
 import {bedAt,cuttings,gradeOf,inBore} from './railGrade';
+import {gapOf,mend,RAIL_WAR} from './railWar';
 import {registerTickHook} from './extensions';
 import {eachNear} from './strike';
-export type Train={id:number;line:number;team:number;/** metres along the line of the end of the train that looks to `a` */at:number;way:1|-1;v:number;/** seconds it still stands */wait:number;cars:number;age:number;run:number;fire:number;held?:'fuel'|'war'};
+export type Train={id:number;line:number;team:number;/** metres along the line of the end of the train that looks to `a` */at:number;way:1|-1;v:number;/** seconds it still stands */wait:number;cars:number;age:number;run:number;fire:number;held?:'fuel'|'war'|'rail'};
 export type TrainState={version:1;list:Train[]};
 export const TRAINS={/** shortest line worth a train */least:80,engine:14.5,car:9.2,most:4,/** station to the end of the line */inset:5,stand:11,top:[15,15,15,15,15,15,15,18,22,32,40] as readonly number[],pull:1.8,brake:2.4,seats:10,
  /** who sees the station from here goes there */call:30,/** seconds one waits at most */patience:80,/** rides must save this many seconds */saves:8,cost:{steamEngine:1,pigIron:8,wood:24},
@@ -170,8 +171,25 @@ function clear(g:Game,t:Train,c:Corridor){
  eachNear(g,p.x,p.z,7,u=>{if(u.ride||u.type==='tank')return;const q=push(u);if(q&&g.canStep(u,q.x,q.z)){u.x=q.x;u.z=q.z;u.y=g.travelHeight(q.x,q.z);}});
  for(const list of [g.state.wildlife,g.state.livestock??[]])for(const a of list)if(a.hp>0&&Math.abs(a.x-p.x)<7&&Math.abs(a.z-p.z)<7){const q=push(a);if(q&&g.walkable(q.x,q.z)){a.x=q.x;a.z=q.z;}}
 }
+/** Where she has to stop for a rail that is gone, or null: nothing gone, or it lies behind her. */
+function stopAt(t:Train,c:Corridor):number|null{
+ const gap=gapOf(c);if(gap===undefined)return null;const L=trainLength(t);
+ return t.way>0?t.at+L<=gap?gap-RAIL_WAR.halt-L:null:t.at>=gap?gap+RAIL_WAR.halt:null;
+}
+/** A rail was lifted right in front of a fast train: she leaves the line, and that is the end of her. */
+function wreck(g:Game,t:Train,c:Corridor,at:number){
+ const p=onTrack(trackOf(g,c),at);for(const u of riders(g,t.id)){alight(g,u,null);u.hp=Math.max(Math.min(u.hp,1),u.hp-12-t.v*1.2);}
+ const s=(g.state as {trains?:TrainState}).trains;if(s)s.list.splice(s.list.indexOf(t),1);g.onSfx('collapse',{x:p.x,z:p.z});
+ if(t.team===0)g.banner('The train ran off the torn line. A new engine is needed',8);
+}
 function run(g:Game,t:Train,c:Corridor,dt:number){
- const track=trackOf(g,c),L=trainLength(t),lo=TRAINS.inset,hi=Math.max(lo,track.len-TRAINS.inset-L),goalAt=t.way>0?hi:lo,d=driverOf(t);
+ const track=trackOf(g,c),L=trainLength(t),lo=TRAINS.inset,hi=Math.max(lo,track.len-TRAINS.inset-L),halt=stopAt(t,c),goalAt=halt??(t.way>0?hi:lo),d=driverOf(t);
+ if(halt!==null){const room=(halt-t.at)*t.way,stops=t.v*t.v/(4*TRAINS.brake);
+  if(stops>room+RAIL_WAR.halt){wreck(g,t,c,gapOf(c)!);return;}
+  if(room<.06){ // she stands before the gap, or it opened so near that she brakes hard
+   if(t.v>.6){t.v=Math.max(0,t.v-2*TRAINS.brake*dt);t.at+=t.way*t.v*dt;return;}
+   t.v=0;t.held='rail';const how=mend(g,c,t.team,dt);if(how==='enemy')for(const u of riders(g,t.id))if(!about.has(u)&&(u.militia||!['worker','leader'].includes(u.type)))alight(g,u,null);if(how==='mended'){delete t.held;t.wait=2;}return;}
+ }else if(t.held==='rail')delete t.held;
  if(d&&t.v<=0){if(d.power<=0){t.wait=Math.max(t.wait,.5);return;}if(!stoke(g,t)){t.held='fuel';return;}delete t.held;t.wait=0;}
  else if(t.wait>0){t.wait=Math.max(0,t.wait-dt);if(t.wait>0)return;
   // the guard holds the door for whoever is running up
@@ -182,6 +200,7 @@ function run(g:Game,t:Train,c:Corridor,dt:number){
  const top=TRAINS.top[Math.min(10,t.age)],left=Math.abs(goalAt-t.at);
  t.v=left<=t.v*t.v/(2*TRAINS.brake)?Math.max(.5,t.v-TRAINS.brake*dt):d&&d.power<=0?Math.max(0,t.v-(d.power<0?TRAINS.brake:.3)*dt):Math.min(top,t.v+TRAINS.pull*dt);if(d&&t.v<=0){t.v=0;t.wait=.5;return;}if(t.fire<=0&&!stoke(g,t))t.v=Math.max(1.2,Math.min(t.v,2)); // the last of the fire still brings it home
  const step=Math.min(left,t.v*dt);t.at+=t.way*step;t.run+=step;t.fire-=step;
+ if(left-step<.05&&halt!==null){t.at=goalAt;t.v=0;return;}
  if(left-step<.05){t.at=goalAt;t.v=0;const st=stationsOf(g,c,t.cars),e=t.way>0?st.b:st.a;for(const u of riders(g,t.id))if(!about.has(u))alight(g,u,e);if(d){d.latch=true;d.power=0;}t.way=t.way>0?-1:1;t.wait=TRAINS.stand;return;}
  if(t.v>2)clear(g,t,c);
 }

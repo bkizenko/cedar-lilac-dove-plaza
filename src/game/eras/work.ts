@@ -67,11 +67,13 @@ export const OLDER_SHOPS:Readonly<Record<string,Batch[]>>={
  ironworks:[{recipe:'buildReaper',want:c=>c.g.tribe(c.team).age>=6&&machinesWanted(c.g,c.team,'reaper')>0},{recipe:'castDynamo',want:c=>n(c,'dynamo')<c.has('powerStation')+1&&n(c,'copperWire')>=18}],
  machineShop:[{recipe:'buildTractor',want:c=>machinesWanted(c.g,c.team,'tractor')>0&&n(c,'motorFuel')>=2},{recipe:'buildEngineSet',want:c=>n(c,'engineSet')<2+planesWanted(c.g,c.team)*2+(foes(c)?2:0)+Math.min(4,lorriesWanted(c.g,c.team))+(machinesWanted(c.g,c.team,'tractor')>0?1:0)},{recipe:'makeArcLamp',want:c=>n(c,'arcLamp')<4}],
 };
+/** Nowhere level enough: not looked for again at once. */
+const noStrip=new WeakMap<Game['state'],Map<number,number>>();
 /** Where to look for a site: at the seam, out of the way of homes, or on the road the wire must go. */
 export function futureHome(g:Game,team:number,type:string,camp:{x:number;z:number}):{x:number;z:number}|null{
  const seam=FUTURE_SEAMS[type];if(seam)return deposit(g,team,seam)??null;
  if(type==='substation'){const b=outOfReach(g,team);if(!b)return null;const hubs=g.state.buildings.filter(s=>s.team===team&&s.hp>0&&g.finished(s)&&['powerStation','reactor','substation'].includes(s.type)).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)),h=hubs[0];if(!h)return null;const d=Math.hypot(b.x-h.x,b.z-h.z),k=Math.min(.6,(E.gridMetres-18)/d);return{x:h.x+(b.x-h.x)*k,z:h.z+(b.z-h.z)*k};}
- if(type==='airport'){for(const r of [62,84,110,140,48])for(let i=0;i<16;i++){const a=i*Math.PI/8+team,p={x:Math.round(camp.x+Math.cos(a)*r),z:Math.round(camp.z+Math.sin(a)*r)};if(g.walkable(p.x,p.z)&&g.workBoard.connected(g,camp.x,camp.z,p.x,p.z)&&!airportIssue(g,p.x,p.z,team)&&!g.placementIssue('airport',p.x,p.z,team))return p;}return null;}
+ if(type==='airport'){const no=noStrip.get(g.state)?.get(team);if(no!==undefined&&g.state.time<no&&no-g.state.time<=240)return null;for(const r of [62,84,110,140,48,170,200,235])for(let i=0;i<(r>120?24:16);i++){const a=i*Math.PI/(r>120?12:8)+team,p={x:Math.round(camp.x+Math.cos(a)*r),z:Math.round(camp.z+Math.sin(a)*r)};if(g.walkable(p.x,p.z)&&g.workBoard.connected(g,camp.x,camp.z,p.x,p.z)&&!airportIssue(g,p.x,p.z,team)&&!g.placementIssue('airport',p.x,p.z,team))return p;}let m=noStrip.get(g.state);if(!m)noStrip.set(g.state,m=new Map());m.set(team,g.state.time+240);return null;}
  if(APART.has(type)){for(let i=0;i<8;i++){const a=i*Math.PI/4+team,p={x:camp.x+Math.cos(a)*62,z:camp.z+Math.sin(a)*62};if(g.walkable(p.x,p.z)&&g.workBoard.connected(g,camp.x,camp.z,p.x,p.z))return p;}}
  return camp;
 }

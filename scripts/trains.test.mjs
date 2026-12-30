@@ -60,3 +60,19 @@ test('it is heard near by, more beats the faster it goes but never a rattle, and
 test('trees that come back beside the line are felled into the stores, those farther off stay',()=>{
  const g=world();run(g,11);assert.equal(trainsOf(g).length,1);const tree=(z)=>({id:g.id(),kind:'tree',x:20,z,y:4,amount:30,max:30,r:1});const near=tree(4),far=tree(12);g.state.trees=[near,far];const w=g.tribe(0).wood;run(g,65);assert.equal(near.amount,0);assert.ok(far.amount>=30);assert.ok(g.tribe(0).wood>w+10);assert.deepEqual(g.simulationErrors,[]);
 });
+import {gapOf,RAIL_WAR} from '../src/game/railWar.ts';
+const rail=g=>g.state.routeWear.corridors[0];
+const raiders=(g,x,z,n)=>Array.from({length:n},(_,i)=>{const u=g.spawnUnit('spearman',x+i*.8,z,3);u.order='hold';u.frozen=true;return u;});
+test('enemies by the line tear up a rail; the train stops before it, waits while they are there, then her men mend it and she goes on',()=>{
+ const g=world();run(g,12);const t=trainsOf(g)[0],foes=raiders(g,60,2.5,5);let n=0;while(gapOf(rail(g))===undefined&&n++<400){for(const [i,u] of foes.entries()){u.x=60+i*.8;u.z=2.5;}run(g,.1);}
+ assert.ok(gapOf(rail(g))!==undefined,'torn up');assert.ok(g.state.time<60);
+ const back=decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));assert.equal(gapOf(back.state.routeWear.corridors[0]),gapOf(rail(g)),'known after a save');
+ const L=TRAINS.engine+t.cars*TRAINS.car;run(g,40,()=>{for(const [i,u] of foes.entries()){u.x=60+i*.8;u.z=2.5;u.hp=u.maxHp;}});
+ assert.equal(t.held,'rail');assert.equal(t.v,0);const nose=t.way>0?t.at+L:t.at;assert.ok(Math.abs(nose-gapOf(rail(g)))>2&&Math.abs(nose-gapOf(rail(g)))<RAIL_WAR.halt+1,'before the gap: '+nose+' '+gapOf(rail(g)));
+ for(const u of foes)u.hp=0;const iron=g.tribe(0).items.pigIron;run(g,RAIL_WAR.mend+6);assert.equal(gapOf(rail(g)),undefined);assert.equal(g.tribe(0).items.pigIron,iron-RAIL_WAR.metal);const at=t.at;run(g,6);assert.notEqual(t.at,at,'under way again');assert.deepEqual(g.simulationErrors,[]);
+});
+test('a rail lifted right in front of a fast train wrecks her; nobody aboard is killed by it; our own people never harm their line',()=>{
+ const g=world();run(g,12);const mates=Array.from({length:8},(_,i)=>{const u=g.spawnUnit('spearman',40+i,2.6,0);u.order='hold';return u;});run(g,25);assert.equal(gapOf(rail(g)),undefined);void mates;
+ const t=trainsOf(g)[0];let n=0;while(!(t.v>12)&&n++<900)run(g,.1);const nose=t.way>0?t.at+TRAINS.engine+t.cars*TRAINS.car:t.at;const u=g.spawnUnit('worker',0,0,0);u.ride={train:t.id,seat:0};rail(g).surface.rail.gap=nose+t.way*6;run(g,.3);
+ assert.equal(trainsOf(g).length,0);assert.ok(u.hp>0&&u.hp<u.maxHp);assert.equal(u.ride,undefined);assert.deepEqual(g.simulationErrors,[]);
+});
