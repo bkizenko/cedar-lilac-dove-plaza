@@ -136,7 +136,9 @@ import {setRoutesEnabled} from './routeWear';
 import {setWaystationsEnabled,setRaidersTargetStops} from './waystations';
 import {formSquads,disbandSquads,setSquadOrder,SQUAD_SIZES,type SquadSize} from './squads';
 import {manWalls} from './wallWalk';
-import {assignGuardDuty,assignTowerGuard,manGatesAndTowers,releaseGuardDuty,type GuardDutyKind} from './guardDuty';
+import {assignGuardDuty,assignTowerGuard,manGatesAndTowers,onGuardDuty,releaseGuardDuty,type GuardDutyKind} from './guardDuty';
+import {hasPrisonerGuardDuty} from './prisonerGuardQueries';
+import {isDependent} from './settlement';
 import {setCustom,cancelDebts} from './wealth/runtime';
 import {adoptGovernment,setPolicy,appointGovernor,dismissGovernor} from './governance';
 export type EngineSelection={selectedUnitIds:readonly number[];selectedBuildingId?:number;selectedBoatId?:number};
@@ -220,6 +222,7 @@ export type EngineDispatchCommand=
  |{kind:'visit-find';id:string}
  |{kind:'assign-job';job:Parameters<Game['assignJob']>[0]}
  |{kind:'mine-node';ore:'copper'|'iron'|'gold';nodeId:number}
+ |{kind:'gather-iron';nodeId:number}
  |{kind:'reclaim-site';buildingId:number}
  |{kind:'rename-town';hall:number;name:string}
  |{kind:'rename-people';name:string}
@@ -521,6 +524,16 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     const job=command.job,blocked=g.assignJob(job,{sendSoldiersToWork:true});if(blocked!==undefined)return no(blocked);
     const ids=new Set(selection.selectedUnitIds),ok=g.state.units.some(u=>ids.has(u.id)&&(u.nextManualJob===job|| (job==='auto'||job==='rest'?!u.jobLock:job==='hold'?u.order==='hold':job==='drill'?u.drill!==undefined:u.jobLock&&u.job===(job==='hunt'?'food':job))));return{accepted:ok,reason:ok?'Order issued':g.state.banner||'No selected adult can take this order'};}
    case 'mine-node':{const r=mineInspectedNode(g,command.ore,command.nodeId);g.banner(r.reason,4);return {accepted:r.ok,reason:r.reason};}
+   case 'gather-iron':{
+    const node=g.state.iron.find(n=>n.id===command.nodeId&&n.kind==='iron'&&n.amount>0&&g.exploredAt(n.x,n.z));
+    if(!node)return no('Choose an explored iron seam with ore remaining');
+    const issue=g.ironMiningIssue();if(issue!==null)return no(issue);
+    const originalIds=new Set(selection.selectedUnitIds);
+    const eligible=g.state.units.filter(u=>originalIds.has(u.id)&&u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&u.boat?.phase!=='aboard'&&!isDependent(g,u)&&!u.standingGuard&&!onGuardDuty(g,u)&&!hasPrisonerGuardDuty(g,u.id));
+    if(!eligible.length)return no('No selected civilian can mine this seam');
+    applyEngineSelection(g,{selectedUnitIds:eligible.map(u=>u.id)});
+    const n=g.issueGather(node);return n?{accepted:true,reason:`${n} ${n===1?'resident':'residents'} sent to mine iron`}:no(g.state.banner||'No selected civilian could take this mining order');
+   }
    case 'make-camp':{const r=makeCamp(g,command.unitIds);g.banner(r.reason,4);return r;}
    case 'leave-camp':{const n=leaveOwnCamp(g,command.buildingId);return{accepted:n>0,reason:n?'They are coming home':'Nobody lives there'};}
    case 'raise-outpost':{const r=raiseOutpost(g,command.buildingId);g.banner(r.reason,5);return r;}
@@ -802,6 +815,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'production-control':{projectId:id,action,unitId:optionalId},'dairy-clean':{projectId:id,unitId:optionalId},'dairy-discard':{projectId:id},
   'assign-job':{job:v=>['food','wood','stone','copper','iron','hold','hunt','drill','rest','auto'].includes(v as string)},
   'mine-node':{ore:v=>v==='copper'||v==='iron'||v==='gold',nodeId:id},
+  'gather-iron':{nodeId:id},
   'reclaim-site':{buildingId:id},
   'rename-town':{hall:id,name:v=>nameIssue(v)===null},'rename-people':{name:v=>nameIssue(v)===null},
   'raise-outpost':{buildingId:id},

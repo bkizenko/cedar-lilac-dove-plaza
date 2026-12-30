@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 29 · The Test Lab Worker treats a right-click on Iron as mining.** On `0b78e34` the Worker accepted a Move order when a resident was selected and the player clicked a locked seam. The Worker now checks the seam and the mining requirement before assigning work. A refusal preserves the same paid project, worker and inventory. An open seam takes the original eligible civilian and leaves the guard on duty. The mature C00 replay and C01 remain open.
+
 **Dec 29 · Direct Iron clicks and first-person work agree on the mining gate.** On `0071872`, a locked seam recorded a worker acceptance and first-person E could claim the resident started mining while they were still hauling wood. The direct check now runs before examining workers. First-person hands and helpers use the actual number assigned, and the Iron prompt explains the blocker. The paid haulage project keeps its original worker and progress. Mature C00 and C01 stay open.
 
 **Dec 29 · Unavailable Iron and Drill orders preserve patrol duty.** On `75f38a7`, a rejected Iron order removed a lone patrol, a stale Iron lock reported a new rejection as accepted, and blocked Drill cleared another patrol. The command now validates era, method, and Drill food requirements before changing duties, assignments, or weapon custody. Valid paid-soldier work and the temporary defender return still work. The mature C00 and C01 gates remain open.
