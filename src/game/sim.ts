@@ -65,7 +65,7 @@ import {IRON_METALLURGY_RULES as IRON,ironOreEnabled} from './ironMetallurgy';
 import {copperOreEnabled} from './copperMetallurgy';
 import{commandIssued,commandOwnerBefore,commandUsefulWork,beginCommandActor,endCommandActor,finishCommandFrame}from'./commandExecution';
 import type {ProductionDelivery} from './productionDelivery';
-import {onGuardDuty,guardDutyAI,tickGuardDuties,towerCrew,towerRateMultiplier,towerRangeBonus} from './guardDuty';
+import {occupiesGathererSlot,guardDutyAI,tickGuardDuties,towerCrew,towerRateMultiplier,towerRangeBonus} from './guardDuty';
 import {tickTransit} from './transit';
 import {noteRaidCombat,noteRaidExposed,tickRaidReports} from './raidReports';
 import {tradedTeachingAI,tickTradedTeaching,cancelTradedTeaching} from './tradedTeaching';
@@ -262,7 +262,7 @@ import {difficulty} from './difficulty';
 import {manageRivalFields,findRivalFarmSpot} from './rivalFarming';
 import {fieldTerrain} from './fieldTerrain';
 import {fieldWorkStep} from './fieldWork';
-import {faceCrew,facePace,facePlaces,isRockFace} from './rockFace';
+import {faceCrew,facePace,facePlaces,IRON_FACE_FULL,isRockFace} from './rockFace';
 import {tickGrowth} from './biggerTaller';
 import {watchWorkplaces} from './facilityScale';
 import {tickWallGang} from './wallGang';
@@ -3780,7 +3780,7 @@ export class Game {
     }
     if(fromIdle)workers=workers.slice(0,4);
     const capacity="species" in node&&node.hp>0?1:"type" in node&&node.type==="farm"?handsOn(this,node):isRockFace(node)?Math.max(1,facePlaces(this,node,0)):2;
-    const currentCrew=this.state.units.filter(u=>u.hp>0&&u.node===node&&u.order==="gather"&&!onGuardDuty(this,u));
+    const currentCrew=this.state.units.filter(u=>occupiesGathererSlot(this,u,node));
     const accept=(u:Unit)=>acceptWorkerCommand(this,u,"gather");
     let slots:number;
     if(job==="iron"){
@@ -3790,7 +3790,7 @@ export class Game {
       if(!workers.length){this.banner("Selected residents are already mining here",3);return 0;}
       slots=capacity-currentCrew.length;
       if(slots<=0){
-        this.banner("All iron mining places are taken · choose another seam or wait",3);
+        this.banner(IRON_FACE_FULL,3);
         this.onSfx("invalid");
         return 0;
       }

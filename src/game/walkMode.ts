@@ -27,7 +27,7 @@ import {trainPace} from '../scene/trainPace';
 import {CABIN,climbIn,climbOut,flightOf,inPlane,placeInPlane,planeAt,planeBeside,rise,sitBack,tripOfPlane,walkCabin} from './liners';
 import {smoothTime} from '../scene/seaClock';
 import {workShown,type WorkShown} from './workShown';
-import {callHands,canCall,doDeed,lookedAt,type Seen} from './walkTarget';
+import {callHands,canCall,doDeed,ironHandIssue,lookedAt,type Seen} from './walkTarget';
 import {canEnter,frontTurns,roomEntry,roomPlan,roomSeen,roomStep,type RoomPlan} from './roomPlan';
 import {isBurning} from './forces/fire';
 import {armOnRack,rackTakeWords,takeFromRack} from './arms/spoils';
@@ -113,7 +113,12 @@ export class WalkMode{
   if(c===K.jump){if(h.work)this.takeBack(g,u);leap(g,u);}
   else if(c===K.crouch){if(h.lift<=0)h.crouch=!h.crouch;}
   else if(c===K.sheathe)sheathe(u);
-  else if(c===K.call){const s=h.work?this.deed:lookedAt(g,u,this.eye(u,h),this.e.firstPerson.body.yaw,this.e.firstPerson.body.pitch);if(s&&canCall(s)){const n=callHands(g,u,s);this.e.presentationNotice(n?n===1?'One comes to help':`${n} come to help`:'Nobody is free',2);}}
+  else if(c===K.call){
+   const s=h.work?this.deed:lookedAt(g,u,this.eye(u,h),this.e.firstPerson.body.yaw,this.e.firstPerson.body.pitch);
+   const issue=ironHandIssue(g,s?.node);
+   if(issue!==null)this.e.presentationNotice(issue,2);
+   else if(s&&canCall(s)){const n=callHands(g,u,s);this.e.presentationNotice(n?n===1?'One comes to help':`${n} come to help`:'Nobody is free',2);}
+  }
   else if(c===K.torch){if(TORCH.has(u))TORCH.delete(u);else TORCH.add(u);}
   else if(c===K.reload){if(holdsGun(g,u)&&h.out){if(reloadGun(g,u)){h.aim=false;this.e.audio.play('fight:misfire',{x:u.x,z:u.z});}}else sheathe(u);}
   else if(c===K.deed)this.use(g,u,h);
@@ -259,8 +264,9 @@ export class WalkMode{
  }
  view():WalkView|null{
   const b=this.band;if(!b||!this.e.firstPerson.active)return null;const g=this.host.world(),u=b.leader,h=handOf(u),t=g.state.time,far=handRange(u)>=8;
+  const help=h?.work?this.deed:this.seen;
   return{name:u.name||'You',type:u.type,health:Math.max(0,u.hp/u.maxHp),breath:windOf(g,u),run:!!h?.run,guard:guarding(g,u),shield:hasShield(u),far,ready:u.cd<=0,drawn:drawnOf(g,u),swing:h?t-h.swungAt:9,heavy:!!h?.heavy,hit:h&&t-h.hitAt<.9&&(h.said==='No arrows'||h.said==='It did not go off')?h.said:'',order:b.order,company:companyOf(g,b).length,leads:this.leads(u),
-   foe:this.inside?null:foeOf(g,u,h,this.e.firstPerson.body.yaw),mark:!!h&&h.out&&!h.work&&!!markOf(g,u,this.e.firstPerson.body.yaw),seen:this.seen,call:canCall(h?.work?this.deed:this.seen),working:!!h?.work,task:this.inside?.doing?{at:this.inside.doing.deed.act==='sleep'?Math.min(1-(u.fatigue||0),u.hp/u.maxHp):Math.min(1,this.inside.doing.at/this.inside.doing.deed.takes),word:''}:h?.work?workShown(g,u,this.deed?.deed,this.deed?.id):null,out:!!h?.out,things:allThings(g,u),arrows:drawsBow(u)||u.bowAside&&!u.firearm?arrowsOf(u):null,gun:h?.out&&!h.work&&holdsGun(g,u)?gunCount(g,u):null,scope:!!h?.aim&&!h.work&&this.zoom<30&&!!firearmOf(g,u)?.scope,crouch:!!h?.crouch,shoulder:this.shoulder,hurt:Math.max(0,1-(performance.now()-this.hurtAt)/900),side:this.feel.side,yaw:this.e.firstPerson.body.yaw,x:u.x,z:u.z,places:this.places,wheel:this.wheel,paused:g.state.paused,torch:TORCH.has(u),load:u.carry>0&&u.carryType?`${Math.round(u.carry)} ${u.carryType}`:'',moved:h?.moved??0};
+   foe:this.inside?null:foeOf(g,u,h,this.e.firstPerson.body.yaw),mark:!!h&&h.out&&!h.work&&!!markOf(g,u,this.e.firstPerson.body.yaw),seen:this.seen,call:canCall(help)&&(!h?.work||ironHandIssue(g,help?.node)===null),working:!!h?.work,task:this.inside?.doing?{at:this.inside.doing.deed.act==='sleep'?Math.min(1-(u.fatigue||0),u.hp/u.maxHp):Math.min(1,this.inside.doing.at/this.inside.doing.deed.takes),word:''}:h?.work?workShown(g,u,this.deed?.deed,this.deed?.id):null,out:!!h?.out,things:allThings(g,u),arrows:drawsBow(u)||u.bowAside&&!u.firearm?arrowsOf(u):null,gun:h?.out&&!h.work&&holdsGun(g,u)?gunCount(g,u):null,scope:!!h?.aim&&!h.work&&this.zoom<30&&!!firearmOf(g,u)?.scope,crouch:!!h?.crouch,shoulder:this.shoulder,hurt:Math.max(0,1-(performance.now()-this.hurtAt)/900),side:this.feel.side,yaw:this.e.firstPerson.body.yaw,x:u.x,z:u.z,places:this.places,wheel:this.wheel,paused:g.state.paused,torch:TORCH.has(u),load:u.carry>0&&u.carryType?`${Math.round(u.carry)} ${u.carryType}`:'',moved:h?.moved??0};
  }
 }
 /** Nobody wears his name: a stranger is what he looks to be. Of one's own, the name. */

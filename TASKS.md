@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 30 · First-person Iron shows when a seam is full.** On `7753d86`, a full seam still offered “Mine iron,” and a call for help with one place open could detach a paid sled maker. Looking at the seam now shows the current limit before pressing E. Calling for help gives the same reason when the seam is full and uses spare residents when it opens. The original mature C00 replay and C01 remain open.
+
 **Dec 29 · A group order fills only the open Iron places.** On `f785e6f`, a group order with one place left detached a paid sled from its worker and could replace a former defender’s saved Wood job even when someone else took that place. The order now keeps the incumbent crew and assigns only residents who can fit. In a controlled raid replay the same defender returned one spear and, after the group order and strict Continue, delivered 28 timber to the original hall. C00’s mature two-town replay and C01 remain open.
 
 **Dec 29 · A full Iron seam leaves current work in place.** On `427e0bd`, the direct order assigned nobody to the seam and still detached an already-paid sled from its worker. The order now checks available mining places before changing work. In a controlled raid replay, resident 701 returned one borrowed spear and delivered 28 timber to the same hall after refusing the full seam and continuing from a strict save. The mature C00 replay and the C01 matrix remain open.
