@@ -69,6 +69,32 @@ test('a fully staffed Iron seam refuses direct orders without interrupting the p
  assert.equal(restored.state.haulageProjects[0].work.progress,17);
  assert.equal(restored.tribe(0).wood,wood);
 });
+test('one free Iron place keeps the incumbent and leaves excess paid work assigned',()=>{
+ const {g,u,hall}=fixture();
+ assert.ok(beginHaulageWork(g,'sled',0,hall.id,u.id));
+ g.tribe(0).age=2;u.haulageWork.progress=17;
+ const project=g.state.haulageProjects[0],wood=g.tribe(0).wood,order=u.order;
+ const ore={id:g.id(),kind:'iron',x:u.x,z:u.z-2,y:4,amount:10,maxAmt:10,regenT:0,scale:1,rich:1};
+ g.state.iron=[ore];
+ const recruit=g.spawnUnit('worker',u.x-1,u.z,0),miner=g.spawnUnit('worker',u.x+1,u.z,0);
+ for(const person of [recruit,miner])delete person.maturesAt;
+ Object.assign(miner,{job:'iron',jobLock:true,order:'gather',node:ore,carry:2,carryType:'iron'});
+ g.state.units=[recruit,u,miner];
+ g.clearSelect();
+ for(const person of [recruit,u,miner])g.selectEntity(person,true);
+
+ const assigned=g.issueGather(ore);
+ assert.equal(project.actorId,u.id,'the resident without a place keeps the paid project');
+ assert.equal(assigned,1);
+ assert.equal(recruit.node,ore);assert.equal(miner.node,ore);assert.equal(miner.carry,2);
+ assert.equal(u.order,order);assert.equal(g.tribe(0).wood,wood);
+ assert.deepEqual(commandDiagnostics(g).outcomes.map(row=>row.actorId),[recruit.id]);
+
+ const restored=decodeGame(encodeGame(g));
+ assert.equal(restored.state.haulageProjects[0].actorId,u.id);
+ assert.equal(restored.state.units.find(person=>person.id===u.id).haulageWork.progress,17);
+ assert.equal(restored.state.units.find(person=>person.id===miner.id).carry,2);
+});
 test('refused Iron does not take over first-person hands or report helpers',()=>{
  const {g,u}=fixture();g.tribe(0).age=1;u.order='return';u.carryType='wood';u.carry=2;
  const helper=g.spawnUnit('worker',u.x+1,u.z,0);helper.order='idle';delete helper.maturesAt;

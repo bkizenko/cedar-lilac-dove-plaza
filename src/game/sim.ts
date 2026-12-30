@@ -3781,22 +3781,34 @@ export class Game {
     if(fromIdle)workers=workers.slice(0,4);
     const capacity="species" in node&&node.hp>0?1:"type" in node&&node.type==="farm"?handsOn(this,node):isRockFace(node)?Math.max(1,facePlaces(this,node,0)):2;
     const currentCrew=this.state.units.filter(u=>u.hp>0&&u.node===node&&u.order==="gather"&&!onGuardDuty(this,u));
-    const openPlaces=(crew:Unit[])=>Math.max(0,capacity-currentCrew.filter(u=>!crew.includes(u)).length);
-    const ironFull=(places:number)=>{
-      if(job!=="iron"||places>0)return false;
-      this.banner("All iron mining places are taken · choose another seam or wait",3);
-      this.onSfx("invalid");
-      return true;
-    };
-    if(ironFull(openPlaces(workers)))return 0;
-    workers = workers.filter(u=>acceptWorkerCommand(this,u,"gather"));
+    const accept=(u:Unit)=>acceptWorkerCommand(this,u,"gather");
+    let slots:number;
+    if(job==="iron"){
+      // Miners already on the seam keep their places. Only admit residents
+      // with room to work, so overflow never interrupts their existing jobs.
+      workers=workers.filter(u=>!currentCrew.includes(u));
+      if(!workers.length){this.banner("Selected residents are already mining here",3);return 0;}
+      slots=capacity-currentCrew.length;
+      if(slots<=0){
+        this.banner("All iron mining places are taken · choose another seam or wait",3);
+        this.onSfx("invalid");
+        return 0;
+      }
+      const admitted:Unit[]=[];
+      for(const u of workers){
+        if(accept(u))admitted.push(u);
+        if(admitted.length===slots)break;
+      }
+      workers=admitted;
+    }else{
+      workers=workers.filter(accept);
+      slots=Math.max(0,capacity-currentCrew.filter(u=>!workers.includes(u)).length);
+    }
     if (!workers.length) return 0;
     if (!job) {
       this.issueMove(node.x, node.z);
       return 0;
     }
-    let slots=openPlaces(workers);
-    if(ironFull(slots))return 0;
     const priorOwners=new Map(workers.map(u=>[u.id,commandOwnerBefore(this,u)]));
     this.workBoard.reset();
     for (const u of workers) {
