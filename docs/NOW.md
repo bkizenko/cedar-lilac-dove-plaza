@@ -861,3 +861,10 @@ Not done: plain words in the deep screens.
 - Steel: a late start had no way to make any, so planes, lorries and ships stopped when the first store was used up. Steelworks are among the first works now; old iron is melted into steel, and into iron for casting; hands go for iron when it runs low.
 - Planes fly from the Atomic start: all three peoples own one. AI peoples founded one and two colonies from the Solar start.
 - Open: the iron seams of a world run dry within a year or two of late play; there must be deep mines for iron.
+
+## Fifty-seventh update (late starts at ages 8 and 10)
+
+- Deep mines: a worked-out iron or copper pit within reach of a town with engines gives ore again, faster in later ages (`deepMines.ts`, test `deep-mines`). After a year and more of late play every people has 540 to 760 iron where one had 27, and steel for ships and planes.
+- The army of the player's people under Auto grows with the town when there is food: 38 of 174 and 45 of 197 now, where it stood at 8 to 25. The old limit was eight.
+- Seen in the page: the peoples' own airports from the ground, in first person.
+- Open: test auto-raid-guard 5 fails since the end of December's arms-call work (before this round); one world saw the second people fall from 68 to 22 after its town was taken.

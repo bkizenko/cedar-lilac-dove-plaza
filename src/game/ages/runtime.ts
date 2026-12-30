@@ -22,6 +22,7 @@ import {foodInventory} from '../pantry';
 import {ageCostFor} from '../ladder/ladderE';
 import {societyMaySpend} from '../societyRuntime';
 import {autoMayStartBuilding,wallSite} from '../autoScope';
+import '../deepMines';
 import {ironOreEnabled,knownIronSources} from '../ironMetallurgy';
 import {CHARCOAL_RULES} from '../charcoal';
 import {AGE_BUILDINGS,AGE_RULES as R,AGE_SERVICES,AGE_TYPES,isAgeBuilding,isAgeService,type AgeBldType,type AgeServiceId} from './table';
@@ -304,7 +305,7 @@ export function workAgeBuildings(g:Game,team:number):ProductionRecipe|null{
 /** People to one more batch begun at each look: a city's shops do not wait in one line. */
 const STARTS=120;
 /** The ages of steel live on iron: when the store runs low a few hands go to the nearest seam they know, one in twenty-five. */
-export const IRON_CREW={keep:120,each:.6,peoplePerHand:25,most:8,reach:280} as const;
+export const IRON_CREW={keep:120,each:.6,peoplePerHand:25,most:8,reach:380} as const;
 export function sendForIron(g:Game,team:number):number{
  const t=g.tribe(team),pop=g.popNow(team);if(t.age<6||g.state.away||(t.iron||0)+((t.items??{}).ironOre??0)>=IRON_CREW.keep+pop*IRON_CREW.each||reserveSeconds(g,team)<AGE_PLAN.workReserve)return 0;
  const want=Math.min(IRON_CREW.most,Math.ceil(pop/IRON_CREW.peoplePerHand)),out=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.job==='iron').length;if(out>=want)return 0;

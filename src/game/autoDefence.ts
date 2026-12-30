@@ -51,7 +51,7 @@ import {pendingSitePreparation} from './sitePreparation';
 import {territoryHall} from './settlements/hearthCap';
 import {methodTrialIssue,beginMethodTrial} from './methods/trial';
 
-export const AUTO_DEFENCE_RULES={reviewSeconds:10,starterAdults:4,/** share of the first-invasion time after which the village keeps a standing guard */guardFromShare:.4,minAdults:6,guardAdults:10,baseShare:.3,baseMax:8,
+export const AUTO_DEFENCE_RULES={reviewSeconds:10,starterAdults:4,/** share of the first-invasion time after which the village keeps a standing guard */guardFromShare:.4,minAdults:6,guardAdults:10,baseShare:.3,baseMax:8,/** with this many seconds of food in store the guard grows with the town: a big people has a big army */fedReserve:700,fedShare:.25,
  warShare:.6,/** the most of the adults a mere probe or a hostile neighbour calls up */wariness:.4,hostMargin:.9,minReserve:240,craftSeconds:20,craftWoodSlack:12,barracksAdults:8,towerAdults:14,towerStone:30,maxTowers:3,alarmMeters:140,alarmSeconds:8,
  peaceSeconds:150,ceasefireSeconds:420,standDownSeconds:600,/** AUTO4 (BT7-4): a guard stays up this long after it first looks surplus before anyone is stood down (it flipped 8 -> 0 -> 8 every few hundred seconds) */standDownHold:900,/** PLAY1: window over which the largest recent guard request keeps a standing guard up */standHoldWindow:2400,/** AUTO4: the method that lets a society raise a hall wider than 6 m (timber frame); learnt by building a palisade, then a paid trial */lookoutMethod:'build.lookout',/** CROP1 (BT8-4): palisade sections Auto raises while practising toward timber frame (each finished section feeds the method's insight, see methods timberPractice) */lookoutSections:3,/** AUTO6: more sections, one at a time, while the practice builder is still short of the mastery timber frame asks for (a section is 6 logs and 12 s of building: the cheapest real practice there is) */practiceSections:7,/** AUTO6: practice sections wait for a village this big with this much ready food (ten sections at t1200 cost a pop-11 village its harvest hands) */practiceAdults:14,practiceReserve:480,/** AUTO6: and only with beds to spare and logs in hand (a cheap section placed first starved the hut of its logs) */practiceSpareBeds:3,practiceWood:60,/** CROP1: armed hands with no threat about hunt for the village while the larder is under this many seconds */labourReserve:2400,drillReserve:1400,maxDrill:2} as const;
 const R=AUTO_DEFENCE_RULES;
@@ -137,7 +137,7 @@ export function wantedArmed(g:Game,team=0,threat=defenceThreat(g,team)):number{
   // of all hands standing still for years; there everyone works with a tool or a bow at hand and answers together (megafauna.ts, defense.ts).
   return Math.max(domestic,team===0&&g.state.fullAutonomy&&g.state.autoWorkEnabled&&exposed&&A>=R.guardAdults&&reserveSeconds(g,team)>=R.minReserve?1:0);
  }
- const base=A>=R.guardAdults&&guardDue?Math.min(R.baseMax,Math.max(3,Math.ceil(A*R.baseShare))):threat.level>0?2:0;
+ const base=A>=R.guardAdults&&guardDue?Math.min(reserveSeconds(g,team)>=R.fedReserve?Math.max(R.baseMax,Math.ceil(A*R.fedShare)):R.baseMax,Math.max(3,Math.ceil(A*R.baseShare))):threat.level>0?2:0;
  if(threat.level<2){if(reserveSeconds(g,team)<R.minReserve)return domestic;return threat.level===1?Math.max(domestic,base,Math.min(Math.ceil(A*R.wariness),Math.ceil(threat.host*.6))):Math.max(domestic,base);}
  return Math.max(base,Math.min(Math.ceil(A*R.warShare),Math.ceil(threat.host*R.hostMargin)));
 }
