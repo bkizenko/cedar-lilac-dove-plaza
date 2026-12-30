@@ -788,6 +788,7 @@ export type GameState = {
   formations?:import('./combatDoctrine').FormationGroup[];
   guardDuties?:import('./guardDuty').GuardDuty[];
   armingCall?:import('./armingCall').ArmingCall;
+  otherArmingCalls?:import('./armingCall').ArmingCall[];
   squads?:import('./squads').SquadsState;
   focusMode?:'craft'|'war'|'expansion';
   lighting?:import('./lighting').LightingState;

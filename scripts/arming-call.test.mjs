@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {encodeGame,decodeGame,openGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';import {ARMING_CALL_RULES,armingCallStatus,nearStores,tickArmingCall,weaponStockReport,weaponStockText} from '../src/game/armingCall.ts';
+import {defenceThreat,tickAutoDefence} from '../src/game/autoDefence.ts';
 function fixture(){const g=new Game();g.reset(42,10,{size:1040,layout:'pangaea'});g.enterIsland();g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.state.campSites=[{team:0,x:0,z:30}];g.state.units=[];g.state.buildings=[g.makeBld('hut',0,40,0)];for(const k of ['trees','stones','copper','iron','forage','fish','wildlife'])g.state[k]=[];g.state.autoWorkEnabled=false;g.state.conflict='quiet';g.state.visitorTimer=900;g.state.weather='clear';g.state.weatherT=10000;Object.assign(g.tribe(0),{spears:2,bows:1,blades:0});g.rebuildWalk();g.vision.fill(2);return g;}
 function resident(g,x,z=30){const u=g.spawnUnit('worker',x,z,0);u.y=4;u.order='hold';u.jobLock=true;return u;}
 function drive(g,seconds,until=()=>false){const end=g.state.time+seconds;let n=0;while(g.state.time<end&&!until()&&n++<20000){g.state.paused=false;g.step(.1);}assert.deepEqual(g.simulationErrors,[]);}
@@ -23,6 +24,64 @@ function continueMuster(g,open=decodeGame){
  r.world.heights.fill(4);r.world.rivers=[];r.world.features=[];r.dayPhase=()=>.5;r.rebuildWalk();
  return r;
 }
+function overlappingMusters(){
+ const g=fixture(),player=resident(g,60);
+ g.state.worldOptions={...g.state.worldOptions,flowFieldVersion:1};
+ g.state.conflict='balanced';g.state.nightWork=true;
+ g.state.raidT=g.state.birthT=g.state.calamityT=1e9;
+ for(const tribe of g.state.tribes)tribe.thinkT=1e9;
+ Object.assign(g.tribe(0),{spears:1,bows:0,food:4000,foodLots:{provisions:4000}});
+ Object.assign(g.tribe(1),{alive:true,spears:1,bows:0,blades:0,food:4000,foodLots:{provisions:4000}});
+ const hall=g.makeBld('townhall',110,30,1);g.state.buildings.push(hall);
+ const workers=Array.from({length:6},(_,i)=>{
+  const u=g.spawnUnit('worker',149+i*3,30,1);
+  delete u.maturesAt;u.y=4;u.homeHall=hall.id;u.order='idle';
+  return u;
+ });
+ const witness=g.spawnUnit('worker',185,30,1);
+ delete witness.maturesAt;witness.jobLock=true;witness.y=4;
+ const intruder=g.spawnUnit('spearman',195,30,3);
+ intruder.order='move';intruder.y=4;
+ g.rebuildWalk();
+ assert.equal(defenceThreat(g,1).level,2);
+ assert.equal(tickAutoDefence(g,1),true);
+ assert.equal(armingCallStatus(g,1).waiting,1);
+ const rival=workers.find(u=>u.workReason==='Walking to the stores to take up arms');
+ assert.ok(rival);
+ assert.equal(rival.militia,false);assert.equal(g.tribe(1).spears,1);
+ g.clearSelect();g.selectEntity(player);g.assignJob('wood');
+ assert.equal(g.callToArms(),0);assert.equal(armingCallStatus(g).waiting,1);
+ assert.equal(armingCallStatus(g,1).waiting,1,'the ordinary player call must preserve the existing rival walk');
+ g.clearSelect();
+ intruder.hp=0;
+ return {g,player,rival};
+}
+test('rival Auto and player Arm finish their own store walks across Continue',()=>{
+ const {g,player,rival}=overlappingMusters();
+ const r=continueMuster(g);
+ const p=r.state.units.find(u=>u.id===player.id),q=r.state.units.find(u=>u.id===rival.id);
+ assert.equal(armingCallStatus(r,0).waiting,1);assert.equal(armingCallStatus(r,1).waiting,1);
+ assert.equal(p.called?.job,'wood');
+ drive(r,80,()=>p.militia&&q.militia);
+ assert.ok(p.militia&&q.militia,JSON.stringify({player:p.workReason,rival:q.workReason}));
+ assert.equal(p.team,0);assert.equal(q.team,1);
+ assert.equal(r.tribe(0).spears,0);assert.equal(r.tribe(1).spears,0);
+ assert.equal(armingCallStatus(r,0).waiting,0);assert.equal(armingCallStatus(r,1).waiting,0);
+ validateGameSnapshotForWrite(encodeGame(r));
+ console.log('simultaneous store walks',JSON.stringify({player:p.id,rival:q.id,time:r.state.time,playerStock:r.tribe(0).spears,rivalStock:r.tribe(1).spears}));
+});
+test('a newer player Move cancels only that walk while the rival muster completes',()=>{
+ const {g,player,rival}=overlappingMusters();
+ const r=continueMuster(g);
+ const p=r.state.units.find(u=>u.id===player.id),q=r.state.units.find(u=>u.id===rival.id);
+ r.clearSelect();r.selectEntity(p);
+ const x=p.x,z=p.z+4;r.issueMove(x,z);
+ assert.equal(armingCallStatus(r,0).waiting,0);assert.equal(armingCallStatus(r,1).waiting,1);
+ drive(r,80,()=>q.militia&&p.order==='hold');
+ assert.ok(q.militia);assert.equal(p.militia,false);assert.equal(p.called,undefined);
+ assert.equal(p.stationOnArrival,true);assert.ok(Math.hypot(p.x-x,p.z-z)<3);
+ assert.equal(r.tribe(0).spears,1);assert.equal(r.tribe(1).spears,0);
+});
 for(const ending of ['last spear taken','call expires'])test(`a waiting Food worker delivers after ${ending} across Continue`,()=>{
  const g=fixture();
  g.dayPhase=()=>.5;g.state.raidT=g.state.birthT=g.state.calamityT=1e9;
