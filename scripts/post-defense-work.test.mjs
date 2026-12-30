@@ -691,6 +691,48 @@ scenario('a rival guard keeps custody through a distant automatic alarm and resu
  validateGameSnapshotForWrite(encodeGame(g));
  console.log('rival alarm return',JSON.stringify({woodAt:receipt().timeSeconds,wood:receipt().amount,store:receipt().storeId,returned}));
 });
+scenario('called Food specialist keeps the saved role through custody and delivers food after Continue',()=>{
+ const {g:opening,u:resident,hall}=fixture();
+ const berries={id:opening.id(),kind:'forage',x:9,z:43,y:4,amount:80,maxAmt:80,regenT:0,rich:1,scale:1};
+ opening.state.forage=[berries];opening.workBoard.reset();
+ opening.assignJob('food');
+ assert.equal(resident.foodRole,true);
+ assert.equal(opening.callToArms(),1);
+ assert.equal(resident.called?.foodRole,true);
+ assert.equal(opening.tribe(0).spears,0);
+ const captive=opening.spawnUnit('worker',resident.x+1,resident.z+1,1);
+ delete captive.maturesAt;captive.y=4;captive.order='hold';
+ assert.equal(acceptPrisonerSurrender(opening,captive).accepted,true);
+ assert.equal(captive.prisoner.guardId,resident.id);
+ assert.equal(resident.demobilizing,true);
+ assert.equal(resident.job,'food');assert.equal(resident.jobLock,true);
+ assert.equal(resident.foodRole,true,'custody must retain the saved Food specialization');
+ assert.ok(step(opening,45,()=>captive.prisoner?.phase==='custody'),info(opening,resident));
+ assert.equal(opening.tribe(0).spears,0);
+
+ delete opening.state.fullAutonomy;
+ const snapshot=encodeGame(opening);validateGameSnapshotForWrite(snapshot);
+ const g=decodeGame(snapshot);g.state.paused=false;
+ g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.dayPhase=()=>.5;g.rebuildWalk();
+ const u=g.state.units.find(person=>person.id===resident.id);
+ const prisoner=g.state.units.find(person=>person.id===captive.id);
+ assert.equal(u.foodRole,true);
+ step(g,8);
+ assert.equal(presentPrisonerGuard(g,prisoner)?.id,u.id);
+ assert.equal(u.militia,true);assert.equal(g.tribe(0).spears,0);
+ const returned=[];
+ g.observeDefenseKit=(action,actor,store)=>()=>{if(action==='return'&&actor.id===u.id)returned.push(store.id);};
+ assert.equal(releasePrisoner(g,prisoner.id),true);
+ const receipt=()=>g.state.simulationEvents?.recent.find(row=>row.kind==='cargo_delivered'&&row.actorId===u.id&&row.resource==='food');
+ assert.ok(step(g,175,()=>!!receipt()),info(g,u));
+ assert.equal(receipt().storeId,hall.id);assert.ok(receipt().amount>0);
+ assert.ok(g.tribe(0).foodLots.berries>0);
+ assert.deepEqual(returned,[hall.id]);assert.equal(g.tribe(0).spears,1);
+ assert.equal(u.job,'food');assert.equal(u.jobLock,true);assert.equal(u.foodRole,true);
+ assert.equal(u.militia,false);assert.equal(u.reserve,undefined);
+ validateGameSnapshotForWrite(encodeGame(g));
+ console.log('Food specialist after custody',JSON.stringify({foodAt:receipt().timeSeconds,food:receipt().amount,spears:g.tribe(0).spears,returned}));
+});
 scenario('a second attack during weapon return keeps one spear in use and the original timber job in Auto',()=>{
  const {g,u}=returningWoodcutter(true);
  const second=raider(g,u.x+4,u.z);

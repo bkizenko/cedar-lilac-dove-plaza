@@ -134,7 +134,7 @@ function interruptForCustody(g:Game,guard:Unit){
  }
  // Custody takes priority while a prisoner is assigned. Keep the deferred
  // cache return and saved work for when the last duty ends.
- const foodRole=guard.foodRole;
+ const foodRole=savedWork?savedWork.foodRole:guard.foodRole;
  const resumeBuilding=guard.constructionQueue&&!guard.constructionQueue.paused;
  g.interruptMission(guard,'defense-return');
  guard.demobilizing=true;
