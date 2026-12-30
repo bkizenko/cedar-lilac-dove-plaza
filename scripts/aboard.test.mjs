@@ -3,6 +3,37 @@ import test from 'node:test';import assert from 'node:assert/strict';
 const R='../src/game/';const {buildField,plainField,rosterOf,beginFight}=await import(R+'battleField.ts'),{ageOfArmies,armyOf}=await import(R+'battleTimes.ts'),D=await import(R+'walkDeck.ts'),S=await import(R+'ships/stations.ts'),A=await import(R+'ships/aboard.ts'),{roomEntry,roomFree,roomSeen,roomStep}=await import(R+'roomPlan.ts'),{SEA_SHIPS}=await import(R+'sea/sandbox.ts'),{ensureNaval}=await import(R+'navalPorts.ts');
 const sea=(kind,n=1,enemy='still')=>{const s=plainField();s.place='sea';s.enemy=enemy;s.armies=[armyOf({[kind]:n},2),armyOf({[kind]:n},2)];s.age=ageOfArmies(s.armies);const g=buildField(s),r=rosterOf(g);beginFight(g,s);return{g,r};};
 const DEEP=SEA_SHIPS.filter(k=>k!=='longCanoe');
+test('below-deck gun work is quiet until a real broadside',async()=>{
+ const {WalkMode}=await import(R+'walkMode.ts');
+ const {armsOf,giveFire,takenInHand,tickSeaWar}=await import(R+'sea/war.ts');
+ const {g,r}=sea('gunShip'),b=g.state.boats.find(q=>q.team===0),foe=g.state.boats.find(q=>q.team!==0);
+ const u=r.mine.find(q=>q.boat?.id===b.id&&q.id!==b.captain),plan=D.holdPlan(g,b);
+ const stock=g.tribe(0).items,ammo=armsOf(b).ammo,real=[],feedback=[];
+ Object.assign(foe,{x:b.x+40,z:b.z});b.facing=0;
+ g.visibleAt=()=>true;takenInHand.add(b);takenInHand.add(foe);
+ g.onSfx=(name,at)=>{if(at?.x===b.x&&at?.z===b.z)real.push(name);};stock[ammo]=3;
+ g.state.time=10;assert.ok(giveFire(g,b));tickSeaWar(g);
+ assert.equal(stock[ammo],2,'an initial real shot starts the reload');
+ assert.deepEqual(real,['cannon']);real.length=0;
+ const walk=new WalkMode({audio:{play:cue=>feedback.push(cue)},presentationNotice:notice=>feedback.push(notice)},
+  {world:()=>g,whole:()=>g,crossed:()=>{}});
+ const gun=plan.things.find(q=>q.k==='gun');
+ const x=gun.x+1,z=gun.z,yaw=Math.PI/2;
+ const work=()=>{
+  const deed=A.deedBelow(g,u,b,plan,x,z,yaw);assert.equal(deed?.act,'fire');
+  const room={plan,x,z,use:deed,doing:{deed,at:deed.takes-.05},foes:[]};
+  walk.belowDeck(u,{yaw},room,{forward:0,strafe:0},.1);assert.equal(room.doing,null);
+ };
+ g.state.time=10.6;work();tickSeaWar(g);
+ assert.deepEqual(feedback,['Loading']);assert.deepEqual(real,[]);assert.equal(stock[ammo],2);
+ feedback.length=0;g.state.time=30;foe.hp=0;work();tickSeaWar(g);
+ assert.deepEqual(feedback,[]);assert.deepEqual(real,[]);assert.equal(stock[ammo],2);
+ foe.hp=1000;foe.x=b.x+40;foe.z=b.z;b.facing=0;g.state.time=32;work();tickSeaWar(g);
+ assert.deepEqual(feedback,[]);assert.deepEqual(real,['cannon']);assert.equal(stock[ammo],1);
+ assert.ok(foe.hp<1000);
+ real.length=0;stock[ammo]=0;g.state.time=45;work();tickSeaWar(g);
+ assert.deepEqual(feedback,[]);assert.deepEqual(real,[]);assert.equal(stock[ammo],0);
+});
 test('the Cog companion keeps feet outside the stair treads',()=>{
  const {g}=sea('cog'),b=g.state.boats.find(boat=>boat.team===0),p=D.holdPlan(g,b);
  const stern=p.d/2;

@@ -152,7 +152,12 @@ export class WalkMode{
  /** Rest, food, arms, guns, pump and boarders. */
  private belowDeck(u:Unit,body:FirstPersonBody,s:NonNullable<WalkMode['inside']>,input:{forward:number;strafe:number},t:number){
   let g=this.host.world(),b=shipOf(g,u);if(!b)return;s.use=deedBelow(g,u,b,s.plan,s.x,s.z,body.yaw);
-  if(s.doing){const d=s.doing;if(input.forward||input.strafe||s.foes.some(f=>f.does!=='fallBack')){s.doing=null;}else{s.use=d.deed;d.at+=t;g=this.host.whole();u=g.state.units.find(o=>o.id===u.id)??u;b=shipOf(g,u)??b;if(d.deed.act==='sleep'){if(restBelow(u,t)>=.999&&d.at>4){s.doing=null;this.e.presentationNotice('Rested',2);}}else if(d.at>=d.deed.takes){s.doing=null;const no=doneBelow(g,u,b,d.deed.act);if(no)this.e.presentationNotice(no,2);else this.e.audio.play(d.deed.act==='arms'?'drop':d.deed.act==='fire'?'fight:gun':'place',{x:u.x,z:u.z});this.host.crossed();}}}
+  if(s.doing){const d=s.doing;if(input.forward||input.strafe||s.foes.some(f=>f.does!=='fallBack')){s.doing=null;}else{s.use=d.deed;d.at+=t;g=this.host.whole();u=g.state.units.find(o=>o.id===u.id)??u;b=shipOf(g,u)??b;if(d.deed.act==='sleep'){if(restBelow(u,t)>=.999&&d.at>4){s.doing=null;this.e.presentationNotice('Rested',2);}}else if(d.at>=d.deed.takes){
+   s.doing=null;const no=doneBelow(g,u,b,d.deed.act);
+   if(no)this.e.presentationNotice(no,2);
+   else if(d.deed.act!=='fire')this.e.audio.play(d.deed.act==='arms'?'drop':'place',{x:u.x,z:u.z});
+   this.host.crossed();
+  }}}
   if(s.foes.length||boarders(g,b).length){g=this.host.whole();u=g.state.units.find(o=>o.id===u.id)??u;b=shipOf(g,u)??b;const hp=u.hp,news=fightBelow(g,u,b,s.plan,s.foes,s.x,s.z,t);s.plan.people=[...s.plan.people.filter(q=>!q.foe),...s.foes];if(news){s.room?.newcomers();this.e.audio.play('fight:roar',{x:u.x,z:u.z});}if(u.hp<hp){this.hurtAt=performance.now();this.kick=.035;}this.host.crossed();}
   else if(s.plan.people.some(q=>q.foe))s.plan.people=s.plan.people.filter(q=>!q.foe);
  }

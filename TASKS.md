@@ -4,6 +4,10 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 30 · A Gun Ship below-deck order only plays a shot on discharge.** Chromium on `520bf20` offered “Take the helm” at the first crew station. From the clear amidships plank, E reached the gun deck. A no-target attempt played a gunshot while all three powder charges remained. The reconciled fix routes the cannon cue through the real naval shot and gives a loading notice during cooldown. The wider ship-walk request stays open.
+
+**Dec 30 · The hunger review can erase a patrol.** On `520bf20`, the native review turned an armed patrol into a worker with a reserve kit. The guard-duty pass then erased the recorded patrol. Coordinated this planner regression via issue #4. The original mature two-town C00 replay and C01 remain open.
+
 **Dec 30 · First-person Iron shows when a seam is full.** On `7753d86`, a full seam still offered “Mine iron,” and a call for help with one place open could detach a paid sled maker. Looking at the seam now shows the current limit before pressing E. Calling for help gives the same reason when the seam is full and uses spare residents when it opens. The original mature C00 replay and C01 remain open.
 
 **Dec 29 · A group order fills only the open Iron places.** On `f785e6f`, a group order with one place left detached a paid sled from its worker and could replace a former defender’s saved Wood job even when someone else took that place. The order now keeps the incumbent crew and assigns only residents who can fit. In a controlled raid replay the same defender returned one spear and, after the group order and strict Continue, delivered 28 timber to the original hall. C00’s mature two-town replay and C01 remain open.

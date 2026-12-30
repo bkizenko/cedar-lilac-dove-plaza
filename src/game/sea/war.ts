@@ -207,7 +207,12 @@ function shoot(g:Game,b:Riverboat,men:Unit[],near:Riverboat|undefined,nd:number,
  const it=g.tribe(b.team).items,powder=b.team===3||(it?.[A.ammo]??0)>=1;if(!powder)return;
  let shot=false;if(near&&nd<=A.reach&&(A.turret||broadsideOn(g,b,near,men))){const d=designOfBoat(g,b.id),t=designOfBoat(g,near.id),k=navalMatchup(d,t,'missile').multiplier;const harm=shotAgainst(b,near)*A.ball*d.missiles*k*(A.low?Math.max(.85,t.armour):t.armour)*(1-.4*nd/A.reach);if(A.low)torpedo(g,b,near,harm);else{hitHull(g,b.team,near,harm,crew.get(near.id)!,b.captain??men[0].id);for(let i=0;i<2;i++)markAt(g,near.x+(roll(g,b.id+i)-.5)*16,g.world.waterY,near.z+(roll(g,b.id+i+9)-.5)*16,2.6,'splash');}shot=true;}
  else if(A.shore){const s=g.state.buildings.filter(s=>s.hp>0&&s.team!==b.team&&foes(g,b.team,s.team)&&(b.war?.kind==='hold'||b.war?.own||s.type==='watchtower'||s.type==='keep')&&dist(s,b)<=A.reach*.8).sort((p,q)=>dist(p,b)-dist(q,b))[0];if(s&&(A.turret||broadsideOn(g,b,s,men))){wreck(g,s,A.shore*designOfBoat(g,b.id).missiles,'ships’ guns brought it down');shot=true;}}
- if(shot){m.guns.set(b.id,now+A.every*pace);seenFiring(b,now);if(!A.low)muzzles(g,b,near&&nd<=A.reach?near:undefined);if(b.team!==3&&it)it[A.ammo]=(it[A.ammo]??0)-1;if(sailInSight(g,b))g.onSfx('collapse',b);}
+ if(shot){m.guns.set(b.id,now+A.every*pace);seenFiring(b,now);if(!A.low)muzzles(g,b,near&&nd<=A.reach?near:undefined);if(b.team!==3&&it)it[A.ammo]=(it[A.ammo]??0)-1;
+  if(sailInSight(g,b)){
+   if(!A.low&&A.ammo!=='battery')g.onSfx('cannon',{x:b.x,z:b.z});
+   else g.onSfx('collapse',b);
+  }
+ }
 }
 /** Catapults on the deck: bolts for the men, stones for the hull (Diodorus 20.49). A few hands work each. */
 function engineShot(g:Game,b:Riverboat,men:Unit[],t:Riverboat,them:Unit[]){
