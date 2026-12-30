@@ -2,6 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {encodeGame,decodeGame,openGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';import {ARMING_CALL_RULES,armingCallStatus,nearStores,tickArmingCall,weaponStockReport,weaponStockText} from '../src/game/armingCall.ts';
 import {defenceThreat,tickAutoDefence} from '../src/game/autoDefence.ts';
 import {lootRuins,tickRuins} from '../src/game/ruinsWorld.ts';
+import {buildingStore} from '../src/game/buildingStores.ts';
 function fixture(){const g=new Game();g.reset(42,10,{size:1040,layout:'pangaea'});g.enterIsland();g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.state.campSites=[{team:0,x:0,z:30}];g.state.units=[];g.state.buildings=[g.makeBld('hut',0,40,0)];for(const k of ['trees','stones','copper','iron','forage','fish','wildlife'])g.state[k]=[];g.state.autoWorkEnabled=false;g.state.conflict='quiet';g.state.visitorTimer=900;g.state.weather='clear';g.state.weatherT=10000;Object.assign(g.tribe(0),{spears:2,bows:1,blades:0});g.rebuildWalk();g.vision.fill(2);return g;}
 function resident(g,x,z=30){const u=g.spawnUnit('worker',x,z,0);u.y=4;u.order='hold';u.jobLock=true;return u;}
 function drive(g,seconds,until=()=>false){const end=g.state.time+seconds;let n=0;while(g.state.time<end&&!until()&&n++<20000){g.state.paused=false;g.step(.1);}assert.deepEqual(g.simulationErrors,[]);}
@@ -240,15 +241,15 @@ test('a caller without a reachable pickup resumes actual Food work',()=>{
  console.log('unreachable muster food',JSON.stringify({actor:walker.id,hall:hall.id,food:receipt().amount,at:receipt().timeSeconds,stock:r.tribe(0).spears}));
  validateGameSnapshotForWrite(encodeGame(r));
 });
-function armPastRuins(){
- const g=fixture(),worker=resident(g,-46),warehouse=g.makeBld('warehouse',-15,30,0);
- warehouse.hp=0;g.state.buildings.push(warehouse);g.world.megaliths=[];
+function armPastRuins(type='warehouse'){
+ const g=fixture(),worker=resident(g,-46),wreck=g.makeBld(type,-15,30,0);
+ wreck.hp=0;g.state.buildings.push(wreck);g.world.megaliths=[];
  g.dayPhase=()=>.5;g.state.raidT=g.state.birthT=g.state.calamityT=1e9;
  Object.assign(g.tribe(0),{spears:1,bows:0,food:4000,foodLots:{provisions:4000}});
  if(g.tribe(0).survival)g.tribe(0).survival.waterLiters=100;
  g.state.forage=[{id:g.id(),kind:'forage',x:17,z:30,y:4,amount:80,maxAmt:80,regenT:0,scale:1,rich:1}];
  g.rebuildWalk();tickRuins(g,5);
- const site=g.state.ruins.sites.find(s=>s.src===warehouse.id);
+ const site=g.state.ruins.sites.find(s=>s.src===wreck.id);
  assert.ok(site);
  g.selectEntity(worker);g.assignJob('food');
  assert.equal(g.callToArms(),0);g.clearSelect();
@@ -338,6 +339,50 @@ test('a newer explicit Food-to-Wood order takes precedence over a legacy salvage
  assert.equal(armingCallStatus(g).waiting,0);
  const r=continueMuster(g),carrier=r.state.units.find(u=>u.id===worker.id);
  assert.deepEqual([carrier.job,carrier.jobLock,carrier.foodRole,carrier.called],['wood',true,undefined,undefined]);
+ assert.equal(r.tribe(0).spears,1);
+});
+function legacyArmWorkshop(bone,cordage){
+ const {g,worker,site}=armPastRuins('workshop'),store=buildingStore(g,site.src,true);
+ store.outputs.bone=bone;store.inputs.cordage=cordage;
+ Object.assign(g.tribe(0).items??={}, {bone:7,cordage:9});
+ worker.x=site.x-2;worker.z=site.z;
+ assert.equal(lootRuins(g,worker),true);
+ assert.deepEqual(worker.itemCargo,{bone,cordage});
+ assert.equal(worker.carry,0);assert.equal(worker.order,'return');assert.equal(worker.called?.foodRole,true);
+ assert.equal(store.outputs.bone,undefined);assert.equal(store.inputs.cordage,undefined);
+ return {g,worker,site};
+}
+for(const [bone,cordage,stillQueued] of [[2,2,false],[.1,.2,true]])test(`legacy Arm workshop salvage ${stillQueued?'with fractional goods and a stale queue':'with mixed goods'} resumes Food`,()=>{
+ const {g,worker,site}=legacyArmWorkshop(bone,cordage);
+ if(!stillQueued)tickArmingCall(g);
+ assert.equal(armingCallStatus(g).waiting,stillQueued?1:0);
+ const r=continueMuster(g),carrier=r.state.units.find(u=>u.id===worker.id),t=r.tribe(0);
+ assert.deepEqual([carrier.order,carrier.recalled,carrier.stationOnArrival,carrier.itemCargo],['return',true,false,{bone,cordage}]);
+ assert.deepEqual([t.items.bone,t.items.cordage],[7,9]);
+ drive(r,45,()=>carrier.itemCargo===undefined);
+ assert.equal(carrier.itemCargo,undefined);
+ assert.ok(Math.abs(t.items.bone-7-bone)<1e-8);
+ assert.ok(Math.abs(t.items.cordage-9-cordage)<1e-8);
+ const depositedAt=r.state.time;
+ const food=()=>r.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===carrier.id&&e.resource==='food');
+ drive(r,220,()=>!!food());
+ console.log('legacy workshop salvage',JSON.stringify({stillQueued,actor:carrier.id,bone,cordage,depositedAt,
+  totalBone:t.items.bone,totalCordage:t.items.cordage,food:food()?.amount,foodAt:food()?.timeSeconds,lock:carrier.jobLock,stock:t.spears}));
+ assert.ok(food()?.amount>0);assert.ok(food().timeSeconds>depositedAt);
+ assert.deepEqual([carrier.job,carrier.jobLock,carrier.foodRole,carrier.called,carrier.militia,t.spears],
+  ['food',true,true,undefined,false,1]);
+ assert.equal(armingCallStatus(r).waiting,0);
+ const final=continueMuster(r),wreck=buildingStore(final,site.src);
+ assert.ok(Math.abs(final.tribe(0).items.bone-7-bone)<1e-8);
+ assert.ok(Math.abs(final.tribe(0).items.cordage-9-cordage)<1e-8);
+ assert.equal(wreck?.outputs.bone??0,0);assert.equal(wreck?.inputs.cordage??0,0);
+});
+test('a legacy workshop load with an unrelated return reason keeps its existing state on Continue',()=>{
+ const {g,worker}=legacyArmWorkshop(2,2);
+ worker.workReason='Material cache full; keeping the carried materials';
+ const r=continueMuster(g),carrier=r.state.units.find(u=>u.id===worker.id);
+ assert.deepEqual(carrier.itemCargo,{bone:2,cordage:2});
+ assert.equal(carrier.called?.foodRole,true);assert.equal(carrier.jobLock,false);assert.equal(carrier.order,'return');
  assert.equal(r.tribe(0).spears,1);
 });
 function cutOffMuster(keepAlternate,blocksEndpoint=true){

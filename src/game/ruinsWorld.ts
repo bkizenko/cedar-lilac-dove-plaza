@@ -85,6 +85,24 @@ export function workshopSalvageUnits(g:Game,site:RuinSite):number{
   .reduce((n,[kind,amount])=>bufferable(kind)?n+(amount??0):n,0),0);
 }
 const WORKSHOP_SALVAGE_UNITS_PER_TRIP=8;
+const WORKSHOP_SALVAGE_PREFIX='Recovered ';
+const WORKSHOP_SALVAGE_SUFFIX=' workshop goods — carrying them home';
+const workshopSalvageReason=(amount:number)=>`${WORKSHOP_SALVAGE_PREFIX}${amount}${WORKSHOP_SALVAGE_SUFFIX}`;
+/** Old saves keep the workshop-haul reason and physical item quantities. */
+export function carriesWorkshopSalvage(u:Unit){
+ const reason=u.workReason;
+ if(u.carry!==0||!u.itemCargo||!reason?.startsWith(WORKSHOP_SALVAGE_PREFIX)||!reason.endsWith(WORKSHOP_SALVAGE_SUFFIX)||
+    u.drill!=null||u.constructionQueue||hasTaskCommitment(u))return false;
+ const reported=Number(reason.slice(WORKSHOP_SALVAGE_PREFIX.length,-WORKSHOP_SALVAGE_SUFFIX.length));
+ if(!Number.isFinite(reported)||reported<=0||reported>WORKSHOP_SALVAGE_UNITS_PER_TRIP||reason!==workshopSalvageReason(reported))return false;
+ let total=0;
+ for(const [kind,amount] of Object.entries(u.itemCargo)){
+  if(!bufferable(kind)||typeof amount!=='number'||!Number.isFinite(amount)||amount<=0)return false;
+  total+=amount;
+ }
+ // The reason uses the remaining trip capacity; summing the same goods can round differently.
+ return total>0&&Math.abs(total-reported)<=1e-8;
+}
 function salvageWorkshopStock(g:Game,u:Unit,site:RuinSite){
  const stocks=salvageStocks(g,site);
  if(!stocks.length||u.militia||u.emergency||u.demobilizing||u.prisoner||u.escortId!==undefined||
@@ -110,7 +128,7 @@ function salvageWorkshopStock(g:Game,u:Unit,site:RuinSite){
  u.order='return';
  site.dugAt=g.state.time;
  g.invalidateRoute(u);
- u.workReason=`Recovered ${WORKSHOP_SALVAGE_UNITS_PER_TRIP-remaining} workshop goods — carrying them home`;
+ u.workReason=workshopSalvageReason(WORKSHOP_SALVAGE_UNITS_PER_TRIP-remaining);
  g.banner(u.workReason,6);
  g.onSfx('drop');
  return true;

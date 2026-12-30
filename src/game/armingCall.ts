@@ -16,6 +16,7 @@ import {onGuardDuty} from './guardDuty';
 import {livePrisonerGuardIds} from './prisonerGuardQueries';
 import {squadOfUnit} from './squads';
 import {underOrder} from './standingOrder';
+import {carriesWorkshopSalvage} from './ruinsWorld';
 /** Call to arms that finishes itself: adults who had to walk to the stores are remembered and take their weapon on arrival,
  * so the player presses Arm once instead of once per trip. Stock is only ever moved from the tribe store to a person. */
 export type ArmingCall={team:number;ids:number[];since:number;until:number};
@@ -134,8 +135,9 @@ function canRecoverArmingWork(g:Game,u:Unit,custody:ReadonlySet<number>){
 }
 function carriesLegacyArmSalvage(u:Unit){
  return u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!u.repatriating&&
-  u.order==='return'&&u.recalled===true&&u.stationOnArrival===false&&u.carry>0&&!!u.carryType&&
-  ['a ruin','an old site','a fallen great work'].some(site=>u.workReason===`Salvage from ${site}: ${u.carry} ${u.carryType}`);
+  u.order==='return'&&u.recalled===true&&u.stationOnArrival===false&&
+  (u.carry>0&&!!u.carryType&&['a ruin','an old site','a fallen great work'].some(site=>u.workReason===`Salvage from ${site}: ${u.carry} ${u.carryType}`)||
+   carriesWorkshopSalvage(u));
 }
 /** Older saves can retain the walk and saved job after the queue was discarded. */
 export function restoreLostArmingCalls(g:Game){
