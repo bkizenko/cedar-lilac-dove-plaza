@@ -27,10 +27,12 @@ const armed=(u:Unit)=>u.militia||!['worker','leader'].includes(u.type);
 const strength=(u:Unit)=>Math.max(.2,u.dmg/10)*Math.min(1,u.hp/Math.max(1,u.maxHp));
 /** Hard and above raise armies faster than raw aggression: 1 at Normal and below, 1.64 at Hard, 3.6 at Apocalypse. */
 export const rivalArmyScale=(g:Game,team:number)=>{const a=rivalDifficulty(g,team).aggression;return a<=1?a:1+(a-1)*1.6;};
+/** However warlike, a people that is in no war keeps two of three grown hands at work. */
+export const PEACE_SHARE=.34;
 export function rivalMilitaryTarget(g:Game,team:number){
  const t=g.tribe(team),pop=g.state.units.filter(u=>u.team===team&&u.hp>0&&adult(g,u)).length;
  // Equipment and training still cost real goods and take an existing adult out of work.
- const base=Math.min(Math.max(0,pop-4),Math.ceil(Math.max(Math.min(3+t.age*2,Math.max(6,Math.ceil(pop*.24))),Math.ceil(pop*(.12+.14*t.aggro+.06*t.tension)))*rivalArmyScale(g,team))+militaryBonus(g,team));
+ const base=Math.min(Math.max(0,pop-4),Math.ceil(Math.max(Math.min(3+t.age*2,Math.max(6,Math.ceil(pop*.24))),Math.ceil(pop*(.12+.14*t.aggro+.06*t.tension)))*rivalArmyScale(g,team))+militaryBonus(g,team),Math.max(6,Math.ceil(pop*PEACE_SHARE)));
  // War footing (rivalInvasion.ts): a society preparing or fighting a campaign arms a larger share of its adults, still keeping two at work.
  return Math.max(base,Math.min(Math.max(0,pop-2),invasionArmyBonus(g,team)));
 }

@@ -820,3 +820,13 @@ Not done: plain words in the deep screens.
 - Quarries have a look for each of the later ages, with the mine mouth in all of them.
 - A caravan guard is not sent home as a worker (it made the save complain).
 - Open: AI armies, AI peoples slower with new buildings than the player's Auto, no plane seen flying in a long run, late start age 7.
+
+## Fifty-third update (late starts at ages 7, 8 and 9)
+
+- Power stations, machine shops, ironworks, brickworks and telegraph offices are laid out by every people on Auto. Before they came only by way of research, so a game begun late never had engines.
+- From the Industrial age on modern works have their own number of sites, apart from huts and pens. The leading AI peoples come to 11 to 14 modern buildings in a year (2 before). One of the two in each run still lags, short of food.
+- Peacetime armies: at most a third of the grown people. Still 28 to 33 in some.
+- Sites are chosen where no trees stand, if there is such ground near.
+- Rails are rolled from worked iron when there is plenty; pig iron is left for engines and dynamos.
+- A beast led away by nomads is no longer shorn at the same time (a save lost its record of the beast).
+- Open: no plane has flown in a late run, since nobody but the player's people builds an airport.

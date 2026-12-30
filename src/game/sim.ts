@@ -6897,6 +6897,7 @@ export class Game {
     // HOUSE1 (BT12-2): fourteen Auto fields filled the 7-36 m ring and left no hut plot; Auto's fields start 14 m out so the inner ring stays for homes and workplaces (shared-routes Auto villages only).
     const ringStart = type === "farm" && team === 0 && this.state.worldOptions?.flowFieldVersion === 1 && this.state.autoWorkEnabled === true && this.popNow(0) >= 12 ? 14 : 6;
     // FAM4: a caller may start the ring search farther out (the nearest valid ring is often walled off by water or a ridge; see findRivalFarmSpot).
+    type Wooded = { x: number; z: number; trees: number; r: number }; let wooded = null as Wooded | null;
     for (let r = Math.max(ringStart, ringFrom ?? 0); r < maxR; r += 2) {
       for (let i = 0; i < 12; i++) {
         const a = Math.random() * Math.PI * 2;
@@ -6909,9 +6910,17 @@ export class Game {
         // AUTO5 / BT9-4: every site keeps its entrance room (a clear gap round it, a wider one between a home and a workplace); shared-routes worlds only.
         if (!spacingClear(this, type, sx, sz) || !placementKeepsEntrances(this, type, sx, sz)) continue;
         if (this.state.mind && mindReserved(this, team, sx, sz, type)) continue; // the planned town wall line and its gate approaches stay clear
-        if (this.placementValid(type, sx, sz, team)) return { x: sx, z: sz };
+        if (!this.placementValid(type, sx, sz, team)) continue;
+        // ground where nothing has to be felled first is worth a few steps more: a site under old trees waits half a year for its first beam
+        if (this.state.worldOptions?.flowFieldVersion !== 1) return { x: sx, z: sz };
+        const d = BUILDINGS[type], hw = d.w / 2 + .5, hd = d.d / 2 + .5; let trees = 0;
+        for (const t of this.state.trees) if (t.amount > 0 && Math.abs(t.x - sx) < hw && Math.abs(t.z - sz) < hd) trees++;
+        if (!trees) return { x: sx, z: sz };
+        if (!wooded || trees < wooded.trees) wooded = { x: sx, z: sz, trees, r: (wooded as Wooded | null)?.r ?? r };
       }
+      if (wooded && r >= wooded.r + 14) break;
     }
+    if (wooded) return { x: wooded.x, z: wooded.z };
     return this.widenedOpenSpot(cx, cz, type, team);
     } finally { finish(); }
   }

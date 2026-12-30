@@ -11,6 +11,8 @@ import {registerProductionPracticeHook,registerStateSanitizer,registerStorageLos
 import {beginProduction,productionIssue,resumeProduction,type ProductionRecipe} from '../production';
 import {buildingCost} from '../construction';
 import {sitesInHand} from '../sitePreparation';
+import {gridOf} from '../ladder/power';
+import {BUILDINGS} from '../constants';
 import {buildingEraIssue} from '../methodGates';
 import {isDependent,reserveSeconds,storedSeconds} from '../settlement';
 import {freshWaterNearby} from '../waterNearby';
@@ -169,15 +171,41 @@ const orders=new Map<number,readonly AgeBldType[]>();
 function newestFirst(age:number):readonly AgeBldType[]{
  if(age<6)return AGE_TYPES;let o=orders.get(age);if(!o){const of=(x:AgeBldType)=>AGE_BUILDINGS[x].age??0;orders.set(age,o=AGE_TYPES.map((x,i)=>[x,i] as const).sort((a,b)=>of(b[0])-of(a[0])||a[1]-b[1]).map(e=>e[0]));}return o;
 }
+/** What everything else of the late ages hangs on: iron, bricks, current, engines. A people that was taught them on the way has them; one that lost them, or began late, builds them like any other house. */
+const BACKBONE:readonly {type:'ironworks'|'powerStation'|'machineShop'|'brickworks'|'telegraphOffice';age:number;need:Need}[]=[
+ {type:'powerStation',age:7,need:c=>c.pop>=20&&(c.it.dynamo??0)>=1},
+ {type:'machineShop',age:7,need:c=>c.pop>=22&&(c.it.copperWire??0)>=3&&gridOf(c.g,c.team).supply>0},
+ {type:'ironworks',age:6,need:c=>c.pop>=20&&((c.it.coke??0)>=4||(c.it.coal??0)>=16)},
+ {type:'brickworks',age:6,need:c=>c.pop>=36&&(c.it.brick??0)<40&&(c.it.clay??0)>=8},
+ {type:'telegraphOffice',age:7,need:c=>c.pop>=45&&(c.it.telegraphSet??0)>=1&&c.done('machineShop')},
+];
+function planBackbone(g:Game,team:number,c:Look):AgeBldType|null{
+ const t=g.tribe(team);if(t.age<6)return null;const camp=g.campOf(team);
+ for(const {type,age,need} of BACKBONE){
+  if(t.age<age||c.has(type)||buildingEraIssue(g,type,team)||!need(c))continue;const cost=buildingCost(type,g,team);
+  if(!g.canAfford(team,cost)||(t.wood||0)-(cost.wood||0)<AGE_PLAN.woodLeft)continue;
+  // whatever runs on current stands where the wires reach
+  const home=type==='machineShop'||type==='telegraphOffice'?g.state.buildings.find(b=>b.team===team&&b.hp>0&&g.finished(b)&&(b.type==='powerStation'||b.type==='reactor'||b.type==='substation'))??camp:camp;
+  const p=g.findOpenSpot(home.x,home.z,type,team);if(!p||!g.placeBuilding(type,p.x,p.z,team))continue;
+  if(team===0)g.banner(`Auto work laid out ${/^[aeiou]/i.test(BUILDINGS[type].name)?'an':'a'} ${BUILDINGS[type].name.toLowerCase()}`,4);
+  return type as unknown as AgeBldType;
+ }
+ return null;
+}
+/** With engines a people builds on more places at once, and sooner after a lean season. */
+const ENGINES={larder:.6,peoplePerSite:32} as const;
+/** Somebody they are at peace with has an airport and nobody to fly to. */
+const awaited=(g:Game,team:number)=>g.tribe(team).age>=7&&g.state.buildings.some(b=>b.type==='airport'&&b.team!==team&&b.team!==3&&b.hp>0&&g.finished(b)&&!g.isFoe(team,b.team))&&!g.state.buildings.some(b=>b.type==='airport'&&b.team===team&&b.hp>0);
 /** Lay out the next building of the later ages that this people needs and can pay for. */
 export function planAgeBuilding(g:Game,team:number):AgeBldType|null{
- const t=g.tribe(team);if(!t?.alive||t.age<1||g.state.ended||!g.state.away&&storedSeconds(g,team)<buildLarder(g.popNow(team)))return null; // without air the works ARE the larder: hunger is a reason to build and work, not to wait
+ const t=g.tribe(team);if(!t?.alive||t.age<1||g.state.ended||!g.state.away&&storedSeconds(g,team)<buildLarder(g.popNow(team))*(t.age>=6?ENGINES.larder:1))return null; // without air the works ARE the larder: hunger is a reason to build and work, not to wait
  const own=g.state.buildings.filter(b=>b.team===team&&b.hp>0);if(!own.some(b=>b.type==='townhall'&&g.finished(b)))return null;
- if(sitesInHand(g,own.filter(b=>!g.finished(b)&&!wallSite(b)&&b.type!=='farm'&&!b.planPaused))>=sitesAtOnce(g.popNow(team)))return null;
+ if(sitesInHand(g,own.filter(b=>!g.finished(b)&&!wallSite(b)&&b.type!=='farm'&&!b.planPaused&&(t.age<6||isAgeBuilding(b.type)||BACKBONE.some(k=>k.type===b.type)))/* huts, pens and kitchens have their own reckoning */)>=(t.age>=6?1+Math.floor(g.popNow(team)/ENGINES.peoplePerSite):sitesAtOnce(g.popNow(team))))return null;
  if(team===0&&!autoMayStartBuilding(g,0))return null;
  const c=look(g,team);if(c.pop<AGE_PLAN.minPop)return null;
+ const first=g.state.away?null:planBackbone(g,team,c);if(first)return first;
  const next=team===0?undefined:ageCostFor(g,t.age+1),camp=g.campOf(team);let wish:Wish|undefined,least=Infinity;
- for(const type of g.state.away?[...AGE_TYPES].sort((a,b)=>Number(b==='dome')-Number(a==='dome')):newestFirst(t.age)){ // without air a bed comes before anything else
+ for(const type of g.state.away?[...AGE_TYPES].sort((a,b)=>Number(b==='dome')-Number(a==='dome')):awaited(g,team)?['airport' as AgeBldType,...newestFirst(t.age)]:newestFirst(t.age)){ // without air a bed comes before anything else
   const home=type==='lighthouse'?own.find(b=>b.type==='dock')??camp:type==='bloomery'?woodedPlace(g,team,camp):type==='pumpHouse'?wetPits(g,team)[0]??camp:isFutureBuilding(type)?MORE_ROWS.home?.(g,team,type,camp):camp;
   if(c.has(type)>=(g.state.away?type==='dome'?99:1+Math.floor(c.pop/16):allowed(c.pop,type))||buildingEraIssue(g,type,team)||!needOf(type)?.(c))continue;
   const place=erasHome(g,team,type);if(place===null||!home)continue;const cost=buildingCost(type,g,team);

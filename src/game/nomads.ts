@@ -61,9 +61,17 @@ function pitch(g:Game,c:Clan,at:P):boolean{
  for(const a of herdOf(g,c)){const pen=roomFor(g,c,a.species)??((p:Building|null)=>p)(put('pen',17,1.2+roll(g,a.id,'fold')*6));if(!pen){if(a.ledBy===undefined){a.hp=0;a.carcass=undefined;}continue;}delete a.ledBy;a.pen=pen.id;a.x=pen.x+(roll(g,a.id,'x')-.5)*pen.w*.6;a.z=pen.z+(roll(g,a.id,'z')-.5)*pen.d*.6;a.y=g.height(a.x,a.z);}
  g.state.walkDirty=true;g.workBoard.reset();return true;
 }
+/** Nobody shears or tames a beast that is on the rope, and no beast is led by somebody who is gone. */
+function letGo(s:Pick<GameState,'units'|'livestock'>){
+ if(!s.livestock?.some(a=>a?.ledBy!==undefined))return;const by=new Map(s.units.map(u=>[u.id,u]));const led=new Set<number>();
+ for(const a of s.livestock){if(a.ledBy===undefined)continue;const u=by.get(a.ledBy);if(!u||u.hp<=0||u.prisoner||!(a.hp>0))delete a.ledBy;else led.add(a.id);}
+ for(const u of s.units){if(u.husbandryWork?.animal!==undefined&&led.has(u.husbandryWork.animal)){delete u.husbandryWork;if(u.order==='hold')u.order='idle';}if(u.tamingWork&&led.has(u.tamingWork.animal)){delete u.tamingWork;if(u.order==='hold')u.order='idle';}}
+}
+registerStateSanitizer('nomads:led',(s:GameState)=>{if(Array.isArray(s.livestock)&&Array.isArray(s.units))letGo(s);});
 /** Everything comes down. The beasts go on a rope behind those who walk. */
 function strike(g:Game,c:Clan){
  const people=folk(g,c.team).filter(u=>!c.caravan?.ids.includes(u.id));let i=0;for(const a of g.state.livestock??[])if(a.team===c.team&&a.hp>0&&people.length)a.ledBy=people[i++%people.length].id;
+ letGo(g.state);
  for(const u of folk(g,c.team))if(u.shelterId)delete u.shelterId;for(const b of [...g.state.buildings])if(b.team===c.team&&b.hp>0){recycleBuildingStore(g,b);b.queue=[];b.hp=0;b.dismantled=true;}g.state.walkDirty=true;g.workBoard.reset();
 }
 function send(g:Game,u:Unit,p:P,why:string,spread=7){const a=u.id*2.4,q=g.nearestWalk(u,p.x+Math.cos(a)*spread,p.z+Math.sin(a)*spread)??p;u.target=null;u.node=null;u.job=null;u.order='move';u.stationOnArrival=undefined;u.tx=q.x;u.tz=q.z;u.workReason=why;g.invalidateRoute(u);}

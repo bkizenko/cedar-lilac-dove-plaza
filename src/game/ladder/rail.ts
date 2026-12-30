@@ -32,7 +32,10 @@ const find=(g:Game,id:number)=>routeCorridors(g).find(c=>c.id===id) as Corridor|
 export const railLaid=(c:Corridor)=>!!c.surface?.rail&&c.surface.rail.progress>=c.surface.rail.need;
 /** Rails and wheels are pig iron first, and worked iron from the store for what is missing. */
 export const railMetal=(g:Game,team:number)=>(((g.tribe(team).items??{}) as Record<string,number|undefined>).pigIron||0)+Math.max(0,Math.floor(g.tribe(team).iron||0));
-export function payRailMetal(g:Game,team:number,n:number){const t=g.tribe(team),it=(t.items??={}) as Record<string,number>,pig=Math.min(n,it.pigIron||0);it.pigIron=(it.pigIron||0)-pig;if(n>pig)g.spend(team,{iron:n-pig});}
+export function payRailMetal(g:Game,team:number,n:number){const t=g.tribe(team),it=(t.items??={}) as Record<string,number>;
+ // plenty of worked iron: that is rolled into rails, and the pig iron is left for engines and dynamos
+ if((t.iron||0)>=n+200){g.spend(team,{iron:n});return;}
+ const pig=Math.min(n,it.pigIron||0);it.pigIron=(it.pigIron||0)-pig;if(n>pig)g.spend(team,{iron:n-pig});}
 /** Why this team may not lay rail on this corridor now, or null. */
 export function railIssue(g:Game,team:number,corridorId:number):string|null{
  if(g.state.ladderE!==1)return'This world has no rail';
