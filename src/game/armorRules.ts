@@ -1,7 +1,7 @@
 /** Adjustable game coefficients; material/load units are not historical kilograms. */
 export const ARMOR_RULES={version:1,maximumAssets:2048,cloth:8,cordage:2,workSeconds:120,loadUnits:2,movementMultiplier:.94,protection:.22,conditionLossPerIncomingDamage:.004,pickupRadius:1.8} as const;
 
-export type ArmorKind='paddedTorso'|'hideCuirass'|'scaleCuirass'|'mail'|'plate'|'vest';
+export type ArmorKind='paddedTorso'|'hideCuirass'|'scaleCuirass'|'mail'|'plate'|'vest'|'helmet'|'shell';
 /** What a soldier wears comes out of what his people have: hides, then cloth, bronze, iron, steel. `protection` is the share of a blow it stops while whole; `pace` how it slows him. Best first. `shot` is how much of that is left against a bullet. */
 export const ARMOR_MAKES={
  sewVest:{kind:'vest',name:'Sew armour vests',workplace:'tailor',inputs:{cloth:4,steel:1},age:8,protection:.36,pace:.95,shot:1.2},
@@ -14,4 +14,7 @@ export const ARMOR_MAKES={
 export type ArmorRecipe=keyof typeof ARMOR_MAKES;
 export const ARMOR_RECIPES=Object.keys(ARMOR_MAKES) as ArmorRecipe[];
 export const isArmorRecipe=(r:string):r is ArmorRecipe=>Object.hasOwn(ARMOR_MAKES,r);
-export const ARMOR_BY_KIND=Object.fromEntries(ARMOR_RECIPES.map(r=>[ARMOR_MAKES[r].kind,ARMOR_MAKES[r]])) as Record<ArmorKind,(typeof ARMOR_MAKES)[ArmorRecipe]>;
+type Worth={name:string;age:number;protection:number;pace:number;shot:number};
+/** Nobody makes these one by one: they come with the soldier. A helmet against splinters; and at the last a hard shell from head to knee. */
+export const ISSUE_ONLY={helmet:{name:'Steel helmet',age:7,protection:.1,pace:1,shot:1.2},shell:{name:'Armour shell',age:10,protection:.4,pace:.97,shot:1.2}} as const satisfies Partial<Record<ArmorKind,Worth>>;
+export const ARMOR_BY_KIND={...Object.fromEntries(ARMOR_RECIPES.map(r=>[ARMOR_MAKES[r].kind,ARMOR_MAKES[r]])),...ISSUE_ONLY} as Record<ArmorKind,Worth>;

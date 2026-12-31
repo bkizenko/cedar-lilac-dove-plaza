@@ -900,3 +900,14 @@ Not done: plain words in the deep screens.
 - Test worlds at year two: player 19 to 38 where not conquered, the other peoples up to 21 to 46 (one had fallen from 9 to 1).
 - One test village still ends at 2 to 5: a neighbour takes its hall. That is war, not hunger.
 - Oil: every well needed oil within 170 m of a hall, so nobody pumped any. With rails 230 m, with lorries 320 m. Late run 4206 at year 1.2: wells in two of three peoples, motor fuel 50 to 70 (was 0 to 2). Logs 250 to 340 (was 32) with the power saws.
+
+## Sixty-first update (30 Dec, evening)
+
+- Elephants: they trampled only at a gallop their legs hardly reach, and under the player's own hand not at all. Now they tread people down at a walk, wide, and in battle go on through a line and out behind (`plough`, `TREAD`; test `elephants`). Set spears hurt them, arrows bring them down slowly. Six against sixty swordsmen: about 25 fallen and 20 fled in a minute (was 18 and 11).
+- Riders: the eye and the hand sit where the rider is drawn (`seatUp`): over the parapet of the tower, on the car, in the saddle. It was 1.3 m up on every mount, inside an elephant.
+- Mounts have a length (`longBodies.ts`, test `long-bodies`): men, horses, chariots and elephants no longer stand inside each other. A chariot is drawn round its middle and comes round at a team's pace.
+- Guns: the right button keeps the aim until pressed again, unless one shot with it held. After one shot with both buttons down it never kept again, so a trackpad could not aim and shoot. Over the shoulder, aiming looks along the sights, and looking up no longer sinks the picture to the belt.
+- Taking a fleeing man in hand steadies him instead of opening the old walking view.
+- Season line without fields speaks of gathering; the idle count stands once.
+- Tanks: taken in hand, a tank was a man with a spear inside the steel, and its troop card was a spear. Now one stands in the hatch (`tankSeat.ts`, test `tank-seat`): W S drive, A D turn the hull, the look turns the turret, click fires, right button zooms; whoever stays before the tracks is run over. Hull and turret are drawn apart for every tank, a shot has flash, smoke and sound, and a shell close by puts people down.
+- Armour by age (`armorIssue.ts`, test `armour-ages`): in the campaign hardly anybody wore any, for each piece had to be made. Now every soldier of every people has the common armour of its age, for looks and against blows: hide, bronze scales, mail, plate, cloth, steel helmet, vest, shell. Better pieces are still made and worn. Raiders are an age behind. The battle page follows the same list where its box is on.

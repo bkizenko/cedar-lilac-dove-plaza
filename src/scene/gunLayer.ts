@@ -1,3 +1,4 @@
+import {CHARIOT_BACK} from '@/game/longBodies';
 import * as T from 'three';
 import type {Game} from '../game/sim';
 import {GUNS,type GunKind} from '../game/guns/rules';
@@ -75,7 +76,7 @@ export class GunLayer{
   for(const p of piles??[])if(p.cart&&(p.team===0||g.visibleAt(p.x,p.z))){const y=g.height(p.x,p.z);this.put('cart',this.mesh('cart',()=>new Shape().wheels(.62,1.02,[0],DARK).box(WOOD,1.7,.14,2.8,0,.78,0).box(WOOD,.09,.45,2.8,-.82,1.05,0).box(WOOD,.09,.45,2.8,.82,1.05,0).box(WOOD,.12,.12,2.2,-.5,.72,2.2).box(WOOD,.12,.12,2.2,.5,.72,2.2).done(),24,this.solid),p.x,y,p.z,.4);
    if(p.arrows>0)this.put('sheaves',this.mesh('sheaves',()=>{const o=new Shape();for(const [x,z] of [[-.45,-.8],[.45,-.7],[-.4,.2],[.42,.3],[0,-.25]])o.box('#a98a55',.42,.62,.42,x,1.2,z).box('#e9e2d0',.38,.14,.38,x,1.57,z).box('#b4472f',.44,.08,.44,x,1.2,z);return o.done();},24,this.solid),p.x,y,p.z,.4);
    if(p.shots>0)this.put('kegs',this.mesh('kegs',()=>{const o=new Shape();for(const [x,h,z] of [[-.4,1.1,.9],[.4,1.1,.9],[-.4,1.1,.1],[.4,1.1,.1],[0,1.62,.5]])o.box('#7a5231',.52,.56,.52,x,h,z).box(IRON,.55,.06,.55,x,h-.14,z).box(IRON,.55,.06,.55,x,h+.14,z);return o.done();},24,this.solid),p.x,y,p.z,.4);}
-  for(const u of g.state.units)if(u.horse==='chariot'&&u.hp>0&&!u.boat&&(u.team===0||g.visibleAt(u.x,u.z)))this.put('chariot',this.mesh('chariot',chariotShape,90,this.solid),u.x,g.travelHeight(u.x,u.z)+Math.abs(Math.sin(u.stride*.9))*.025*Math.min(1,Math.hypot(u.vx,u.vz)/4),u.z,u.facing);
+  for(const u of g.state.units)if(u.horse==='chariot'&&u.hp>0&&!u.boat&&(u.team===0||g.visibleAt(u.x,u.z)))this.put('chariot',this.mesh('chariot',chariotShape,90,this.solid),u.x-Math.sin(u.facing)*CHARIOT_BACK,g.travelHeight(u.x,u.z)+Math.abs(Math.sin(u.stride*.9))*.025*Math.min(1,Math.hypot(u.vx,u.vz)/4),u.z-Math.cos(u.facing)*CHARIOT_BACK,u.facing);
   // lying, raised, leaning on the wall, or on its way back with those who were on it
   for(const l of ladders??[]){const b=g.state.buildings.find(b=>b.id===l.b);if(!b||l.team!==0&&!g.visibleAt(l.x,l.z))continue;const y=g.height(l.x,l.z),gap=Math.hypot(b.x-l.x,b.z-l.z)-.5,high=topOf(b)-y+.7,lean=Math.atan2(gap,high),fell=l.fell===undefined?9:now-l.fell,pitch=l.up<=0?lean:fell<1?lean-(lean+1.5)*fell*fell:-1.5+(lean+1.5)*Math.max(0,1-l.up/WALL_TOP.raiseSeconds);
    this.put('ladder',this.mesh('ladder',()=>{const o=new Shape();for(const x of [-.32,.32])o.box(WOOD,.09,1,.09,x,.5,0);for(let i=1;i<10;i++)o.box(ROPE,.62,.014,.07,0,i/10,0);return o.done();},40,this.solid),l.x,y+.08,l.z,Math.atan2(b.x-l.x,b.z-l.z),1,pitch,Math.hypot(gap,high));}

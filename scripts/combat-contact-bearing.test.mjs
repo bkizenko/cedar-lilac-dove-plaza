@@ -163,7 +163,7 @@ function trial(bearing,withdraw,contactType='strike',late){
 }
 
 test('a native rider strike doubles recovery at a held front and not at the group flank',()=>{
-  const cases=[0,120].flatMap(bearing=>[false,true].map(withdraw=>trial(bearing,withdraw)));
+  const cases=[0,135].flatMap(bearing=>[false,true].map(withdraw=>trial(bearing,withdraw)));
   console.log('native first strikes',JSON.stringify(cases));
   const strikes=cases.map(row=>row.strike);
   for(const strike of strikes)assert.ok(strike&&strike.damage>0);

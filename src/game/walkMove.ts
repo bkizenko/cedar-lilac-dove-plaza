@@ -31,7 +31,7 @@ function open(g:Game,u:Unit,x:number,z:number,lift:number,trunks:readonly Trunk[
 /** One stride of dx,dz. Moves the person and says how far they came. */
 export function stride(g:Game,u:Unit,dx:number,dz:number,lift:number,trunks:readonly Trunk[]):number{
  const all=Math.hypot(dx,dz);if(all<1e-6)return 0;
- const bodies:{x:number;z:number;r:number}[]=[];const big=u.horse==='elephant'&&u.type==='cavalry';/* men on foot do not stop an elephant, and nobody walks through one */eachNear(g,u.x,u.z,all+4,o=>{if(o!==u&&!(big&&o.r<.9))bodies.push({x:o.x,z:o.z,r:(o.r+u.r)*(o.r>1.2||big?.95:o.team!==u.team&&g.isFoe(u.team,o.team)?R.foe:R.friend)});});
+ const bodies:{x:number;z:number;r:number}[]=[];const big=u.horse==='elephant'&&u.type==='cavalry'||u.type==='tank';/* men on foot do not stop an elephant, and nobody walks through one */eachNear(g,u.x,u.z,all+4,o=>{if(o!==u&&!(big&&o.r<.9&&(u.type!=='tank'||g.isFoe(u.team,o.team))))bodies.push({x:o.x,z:o.z,r:(o.r+u.r)*(o.r>1.2||big?.95:o.team!==u.team&&g.isFoe(u.team,o.team)?R.foe:R.friend)});});
  const near=trunks.map(t=>({x:t.x,z:t.z,r:t.r+u.r*.6})).filter(t=>Math.hypot(t.x-u.x,t.z-u.z)<all+t.r+.5),n=Math.max(1,Math.ceil(all/R.piece)),a0=Math.atan2(dx,dz);let gone=0;
  for(let i=0;i<n;i++){
   let moved=false;
@@ -45,7 +45,7 @@ export function stride(g:Game,u:Unit,dx:number,dz:number,lift:number,trunks:read
 export const SHOULDER={back:2.9,side:.62,up:.3,least:.5,air:.28} as const;
 /** Where the picture is taken from when the player looks over the person's shoulder: as far back as nothing stands in the way, never inside ground, wall or trunk. */
 export function shoulderEye(g:Game,eye:{x:number;y:number;z:number},yaw:number,pitch:number,trunks:readonly Trunk[],/** further back behind a big beast */times=1):{x:number;y:number;z:number;back:number}{
- const S={...SHOULDER,back:SHOULDER.back*times},c=Math.cos(pitch),fx=-Math.sin(yaw)*c,fy=Math.sin(pitch),fz=-Math.cos(yaw)*c,rx=Math.cos(yaw),rz=-Math.sin(yaw),walls=g.state.buildings.filter(b=>b.hp>0&&g.solidBuilding(b)&&Math.abs(b.x-eye.x)<b.w+5&&Math.abs(b.z-eye.z)<b.d+5);
+ const S={...SHOULDER,back:SHOULDER.back*times},/* looking up, the picture is still taken from behind the shoulder: it once sank to his belt and looked up his coat */low=Math.min(pitch,.12),c=Math.cos(low),fx=-Math.sin(yaw)*c,fy=Math.sin(low),fz=-Math.cos(yaw)*c,rx=Math.cos(yaw),rz=-Math.sin(yaw),walls=g.state.buildings.filter(b=>b.hp>0&&g.solidBuilding(b)&&Math.abs(b.x-eye.x)<b.w+5&&Math.abs(b.z-eye.z)<b.d+5);
  const shut=(x:number,y:number,z:number)=>{
   if(y<g.travelHeight(x,z)+S.air)return true;
   for(const b of walls)if(Math.abs(x-b.x)<b.w*.5+S.air&&Math.abs(z-b.z)<b.d*.5+S.air&&y<b.y+Math.max(4.5,Math.min(b.w,b.d)*.9))return true;

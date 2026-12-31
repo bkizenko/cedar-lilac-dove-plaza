@@ -1,3 +1,4 @@
+import {partLongBodies} from './longBodies';
 import {drillPace,sawPace} from './deepMines';
 import {calmTurns,restsThisTurn,turnLength} from './calmTurns';
 import {shapeBuilding,shapeUnit} from './shapes';
@@ -5657,6 +5658,7 @@ export class Game {
     const little=CROWD_SHIFT.sway*dt,much=CROWD_SHIFT.slip*dt;for(let i=0;i<us.length;i++){const u=us[i],ox=stood[i*2],oz=stood[i*2+1],dx=u.x-ox,dz=u.z-oz,d=Math.hypot(dx,dz);if(d<1e-6)continue;
       const was=shifted.get(u),back=!!was&&was.x*dx+was.z*dz<0,most=back?little:much;if(was){was.x=was.x*.7+dx;was.z=was.z*.7+dz;}else shifted.set(u,{x:dx,z:dz});
       if(d<=most)continue;const x=ox+dx/d*most,z=oz+dz/d*most;if(this.canStep(u,x,z)){u.x=x;u.z=z;u.y=canoeHeight(this,u,x,z);}}
+    partLongBodies(this,us,dt);
   }
 
   sendSocietyPeace(team:number,partner:number){return dispatchSocietyPeace(this,team,partner);}

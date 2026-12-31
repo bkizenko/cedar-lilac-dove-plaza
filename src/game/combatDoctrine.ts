@@ -2,7 +2,7 @@ import type {Game} from './sim';
 import type {BowLaunch,Unit} from './types';
 import {hasShield} from './arms/shields';
 import {UNITS} from './constants';
-import {wornArmor} from './armor';
+import {bodyArmor} from './armor';
 import {isRouted} from './battleState';
 import {bowStrikeFacts,moments,strikeFacts} from './strike';
 import {BATTLE_RULES} from './battleRules';
@@ -263,8 +263,8 @@ function marchOf(g:Game,gr:FormationGroup):March|undefined{
  marches.set(gr,m);return m;
 }
 export function factsFor(g:Game,u:Unit,ranged:boolean):CombatFacts{
- const gr=formationOf(g,u),a=wornArmor(g,u);
- return {role:unitCombatRole(u),speed:u.speed,armoured:!!a&&a.condition>0,ranged,formation:gr?.kind,cohesion:gr?gr.cohesion*keepsShape(u,gr.kind):0,morale:u.nerve??gr?.morale??1,advancing:u.order==='attackmove'||u.order==='attack',shield:hasShield(u),longReach:u.range>=3.4&&u.range<8||u.make==='long'&&u.range<8,routed:isRouted(u),bite:toolBite(u)};
+ const gr=formationOf(g,u),a=bodyArmor(g,u);
+ return {role:unitCombatRole(u),speed:u.speed,armoured:!!a&&a.condition>0&&a.kind!=='helmet',ranged,formation:gr?.kind,cohesion:gr?gr.cohesion*keepsShape(u,gr.kind):0,morale:u.nerve??gr?.morale??1,advancing:u.order==='attackmove'||u.order==='attack',shield:hasShield(u),longReach:u.range>=3.4&&u.range<8||u.make==='long'&&u.range<8,routed:isRouted(u),bite:toolBite(u)};
 }
 /** One call per hit. Returns 1 with no reasons when the doctrine switch is off or either side is not a person. */
 export function combatMatchup(g:Game,attacker:Unit|{kind:string},target:Unit|{kind:string},strike?:StrikeFacts):Matchup{

@@ -32,7 +32,7 @@ export type RigSlot=Slot|'skin'|'body'|'cloak'|'flag'|'flag2'|'charge'|'team'|'b
 export type RigPart=Part&{slot:RigSlot;/** direct hex colour (people v2); wins over the slot colour */col?:string};
 export type ItemId='spear'|'bow'|'blade'|'axe'|'pick'|'mallet'|'hoe'|'rod'|'standard'|'shield'|'hammer'|'staff'|'sickle'|'flail';
 /** Optional equipment the simulation does not produce yet (helmets and shields arrive with W4/W6); drawn only when owned. */
-export type RigGear=OwnedGear&{helmet?:{kind:'leatherCap'|'bronzeHelm'|'ironHelm'|'greatHelm'|'fieldHelm';condition:number};shield?:{kind:'woodShield'|'hideShield'|'bronzeShield';condition:number}};
+export type RigGear=OwnedGear&{helmet?:{kind:'leatherCap'|'bronzeHelm'|'ironHelm'|'greatHelm'|'fieldHelm'|'steelHelm'|'visorHelm';condition:number};shield?:{kind:'woodShield'|'hideShield'|'bronzeShield';condition:number}};
 
 // ---- Skeleton. Pivots are rest-pose positions in the unit frame; parents give the chain.
 export const RIG_PIVOTS:Record<RigBone,readonly [number,number,number]>={hips:[0,.5,0],spine:[0,.5,0],head:[0,.93,0],armL:[-.235,.86,0],armR:[.235,.86,0],legL:[-.085,.5,0],legR:[.085,.5,0]};
@@ -159,7 +159,7 @@ export function rigOutfit(input:RigInput):RigOutfit{
  }else if(gear.garment)ignored.push('garment with no condition left is not drawn');
  if(gear.armor){if(gear.armor.kind==='paddedTorso'&&gear.armor.condition>0){rendered.armor='paddedTorso';for(const q of armorParts(culture.flag.border as never,rich).map(fromUnit))bones.spine.push(q);bones.spine.push(R('stitch','box',[.2,.22,.03],[0,.58,.2],2));}else ignored.push(`armor kind '${gear.armor.kind}' is not a known asset kind`);}
  const hm=gear.helmet&&gear.helmet.condition>0?gear.helmet:undefined;
- if(hm){rendered.helmet=hm.kind;for(const q of helmetParts(hm.kind==='greatHelm'||hm.kind==='fieldHelm'?'ironHelm':hm.kind,bodyClass==='leader'))bones.head.push(q);}else if(gear.helmet)ignored.push('helmet with no condition left is not drawn');
+ if(hm){rendered.helmet=hm.kind;for(const q of helmetParts(hm.kind==='greatHelm'||hm.kind==='fieldHelm'||hm.kind==='steelHelm'||hm.kind==='visorHelm'?'ironHelm':hm.kind,bodyClass==='leader'))bones.head.push(q);}else if(gear.helmet)ignored.push('helmet with no condition left is not drawn');
  // ---- leader distinction: cloak, circlet, wider stance; the standard is the leader's held item.
  if(type==='leader'){
   bones.spine.push(R('cloak','cone',[.62,.78,.5],[0,.2,-.1],2,[.12,0,0],8),R('cloak','box',[.5,.1,.3],[0,.82,-.02],1),R('trim','cylinder',[.28,.03,.28],[0,1.13,.02],1,undefined,8,undefined),R('metal','box',[.06,.07,.02],[0,1.17,.14],1));

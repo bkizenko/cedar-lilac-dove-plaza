@@ -226,6 +226,7 @@ const ARM:Partial<Record<string,[string,string]>>={archer:['Bow','bow'],ranger:[
 const TOOL_ITEM:Record<string,string|null>={axe:'axe',pick:'pick',hoe:'hoe',sickle:'sickle',spear:'spear',knife:'knife',mallet:'hammer',stick:'club',stone:null,hands:null};
 /** The things this person could take in the hand, in the order of the keys 1 to 9. */
 export function heldThings(g:Game,u:Unit):Held[]{
+ if(u.type==='tank')return[{key:'arm',name:'Tank gun',item:null,on:true}];
  const h=hands.get(u),out=h?.out??true;
  if(u.type==='worker'&&!(u.militia&&u.range>1.8)){
   const age=g.tribe(u.team)?.age??0,all=toolArms(u,age),now=heldTool(u,age);

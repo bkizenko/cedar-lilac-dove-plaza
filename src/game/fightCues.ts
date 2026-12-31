@@ -2,7 +2,7 @@ import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {isRunning} from './running';
 import {unitCombatRole} from './combatDoctrine';
-import {wornArmor} from './armor';
+import {bodyArmor} from './armor';
 import {toolArm} from './toolWeapons';
 import {hasShield} from './arms/shields';
 
@@ -24,9 +24,9 @@ export function blowCue(g:Game,by:Unit|Building|undefined,t:Unit|Building,fronta
  if(!g.visibleAt(t.x,t.z))return;const weapon=by?armOf(by):'club',heavy=by?.kind==='unit'&&unitCombatRole(by)==='mounted';
  if(t.kind!=='unit'){cue(g,'fight:hit',t,{weapon,target:/stone|keep|castle/.test(t.type)?'stone':'wood',heavy});return;}
  const blocked=(t:Unit)=>frontal&&!t.rout&&(hasShield(t)||(t.id+Math.floor(g.state.time*3))%3===0),team=t.team,seen={id:t.id,...(by?{from:{x:by.x,z:by.z}}:{}),...(blocked(t)&&EDGED.has(weapon)&&(g.tribe(t.team)?.age??0)>=3&&(!hasShield(t)||t.id%3===0)?{metal:true}:{})};
- if(weapon==='arrow'){cue(g,'fight:arrow',t,{weapon,target:hasShield(t)&&frontal?'shield':wornArmor(g,t)?'hide':'flesh',team,...seen});return;}
+ if(weapon==='arrow'){cue(g,'fight:arrow',t,{weapon,target:hasShield(t)&&frontal?'shield':bodyArmor(g,t)?'hide':'flesh',team,...seen});return;}
  const stopped=blocked(t);
- cue(g,stopped?'fight:block':'fight:hit',t,{weapon,target:stopped?hasShield(t)?'shield':'wood':wornArmor(g,t)?'hide':'flesh',team,heavy,...seen});
+ cue(g,stopped?'fight:block':'fight:hit',t,{weapon,target:stopped?hasShield(t)?'shield':'wood':bodyArmor(g,t)?'hide':'flesh',team,heavy,...seen});
 }
 export const swingCue=(g:Game,u:Unit)=>{if(u.range>=8){if(armOf(u)==='arrow')cue(g,'fight:bow',u);}else if(due(g,'swing'+u.team,.12))cue(g,'fight:swing',u,{weapon:armOf(u),team:u.team});};
 export const downCue=(g:Game,u:Unit,dead:boolean)=>cue(g,dead?'fight:fall':'fight:hurt',u,{team:u.team,id:u.id});

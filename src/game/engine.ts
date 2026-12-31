@@ -2454,6 +2454,8 @@ export class Engine {
     }catch(error){console.error(error);return false;}
     this.possession={...newPossession(),unitId:unit?.id??null};this.fpSolids={at:-1,list:[],circles:[]};
     const picked=g.selectedUnits(),real=unit&&g.state.units.find(q=>q.id===unit.id);
+    // Taken in hand, a man who was running turns round: he used to be watched from the old walking view instead.
+    if(real?.rout&&real.team===0&&!this.workerHost&&!real.prisoner){delete real.rout;real.nerve=Math.max(real.nerve??0,.5);real.order='idle';}
     if(real&&!this.workerHost&&!real.rout&&(!real.boat||real.boat.phase==='aboard')&&!real.prisoner)this.walk.enter(real,picked);
     this.view.hiddenUnitId=unit?.id??null;if(this.walk.band)g.clearSelect();else this.selectControlled();
     this.keyboard.mode=!this.walk.band;this.moveMode=false;this.drag=null;this.fpEdge=null;this.panDrag=null;this.rotDrag=null;

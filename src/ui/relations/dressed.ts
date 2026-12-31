@@ -1,7 +1,7 @@
 /** A leader of the running game as they really are: their own face, clothes, armour and hall, in the colours their people has earned. */
 import type {Game} from '@/game/sim';
 import {societyRelation} from '@/game/societyRelations';
-import {wornArmor} from '@/game/armor';
+import {bodyArmor} from '@/game/armor';
 import {skinOfTeam} from '@/game/skinState';
 import {societyPaletteCached} from '@/game/palette/society';
 import {earnedHex} from '@/game/palette/rules';
@@ -14,7 +14,7 @@ import {SEASONS} from '@/scene/cultureGrammar';
 import type {Dressed} from './leaderStage';
 import {feelingOf,type Feeling} from './stance';
 export function dressedOf(g:Game,team:number,id?:number):Dressed{
- const earned=societyPaletteCached(g,team),own=skinOfTeam(g.state,team),civ=civForTeam(g.state.seed,team),skin=earnSkin(own?.grammar?own:presetSkin(civ),earned),u=g.state.units.find(x=>x.id===id),a=u?wornArmor(g,u):undefined;
+ const earned=societyPaletteCached(g,team),own=skinOfTeam(g.state,team),civ=civForTeam(g.state.seed,team),skin=earnSkin(own?.grammar?own:presetSkin(civ),earned),u=g.state.units.find(x=>x.id===id),a=u?bodyArmor(g,u):undefined;
  return{skin,look:earnLook(lookOfPeople(own?.grammar?skin:null,civ),earned),era:g.tribe(team)?.age??0,id:id??1000+team,worldSeed:g.state.seed,season:SEASONS[calendar(g).phase]??'summer',teamColor:earnedHex((TEAM_STYLE[team]||TEAM_STYLE[0]).unit,'cloth',earned),
   gear:{garment:u?.garment?{item:u.garment.item,condition:u.garment.condition}:u?undefined:{item:'skinClothes',condition:.8},...(u?.fine?{fine:FINE_HEX[u.fine.cloth]}:{}),...(a?{armor:{kind:a.kind,condition:a.condition}}:{})}};
 }

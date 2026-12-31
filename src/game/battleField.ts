@@ -177,7 +177,7 @@ export function applyTune(g:Game,tune:Tune){
  }
 }
 function raise(g:Game,kind:Exclude<FieldKind,GunKind|AirKind|ShipKind>|'gunner',team:number,x:number,z:number,skill:number,age:number,wear?:number){
- const type:UnitType=kind==='gunner'?kind:bodyOf(kind),u=g.spawnUnit(type,x,z,team),ride=isHorseKind(kind)?HORSES[kind]:undefined,d=ride??UNITS[type];if(ride){u.horse=ride.horse;if(ride.horse==='elephant')u.r=1.7;}if(isMeleeKind(kind))u.make=MELEE[kind].make;
+ const type:UnitType=kind==='gunner'?kind:bodyOf(kind),u=g.spawnUnit(type,x,z,team),ride=isHorseKind(kind)?HORSES[kind]:undefined,d=ride??UNITS[type];if(ride){u.horse=ride.horse;if(ride.horse==='elephant')u.r=1.7;else if(ride.horse==='chariot')u.r=1.2;}if(isMeleeKind(kind))u.make=MELEE[kind].make;
  // The peoples of a village game start with small gifts of their own. Here the same arms are worth the same on both sides.
  u.hp=u.maxHp=Math.round(d.hp*AGE_STAT[age]);u.dmg=d.dmg*AGE_STAT[age];u.range=d.range;u.speed=d.speed;u.rof=d.rof;
  if(type==='arquebusier'||type==='rifleman')takeGun(u,isFirearm(kind)?kind:gunOfAge(type,age),age);

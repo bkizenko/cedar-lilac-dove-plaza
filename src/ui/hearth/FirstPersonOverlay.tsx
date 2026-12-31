@@ -60,7 +60,8 @@ export function WalkOverlay({engine}:{engine:Engine}){
    {v.load&&<small>Carrying {v.load}</small>}
   </section>
   {v.scope&&<div className="hw-walk-scope" aria-hidden="true"/>}
-  {v.gun&&<div className={'hw-walk-gun'+(v.gun.mag<=v.gun.size*.25?' is-low':'')} role="status" aria-label={`${v.gun.mag} rounds in the gun, ${v.gun.spare} more`}><b>{v.gun.mag}</b><span>/ {v.gun.spare}</span>
+  {v.gun&&v.type==='tank'&&<div className="hw-walk-gun" role="status"><small>{v.gun.loading===null?'Loaded':'Loading'}</small></div>}
+  {v.gun&&v.type!=='tank'&&<div className={'hw-walk-gun'+(v.gun.mag<=v.gun.size*.25?' is-low':'')} role="status" aria-label={`${v.gun.mag} rounds in the gun, ${v.gun.spare} more`}><b>{v.gun.mag}</b><span>/ {v.gun.spare}</span>
    {v.gun.loading!==null?<small>Loading<i/></small>:v.gun.mag+v.gun.spare===0?<small>No ammunition</small>:v.gun.size>1&&v.gun.mag<v.gun.size&&v.gun.spare>0?<small><kbd>R</kbd>Reload</small>:null}</div>}
   <ol className="hw-walk-things" aria-label="In the hand">
    {v.things.map((t,i)=><li key={t.key} className={t.on?'is-on':''}><kbd>{i+1}</kbd>{t.name}{t.key==='arm'&&v.arrows!==null&&<small>{v.arrows}</small>}</li>)}

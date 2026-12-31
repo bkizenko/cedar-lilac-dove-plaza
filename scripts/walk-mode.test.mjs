@@ -60,7 +60,7 @@ test('walking slides along a wall and round a trunk and never ends inside one',(
  assert.ok(near>=0,'inside a trunk by '+near);assert.ok(u.x>tree.x+1,`stuck at ${(u.x-tree.x).toFixed(2)}`);
 });
 test('the eye over the shoulder comes forward rather than into the ground',()=>{
- const {g}=field(),x=-60,z=60,eye={x,y:g.height(x,z)+1.6,z};const level=shoulderEye(g,eye,0,0,[]),up=shoulderEye(g,eye,0,1.2,[]);assert.ok(level.back>2.5);assert.ok(up.y>g.height(up.x,up.z)+.2);assert.ok(up.back<level.back);
+ const {g}=field(),x=-60,z=60,eye={x,y:g.height(x,z)+1.6,z};const level=shoulderEye(g,eye,0,0,[]),up=shoulderEye(g,eye,0,1.2,[]);assert.ok(level.back>2.5);assert.ok(up.y>g.height(up.x,up.z)+.2);assert.ok(up.y>eye.y-.4,'looking up it stays behind the shoulder: it used to sink to the belt (round 61)');
  const tree=shoulderEye(g,eye,0,0,[{x:x+.6,z:z+1.5,r:.4}]);assert.ok(tree.back<1.2);
 });
 test('a villager walked by hand keeps the trade and goes back to work; a save made on the way leaves nobody standing for ever',()=>{
