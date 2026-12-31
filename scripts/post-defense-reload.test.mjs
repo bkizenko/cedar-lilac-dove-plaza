@@ -115,19 +115,45 @@ test('an unarmed hostile neighbour cannot pin a post-raid weapon return after re
  assert.ok(drive(g,70,()=>beaten(raider)&&defender.demobilizing===true),describe(g,defender));
  assert.equal(defender.job,'wood');
 
- const civilian=g.spawnUnit('worker',home.x,home.z,1);
+ // Keep the neighbour outside the rival's close-combat reaction radius
+ // while the defender walks into the camp's weapon return radius.
+ const dx=defender.x-home.x,dz=defender.z-home.z;
+ const nearby=Array.from({length:32},(_,i)=>{
+  const angle=i*Math.PI/16;
+  return {x:home.x+22*Math.cos(angle),z:home.z+22*Math.sin(angle)};
+ }).find(p=>{
+  const ahead=Math.max(0,Math.min(1,((p.x-home.x)*dx+(p.z-home.z)*dz)/(dx*dx+dz*dz||1)));
+  return Math.hypot(p.x-home.x-dx*ahead,p.z-home.z-dz*ahead)>18&&
+   g.walkable(p.x,p.z)&&g.workBoard.connected(g,home.x,home.z,p.x,p.z);
+ });
+ assert.ok(nearby,'a reachable neighbour position opposite the return approach');
+ const civilian=g.spawnUnit('worker',nearby.x,nearby.z,1);
  civilian.order='hold';
  g.tribe(1).hostile=true;
  g=checkpoint(g);
  g.state.paused=false;
  const saved=g.state.units.find(u=>u.id===defender.id);
  const neighbour=g.state.units.find(u=>u.id===civilian.id);
+ const civilianHealth=neighbour.hp;
  assert.ok(g.isFoe(saved.team,neighbour.team));
  assert.equal(g.tribe(0).spears,0);
- assert.ok(drive(g,45,()=>!saved.militia&&!saved.demobilizing),describe(g,saved));
+ const nonAttacking=()=>neighbour.type==='worker'&&!neighbour.militia&&!neighbour.emergency&&
+  neighbour.order!=='attack'&&neighbour.order!=='attackmove'&&neighbour.hp===civilianHealth;
+ let weaponReturn;
+ g.observeDefenseKit=(action,actor,drop)=>{
+  if(action==='return'&&actor.id===saved.id)return ()=>{
+   assert.ok(nonAttacking()&&Math.hypot(saved.x-neighbour.x,saved.z-neighbour.z)<25);
+   assert.equal(drop.team,saved.team);
+   assert.equal(weaponReturn,undefined);
+   weaponReturn=g.state.time;
+  };
+ };
+ assert.ok(drive(g,45,()=>{
+  assert.ok(nonAttacking(),describe(g,neighbour));
+  return !saved.militia&&!saved.demobilizing;
+ }),describe(g,saved));
  assert.ok(neighbour.hp>0&&Math.hypot(saved.x-neighbour.x,saved.z-neighbour.z)<25);
- assert.equal(neighbour.type,'worker');
- assert.equal(neighbour.order,'hold');
+ assert.ok(weaponReturn!==undefined,'the actual stock handoff took place beside a passive hostile worker');
  assert.equal(saved.job,'wood');
  assert.equal(saved.jobLock,true);
  assert.equal(g.tribe(0).spears,1);
