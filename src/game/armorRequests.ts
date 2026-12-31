@@ -2,7 +2,8 @@
  * systems. Waiting orders never reserve a worker's time or strip another wearer. */
 import type {Game} from './sim';
 import type {Unit} from './types';
-import {armorEquipIssue,equipArmor,wornArmor,type ArmorAsset} from './armor';
+import {armorEquipIssue,equipArmor,swapArmor,wornArmor,type ArmorAsset} from './armor';
+import {armourWorth} from './armourWorth';
 import {supplyDrops,supplyApproach} from './campAnchor';
 import {connectedForUnit} from './waterTravel';
 import {hasTaskCommitment} from './workCommitments';
@@ -11,9 +12,13 @@ import {onGuardDuty} from './guardDuty';
 import {matchesWorkplace} from './workplaceTypes';
 import {PRODUCTION_RECIPES,ITEM_NAMES,productionIssue,type ItemKind} from './production';
 import {availableInput} from './buildingStores';
-import {ARMOR_RECIPES,isArmorRecipe,type ArmorRecipe} from './armorRules';
+import {ARMOR_MAKES,ARMOR_RECIPES,isArmorRecipe,type ArmorRecipe} from './armorRules';
 
 const next=new WeakMap<Game['state'],number>();
+/** He wears something, and this is clearly the better piece for him. */
+const better=(g:Game,u:Unit,a:ArmorAsset)=>{const w=wornArmor(g,u);return !w||armourWorth(g,u,a.kind)*a.condition>armourWorth(g,u,w.kind)*w.condition+.04;};
+const put=(g:Game,u:Unit,id:number)=>wornArmor(g,u)?swapArmor(g,u.id,id):equipArmor(g,u.id,id).accepted;
+const issueFor=(g:Game,u:Unit,id:number)=>{const issue=armorEquipIssue(g,u.id,id);return wornArmor(g,u)&&issue==='Put away the current armor first'?null:issue;};
 const reply=(accepted:boolean,reason:string)=>({accepted,reason});
 const gap=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 function validPerson(g:Game,u:Unit){return u.hp>0&&!u.prisoner&&!isDependent(g,u)&&u.enslavedFrom===undefined;}
@@ -35,7 +40,7 @@ function approach(g:Game,u:Unit,a:ArmorAsset){
 /** The best armour this people can make now, and where; if nothing can be paid for yet, cloth or hide is waited for. */
 export function armorMakers(g:Game,u:Unit){
  const places=(r:ArmorRecipe)=>g.state.buildings.filter(b=>b.team===u.team&&b.hp>0&&g.finished(b)&&matchesWorkplace(b.type,PRODUCTION_RECIPES[r].workplace)).sort((a,b)=>gap(a,u)-gap(b,u)||a.id-b.id);
- const now=ARMOR_RECIPES.flatMap(r=>{const l=places(r).filter(b=>!productionIssue(g,r,b.id,undefined,false,undefined,true));return l.length?[{recipe:r,places:l}]:[];})[0];
+ const now=[...ARMOR_RECIPES].sort((a,b)=>armourWorth(g,u,ARMOR_MAKES[b].kind)-armourWorth(g,u,ARMOR_MAKES[a].kind)).flatMap(r=>{const l=places(r).filter(b=>!productionIssue(g,r,b.id,undefined,false,undefined,true));return l.length?[{recipe:r,places:l}]:[];})[0];
  return now??{recipe:'sewPaddedArmor' as ArmorRecipe,places:places('sewPaddedArmor')};
 }
 const tailors=(g:Game,u:Unit)=>armorMakers(g,u).places;
@@ -74,7 +79,7 @@ export function reviewArmorRequests(g:Game){
  if(g.state.time<(next.get(g.state)??-1))return;
  next.set(g.state,g.state.time+2);
  const people=g.state.units.filter(u=>u.armorRequested||u.armorCollectId!==undefined);
- const requests=people.filter(u=>u.armorRequested&&validPerson(g,u)&&!wornArmor(g,u));
+ const requests=people.filter(u=>u.armorRequested&&validPerson(g,u)&&(!wornArmor(g,u)||(g.state.armor?.assets??[]).some(a=>spare(g,a,u.team)&&better(g,u,a))));
  const ids=new Set(requests.filter(u=>u.team===0).map(u=>u.id));
  const q=g.state.batchOrders;
  if(q)for(let i=q.length-1;i>=0;i--)if(q[i].armorFor!==undefined&&!ids.has(q[i].armorFor!))q.splice(i,1);
@@ -86,9 +91,9 @@ export function reviewArmorRequests(g:Game){
  const taken=new Set(requests.flatMap(u=>u.armorCollectId===undefined?[]:[u.armorCollectId]));
  for(const u of requests){
   if(u.armorCollectId!==undefined||!canCollect(g,u))continue;
-  const candidates=(g.state.armor?.assets??[]).filter(a=>spare(g,a,u.team)&&!taken.has(a.id)).sort((a,b)=>gap(a.holder,u)-gap(b.holder,u)||b.condition-a.condition||a.id-b.id);
+  const candidates=(g.state.armor?.assets??[]).filter(a=>spare(g,a,u.team)&&!taken.has(a.id)&&better(g,u,a)).sort((a,b)=>armourWorth(g,u,b.kind)*b.condition-armourWorth(g,u,a.kind)*a.condition||gap(a.holder,u)-gap(b.holder,u)||a.id-b.id);
   for(const a of candidates){
-   if(!armorEquipIssue(g,u.id,a.id)){if(equipArmor(g,u.id,a.id).accepted){complete(g,u);taken.add(a.id);break;}}
+   if(!issueFor(g,u,a.id)&&put(g,u,a.id)){complete(g,u);taken.add(a.id);break;}
    if(!approach(g,u,a))continue;
    g.interruptMission(u);u.armorCollectId=a.id;u.order='hold';u.jobLock=true;u.job=null;u.node=null;u.target=null;u.workReason='Walking to collect armor';g.invalidateRoute(u);taken.add(a.id);break;
   }
@@ -110,11 +115,9 @@ export function armorRequestAI(g:Game,u:Unit,dt:number){
  const id=u.armorCollectId;if(id===undefined)return false;
  if(!u.armorRequested||!canCollect(g,u)||u.order!=='hold'){releaseArmorCollection(g,u,'Armor request waiting');return false;}
  const a=g.state.armor?.assets.find(a=>a.id===id);
- if(wornArmor(g,u)){complete(g,u);return false;}
+ if(a&&!better(g,u,a)){complete(g,u);return false;}
  if(!a||!spare(g,a,u.team)){releaseArmorCollection(g,u,'Armor no longer available — waiting');return false;}
- if(!armorEquipIssue(g,u.id,id)){
-  if(equipArmor(g,u.id,id).accepted){complete(g,u);return true;}
- }
+ if(!issueFor(g,u,id)&&put(g,u,id)){complete(g,u);return true;}
  const p=approach(g,u,a);if(!p){releaseArmorCollection(g,u,'No reachable armor entrance — waiting');return false;}
  u.tx=p.x;u.tz=p.z;g.steer(u,dt);u.workReason='Walking to collect armor';return true;
 }

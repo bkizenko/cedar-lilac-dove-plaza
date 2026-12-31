@@ -4,7 +4,7 @@ import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {registerStateSanitizer,registerTickHook,resolveGate} from './extensions';
 import {skinOfTeam} from './skinState';
-import {bodyArmor} from './armor';
+import {wornArmor} from './armor';
 import {UNITS} from './constants';
 export type Make='long'|'curved';
 export const MELEE_KINDS=['longSpear','curvedSword'] as const;
@@ -28,7 +28,7 @@ export const makeReach=(u:Unit)=>heldMake(u)==='long'?R.reach:0;
 export const makePace=(u:Unit)=>{const make=heldMake(u);return make==='long'?R.longPace:make==='curved'?R.curvedPace:1;};
 export function makeBlow(g:Game,u:Unit,t:Unit|Building):number{
  const make=heldMake(u);if(!make)return 1;if(make==='long')return t.kind==='unit'&&Math.hypot(t.x-u.x,t.z-u.z)<R.close?R.closeBlow:R.longBlow;
- return R.curvedBlow*(t.kind==='unit'&&bodyArmor(g,t)?R.curvedOnArmour:1);
+ return R.curvedBlow*(t.kind==='unit'&&wornArmor(g,t)?R.curvedOnArmour:1);
 }
 /** Peoples whose smiths curve the blade: the same ones it is drawn curved for (scene/itemStyle.ts). */
 export const curves=(g:Game,team:number)=>/steppan|sandrill|vedara/.test(skinOfTeam(g.state,team)?.id??'');

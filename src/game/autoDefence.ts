@@ -2,14 +2,12 @@ import {FIRST_YEARS,breadFirst} from './firstYears';
 import {placeInPlan} from './mind/ahead';
 import {collectedWaterDemand,emergencyWaterHand,SURVIVAL_RULES} from './survivalNeeds';
 import {sharedAuto} from './autoScope';
-import {ARMOR_BY_KIND,ARMOR_MAKES,isArmorRecipe} from './armorRules';
-import {armorMakers} from './armorRequests';
 import {peacefulFrontierVisitor} from './frontierRaids';
 import {governsItself,warUnderWay} from './warLead';
+import {awaitsArmour} from './armourers';
 import {strategyOf} from './strategy/state';
 import {enableCombatDoctrine} from './combatDoctrine';
 import {mountIssue,mountRider} from './siege/riding';
-import {bodyArmor,equipArmor,wornArmor,armorEquipIssue} from './armor';
 import {beginProduction,productionIssue} from './production';
 import {unrestOf} from './rulersRuntime';
 import {assignGuardDuty,dutyOf,assignTowerGuard,gatePosts,releaseGuardDuty,guardThreat} from './guardDuty';
@@ -487,14 +485,13 @@ export function reviewStandingGuard(g:Game){
    let training=liveGuards.filter(u=>u.drill!=null).length;
    for(const u of liveGuards){
     if(danger.length&&u.drill!=null){delete u.drill;delete u.drillHall;delete u.drillField;u.jobLock=false;u.order='hold';training--;}
-    if(u.emergency||u.target||u.resting||u.recalled||u.drill!=null||hasTaskCommitment(u)||u.selected||u.jobLock||u.carry)continue;
+    if(u.emergency||u.target||u.resting||u.recalled||u.armorCollectId!==undefined||!danger.length&&awaitsArmour(g,u)||u.drill!=null||hasTaskCommitment(u)||u.selected||u.jobLock||u.carry)continue;
     // Old empire saves may have every standing guard assigned to the capital.
     // Re-home only their automatic standing watch; manually assigned posts
     // are never promoted into this group by the new recruitment rules.
     const previous=dutyOf(g,u);
     if(previous&&(Math.hypot(previous.x-hall.x,previous.z-hall.z)>100||previous.kind==='patrol'&&!previous.route?.length))releaseGuardDuty(g,u.id);
     if(u.packAnimal?.species==='horse'&&!mountIssue(g,u))mountRider(g,u.id);
-    if(!wornArmor(g,u)){const has=bodyArmor(g,u),a=s.armor?.assets.find(a=>a.team===team&&a.holder.kind==='cache'&&(!has||ARMOR_BY_KIND[a.kind].protection>ARMOR_BY_KIND[has.kind].protection)&&!armorEquipIssue(g,u.id,a.id));if(a)equipArmor(g,u.id,a.id);}
     // Never erase the post on contact: it is the persisted return leash.
     if(danger.length&&nearby(u)&&dutyOf(g,u)?.kind!=='tower'){
      const enemy=danger.filter(e=>g.workBoard.connected(g,u.x,u.z,e.x,e.z)).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];
@@ -514,10 +511,6 @@ export function reviewStandingGuard(g:Game){
    if(!danger.length&&ready>=180&&training<2&&barracks.length&&liveGuards.length>=4){
     const trainee=liveGuards.filter(u=>dutyOf(g,u)?.kind==='patrol'&&!u.selected&&!u.target&&!u.emergency&&!u.resting&&!u.jobLock&&!hasTaskCommitment(u)&&!u.carry&&u.drill==null).sort((a,b)=>(a.combatXP??0)-(b.combatXP??0)||a.id-b.id)[0];
     if(trainee){const yard=barracks.find(b=>!!g.interactionSpot(trainee,b));if(yard){releaseGuardDuty(g,trainee.id);trainee.drill=0;trainee.drillHall=yard.id;trainee.order='hold';trainee.jobLock=true;}}
-   }
-   const wants=(u:Unit)=>{if(wornArmor(g,u))return false;const has=bodyArmor(g,u);return !has||ARMOR_BY_KIND[ARMOR_MAKES[armorMakers(g,u).recipe].kind].protection>ARMOR_BY_KIND[has.kind].protection;};
-   if(ready>=240&&liveGuards.some(u=>wants(u))&&!s.production?.projects.some(p=>p.team===team&&isArmorRecipe(p.recipe)&&!['complete','lost'].includes(p.phase))){
-    const make=armorMakers(g,liveGuards.find(u=>wants(u))!),site=make.places.find(b=>Math.hypot(b.x-hall.x,b.z-hall.z)<=100);if(site){const hand=local.find(u=>u.type==='worker'&&!u.standingGuard&&free(u)&&u.job!=='food'&&!u.foodRole&&!productionIssue(g,make.recipe,site.id,u.id));if(hand)beginProduction(g,make.recipe,site.id,hand.id);}
    }
   }
   if(missing&&ready>=180)craftWeapons(g,team,armedNow(g,team)+missing,false);

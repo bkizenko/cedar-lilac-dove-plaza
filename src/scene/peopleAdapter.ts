@@ -23,7 +23,7 @@ import type * as THREE from 'three';
 import {workPresentation} from '../game/workPose';
 import {clipForWorkAnim} from '../game/workCues';
 import type {ClipId} from './animationClips';
-import {bodyArmor} from '../game/armor';
+import {wornArmor} from '../game/armor';
 import {farmToolCondition} from '../game/farmTools';
 import {itemEraForAge,FARM_TOOL_ERA} from './itemRegistry';
 import {armorAffiliationColor} from '../game/societyIdentity';
@@ -85,7 +85,7 @@ export class PeopleAdapter{
    identity:team=>{let id=identities.get(team);if(id)return id;const earned=societyPaletteCached(g,team),uniform=battleColours.get(g)?.[team];id={culture:this.culture(g,team),teamColor:uniform??earnedHex((TEAM_STYLE[team]||TEAM_STYLE[0]).unit,'cloth',earned),affiliation:uniform??armorAffiliationColor(g,team),...(uniform?{uniform}:{}),...(this.v1?{}:{look:earnLook(lookOfPeople(earnSkin(skinOfTeam(g.state,team),earned),civForTeam(g.state.seed,team)),earned)})};identities.set(team,id);return id;},
    roleOf:u=>{const unit=u as unknown as Unit;const recipe=this.projects.get(u.id)?.recipe;
     return roleOf({type:unit.type,bodyClass:bodyClassFor(u as unknown as UnitLike,g.state.time),farming:!!unit.farmTool,hunting:unit.searchJob==='hunt',recipe,scouting:!!unit.scoutProvisions,trading:unit.caravanRoute!==undefined||!!unit.tradeCargoPending});},
-   gearOf:u=>{const unit=u as unknown as Unit,gear:RigGear={};if(unit.garment)gear.garment={item:unit.garment.item,condition:Math.min(unit.garment.condition,unit.militia?.35+.65*looksOf(unit,'armour'):1)};if(unit.fine)gear.fine=FINE_HEX[unit.fine.cloth];const a=bodyArmor(g,unit);if(a){gear.armor={kind:a.kind,condition:a.condition};const h=({scaleCuirass:'bronzeHelm',mail:'ironHelm',plate:unit.type==='cavalry'&&(g.tribe(unit.team)?.age??0)<5?'greatHelm':'ironHelm',vest:'fieldHelm',helmet:'steelHelm',shell:'visorHelm'} as const)[a.kind as 'mail'];if(h)gear.helmet={kind:h,condition:a.condition};}if(hasShield(unit)&&(g.tribe(unit.team)?.age??0)<7)gear.shield={kind:unit.shield!.kind,condition:unit.shield!.condition};return gear;},
+   gearOf:u=>{const unit=u as unknown as Unit,gear:RigGear={};if(unit.garment)gear.garment={item:unit.garment.item,condition:Math.min(unit.garment.condition,unit.militia?.35+.65*looksOf(unit,'armour'):1)};if(unit.fine)gear.fine=FINE_HEX[unit.fine.cloth];const a=wornArmor(g,unit);if(a){gear.armor={kind:a.kind,condition:a.condition};const h=({scaleCuirass:'bronzeHelm',mail:'ironHelm',plate:unit.type==='cavalry'&&(g.tribe(unit.team)?.age??0)<5?'greatHelm':'ironHelm',vest:'fieldHelm',helmet:'steelHelm',shell:'visorHelm'} as const)[a.kind as 'mail'];if(h)gear.helmet={kind:h,condition:a.condition};}if(hasShield(unit)&&(g.tribe(unit.team)?.age??0)<7)gear.shield={kind:unit.shield!.kind,condition:unit.shield!.condition};return gear;},
    // the real state of what is in hand: a farm tool brings its own era and wear (the simulation tracks both); everything else takes the society's age
    heldOf:(u,item)=>{const unit=u as unknown as Unit,ageEra=itemEraForAge(g.state.age);
     if((unit.militia||unit.type!=='worker')&&['spear','blade','bow','axe','shield'].includes(item as string))return {era:itemEraForAge(g.tribe(unit.team)?.age??g.state.age),condition:item==='shield'?Math.min(unit.shield?.condition??1,looksOf(unit,'shield')):looksOf(unit,'weapon')};

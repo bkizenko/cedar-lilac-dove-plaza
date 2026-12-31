@@ -1,3 +1,4 @@
+import {tickArmourers} from './armourers';
 import {partLongBodies} from './longBodies';
 import {drillPace,sawPace} from './deepMines';
 import {calmTurns,restsThisTurn,turnLength} from './calmTurns';
@@ -7501,7 +7502,7 @@ export class Game {
         tickArmorRepairs(this);
         tickGarmentRepairs(this);
         if(Math.floor(this.state.time/5)!==Math.floor((this.state.time-sdt)/5))updateStoneStages(this);
-        reviewArmorRequests(this);
+        reviewArmorRequests(this);tickArmourers(this);
         serveBatchOrders(this);
         tickProduction(this,sdt);
         tickWildCraft(this,sdt);

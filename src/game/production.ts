@@ -31,7 +31,7 @@ import {climateAt} from './ecology';
 import {DAIRY_RULES,newDairyBatch,advanceDairy,validDairyBatch,validDairyRecovery,type DairyBatch} from './dairy';
 import {SHEEP_RULES} from './sheep';
 import {ARMOR_RULES} from './armorRules';
-import {ARMOR_MAKES,isArmorRecipe} from './armorRules';
+import {ARMOR_MAKES,armorSeconds,isArmorRecipe} from './armorRules';
 import {armorStoredUnits,armorDeliveryIssue,deliverProducedArmor} from './armor';
 import{inheritedCacheCapacity}from'./communityCaches';
 import{validHandoverProvenance}from'./communityHandoverValidation';
@@ -103,12 +103,14 @@ export const PRODUCTION_RECIPES={
  brewBeer:recipe({name:'Brew malt beer',workplace:'hearth',inputs:{pottery:1,greenMalt:BREWING_RULES.stages.beer.greenMalt},wood:BREWING_RULES.stages.beer.wood,water:BREWING_RULES.stages.beer.water,workSeconds:BREWING_RULES.stages.beer.preparationSeconds,outputs:{},food:BREWING_RULES.stages.beer.food,foodKind:'beer',preservation:'brewing',exposureSeconds:BREWING_RULES.stages.beer.exposureSeconds}),
  strainCulturedCurd:recipe({name:'Set and strain cultured curd',workplace:'hearth',inputs:{pottery:2,cloth:1},foodInputs:{fermentedMilk:3},wood:0,water:CURD_RULES.waterLiters,workSeconds:CURD_RULES.preparationSeconds,outputs:{},food:0,foodOutputs:{freshCurd:1,whey:1},preservation:'curds',exposureSeconds:CURD_RULES.drainSeconds}),
  fermentMilk:recipe({name:'Ferment milk in a vessel',workplace:'hearth',inputs:{pottery:1},foodInputs:{milk:DAIRY_RULES.milkPerBatch},wood:1,water:1,workSeconds:DAIRY_RULES.preparationSeconds,outputs:{},food:DAIRY_RULES.foodPerBatch,foodKind:'fermentedMilk',preservation:'dairy',exposureSeconds:DAIRY_RULES.fermentSeconds}),
- sewPaddedArmor:recipe({name:ARMOR_MAKES.sewPaddedArmor.name,workplace:'tailor',inputs:ARMOR_MAKES.sewPaddedArmor.inputs,wood:0,water:0,workSeconds:ARMOR_RULES.workSeconds,outputs:{paddedArmor:1},food:0}),
- sewHideArmor:recipe({name:ARMOR_MAKES.sewHideArmor.name,workplace:'tailor',inputs:ARMOR_MAKES.sewHideArmor.inputs,wood:0,water:0,workSeconds:ARMOR_RULES.workSeconds,outputs:{paddedArmor:1},food:0}),
- lashScales:recipe({name:ARMOR_MAKES.lashScales.name,workplace:'forge',inputs:ARMOR_MAKES.lashScales.inputs,wood:0,water:0,workSeconds:ARMOR_RULES.workSeconds,outputs:{paddedArmor:1},food:0}),
- linkMail:recipe({name:ARMOR_MAKES.linkMail.name,workplace:'forge',inputs:ARMOR_MAKES.linkMail.inputs,wood:0,water:0,workSeconds:ARMOR_RULES.workSeconds,outputs:{paddedArmor:1},food:0}),
- sewVest:recipe({name:ARMOR_MAKES.sewVest.name,workplace:'tailor',inputs:ARMOR_MAKES.sewVest.inputs,wood:0,water:0,workSeconds:ARMOR_RULES.workSeconds,outputs:{paddedArmor:1},food:0}),
- forgePlate:recipe({name:ARMOR_MAKES.forgePlate.name,workplace:'forge',inputs:ARMOR_MAKES.forgePlate.inputs,wood:0,water:0,workSeconds:ARMOR_RULES.workSeconds,outputs:{paddedArmor:1},food:0}),
+ sewPaddedArmor:recipe({name:ARMOR_MAKES.sewPaddedArmor.name,workplace:'tailor',inputs:ARMOR_MAKES.sewPaddedArmor.inputs,wood:0,water:0,workSeconds:armorSeconds('sewPaddedArmor'),outputs:{paddedArmor:1},food:0}),
+ sewHideArmor:recipe({name:ARMOR_MAKES.sewHideArmor.name,workplace:'tailor',inputs:ARMOR_MAKES.sewHideArmor.inputs,wood:0,water:0,workSeconds:armorSeconds('sewHideArmor'),outputs:{paddedArmor:1},food:0}),
+ lashScales:recipe({name:ARMOR_MAKES.lashScales.name,workplace:'forge',inputs:ARMOR_MAKES.lashScales.inputs,wood:0,water:0,workSeconds:armorSeconds('lashScales'),outputs:{paddedArmor:1},food:0}),
+ linkMail:recipe({name:ARMOR_MAKES.linkMail.name,workplace:'forge',inputs:ARMOR_MAKES.linkMail.inputs,wood:0,water:0,workSeconds:armorSeconds('linkMail'),outputs:{paddedArmor:1},food:0}),
+ sewVest:recipe({name:ARMOR_MAKES.sewVest.name,workplace:'tailor',inputs:ARMOR_MAKES.sewVest.inputs,wood:0,water:0,workSeconds:armorSeconds('sewVest'),outputs:{paddedArmor:1},food:0}),
+ stampHelmet:recipe({name:ARMOR_MAKES.stampHelmet.name,workplace:'forge',inputs:ARMOR_MAKES.stampHelmet.inputs,wood:0,water:0,workSeconds:armorSeconds('stampHelmet'),outputs:{paddedArmor:1},food:0}),
+ castShell:recipe({name:ARMOR_MAKES.castShell.name,workplace:'forge',inputs:ARMOR_MAKES.castShell.inputs,wood:0,water:0,workSeconds:armorSeconds('castShell'),outputs:{paddedArmor:1},food:0}),
+ forgePlate:recipe({name:ARMOR_MAKES.forgePlate.name,workplace:'forge',inputs:ARMOR_MAKES.forgePlate.inputs,wood:0,water:0,workSeconds:armorSeconds('forgePlate'),outputs:{paddedArmor:1},food:0}),
  threshCerealHand:recipe({name:'Hand-thresh cereal sheaves',workplace:'hearth',inputs:{grainSheaves:CEREAL_RULES.rawBatch},wood:0,water:0,workSeconds:CEREAL_RULES.handThreshSeconds,outputs:{roughGrain:CEREAL_RULES.roughBatch,straw:CEREAL_RULES.strawPerBatch},food:0}),
  winnowCerealHand:recipe({name:'Hand-winnow threshed grain',workplace:'hearth',inputs:{roughGrain:CEREAL_RULES.roughBatch},wood:0,water:0,workSeconds:CEREAL_RULES.handWinnowSeconds,outputs:{chaff:CEREAL_RULES.chaffPerBatch},food:CEREAL_RULES.cleanGrainPerBatch*(1-CEREAL_RULES.seedFraction),foodKind:'grain'}),
  threshCerealFloor:recipe({name:'Thresh cereal on a prepared floor',workplace:'threshingFloor',inputs:{grainSheaves:CEREAL_RULES.rawBatch},wood:0,water:0,workSeconds:CEREAL_RULES.floorThreshSeconds,outputs:{roughGrain:CEREAL_RULES.roughBatch,straw:CEREAL_RULES.strawPerBatch},food:0}),

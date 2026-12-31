@@ -1,4 +1,4 @@
-/** What a soldier is given with his arms: the common armour of his people's age, for every people alike. Better pieces are made (armorRules.ts) and worn in place of it.
+/** What the troops of each age commonly wore, for the battle page. In the village every piece is made (armourers.ts).
  *  Hide, then bronze scales, mail, plate; bare cloth once powder made metal useless; a steel helmet, a vest, and at the last a shell. */
 import type {Unit} from './types';
 import type {ArmorKind} from './armorRules';
@@ -14,5 +14,3 @@ export const ISSUE:readonly Worn[]=[{},
  {spear:'mail',blade:'mail',bow:'paddedTorso',light:'paddedTorso',horse:'plate',knight:'plate',chariot:'mail',crew:'paddedTorso'},
  {spear:'plate',blade:'plate',bow:'paddedTorso',horse:'plate',knight:'plate'},
  {},all('helmet'),all('vest'),all('vest'),all('shell')];
-/** Raiders wear what others wore an age before. */
-export const issueFor=(u:Unit,age:number):ArmorKind|undefined=>u.type==='worker'||u.type==='leader'||u.type==='tank'||u.prisoner?undefined:ISSUE[Math.max(0,Math.min(ISSUE.length-1,(u.team===3?age-1:age)|0))][armourRole(u)];

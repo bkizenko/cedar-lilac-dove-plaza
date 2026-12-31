@@ -7,7 +7,7 @@ import {draftCartCapacity} from '../game/draftCart';
 import {toolmakingPracticeRate} from "../game/crafting";
 import {packCapacityMultiplier} from '../game/packAnimalState';
 import {siegeRamCarriedMaterials} from '../game/siegeRam';
-import {bodyArmor} from '../game/armor';
+import {wornArmor} from '../game/armor';
 import {ARMOR_BY_KIND} from '../game/armorRules';
 import type { Unit } from '../game/types';
 import { personName, predisposition } from '../game/people';
@@ -67,7 +67,7 @@ export function ResidentInventory({ residents, game }: { residents: Unit[]; game
       if (resident.basket) equipped.push('Woven basket');
       if (resident.waterVessel) equipped.push('Water vessel');
       if (resident.haulage) equipped.push(resident.haulage === 'pack' ? (resident.packAnimal?`${resident.draftCart?'Draft':'Pack'} ${resident.packAnimal.species??'goat'} · capacity ×${(draftCartCapacity(resident)??packCapacityMultiplier(resident)).toFixed(2)}`:'Pack harness · no animal') : resident.haulage);
-      const armor=game&&bodyArmor(game,resident);if(armor)equipped.push(`${ARMOR_BY_KIND[armor.kind].name.replace(/^(Sew|Lash|Link|Hammer)( a)? /,'').replace(/^./,c=>c.toUpperCase())} (${Math.round(armor.condition*100)}%)`);
+      const armor=game&&wornArmor(game,resident);if(armor)equipped.push(`${ARMOR_BY_KIND[armor.kind].name.replace(/^(Sew|Lash|Link|Hammer|Stamp|Press)( an?)? /,'').replace(/^./,c=>c.toUpperCase())} (${Math.round(armor.condition*100)}%)`);
       if (resident.garment) equipped.push(`${ITEM_NAMES[resident.garment.item]} (${Math.round(resident.garment.condition * 100)}%)`);
       if (resident.spareGarment) carried.push(`Spare ${ITEM_NAMES[resident.spareGarment.item]}`);
       // pictures of the real equipment: each icon is that item's own model in this society's skin, in its age's material and real condition
