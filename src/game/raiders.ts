@@ -23,6 +23,7 @@ import { applyForagePressure,harvestWildPlant,wildPlantsEnabled } from "./ecolog
 import { mulberry32 } from "./rng";
 import { findPath } from "./navigation";
 import {queueStandDown,withdrawingRaider,canReturnAfterDefense} from './demobilization';
+import {underOrder} from './standingOrder';
 import {MIN_RAID_PARTY,raidPartyViable} from './raidParty';
 import {raidWarAblaze} from './raidWar';
 import {raidChaosAI,tooBusyToAnswer} from './raidChaos';
@@ -72,8 +73,9 @@ export function finishSeaRaid(g:Game){
  if(leaving.length&&campaign.loss===0)g.banner(leaving.every(u=>u.seaRaid?.plan?.intent==='scout')?'The scouts have seen enough and turn for home.':'The raiders turn for home.',6);
  for(const u of g.state.units){
   if(u.team!==0||!canReturnAfterDefense(g,u)||u.demobilizing)continue;
-  // Alarm expiry restores the saved post. Actual loans still go back to stock.
-  if(hasSavedDefensePost(u)||!u.emergency&&explicitArmedOrder(g,u))continue;
+  // The final target can be cleared before the command executor resumes its
+  // ordered advance or post. Those saved orders still own the unit.
+  if(underOrder(u)||u.playerTactical||hasSavedDefensePost(u)||!u.emergency&&explicitArmedOrder(g,u))continue;
   if(supplyDrops(g,0).some(b=>Math.hypot(u.x-b.x,u.z-b.z)<60))queueStandDown(g,u,true);
  }
  const hungry=g.tribe(0).food<foodDemand(g)*120;
