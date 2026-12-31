@@ -410,7 +410,9 @@ scenario('a temporary prisoner guard keeps the loan through Continue and deliver
  assert.equal(u.job,'wood');assert.equal(u.jobLock,true);assert.equal(troop.type,'spearman');
  console.log(JSON.stringify({releasedAt,woodAt:receipt.timeSeconds,wood:receipt.amount,spears:g.tribe(0).spears}));
 });
-scenario('a replacement guard keeps custody while the former defender regains Work and delivers timber after Continue',()=>{
+for(const releaseTarget of [false,true])scenario(releaseTarget
+ ?'distant relief keeps the other prisoner guarded when its first destination is released'
+ :'a replacement guard keeps custody while the former defender regains Work and delivers timber after Continue',()=>{
  const {g:opening,u:resident,hall}=returningWoodcutter();
  const troop=opening.spawnUnit('spearman',resident.x+1,resident.z+2,0);
  const first=opening.spawnUnit('worker',troop.x+1,troop.z+1,1);
@@ -419,6 +421,14 @@ scenario('a replacement guard keeps custody while the former defender regains Wo
  for(const captive of [first,last])assert.equal(acceptPrisonerSurrender(opening,captive).accepted,true);
  for(const captive of [first,last])assert.equal(opening.guardPrisoner(captive.id,resident.id).accepted,true);
  assert.ok(step(opening,45,()=>[first,last].every(captive=>captive.prisoner?.phase==='custody')),info(opening,resident));
+
+ // This troop took the original surrender at close range. Walk it to a real
+ // distant post first so relief must approach through the simulation.
+ const post={x:hall.x+42,z:hall.z+15};
+ assert.ok(opening.walkable(post.x,post.z)&&opening.workBoard.connected(opening,troop.x,troop.z,post.x,post.z));
+ opening.clearSelect();opening.selectEntity(troop);opening.issueMove(post.x,post.z);opening.clearSelect();
+ assert.ok(step(opening,35,()=>troop.order==='hold'&&Math.hypot(troop.x-post.x,troop.z-post.z)<2),info(opening,troop));
+ assert.ok([first,last].every(captive=>presentPrisonerGuard(opening,captive)?.id===resident.id));
 
  const initialDistance=Math.hypot(last.x-troop.x,last.z-troop.z);
  assert.ok(initialDistance>18);
@@ -442,21 +452,50 @@ scenario('a replacement guard keeps custody while the former defender regains Wo
  assert.equal(g.snapshot().workerSelected,0,'custody still owns the defender while relief is distant');
  assert.equal(captives[0].prisoner.reliefGuardId,guard.id);
  assert.ok(captives.every(captive=>presentPrisonerGuard(g,captive)?.id===u.id));
+ if(releaseTarget){
+  assert.equal(guard.escortId,captives[0].id);
+  assert.equal(releasePrisoner(g,captives[0].id),true);
+  assert.equal(captives[0].prisoner.phase,'released');
+  assert.equal(captives[0].team,captives[0].prisoner.originTeam);
+  assert.equal(guard.escortId,captives[1].id);
+  assert.equal(captives[1].prisoner.reliefGuardId,guard.id);
+  assert.equal(presentPrisonerGuard(g,captives[1])?.id,u.id);
+ }
+ const guarded=captives.filter(captive=>captive.prisoner.phase==='custody');
  const reliefFrom={x:guard.x,z:guard.z};
  const returns=[];
  g.observeDefenseKit=(action,p,store)=>{if(action==='return'&&p.id===u.id)return()=>returns.push(store.id);};
  assert.equal(u.militia,true);assert.equal(g.tribe(0).spears,0);
  const reassignedAt=g.state.time;
- assert.ok(step(g,175,()=>g.tribe(0).wood>0),info(g,u));
+ const handoffs=new Map();
+ assert.ok(step(g,45,()=>{
+  for(const captive of guarded){
+   assert.equal(captive.prisoner.phase,'custody');
+   const present=presentPrisonerGuard(g,captive);
+   assert.ok(present?.id===u.id||present?.id===guard.id,'a prisoner has a present guard throughout relief');
+   if(present?.id===u.id){
+    assert.equal(u.militia,true);
+    assert.equal(g.tribe(0).spears,0);
+    assert.deepEqual(returns,[]);
+   }else if(!handoffs.has(captive.id)){
+    const distance=Math.hypot(guard.x-captive.x,guard.z-captive.z);
+    assert.ok(distance<=18);
+    handoffs.set(captive.id,{at:g.state.time,distance});
+   }
+  }
+  return handoffs.size===guarded.length;
+ }),info(g,u));
  assert.ok(Math.hypot(guard.x-reliefFrom.x,guard.z-reliefFrom.z)>4);
+ assert.ok(step(g,175,()=>g.tribe(0).wood>0),info(g,u));
  assert.deepEqual(returns,[hall.id]);
  const receipt=g.state.simulationEvents.recent.find(row=>row.kind==='cargo_delivered'&&row.actorId===u.id&&row.resource==='wood');
  assert.ok(receipt);assert.equal(receipt.storeId,hall.id);
  assert.equal(u.job,'wood');assert.equal(u.jobLock,true);assert.equal(u.militia,false);assert.equal(g.tribe(0).spears,1);
  assert.equal(guard.type,'spearman');
- for(const captive of captives){assert.equal(captive.prisoner.phase,'custody');assert.equal(captive.prisoner.reliefGuardId,undefined);assert.equal(presentPrisonerGuard(g,captive)?.id,guard.id);}
+ for(const captive of guarded){assert.equal(captive.prisoner.phase,'custody');assert.equal(captive.prisoner.reliefGuardId,undefined);assert.equal(presentPrisonerGuard(g,captive)?.id,guard.id);}
  validateGameSnapshotForWrite(encodeGame(g));
- console.log(JSON.stringify({initialDistance,reassignedAt,woodAt:receipt.timeSeconds,wood:receipt.amount,spears:g.tribe(0).spears,guarded:captives.length}));
+ console.log('distant custody relief',JSON.stringify({releaseTarget,initialDistance,reassignedAt,handoffs:[...handoffs.values()],
+  woodAt:receipt.timeSeconds,wood:receipt.amount,spears:g.tribe(0).spears,guarded:guarded.length}));
 });
 scenario('a newer Move cancels distant relief without removing the existing guard',()=>{
  const {g,u,hall}=returningWoodcutter();

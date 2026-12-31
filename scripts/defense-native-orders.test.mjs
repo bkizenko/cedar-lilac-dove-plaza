@@ -1,6 +1,7 @@
 import { raidReadiness } from '../src/game/raiders.ts';
 import { isDependent } from '../src/game/settlement.ts';
 import { withdrawingRaider } from '../src/game/demobilization.ts';
+import { orderOf, STANDING } from '../src/game/standingOrder.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../src/game/sim.ts';
@@ -215,11 +216,15 @@ scenario('actual sea-raid completion must not cancel a newer healthy armed Move 
   g.clearSelect();
   g.selectEntity(u);
   g.issueMove(destination.x, destination.z);
+  assert.equal(u.order, 'attackmove', 'Move through the raider becomes the native ordered advance');
+  const ordered = { ...orderOf(u) };
+  assert.equal(ordered.team, -1);
   const start = { x: u.x, z: u.z },
     actorId = u.id,
     enemyId = e.id;
   drive(g, 0.5);
   const raw = encodeGame(g);
+  validateGameSnapshotForWrite(raw);
   g = decodeGame(raw);
   assert.equal(g.state.paused, true);
   g.state.paused = false;
@@ -229,17 +234,33 @@ scenario('actual sea-raid completion must not cancel a newer healthy armed Move 
   e = g.state.units.find((a) => a.id === enemyId);
   assert.equal(u.stationOnArrival, true);
   assert.equal(u.emergency, undefined);
+  assert.deepEqual(orderOf(u), ordered);
   assert.ok(
     drive(g, 60, () => !g.state.raidCampaign.active),
     detail(g, u, e),
   );
-  assert.ok(repelled(e), 'other actual defenders repel the remaining intruder');
+  assert.ok(repelled(e), 'actual defenders repel the remaining intruder');
   assert.ok(Math.hypot(u.x - start.x, u.z - start.z) > 3);
   assert.equal(u.demobilizing, undefined, detail(g, u, e));
   assert.equal(u.recalled, undefined, detail(g, u, e));
   assert.equal(u.militia, true);
   assert.equal(u.stationOnArrival, true);
   assert.equal(g.tribe(0).spears, 0);
+  assert.deepEqual(orderOf(u), ordered, 'the raid ending between combat turns preserves the march');
+  const clearedAt = g.state.time;
+  const afterRaid = encodeGame(g);
+  validateGameSnapshotForWrite(afterRaid);
+  g = decodeGame(afterRaid);
+  g.state.paused = false;
+  u = g.state.units.find((a) => a.id === actorId);
+  const distance = () => Math.hypot(u.x - ordered.x, u.z - ordered.z);
+  assert.ok(drive(g, 90, () => u.order === 'hold' && distance() < STANDING.hold), detail(g, u));
+  assert.equal(u.stationOnArrival, true);
+  assert.equal(u.militia, true);
+  assert.equal(g.tribe(0).spears, 0);
+  console.log('sea raid ordered arrival', JSON.stringify({
+    actor: u.id, clearedAt, arrivedAt: g.state.time, distance: distance(), stockSpears: g.tribe(0).spears,
+  }));
   assert.equal(hash(Buffer.from(g.world.heights.buffer)), terrain);
 });
 scenario(

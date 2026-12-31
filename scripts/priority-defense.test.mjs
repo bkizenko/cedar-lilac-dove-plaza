@@ -5,7 +5,8 @@ import {withdrawingRaider} from '../src/game/demobilization.ts';
 import {Game} from '../src/game/sim.ts';
 import {emergencyResponse} from '../src/game/settlement.ts';
 import {WEAPONS,beginWeaponWork} from '../src/game/warfare.ts';
-import {encodeGame,decodeGame} from '../src/game/persistence.ts';
+import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
+import {droppedParcels} from '../src/game/stolenCargo.ts';
 
 // Match the fixed stream used by the successful before/after regression control.
 // Keep it local to each scenario, including the async dynamic-import case.
@@ -81,23 +82,85 @@ test('idle armed civilians answer visible sea attacks on nearby buildings and ac
 }));
 
 test('loaded civilians defend before delivery then return cargo and emergency equipment exactly once',seededScenario(()=>{
- const g=fixture(),u=worker(g),hall=g.state.buildings[0];
+ let g=fixture(),u=worker(g);
+ const hall=g.state.buildings[0];
  g.state.autoWorkEnabled=false;
  const p=g.interactionSpot(u,hall);
- Object.assign(u,{x:p.x,z:p.z,order:'return',carry:5,carryType:'wood'});
- const enemy=attackingRaider(g,13);
+ Object.assign(u,{x:p.x,z:p.z,order:'return',carry:5,carryType:'wood',job:'wood',jobLock:true});
+ let enemy=attackingRaider(g,13);
+ const actorId=u.id,enemyId=enemy.id;
  const stock=g.tribe(0).spears;
- run(g,1);
+ const receipts=id=>(g.state.simulationEvents?.recent??[]).filter(e=>e.kind==='cargo_delivered'&&e.actorId===id&&e.resource==='wood');
+ const reload=()=>{
+  const raw=encodeGame(g);
+  validateGameSnapshotForWrite(raw);
+  g=decodeGame(raw);
+  g.world.heights.fill(4);g.dayPhase=()=>.5;g.rebuildWalk();
+  g.state.paused=false;
+  u=g.state.units.find(person=>person.id===actorId);
+  enemy=g.state.units.find(person=>person.id===enemyId);
+ };
+ run(g,.1);
  assert.equal(u.emergency?.autoArmed,true);
  assert.equal(u.target,enemy);
  assert.equal(u.carry,5);assert.equal(g.tribe(0).wood,0);
  assert.equal(g.tribe(0).spears,stock-1);
- run(g,40);
- assert.ok(beaten(enemy),JSON.stringify({hp:enemy.hp,phase:enemy.seaRaid?.phase,order:enemy.order}));
- assert.equal(u.emergency,undefined);assert.equal(u.type,'worker');assert.equal(u.carry,0);
- assert.equal(g.tribe(0).wood,5);assert.equal(g.tribe(0).spears,stock);
+ run(g,1);
+ const [bundle]=droppedParcels(g);
+ assert.equal(u.carry,0);
+ assert.equal(droppedParcels(g).length,1);
+ assert.deepEqual([bundle.kind,bundle.amount,bundle.originalOwnerTeam],['wood',5,0]);
+ assert.equal(bundle.claimedBy,undefined);
+ assert.deepEqual(receipts(actorId),[]);assert.equal(g.tribe(0).wood,0);
+ reload();
+ assert.equal(droppedParcels(g)[0]?.id,bundle.id);
+ assert.equal(u.emergency?.autoArmed,true);
+ assert.equal(g.tribe(0).spears,stock-1);
+ const until=(seconds,done)=>{
+  const end=g.state.time+seconds;
+  while(g.state.time<end&&!done()){g.step(.1);assert.deepEqual(g.simulationErrors,[]);}
+  assert.ok(done(),JSON.stringify({at:g.state.time,actor:u.id,reason:u.workReason,hp:u.hp,order:u.order,stock:g.tribe(0).spears}));
+ };
+ until(60,()=>!u.emergency&&!u.militia);
+ assert.ok(!enemy||beaten(enemy));
+ assert.equal(u.job,'wood');assert.equal(u.jobLock,true);
+ assert.equal(g.tribe(0).spears,stock);
+ assert.equal(g.state.droppedCargo.ledger.depositedByOwner,0);
+ const returnedAt=g.state.time;
+ // A healthy available resident can fetch the bundle while its original
+ // carrier keeps the locked Wood assignment and recovers from the fight.
+ const helper=worker(g,9),helperId=helper.id;
+ helper.order='idle';
+ until(60,()=>helper.carry===5&&helper.cargoRecoveryId===helper.id);
+ const pickedAt=g.state.time;
+ assert.equal(g.state.droppedCargo.ledger.pickedUp,5);
+ assert.equal(g.state.droppedCargo.ledger.depositedByOwner,0);
+ reload();
+ const carrier=g.state.units.find(person=>person.id===helperId);
+ assert.deepEqual([carrier.carry,carrier.carryType], [5,'wood']);
+ until(60,()=>receipts(helperId).length>0);
+ assert.deepEqual(receipts(helperId).map(e=>[e.amount,e.storeId]),[[5,hall.id]]);
+ const [recovered]=receipts(helperId);
+ assert.equal(g.state.droppedCargo.ledger.depositedByOwner,5);
+ assert.equal(g.tribe(0).wood,5);
+ assert.equal(g.tribe(0).spears,stock);
+ reload();
+ assert.deepEqual(receipts(helperId),[recovered]);
+ const extraHelperDeposits=[];
+ g.observeUnloading=(unit,store)=>{
+  if(unit.id===helperId&&unit.carryType==='wood')extraHelperDeposits.push(store);
+ };
+ until(180,()=>receipts(actorId).length>0);
+ const [fresh]=receipts(actorId);
+ assert.ok(fresh.amount>5);
+ assert.equal(fresh.storeId,hall.id);
+ assert.equal(g.tribe(0).wood,5+fresh.amount);
  run(g,10);
- assert.equal(g.tribe(0).wood,5);assert.equal(g.tribe(0).spears,stock);
+ assert.deepEqual(extraHelperDeposits,[]);
+ assert.equal(g.state.droppedCargo.ledger.depositedByOwner,5);
+ assert.equal(g.tribe(0).spears,stock);
+ console.log('loaded defender timber',JSON.stringify({actorId,helperId,returnedAt,pickedAt,
+  depositedAt:recovered.timeSeconds,freshAt:fresh.timeSeconds,fresh:fresh.amount,stock}));
 }));
 
 test('alarm does not reveal unseen invaders or recall a distant armed expedition',seededScenario(()=>{
