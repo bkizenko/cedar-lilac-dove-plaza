@@ -11,7 +11,7 @@ import {completeWeaponKit,interruptArmingPickup,weaponStockTotal} from './arming
 import {gunsReady,issueGun} from './arms/issueGun';
 import {defenseNeighbors} from './defenseNeighbors';
 import {hasActiveRustling} from './rustling';
-import {livePrisonerGuardIds} from './prisonerGuardQueries';
+import {hasPrisonerGuardDuty,livePrisonerGuardIds} from './prisonerGuardQueries';
 import {contactYieldingTo} from './encounters';
 import {passiveRaidScout,peacefulVisit,unarmedCampCarrier} from './defenseVisitors';
 import {isSocietyPeaceMessengerFor,isSocietyRaidActorFor} from './rivalActivity';
@@ -236,7 +236,10 @@ export function raiseAttackAlarm(g:Game,victim:Unit|Building,attackerTeam:number
     // custody answers only if struck or threatened nearby.
     if(u!==victim&&!attackers.some(e=>Math.hypot(e.x-u.x,e.z-u.z)<35)&&
        (hasActiveRustling(g,u)||(custodyGuards??=livePrisonerGuardIds(g.state.units)).has(u.id)))continue;
-    if(u.type==='worker'||u.militia){
+    // Outside the village call, a struck custody guard still needs an alarm
+    // to pause the custody executor and let the guard answer the attack.
+    const struckCustodyGuard=u===victim&&attackers.length>0&&hasPrisonerGuardDuty(g,u.id);
+    if(u.type==='worker'||u.militia||struckCustodyGuard){
       if(u!==victim&&(canKeepWorking(g,u,attackers)||able(g,u)&&!calledToFight(g,u,attackers)))continue;
       if(u!==victim&&!u.emergency&&(calm.get(u)??0)>g.state.time&&(calm.get(u)??0)<=g.state.time+DEFENSE_RULES.calmSeconds&&!attackers.some(e=>Math.hypot(e.x-u.x,e.z-u.z)<25))continue;
       mobilize(g,u);u.emergency!.until=Math.max(u.emergency!.until,g.state.time+10);
@@ -487,7 +490,8 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
     if(horn&&!placed&&!u.emergency.autoArmed&&canReturnAfterDefense(g,u))u.onCall=true;
     // Someone who keeps arms at home hangs them up again and goes back to the same work.
     const field=g.state.buildings.find(b=>b.id===u.emergency?.fieldId&&b.team===u.team&&b.type==='farm')??null;
-    if(u.onCall){const e=u.emergency;delete u.onCall;u.emergency=undefined;u.shelterId=undefined;u.target=null;standDownKeepArms(g,[u],true);u.job=e.job;u.jobLock=e.jobLock;resumeFieldAfterDefense(g,u,field);return false;}
+    const guarding=hasPrisonerGuardDuty(g,u.id);
+    if(u.onCall&&!guarding){const e=u.emergency;delete u.onCall;u.emergency=undefined;u.shelterId=undefined;u.target=null;standDownKeepArms(g,[u],true);u.job=e.job;u.jobLock=e.jobLock;resumeFieldAfterDefense(g,u,field);return false;}
     // A local temporary defender must physically return borrowed weapons.
     // Enemy societies only return workers armed by this emergency, not their
     // existing army. Designated guards keep their posts on both paths.
@@ -500,6 +504,9 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
     u.target = null;
     u.node = null;
     u.order = u.carry > 0 ? "return" : "idle";
+    // The custody turn already skipped this guard during the alarm.
+    // Keep the shared escort marker for the next custody turn.
+    if(guarding)return true;
     u.workReason = "Returning to village work";
     if(returnToWork){const queuedExplore=u.exploreAfterDelivery;u.node=field;queueStandDown(g,u,true);if(queuedExplore)u.exploreAfterDelivery=true;return false;}
     if(!resume&&resumeFieldAfterDefense(g,u,field))return false;
