@@ -202,14 +202,16 @@ function prisonerTravelNeeds(g:Game,u:PrisonerUnit,dt:number){
  u.hp-=Math.max(0,exposure)*u.maxHp/PRISONER_RULES.foodFatalSeconds+Math.max(0,dehydration)*u.maxHp/PRISONER_RULES.waterFatalSeconds;
  if(u.hp<=0){u.hp=0;recordPrisonerDeath(g,u);}
 }
+function nextReliefId(g:Game,guard:Unit){
+ return g.state.units.find(person=>person.hp>0&&person.prisoner?.phase==='custody'&&person.prisoner.reliefGuardId===guard.id)?.id;
+}
 function clearRelief(g:Game,u:PrisonerUnit){
  const p=u.prisoner;if(!p||p.reliefGuardId===undefined)return;
  const relief=g.state.units.find(guard=>guard.id===p.reliefGuardId);
  delete p.reliefGuardId;
  if(relief?.escortId===u.id){
-  const next=g.state.units.find(person=>person.hp>0&&person.prisoner?.reliefGuardId===relief.id);
-  relief.escortId=next?.id;
-  if(!next&&relief.order==='move'){relief.order='hold';relief.workReason='Prisoner relief ended';}
+  relief.escortId=nextReliefId(g,relief);
+  if(relief.escortId===undefined&&relief.order==='move'){relief.order='hold';relief.workReason='Prisoner relief ended';}
  }
  invalidatePrisonerGuardQueries(g);
 }
@@ -217,9 +219,12 @@ function transferGuard(g:Game,u:PrisonerUnit,guard:Unit){
  const p=u.prisoner!;
  const previous=g.state.units.find(person=>person.id===p.guardId);
  // Other assignments and explicit orders still belong to the former guard.
- if(previous&&previous.id!==guard.id&&previous.escortId===u.id)delete previous.escortId;
+ if(previous&&previous.id!==guard.id&&previous.escortId===u.id)previous.escortId=nextReliefId(g,previous);
  p.guardId=guard.id;
  delete p.reliefGuardId;
+ // An arrived prisoner is now in this guard's custody. Point the walking
+ // order at the next reservation before the arrived prisoner leaves custody.
+ if(guard.escortId===u.id)guard.escortId=nextReliefId(g,guard)??u.id;
  invalidatePrisonerGuardQueries(g);
 }
 function checkRelief(g:Game,u:PrisonerUnit,p:PrisonerCustody){
@@ -230,7 +235,12 @@ function checkRelief(g:Game,u:PrisonerUnit,p:PrisonerCustody){
   !armedPrisonerGuard(g,guard,p.captorTeam)){clearRelief(g,u);return;}
  if(guardPresent(g,guard,u,p.captorTeam))transferGuard(g,u,guard);
 }
-function clearPrisonerGuard(g:Game,u:PrisonerUnit){const guard=g.state.units.find(p=>p.id===u.prisoner?.guardId);if(guard?.escortId===u.id){guard.escortId=undefined;guard.order='hold';guard.workReason='Prisoner escort finished';}}
+function clearPrisonerGuard(g:Game,u:PrisonerUnit){
+ const guard=g.state.units.find(p=>p.id===u.prisoner?.guardId);
+ if(guard?.escortId!==u.id)return;
+ guard.escortId=nextReliefId(g,guard);
+ if(guard.escortId===undefined&&!guard.emergency){guard.order='hold';guard.workReason='Prisoner escort finished';}
+}
 /** Release preserves bodily state, origin and possessions; the person walks home. */
 export function releasePrisoner(g:Game,id:number,escaped=false){
  const u=g.state.units.find(u=>u.id===id&&u.hp>0) as PrisonerUnit|undefined;if(!u?.prisoner||u.prisoner.phase==='released')return false;
@@ -340,7 +350,8 @@ export function assignPrisonerGuard(g:Game,id:number,guardId?:number){
  if(guardLoad(g,guard.id)===0)interruptForCustody(g,guard);
  if(walking){custody.reliefGuardId=guard.id;invalidatePrisonerGuardQueries(g);}
  else transferGuard(g,u,guard);
- guard.escortId=u.id;guard.order='move';guard.tx=u.x;guard.tz=u.z;guard.workReason='Joining prisoner escort — protection begins on arrival';
+ guard.escortId=walking?u.id:nextReliefId(g,guard)??u.id;
+ guard.order='move';guard.tx=u.x;guard.tz=u.z;guard.workReason='Joining prisoner escort — protection begins on arrival';
  return {accepted:true,reason:'Guard is physically joining the prisoner escort',guardId:guard.id};
 }
 const recordedPrisonerDeaths=new WeakSet<Unit>();
@@ -352,8 +363,8 @@ export function recordPrisonerDeath(g:Game,u:Unit){
  if(custody.guardId!==undefined){
   const guard=g.state.units.find(person=>person.id===custody.guardId);
   if(guard?.escortId===u.id){
-   delete guard.escortId;
-   if(!guard.emergency&&guardLoad(g,guard.id)===0)guard.workReason='Prisoner escort finished';
+   guard.escortId=nextReliefId(g,guard);
+   if(guard.escortId===undefined&&!guard.emergency&&guardLoad(g,guard.id)===0)guard.workReason='Prisoner escort finished';
   }
  }
  // Continue can restore a body saved between the lethal hit and removal.

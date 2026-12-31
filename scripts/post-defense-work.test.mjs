@@ -413,6 +413,8 @@ scenario('a temporary prisoner guard keeps the loan through Continue and deliver
 for(const [name,interruption] of [
  ['a replacement guard keeps custody while the former defender regains Work and delivers timber after Continue',null],
  ['distant relief keeps the other prisoner guarded when its first destination is released','release'],
+ ['staggered relief survives release of the prisoner already transferred','release after handoff'],
+ ['staggered relief from an older Continue survives death of the prisoner already transferred','death after handoff'],
  ['distant relief answers a renewed raid and finishes both handoffs after Continue','raid'],
  ['distant relief answers a direct hit beyond the village alarm and finishes both handoffs after Continue','outlying hit'],
 ])scenario(name,()=>{
@@ -428,6 +430,7 @@ for(const [name,interruption] of [
  // This troop took the original surrender at close range. Walk it to a real
  // distant post first so relief must approach through the simulation.
  const raidOffset={'raid':53,'outlying hit':82}[interruption];
+ const afterHandoff=interruption==='release after handoff'||interruption==='death after handoff';
  const post={x:hall.x+(raidOffset??42),z:hall.z+15};
  assert.ok(opening.walkable(post.x,post.z)&&opening.workBoard.connected(opening,troop.x,troop.z,post.x,post.z));
  opening.clearSelect();opening.selectEntity(troop);opening.issueMove(post.x,post.z);opening.clearSelect();
@@ -436,13 +439,14 @@ for(const [name,interruption] of [
 
  const initialDistance=Math.hypot(last.x-troop.x,last.z-troop.z);
  assert.ok(initialDistance>18);
- assert.equal(opening.guardPrisoner(last.id,troop.id).accepted,true);
- assert.equal(last.prisoner.reliefGuardId,troop.id);
- assert.equal(presentPrisonerGuard(opening,last)?.id,resident.id);
+ const [initialRelief,latestRelief]=afterHandoff?[first,last]:[last,first];
+ assert.equal(opening.guardPrisoner(initialRelief.id,troop.id).accepted,true);
+ assert.equal(initialRelief.prisoner.reliefGuardId,troop.id);
+ assert.equal(presentPrisonerGuard(opening,initialRelief)?.id,resident.id);
  step(opening,1);
- assert.equal(presentPrisonerGuard(opening,first)?.id,resident.id);
+ assert.equal(presentPrisonerGuard(opening,latestRelief)?.id,resident.id);
  assert.equal(opening.tribe(0).spears,0);
- assert.equal(opening.guardPrisoner(first.id,troop.id).accepted,true);
+ assert.equal(opening.guardPrisoner(latestRelief.id,troop.id).accepted,true);
 
  let intruder,alarmAt;
  if(raidOffset){
@@ -465,11 +469,15 @@ for(const [name,interruption] of [
 
  delete opening.state.fullAutonomy;
  assert.equal(presentPrisonerGuard(opening,first)?.id,resident.id);
- const snapshot=encodeGame(opening);validateGameSnapshotForWrite(snapshot);
- const g=decodeGame(snapshot);g.state.paused=false;
- g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.dayPhase=()=>.5;g.rebuildWalk();
+ const continueRelief=source=>{
+  const snapshot=encodeGame(source);validateGameSnapshotForWrite(snapshot);
+  const continued=decodeGame(snapshot);continued.state.paused=false;
+  continued.world.heights.fill(4);continued.world.rivers=[];continued.world.features=[];continued.dayPhase=()=>.5;continued.rebuildWalk();
+  return continued;
+ };
+ let g=continueRelief(opening);
  const lookup=id=>g.state.units.find(person=>person.id===id);
- const u=lookup(resident.id),guard=lookup(troop.id);
+ let u=lookup(resident.id),guard=lookup(troop.id);
  const captives=[lookup(first.id),lookup(last.id)];
  g.clearSelect();g.selectEntity(u);
  assert.equal(g.snapshot().workerSelected,0,'custody still owns the defender while relief is distant');
@@ -485,7 +493,47 @@ for(const [name,interruption] of [
   assert.equal(presentPrisonerGuard(g,captives[1])?.id,u.id);
  }
  const attacker=intruder&&lookup(intruder.id);
- const guarded=captives.filter(captive=>captive.prisoner.phase==='custody');
+ let guarded=captives.filter(captive=>captive.prisoner.phase==='custody');
+ const reliefFrom={x:guard.x,z:guard.z};
+ let firstHandoffAt;
+ if(afterHandoff){
+  let [pending,transferred]=captives;
+  assert.equal(guard.escortId,transferred.id);
+  assert.ok(step(g,30,()=>presentPrisonerGuard(g,transferred)?.id===guard.id),info(g,guard));
+  assert.equal(transferred.prisoner.guardId,guard.id);
+  assert.equal(transferred.prisoner.reliefGuardId,undefined);
+  assert.ok(Math.hypot(guard.x-transferred.x,guard.z-transferred.z)<=18);
+  assert.equal(presentPrisonerGuard(g,pending)?.id,u.id,'another prisoner is still waiting');
+  assert.equal(pending.prisoner.reliefGuardId,guard.id);
+  assert.equal(g.tribe(0).spears,0);
+  firstHandoffAt=g.state.time;
+  if(interruption==='death after handoff'){
+   // Older code left the pointer on the now-transferred prisoner.
+   guard.escortId=transferred.id;
+   g=continueRelief(g);
+   u=lookup(resident.id);guard=lookup(troop.id);
+   pending=lookup(first.id);transferred=lookup(last.id);
+   assert.equal(guard.escortId,transferred.id);
+  }else{
+   assert.equal(guard.escortId,pending.id);
+  }
+  if(interruption==='release after handoff'){
+   assert.equal(g.releasePrisoner(transferred.id),true);
+   assert.equal(transferred.prisoner.phase,'released');
+  }else{
+   g.applyCombatDamage(3,transferred,transferred.maxHp*3);
+   assert.equal(transferred.hp,0);
+  }
+  assert.equal(presentPrisonerGuard(g,pending)?.id,u.id);
+  assert.equal(guard.escortId,pending.id,JSON.stringify({firstHandoffAt,remaining:pending.id,ended:transferred.id}));
+  assert.equal(pending.prisoner.reliefGuardId,guard.id);
+  g=continueRelief(g);
+  u=lookup(resident.id);guard=lookup(troop.id);
+  guarded=[lookup(first.id)];
+  assert.equal(guard.escortId,first.id);
+  assert.equal(guarded[0].prisoner.reliefGuardId,guard.id);
+  assert.equal(presentPrisonerGuard(g,guarded[0])?.id,u.id);
+ }
  let repelledAt;
  if(attacker){
   assert.equal(guard.target,attacker);
@@ -503,7 +551,6 @@ for(const [name,interruption] of [
   }),JSON.stringify({guard:JSON.parse(info(g,guard)),attacker:JSON.parse(info(g,attacker))}));
   repelledAt=g.state.time;
  }
- const reliefFrom={x:guard.x,z:guard.z};
  const returns=[];
  g.observeDefenseKit=(action,p,store)=>{if(action==='return'&&p.id===u.id)return()=>returns.push({storeId:store.id,time:g.state.time});};
  assert.equal(u.militia,true);assert.equal(g.tribe(0).spears,0);
@@ -512,6 +559,7 @@ for(const [name,interruption] of [
  assert.ok(step(g,raidOffset?65:45,()=>{
   for(const captive of guarded){
    assert.equal(captive.prisoner.phase,'custody');
+   assert.equal(captive.prisoner.unguardedSeconds,0);
    const present=presentPrisonerGuard(g,captive);
    assert.ok(present?.id===u.id||present?.id===guard.id,'a prisoner has a present guard throughout relief');
    if(present?.id===u.id){
@@ -537,8 +585,9 @@ for(const [name,interruption] of [
  assert.equal(u.job,'wood');assert.equal(u.jobLock,true);assert.equal(u.militia,false);assert.equal(g.tribe(0).spears,1);
  assert.equal(guard.type,'spearman');assert.equal(guard.militia,false);assert.equal(guard.demobilizing,undefined);
  for(const captive of guarded){assert.equal(captive.prisoner.phase,'custody');assert.equal(captive.prisoner.reliefGuardId,undefined);assert.equal(presentPrisonerGuard(g,captive)?.id,guard.id);}
+ if(interruption==='death after handoff')assert.equal(g.state.conflictJournal.recent.filter(event=>event.kind==='prisoner_death'&&event.actorId===last.id).length,1);
  validateGameSnapshotForWrite(encodeGame(g));
- console.log('distant custody relief',JSON.stringify({interruption,initialDistance,alarmAt,repelledAt,observedAt,handoffs:[...handoffs.values()],
+ console.log('distant custody relief',JSON.stringify({interruption,initialDistance,alarmAt,repelledAt,firstHandoffAt,observedAt,handoffs:[...handoffs.values()],
   spearReturnAt:returns[0].time,woodAt:receipt.timeSeconds,wood:receipt.amount,spears:g.tribe(0).spears,guarded:guarded.length}));
 });
 scenario('a newer Move cancels distant relief without removing the existing guard',()=>{
