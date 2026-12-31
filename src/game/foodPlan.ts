@@ -1,3 +1,4 @@
+import {temperOf} from './temper';
 // BF2 (BT3 survival): the year-1 food outlook for the player's village. A passive start (Auto work, hall and huts, no field)
 // starved in its first winter: forage is gone, stores spoil, and nothing founded food production. This module is the single
 // read of "will the stores last until spring", shared by the First Needs strip, the Auto-work board and the Auto field planner.
@@ -110,7 +111,7 @@ export function liveFields(g:Game,team=0){
 /** People remember a hungry winter. The leanest day of each year is kept in mind; after a near famine the village sows more the next spring, and more again if that was not enough.
  *  Fat years let it ease off slowly, never below a fifth to spare for accidents, newcomers and a bad harvest. (Rulers of other peoples learn the same way, strategy/brain.ts, and their lesson is read here.) */
 export const LESSON={least:.2,most:1,lean:.12,step:.25,ease:.05} as const;
-export function sowingMargin(g:Game,team=0):number{if(team!==0)return Math.max(LESSON.least,Math.min(LESSON.most,strategyOf(g.state,team)?.margin??0));const l=g.state.foodLesson;return l&&Number.isFinite(l.margin)?Math.max(LESSON.least,Math.min(LESSON.most,l.margin)):LESSON.least;}
+export function sowingMargin(g:Game,team=0):number{if(team!==0)return Math.max(LESSON.least,Math.min(LESSON.most,(strategyOf(g.state,team)?.margin??0)+(sharedAuto(g,team)?.3*Math.max(0,temperOf(g,team).wary-.4):0)/* a careful people sows for a bad year before it has seen one */));const l=g.state.foodLesson;return l&&Number.isFinite(l.margin)?Math.max(LESSON.least,Math.min(LESSON.most,l.margin)):LESSON.least;}
 export function learnFromTheYear(g:Game){
  const now=g.state.time,year=yearSecondsOf(g.state),reserve=reserveSeconds(g,0);let l=g.state.foodLesson;
  if(!l||![l.low,l.yearAt,l.margin].every(Number.isFinite)||l.yearAt>now)l=g.state.foodLesson={low:reserve,yearAt:now,margin:LESSON.least};

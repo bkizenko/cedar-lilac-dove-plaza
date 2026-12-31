@@ -1,3 +1,4 @@
+import {boldOdds,temperOf} from './temper';
 import {lifeEvent} from './communities';
 import {LANDING,embarkHost,seaWay} from './sea/landings';
 import {assignGuardDuty} from './guardDuty';
@@ -184,7 +185,7 @@ export function assessInvasion(g:Game,team:number):InvasionAssessment{
   const power=report&&report.observedAt>(old?.at??-1)?report.defensePower:old?.power;
   const ratio=(mine+alliedHope(g,team,target,t=>hostPower(g,t)))/Math.max(.5,power??3);
   const weak=power!==undefined&&power<=3?T.weakBonus:0;
-  const need=Math.max(.8,T.need-.25*military-weak-.3*grievance+(style==='conqueror'?-.15:style==='raider'?.2:0));
+  const need=Math.max(.8,T.need-.25*military-weak-.3*grievance+(style==='conqueror'?-.15:style==='raider'?.2:0)+boldOdds(temperOf(g,team)));
   let score=(ratio-need)*1.5+grievance*1.2+weak+.25*(aggression-1)-d/reach*.6+(target===0?.1:0);
   for(const m of modifiers){const v=m(g,team,target);if(Number.isFinite(v))score+=v;}
   if(ratio<need&&g.state.time-Math.max(old?.at??0,report?.observedAt??0)<600){considered.push({target,why:`Not strong enough (${ratio.toFixed(2)} < ${need.toFixed(2)})`,score,ratio});continue;}
@@ -389,7 +390,7 @@ function decide(g:Game,c:InvasionCampaign,hall:Building){
    c.delivered=true;
    const style=posture(g,c.team),military=rivalProfile(g,c.team)?.military??.4;
    const grievance=societyRelation(g,c.team,c.target).grievance;
-   const need=Math.max(.8,T.need-.25*military-(c.survey.armed<=2?T.weakBonus:0)-.3*grievance+(style==='conqueror'?-.15:style==='raider'?.2:0));
+   const need=Math.max(.8,T.need-.25*military-(c.survey.armed<=2?T.weakBonus:0)-.3*grievance+(style==='conqueror'?-.15:style==='raider'?.2:0)+boldOdds(temperOf(g,c.team)));
    if(hostPower(g,c.team)+alliedHope(g,c.team,c.target,t=>hostPower(g,t))<Math.max(.5,c.survey.power)*need){
     end(g,c,'withdrawn','Scout reported strong defenses');return;
    }
