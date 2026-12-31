@@ -39,15 +39,18 @@ export function pushFeeling(g:Game,u:Unit):number{const p=pressOf(g,u);return p>
 
 /** A horse at a run goes through people: they are struck, thrown aside and knocked off their feet. Set spears before it stop that. */
 export const TRAMPLE={pace:6,reach:1.5,hit:230,/** the player's own horse goes where he sends it, straight at them */own:2.5,throwMeters:1.8,down:.9,downSeconds:2.4,again:1.1,braced:.2,hurt:14} as const;
+/** An elephant needs no run: at a walk it goes through ranks, wide, and does not mind who stands there. Long set spears hurt it and save half the blow. */
+export const TREAD={pace:1.1,ahead:1.3,reach:2.5,/** no slower blow than one at this pace */least:4,force:1.5,hurt:45,again:.9,braced:.5,throwMeters:2.6,run:1} as const;
+export const tramplesAt=(u:Unit)=>u.horse==='elephant'?TREAD.pace:TRAMPLE.pace;
 const trodden=new WeakMap<Unit,number>();
 export function trample(g:Game,u:Unit,vx:number,vz:number):number{
- const v=Math.hypot(vx,vz);if(v<TRAMPLE.pace||u.hp<=0||u.boat)return 0;const now=g.state.time,fx=vx/v,fz=vz/v,met:Unit[]=[],own=OWN_HAND.is(g,u);
- eachNear(g,u.x+fx*.7,u.z+fz*.7,TRAMPLE.reach,o=>{if(o!==u&&o.team!==u.team&&o.hp>0&&!o.prisoner&&!o.wallStand&&unitCombatRole(o)!=='mounted'&&unitCombatRole(o)!=='artillery'&&(own||g.isFoe(u.team,o.team))&&!(now-(trodden.get(o)??-1e9)<TRAMPLE.again))met.push(o);});
+ const v=Math.hypot(vx,vz),big=u.horse==='elephant';if(v<tramplesAt(u)||u.hp<=0||u.boat)return 0;const now=g.state.time,pace=big?Math.max(v,TREAD.least):v,far=big?TREAD.throwMeters:TRAMPLE.throwMeters,ahead=big?TREAD.ahead:.7,again=big?TREAD.again:TRAMPLE.again,fx=vx/v,fz=vz/v,met:Unit[]=[],own=OWN_HAND.is(g,u);
+ eachNear(g,u.x+fx*ahead,u.z+fz*ahead,big?TREAD.reach:TRAMPLE.reach,o=>{if(o!==u&&o.team!==u.team&&o.hp>0&&!o.prisoner&&!o.wallStand&&unitCombatRole(o)!=='mounted'&&unitCombatRole(o)!=='artillery'&&(own||g.isFoe(u.team,o.team))&&!(now-(trodden.get(o)??-1e9)<again))met.push(o);});
  for(const o of met){
-  trodden.set(o,now);const set=!o.floored&&braced(g,o)&&strikeSide(o,u)==='front',k=set?TRAMPLE.braced:1;
-  if(set)g.applyCombatDamage(o.team,u,TRAMPLE.hurt,o.id);
-  g.applyCombatDamage(u.team,o,TRAMPLE.hit*(v/9)*horseWeight(u)*k*(own?TRAMPLE.own:1),u.id);g.addBurst(o.x,o.y+.8,o.z,'#8a6a48',5);if(o.hp<=0||set)continue;
-  const side=(o.x-u.x)*fz-(o.z-u.z)*fx>=0?1:-1,x=o.x+(fx*.5+fz*side)*TRAMPLE.throwMeters,z=o.z+(fz*.5-fx*side)*TRAMPLE.throwMeters;if(g.canStep(o,x,z)){o.x=x;o.z=z;o.y=g.travelHeight(x,z);}
+  trodden.set(o,now);const set=!o.floored&&braced(g,o)&&strikeSide(o,u)==='front',k=set?big?TREAD.braced:TRAMPLE.braced:1;
+  if(set)g.applyCombatDamage(o.team,u,big?TREAD.hurt:TRAMPLE.hurt,o.id);
+  g.applyCombatDamage(u.team,o,TRAMPLE.hit*(big?TREAD.force:1)*(pace/9)*horseWeight(u)*k*(own?TRAMPLE.own:1),u.id);g.addBurst(o.x,o.y+.8,o.z,'#8a6a48',5);if(o.hp<=0||set&&!big)continue;
+  const side=(o.x-u.x)*fz-(o.z-u.z)*fx>=0?1:-1,x=o.x+(fx*.5+fz*side)*far,z=o.z+(fz*.5-fx*side)*far;if(g.canStep(o,x,z)){o.x=x;o.z=z;o.y=g.travelHeight(x,z);}
   o.cd=Math.max(o.cd,.9);if(!o.floored&&((Math.imul(o.id+Math.floor(now*3),2654435761)>>>0)%1000)/1000<(own?1:TRAMPLE.down)){o.floored={at:now,until:now+TRAMPLE.downSeconds};downCue(g,o,false);}
  }
  return met.length;

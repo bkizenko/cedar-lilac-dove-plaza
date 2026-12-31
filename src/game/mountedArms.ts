@@ -8,7 +8,7 @@ import {isLeaving} from './battleState';
 import {unitCombatRole} from './combatDoctrine';
 import {handOf} from './fighterHands';
 export const MOUNTED={/** arrows with him, seconds between them, how far they carry, and what one does */arrows:26,loose:1.7,reach:24,force:60,/** he keeps this far from anybody who can strike him, and rides off so far */shy:12,away:20,/** comes no nearer than this to shoot */near:14,
- /** an elephant with less left than this may run wild, for so long; those it reaches, and how hard */wildAt:.34,wildSeconds:14,wildReach:2.6,wildBlow:55,/** horses will not come nearer, and lose heart */fear:13,fearRate:.09,/** a sweep of tusks and feet hits those beside the first *//** and it needs no aim: whoever is before its feet is struck, so often, so hard; hide and height spare it so much of a blow by hand */sweep:3.4,every:1.15,tread:62}as const;
+ /** an elephant with less left than this may run wild, for so long; those it reaches, and how hard */wildAt:.34,wildSeconds:14,wildReach:2.6,wildBlow:55,/** horses will not come nearer, and lose heart */fear:13,fearRate:.09,/** a sweep of tusks and feet hits those beside the first *//** and it needs no aim: whoever is before its feet is struck, so often, so hard; hide and height spare it so much of a blow by hand */sweep:3.4,every:1.15,tread:105,most:7,/** it does not stop at a line but goes on through it, so far beyond, at this share of its pace; seeks the thick of them within */beyond:11,through:.72,seeks:20}as const;
 const R=MOUNTED;type Bow={left:number;cd:number;ride?:{x:number;z:number;until:number}};
 const bows=new WeakMap<Unit,Bow>(),wild=new WeakMap<Unit,{until:number;yaw:number;hit:Map<number,number>}>(),calmed=new WeakSet<Unit>();
 export const arrowsOnHorse=(u:Unit)=>bows.get(u)?.left??R.arrows;
@@ -34,9 +34,19 @@ function horseBow(g:Game,u:Unit,dt:number):boolean{
  // along their front, never still
  const side=Math.floor(now/9)%2?1:-1,a=Math.atan2(u.x-aim.x,u.z-aim.z)+side*.45,x=aim.x+Math.sin(a)*(R.near+1.5),z=aim.z+Math.cos(a)*(R.near+1.5);u.workReason='Shooting from the saddle';if(g.walkable(x,z))gallop(g,u,x,z,dt,.6);return true;
 }
-/** Blows by hand reach its legs, not its life; long spears and shot do better. */
-export const thickHide=(t:Unit,by?:Unit)=>t.horse==='elephant'&&t.type==='cavalry'&&by&&by.range<8?(by.range>=3.2?.75:.4):1;
-const sweeps=new WeakMap<Unit,number>();
+/** Blows by hand reach its legs, not its life; long spears and shot do better. Arrows stick in hide and padding. */
+export const thickHide=(t:Unit,by?:Unit)=>t.horse==='elephant'&&t.type==='cavalry'&&by?by.range<8?(by.range>=3.2?.75:.4):by.type==='archer'?.6:1:1;
+const sweeps=new WeakMap<Unit,number>(),paths=new WeakMap<Unit,{x:number;z:number;until:number}>();
+/** Through the ranks and out behind, then round and in again: an elephant that stands and pokes at a line is wasted. It heads for where they stand thickest. */
+function plough(g:Game,u:Unit,dt:number):boolean{
+ if(u.order!=='attack'&&u.order!=='attackmove'||u.target&&u.target.kind!=='unit'){paths.delete(u);return false;}
+ const now=g.state.time;let p=paths.get(u);if(p&&(now>p.until||Math.hypot(p.x-u.x,p.z-u.z)<2)){paths.delete(u);p=undefined;}
+ if(!p){const foes:Unit[]=[];eachOther(g,u.team,u.x,u.z,R.seeks,o=>{if(!o.prisoner&&!o.wallStand&&!isLeaving(o)&&unitCombatRole(o)!=='mounted'&&g.isFoe(u.team,o.team)&&(u.team!==0||g.visibleAt(o.x,o.z)))foes.push(o);});if(!foes.length)return false;
+  let best=foes[0],score=-1e9;for(const o of foes.slice(0,40)){let n=0;for(const q of foes)if(Math.abs(q.x-o.x)<3&&Math.abs(q.z-o.z)<3)n++;const d=Math.hypot(o.x-u.x,o.z-u.z),turn=Math.abs(Math.atan2(Math.sin(Math.atan2(o.x-u.x,o.z-u.z)-u.facing),Math.cos(Math.atan2(o.x-u.x,o.z-u.z)-u.facing))),s=Math.min(n,8)-d*.25-turn*1.2;if(s>score){score=s;best=o;}}
+  const d=Math.max(.5,Math.hypot(best.x-u.x,best.z-u.z)),dx=(best.x-u.x)/d,dz=(best.z-u.z)/d;for(let far=R.beyond;far>=0&&!p;far-=3.5){const x=best.x+dx*far,z=best.z+dz*far;if(g.walkable(x,z)&&g.workBoard.connected(g,u.x,u.z,x,z))p={x,z,until:now+(d+far)/Math.max(1,u.speed*R.through)*1.6+1};}
+  if(!p)return false;paths.set(u,p);}
+ u.workReason='Trampling through them';gallop(g,u,p.x,p.z,dt,R.through);return true;
+}
 function elephant(g:Game,u:Unit,dt:number):boolean{
  const now=g.state.time;
  // horses that do not know the smell shy from it
@@ -49,8 +59,9 @@ function elephant(g:Game,u:Unit,dt:number):boolean{
   const near:Unit[]=[];eachNear(g,u.x,u.z,R.wildReach,o=>{if(o!==u&&!o.prisoner&&(w!.hit.get(o.id)??-9)<now-1.4)near.push(o);});
   for(const o of near){w.hit.set(o.id,now);/* its own side too: the blow is nobody's order */if(o.team===u.team){o.hp=Math.max(0,o.hp-R.wildBlow*(unitCombatRole(o)==='mounted'?.5:1));if(o.hp>0){o.floored={at:now,until:now+2};o.nerve=Math.max(.05,nerveOf(o)-.25);}else g.addBurst(o.x,o.y+.8,o.z,'#8a6a48',6);}else{g.applyCombatDamage(u.team,o,R.wildBlow,u.id);if(o.hp>0)o.floored={at:now,until:now+2};}}
   return true;}
+ if(plough(g,u,dt))return true;
  // it needs no aim: whoever stands before its feet goes down
- if((u.order==='attack'||u.order==='attackmove'||u.order==='hold')&&now-(sweeps.get(u)??-9)>=R.every){const fx=Math.sin(u.facing),fz=Math.cos(u.facing);let n=0;const met:Unit[]=[];eachOther(g,u.team,u.x+fx*1.6,u.z+fz*1.6,R.sweep,o=>{if(n<5&&!o.prisoner&&!o.wallStand&&g.isFoe(u.team,o.team)){n++;met.push(o);}});
+ if((u.order==='attack'||u.order==='attackmove'||u.order==='hold')&&now-(sweeps.get(u)??-9)>=R.every){const fx=Math.sin(u.facing),fz=Math.cos(u.facing);let n=0;const met:Unit[]=[];eachOther(g,u.team,u.x+fx*1.6,u.z+fz*1.6,R.sweep,o=>{if(n<R.most&&!o.prisoner&&!o.wallStand&&g.isFoe(u.team,o.team)){n++;met.push(o);}});
   if(met.length){sweeps.set(u,now);for(const o of met){const braces=o.range>=3.2&&o.order!=='move';g.applyCombatDamage(u.team,o,R.tread*(braces?.55:1),u.id);if(o.hp<=0){g.addBurst(o.x,o.y+.8,o.z,'#8a6a48',5);continue;}if(!o.floored&&!braces&&(o.id+Math.floor(now*2))%2===0)o.floored={at:now,until:now+1.8};const x=o.x+fx*1.2+(o.x-u.x)*.15,z=o.z+fz*1.2+(o.z-u.z)*.15;if(g.canStep(o,x,z)){o.x=x;o.z=z;o.y=g.travelHeight(x,z);}o.nerve=Math.max(.05,nerveOf(o)-.06);}}}
  return false;
 }

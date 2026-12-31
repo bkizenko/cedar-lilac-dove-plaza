@@ -1,3 +1,4 @@
+import {seatUp} from './horseKinds';
 import {onTop} from './wallTop';
 import {solidAt} from './wallStairs';
 import {endLead,setLead} from './leadFront';
@@ -195,7 +196,7 @@ export function aimPoint(g:Game,u:Unit,eye:P3,yaw:number,pitch:number,most:numbe
 }
 /** Eye height of someone this tall, standing or crouched. */
 export const EYE={stand:1.66,crouch:1.08} as const;
-export const eyeOf=(u:Unit,h:Hand):P3=>({x:u.x,y:u.y+(h.crouch?EYE.crouch:EYE.stand)+h.lift,z:u.z});
+export const eyeOf=(u:Unit,h:Hand):P3=>({x:u.x,y:u.y+(h.crouch?EYE.crouch:EYE.stand)+seatUp(u).up+h.lift,z:u.z});
 /** A real arrow of the game, sent where the eye looks: the earth pulls it, friends and walls stop it, and the hand wanders as much as its skill allows. */
 function loose(g:Game,u:Unit,h:Hand,k:number):boolean{
  const eye=eyeOf(u,h),to=aimPoint(g,u,eye,h.yaw,h.pitch),now=g.state.time;

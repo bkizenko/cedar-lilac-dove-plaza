@@ -1,3 +1,4 @@
+import {seatUp} from './horseKinds';
 import {UNITS} from './constants';
 import {fireWordOf,tellFire} from './arms/fireWord';
 import {TORCH} from './nightRaid';
@@ -67,7 +68,7 @@ export class WalkMode{
   const g=this.host.whole();this.band=companyFor(g,u,picked);const h=takeHand(g,u);h.yaw=this.e.firstPerson.body.yaw;
   this.was={speed:g.state.speed,paused:g.state.paused};if(g.state.speed!==1)this.e.setSpeed(1);if(g.state.paused)this.e.setPaused(false);
   this.feel.reset(g,u);
-  this.vx=this.vz=this.kick=this.dip=this.back=0;this.eyeUp=EYE.stand;this.hp=u.hp;this.hurtAt=-9;this.runs=false;this.seen=this.deed=null;this.wheel=null;this.trunksAt=this.seenAt=this.placesAt=0;this.guardKey=false;
+  this.vx=this.vz=this.kick=this.dip=this.back=0;this.eyeUp=EYE.stand+seatUp(u).up;this.hp=u.hp;this.hurtAt=-9;this.runs=false;this.seen=this.deed=null;this.wheel=null;this.trunksAt=this.seenAt=this.placesAt=0;this.guardKey=false;
   if(g.fieldOnly&&this.leads(u)&&companyOf(g,this.band).length)orderCompany(g,this.band,'follow',h.yaw); // they come with him from the first step
  }
  leave(){
@@ -249,13 +250,13 @@ export class WalkMode{
   const eyeNow={x:u.x,y:body.y+this.eyeUp+h.lift,z:u.z},felt=still||t<=0?{pitch:0,yaw:0,roll:0}:this.feel.frame(g,u,eyeNow,body.yaw,h.said==='Blocked'?h.hitAt:-1e9,t,(name,at,heavy)=>this.e.audio.play(name,at,{heavy}));
   if(u.hp<this.hp-.5){this.hurtAt=now;this.kick=.035;}this.hp=u.hp;
   // the eye: over the ground without a stutter, down in a crouch, a little dip on landing
-  const ease=(rate:number)=>1-Math.exp(-rate*t);this.eyeUp+=((h.crouch?EYE.crouch:EYE.stand)+(u.type==='cavalry'?1.3:0)-this.eyeUp)*ease(11);this.dip*=1-ease(9);this.kick*=1-ease(10);
+  const ease=(rate:number)=>1-Math.exp(-rate*t);this.eyeUp+=((h.crouch?EYE.crouch:EYE.stand)+seatUp(u).up-this.eyeUp)*ease(11);this.dip*=1-ease(9);this.kick*=1-ease(10);
   const on=ship&&this.deck?deckPlace(ship,this.deck):null,ground=on?on.y:g.travelHeight(u.x,u.z),y=Math.abs(ground-body.y)>3?ground:body.y+(ground-body.y)*ease(18);body={...body,x:on?.x??u.x,z:on?.z??u.z,y};
   if(now-this.seenAt>80){this.seenAt=now;if(ship&&this.deck){this.deckWord=deckSeen(g,u,ship,this.deck);this.seen=this.deckWord?{deed:'name',word:this.deckWord.word,can:true,id:ship.id}:null;}else{this.seen=h.work?null:lookedAt(g,u,this.eye(u,h),body.yaw,body.pitch);if(!h.work&&!this.seen?.can){const s=shipBeside(g,u);if(s)this.seen={deed:'aboard',word:'Go aboard',can:true,id:s.id};}const tr=h.work?null:trainBeside(g,u);const pl=h.work||tr?null:planeBeside(g,u);if(pl)this.seen={deed:'plane',word:'Board the plane',can:true,id:pl.id};if(tr)this.seen={deed:tr.cab?'cab':'train',word:tr.cab?'Drive the train':'Board the train',can:true,id:tr.train.id};}}
   if(now-this.placesAt>1500){this.placesAt=now;this.places=placesOf(g);}
   this.zoom+=((h.aim&&!h.work?holdsGun(g,u)?firearmOf(g,u)?.scope?11:34:42:62)-this.zoom)*ease(12);
-  const eye={x:on?.x??u.x,y:y+this.eyeUp+h.lift-this.dip,z:on?.z??u.z},v=this.e.view;
-  if(this.shoulder){const o=shoulderEye(g,eye,body.yaw,body.pitch,this.trunks);this.back=o.back<this.back?o.back:this.back+(o.back-this.back)*ease(8);const j=o.back>0?this.back/o.back:0,near=this.back<.55;
+  const seat=on?0:seatUp(u).ahead,eye={x:on?.x??u.x+Math.sin(u.facing)*seat,y:y+this.eyeUp+h.lift-this.dip,z:on?.z??u.z+Math.cos(u.facing)*seat},v=this.e.view;
+  if(this.shoulder){const o=shoulderEye(g,eye,body.yaw,body.pitch,this.trunks,u.horse==='elephant'?2.2:1);this.back=o.back<this.back?o.back:this.back+(o.back-this.back)*ease(8);const j=o.back>0?this.back/o.back:0,near=this.back<.55;
    v.hiddenUnitId=near?u.id:null;const cam={x:eye.x+(o.x-eye.x)*j,y:eye.y+(o.y-eye.y)*j,z:eye.z+(o.z-eye.z)*j};
    // seen from behind the shoulder the middle of the picture is not where the arm points: the arm turns to what the eye rests on
    if(!h.work&&handRange(u)>=8){const to=aimPoint(g,u,cam,body.yaw,body.pitch,140),from=eyeOf(u,h),dx=to.x-from.x,dz=to.z-from.z,l=Math.hypot(dx,dz);if(l>1.5){h.yaw=Math.atan2(-dx,-dz);h.pitch=Math.atan2(to.y-from.y,l);}}

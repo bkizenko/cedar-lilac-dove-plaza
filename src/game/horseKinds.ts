@@ -12,3 +12,6 @@ export const HORSES:Record<HorseFieldKind,{name:string;says:string;age:number;ho
 export const isHorseKind=(k:string):k is HorseFieldKind=>(HORSE_KINDS as readonly string[]).includes(k);
 /** How heavy the horse and the rider's arms are in a charge: light horse skirmish, lancers go through. */
 export const horseWeight=(u:{horse?:HorseKind})=>u.horse==='light'?.7:u.horse==='lancer'?1.35:u.horse==='chariot'?1.5:u.horse==='elephant'?2.4:u.horse==='bow'?.6:1;
+/** How high above the ground, and how far ahead of his place, a rider's feet or seat are: on the floor of the tower, on the car, in the saddle. The eye and the hand go with it.
+ *  (Every mount once lifted the eye the same 1.3 m, which on an elephant is inside its ribs. The tower's own numbers: scene/haul/models.ts towerOf.) */
+export const seatUp=(u:{type:string;horse?:HorseKind}):{up:number;ahead:number}=>u.type!=='cavalry'?{up:0,ahead:0}:u.horse==='elephant'?{up:2.74,ahead:-.26}:u.horse==='chariot'?{up:.62,ahead:-.12}:{up:1.3,ahead:0};

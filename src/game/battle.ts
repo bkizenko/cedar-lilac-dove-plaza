@@ -36,7 +36,7 @@ import {noticeMeters} from './ranks';
 import {placeOf} from './heldRanks';
 import {opposite} from './lineOfBattle';
 import {tickBreaking} from './company/breaking';
-import {dreadOf,pushFeeling,rideAgain,trample} from './charge';
+import {TREAD,dreadOf,pushFeeling,rideAgain,trample} from './charge';
 import {tellTwice} from './looseBody';
 import {withdrawSocietyRaid} from './rivalActivity';
 import {runCue} from './fightCues';
@@ -536,7 +536,7 @@ export function battleAI(g:Game,u:Unit,dt:number):boolean{
  if(u.drilling?.levy&&!u.emergency)return drillGroundAI(g,u,dt);
  if(u.team===0&&!u.militia&&u.type==='worker'&&!u.rout&&!u.withdraw)return false;
  const m=moments.get(u);
- if(m){const step=Math.hypot(u.x-m.px,u.z-m.pz);if(step>u.speed*dt*.5)m.run=Math.min(60,m.run+step);else if(step<u.speed*dt*.15)m.run=0;if(m.run>5&&step>0&&!u.rout&&roleOfType(u.type)==='mounted')trample(g,u,(u.x-m.px)/Math.max(.01,dt),(u.z-m.pz)/Math.max(.01,dt));m.px=u.x;m.pz=u.z;}
+ if(m){const step=Math.hypot(u.x-m.px,u.z-m.pz);if(step>u.speed*dt*.5)m.run=Math.min(60,m.run+step);else if(step<u.speed*dt*.15)m.run=0;if(m.run>(u.horse==='elephant'?TREAD.run:5)&&step>0&&!u.rout&&roleOfType(u.type)==='mounted')trample(g,u,(u.x-m.px)/Math.max(.01,dt),(u.z-m.pz)/Math.max(.01,dt));m.px=u.x;m.pz=u.z;}
  else if(roleOfType(u.type)==='mounted')moment(u);
  if(u.prisoner||u.hp<=0||u.boat){if(u.rout)delete u.rout;if(u.withdraw)delete u.withdraw;return false;}
  if(u.wallStand&&(u.rout||u.withdraw)){u.order='move';if(wallAI(g,u,dt)&&u.wallStand)return true;}
