@@ -7,6 +7,8 @@ import {emergencyResponse} from '../src/game/settlement.ts';
 import {WEAPONS,beginWeaponWork} from '../src/game/warfare.ts';
 import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 import {droppedParcels} from '../src/game/stolenCargo.ts';
+import {createHash} from 'node:crypto';
+import {treeApproach} from '../src/game/treeApproach.ts';
 
 // Match the fixed stream used by the successful before/after regression control.
 // Keep it local to each scenario, including the async dynamic-import case.
@@ -241,6 +243,70 @@ test('timber focus reaches known distant forests without crowding or revealing h
  run(g,180);assert.ok(g.tribe(0).wood>0,'distant timber is physically delivered, not merely assigned');
  const unseen=fixture();unseen.state.trees.forEach(n=>n.x=160);unseen.vision.fill(0);const u=worker(unseen);
  unseen.setLaborPriority('wood');assert.notEqual(u.order,'gather');
+}));
+
+for(const seed of [1,42,123456])test(`distant timber reaches its camp after strict Continue on generated terrain ${seed}`,seededScenario(()=>{
+ let g=new Game();
+ g.reset(seed,14,{size:1040,layout:'pangaea',flowFieldVersion:1});g.enterIsland();
+ const camp={...g.campOf(0)};
+ const terrain=()=>createHash('sha256').update(Buffer.from(g.world.heights.buffer)).digest('hex');
+ const nativeTerrain=terrain();
+ const crew=g.state.units.filter(u=>u.team===0&&u.type==='worker').slice(0,4);
+ assert.equal(crew.length,4);
+ g.state.units=crew;g.state.wildlife=[];
+ Object.assign(g.state,{autoWorkEnabled:true,weather:'clear',weatherT:10000,visitorTimer:900,
+  raidT:10000,birthT:10000,calamityT:10000,conflict:'quiet',paused:false,encounter:undefined});
+ for(const team of g.state.tribes)team.thinkT=10000;
+ Object.assign(g.tribe(0),{food:3000,foodLots:{provisions:3000},wood:0,spears:0,bows:0});
+ g.tribe(0).survival.waterLiters=100;
+ g.dayPhase=()=>.5;g.rebuildWalk();
+ for(const u of crew){delete u.maturesAt;u.order='idle';}
+ const metres=tree=>Math.hypot(tree.x-camp.x,tree.z-camp.z);
+ const reachable=g.state.trees.filter(tree=>metres(tree)>105&&metres(tree)<125&&tree.amount>40&&
+  crew.every(u=>g.workBoard.connected(g,u.x,u.z,tree.x,tree.z)&&treeApproach(g,u,tree,2.55)));
+ reachable.sort((a,b)=>metres(a)-metres(b));
+ const first=reachable[0],second=first&&reachable.find(tree=>Math.hypot(tree.x-first.x,tree.z-first.z)>8);
+ assert.ok(first&&second,'two actual distant stands have routes on unchanged generated terrain');
+ g.state.trees=[first,second];g.rebuildWalk();
+ for(const tree of [camp,first,second]){
+  const cell=value=>Math.floor((value/g.world.size+.5)*g.fowW);
+  g.vision[cell(tree.z)*g.fowW+cell(tree.x)]=1;
+ }
+ g.setLaborPriority('wood');
+ assert.ok(crew.every(u=>u.order==='gather'&&u.node?.kind==='tree'));
+ for(const tree of [first,second])assert.equal(crew.filter(u=>u.node===tree).length,2);
+ const firstCut=new Map(),crewIds=new Set(crew.map(u=>u.id));
+ g.observeGatheredLoad=u=>{
+  if(crewIds.has(u.id)&&u.carryType==='wood'&&u.carry>0&&!firstCut.has(u.id))firstCut.set(u.id,g.state.time);
+ };
+ const until=(limit,done)=>{
+  while(g.state.time<limit&&!done()){g.step(.1);assert.deepEqual(g.simulationErrors,[]);}
+  assert.ok(done(),JSON.stringify({seed,time:g.state.time,crew:g.state.units.filter(u=>crewIds.has(u.id)).map(u=>[u.id,u.order,u.carry,u.workReason])}));
+ };
+ const retiring=()=>g.state.units.find(u=>crewIds.has(u.id)&&u.order==='return'&&u.carryType==='wood'&&u.carry>0);
+ until(165,()=>!!retiring());
+ const carrier=retiring(),amount=carrier.carry,departedAt=g.state.time;
+ assert.ok(firstCut.get(carrier.id)<departedAt);
+ assert.ok(Math.hypot(carrier.x-camp.x,carrier.z-camp.z)>80);
+ const raw=encodeGame(g);validateGameSnapshotForWrite(raw);
+ g=decodeGame(raw);g.state.paused=false;g.dayPhase=()=>.5;
+ assert.equal(terrain(),nativeTerrain);
+ const restored=g.state.units.find(u=>u.id===carrier.id);
+ assert.deepEqual([restored.order,restored.carry,restored.carryType],['return',amount,'wood']);
+ const deposits=new Map();
+ g.observeUnloading=(u,drop)=>{
+  if(!crewIds.has(u.id)||u.carryType!=='wood'||deposits.has(u.id))return;
+  assert.equal(drop.team,0);
+  assert.ok(Math.hypot(u.x-drop.x,u.z-drop.z)<5);
+  deposits.set(u.id,{at:g.state.time,amount:u.carry});
+ };
+ until(235,()=>deposits.has(carrier.id)&&deposits.size>=2);
+ assert.equal(deposits.get(carrier.id).amount,amount);
+ assert.ok(g.state.simulationEvents.totals['cargo_delivered:0:wood']>=amount);
+ assert.ok(g.tribe(0).wood>0);
+ validateGameSnapshotForWrite(encodeGame(g));
+ console.log('generated timber receipt',JSON.stringify({seed,distances:[metres(first),metres(second)],
+  firstCut:firstCut.get(carrier.id),departedAt,firstCarrier:carrier.id,deposits:[...deposits],stock:g.tribe(0).wood}));
 }));
 
 
