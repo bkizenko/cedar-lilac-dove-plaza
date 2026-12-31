@@ -55,7 +55,7 @@ function Detail({row,model,onFound,onGoTo,styles,onSaveStyle,onRemoveStyle,busy}
 const RANK:Partial<Record<WonderRowState,number>>={rising:0,suggested:1,available:2,finished:3,fallen:4,locked:5},rank=(r:WonderRow)=>RANK[r.state]??5;
 export function WondersPanel(p:WondersPanelProps){
  const {model,focus,setFocus}=p,[filter,setFilter]=useState<'all'|WonderRowState>('all'),[suggest,setSuggest]=useState(!!p.initialSuggest),[tab,setTab]=useState<'wonders'|'ruins'>(p.initialTab??'wonders');
- const rows=useMemo(()=>model.rows.filter(r=>filter==='all'||r.state===filter).sort((a,b)=>rank(a)-rank(b)||a.minAge-b.minAge),[model,filter]),top=model.rows.filter(r=>model.suggested.includes(r.id)).sort((a,b)=>b.score-a.score);
+ const rows=useMemo(()=>model.rows.filter(r=>filter==='all'?r.state!=='locked'||r.minAge<=(model.age??99)+1/* later ones only when asked for */:r.state===filter).sort((a,b)=>rank(a)-rank(b)||a.minAge-b.minAge),[model,filter]),top=model.rows.filter(r=>model.suggested.includes(r.id)).sort((a,b)=>b.score-a.score);
  if(!model.enabled)return <p className="hw-empty">Great works are not part of this save.</p>;
  return <div className="hw-wonders">
   <div className="hw-w-tabs" role="tablist"><button role="tab" type="button" aria-selected={tab==='wonders'} onClick={()=>setTab('wonders')}><Landmark size={24} aria-hidden/>Wonders</button><button role="tab" type="button" aria-selected={tab==='ruins'} onClick={()=>setTab('ruins')}><Scroll size={24} aria-hidden/>Ruins{model.ruins.length>0&&<b>{model.ruins.length}</b>}</button></div>

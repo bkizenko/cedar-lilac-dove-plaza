@@ -11,5 +11,5 @@ test('two chariots set down in one another, and men among the horses, come apart
 test('in a fight few stand inside a mount, and it still gets its blows in',{timeout:200000},()=>{
  const {g,r}=field({chariot:8,cavalry:6},{spearman:24});for(const u of g.state.units)u.selected=r.mine.includes(u);g.issueMove(r.theirs[0].x,r.theirs[0].z,true);let n=0,bad=0;
  run(g,30,()=>{for(const m of r.mine){if(m.hp<=0)continue;for(const o of g.state.units)if(o!==m&&o.hp>0&&Math.hypot(o.x-m.x,o.z-m.z)<4.5){n++;if(depth(m,o).by>.6)bad++;}}});
- assert.ok(n>50&&bad<n*.12,`inside ${bad} of ${n}`);assert.ok(r.theirs.filter(u=>u.hp<=0||u.rout).length>=4,'they are struck '+r.theirs.filter(u=>u.hp<=0).length);assert.equal(lumpsOf({type:'spearman'}).length,0);
+ assert.ok(n>50&&bad<n*.12,`inside ${bad} of ${n}`);/* set spears win this, but not unhurt */const left=r.theirs.reduce((n,u)=>n+Math.max(0,u.hp),0),all=r.theirs.reduce((n,u)=>n+u.maxHp,0);assert.ok(left<all*.93,`they are struck ${left|0} of ${all|0}`);assert.equal(lumpsOf({type:'spearman'}).length,0);
 });

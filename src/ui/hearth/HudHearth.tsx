@@ -143,7 +143,9 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
    if(action==='work'){void engine.gatherFirst();return;}
    setMap(false);setRealmMenu(false);
    if(action==='camp'){setTray(false);setScreen({k:'village',tab:action});return;}
-   setTab('Village');setTray(action==='family'?true:action);
+   // the thing itself is in the hand at once: nobody has to look for it in a menu
+   if(action!=='family'){setTray(false);setScreen(null);engine.setPlacing(action);return;}
+   setTab('Village');setTray(true);
   }}/></Still>}
   {!founding&&<SavedCue/>}
   {!founding&&!screen&&<DeedPopup/>}

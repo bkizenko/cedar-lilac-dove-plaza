@@ -28,13 +28,13 @@ export class ContactShadowMap{
    // Only shade under each module, with short falloff, to avoid a huge dark halo
    // enveloping the gaps and paths when a storehouse is expanded.
    const nx=warehouse?Math.min(3,Math.max(1,Math.ceil(b.w/BUILDINGS.warehouse.w-1e-6))):1,nz=warehouse?Math.min(3,Math.max(1,Math.ceil(b.d/BUILDINGS.warehouse.d-1e-6))):1;
-   const mw=b.w/nx,md=b.d/nz,localFade=warehouse?.9:fade;
+   const mw=b.w/nx,md=b.d/nz,localFade=warehouse?.9:b.type==='hut'?1.1:fade;
    for(let iz=0;iz<nz;iz++)for(let ix=0;ix<nx;ix++){
     const bx=b.x-b.w/2+mw*(ix+.5),bz=b.z-b.d/2+md*(iz+.5);
-    const hx=mw*.5*(warehouse?.72:st.sx*.86),hz=md*.5*(warehouse?.64:st.sz*.86),co=warehouse?1:Math.cos(st.yaw),si=warehouse?0:Math.sin(st.yaw),reach=Math.hypot(hx,hz)+localFade;
+    const hut=b.type==='hut',hx=mw*.5*(warehouse?.72:hut?.7:st.sx*.86),hz=md*.5*(warehouse?.64:hut?.7:st.sz*.86),/* a hut is round, and no house has a shadow with sharp corners */round=hut?Math.min(hx,hz):Math.min(hx,hz)*.35,co=warehouse?1:Math.cos(st.yaw),si=warehouse?0:Math.sin(st.yaw),reach=Math.hypot(hx,hz)+localFade;
     const i0=Math.max(0,Math.floor((bx-reach+size/2)/texel)),i1=Math.min(res-1,Math.ceil((bx+reach+size/2)/texel)),j0=Math.max(0,Math.floor((bz-reach+size/2)/texel)),j1=Math.min(res-1,Math.ceil((bz+reach+size/2)/texel));
     for(let j=j0;j<=j1;j++){const z=(j+.5)*texel-size/2-bz;for(let i=i0;i<=i1;i++){const x=(i+.5)*texel-size/2-bx,lx=co*x-si*z,lz=si*x+co*z;
-     const qx=Math.abs(lx)-hx,qz=Math.abs(lz)-hz,sd=Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0);
+     const qx=Math.abs(lx)-hx+round,qz=Math.abs(lz)-hz+round,sd=Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)-round;
      const t=Math.max(0,Math.min(1,1-sd/localFade)),v=t*t*(3-2*t),o=j*res+i,q=Math.round(v*255);if(q>data[o])data[o]=q;}
     }
    }

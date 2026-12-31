@@ -12,7 +12,7 @@ export type WonderRow={id:WonderId;label:string;blurb:string;state:WonderRowStat
  cost:{wood:number;stone:number;food:number;copper:number;iron:number;labourSeconds:number;crew:string};
  effects:string[];hooks:string[];blocker?:string;reasons:string[];score:number;ready:boolean;sites:{x:number;z:number;words:string}[];minAge:number;
  project?:{x:number;z:number;progress:number;stage:string;level:number;crew:number;waiting?:string;nextGoods?:string};earthworks?:boolean};
-export type WondersModel={enabled:boolean;rows:WonderRow[];suggested:WonderId[];ruins:RuinView[];lore:number;ruinsFound:number;reserve:{wood:number;stone:number;food:number}};
+export type WondersModel={enabled:boolean;age?:number;rows:WonderRow[];suggested:WonderId[];ruins:RuinView[];lore:number;ruinsFound:number;reserve:{wood:number;stone:number;food:number}};
 const goodsWords=(g:{wood:number;stone:number;food:number;copper?:number;iron?:number})=>[g.wood&&`${g.wood} wood`,g.stone&&`${g.stone} stone`,g.food&&`${g.food} food`,g.copper&&`${g.copper} copper`,g.iron&&`${g.iron} iron`].filter(Boolean).join(', ');
 const WONDER_AGES=['Stone','Bronze','Iron','Classical','Medieval','Renaissance','Industrial','Electric','Atomic','Information','Solar'];
 export function wondersModel(g:Game,focus?:string):WondersModel{
@@ -32,6 +32,6 @@ export function wondersModel(g:Game,focus?:string):WondersModel{
  const order:Record<WonderRowState,number>={rising:0,suggested:1,available:2,finished:3,fallen:4,locked:5};
  rows.sort((a,b)=>order[a.state]-order[b.state]||b.score-a.score||a.label.localeCompare(b.label));
  void wonderEffectRows;
- return{enabled,rows,suggested:top,ruins:ruinViews(g),lore:st(g).ruins?.lore??0,ruinsFound:st(g).ruins?.found??0,reserve:{...WONDER_RULES.reserve}};
+ return{enabled,age:g.tribe(0)?.age??0,rows,suggested:top,ruins:ruinViews(g),lore:st(g).ruins?.lore??0,ruinsFound:st(g).ruins?.found??0,reserve:{...WONDER_RULES.reserve}};
 }
 export const wonderCostWords=goodsWords;

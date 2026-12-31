@@ -3840,7 +3840,9 @@ export class Game {
     const riding=this.selectedUnits().find(u=>u.boat?.phase==='aboard'),boat=this.selectedBoat??riding?.boat?.id;if(boat!==undefined&&boat!==null){const issue=beginBoatExploration(this,boat);this.banner(issue||'Exploring connected water; the crew will return to its departure mooring',4);return;}
     let units=this.selectedUnits();
     if(!units.length)units=this.idleWorkers().slice(0,2);
-    let sent=0,queued=0,reason='Select an available adult, then Explore (X)';
+    // nobody picked and nobody idle: one who cuts wood goes, or whoever can be spared from the food
+    if(!units.length){const free=this.state.units.filter(u=>u.team===0&&u.type==='worker'&&u.hp>0&&!u.prisoner&&!u.boat&&!u.emergency&&!u.standingGuard&&!u.buildOrder&&!isDependent(this,u));const one=free.find(u=>u.job!=='food')??(free.length>2?free[0]:undefined);if(one)units=[one];}
+    let sent=0,queued=0,reason='Everybody is busy: select someone, then Explore (X)';
     for(const u of units){const issue=orderExploration(this,u);if(issue){reason=issue;continue;}sent++;if(u.exploreAfterDelivery)queued++;}
     this.banner(sent?(queued?`${queued} Explore orders queued — packing journey food at the cache first`:'Exploring the world'):reason,3);
     if(sent)this.onSfx('move');
