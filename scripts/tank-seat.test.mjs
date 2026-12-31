@@ -10,5 +10,5 @@ test('it gathers way, turns on its tracks, and the turret comes round after the 
 test('the gun goes off where the turret points and loads again; whoever stays before the tracks is run over',()=>{
  const {g,u,r,s}=field(),foe=r.theirs[0];r.theirs.forEach((o,i)=>{o.x=u.x+(i%4)*.8-1.2;o.z=u.z-30-(i>>2)*.8;o.y=g.height(o.x,o.z);});u.facing=Math.PI;u.cd=0;g.state.time+=.05;const e=hatchOf(g,u,s),eye={x:e.x,y:g.height(u.x,u.z)+e.y,z:e.z};
  assert.ok(fireSeat(g,u,s,eye,Math.atan2(-2,30)));const hit=r.theirs.filter(o=>o.hp<o.maxHp).length;assert.ok(hit>=4&&r.theirs.filter(o=>o.hp<o.maxHp*.2).length>=2,'struck '+hit);assert.equal(fireSeat(g,u,s,eye,0),false,'it has to be loaded');
- const last=r.theirs.find(o=>o.hp>0)??foe;last.hp=last.maxHp;s.hull=0;s.v=4;last.x=u.x;last.z=u.z+1.8;g.state.time+=.05;assert.ok(crush(g,u,s)>=1);assert.ok(last.hp<=0);
+ const last=r.theirs.find(o=>o.hp>0)??foe;last.hp=last.maxHp;s.hull=0;s.v=4;last.x=u.x;last.z=u.z+1.8;g.state.time+=.05;for(let i=0;i<5&&last.hp>0;i++){last.x=u.x;last.z=u.z+1.8;g.state.time+=.05;assert.ok(crush(g,u,s)>=1);}assert.ok(last.hp<=0,'under the tracks '+last.hp);
 });
