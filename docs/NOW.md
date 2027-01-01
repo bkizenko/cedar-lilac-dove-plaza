@@ -13,6 +13,7 @@ Last updated 2026-12-29, 15:30 ET. Boris never has to remind anyone: anything he
 - `arms/cover.ts`: whoever stands still under fire makes himself small, in every people. Guns that load at the breech are fired lying down, muzzle-loaders from the knee, bows from the knee behind something. Trunks, rocks, wall corners, ditches and tanks take part of the shots from their side only. Shooters under fire step behind what is near. Getting up costs a moment; the enemy close by brings everyone to their feet.
 - Massed bows shoot high by themselves at a crowd with none of their own in it: a quarter farther, over friends and cover, little use against one man.
 - Army bar: Get down / Get up, Shoot high. First person: C kneels, C again lies down, C again stands; the company does the same. Bowmen only kneel.
+- Later starts: bread till near the harvest, full water jars, more fields, known home land, a third of the grown-ups can build timber homes, First steps with Auto work, a camera over the roofs (`settledStart.ts`, `firstHourGoals.ts`). Other peoples keep bread till the harvest before they arm heavy foot.
 - Poses: fireProne, fireLongKneel, fireQuickKneel, shootKneel, shootHigh, crouchLow. Test: `scripts/cover.test.mjs`.
 
 ## Forty-sixth update (29 Dec)

@@ -1,3 +1,6 @@
+import {collectedWaterDemand} from './survivalNeeds';
+import {foodDemand,reserveSeconds} from './settlement';
+import {receiveFood} from './pantry';
 /** Begin where you like: a world whose peoples already have towns, at an age you choose, beside neighbours who are level, behind, ahead or mixed. It can also end at an age you choose. */
 import {FACED_HP,fabricStrength} from './buildingFabric';
 import type {Game} from './sim';
@@ -72,12 +75,29 @@ export function clearBeasts(g:Game,start:number){
  const towns=g.state.buildings.filter(b=>b.type==='townhall'&&b.hp>0&&(g.tribe(b.team)?.age??0)>=2);
  g.state.wildlife=g.state.wildlife.filter(c=>{const f=faunaSpec(c.species);if(!f)return true;if(!faunaAvailableAt(c.species,start))return false;return f.temper!=='aggressive'||!towns.some(t=>Math.hypot(t.x-c.x,t.z-c.z)<190);});
 }
+/** A town that has stood for generations has bread till its harvest and full water jars, whoever lives in it. */
+export const LARDER={/** share of a year until the first harvest is home */food:.65,water:1500} as const;
+export function provision(g:Game,team:number){
+ const t=g.tribe(team),want=LARDER.food*(g.state.yearLength??1800);for(let i=0;i<4;i++){const short=want-reserveSeconds(g,team);if(short<20)break;receiveFood(g,team,Math.ceil(short*Math.max(.055,foodDemand(g,team))));}
+ // a third of the grown-ups have lived in such houses and can build another: nobody goes back to straw
+ const home=g.state.buildings.find(b=>b.team===team&&b.type==='house'&&b.hp>0&&g.finished(b));if(home)for(const u of g.state.units)if(u.team===team&&u.type==='worker'&&u.hp>0&&u.id%3===0)u.housingSkill={version:1,sourceHouseId:home.id,originTeam:team,demonstratedAt:g.state.time};
+ if(t.survival)t.survival.waterLiters=Math.max(t.survival.waterLiters,collectedWaterDemand(g,team)*LARDER.water);
+}
+/** They know the land their fathers farmed and hunted: the farther, the later the age. */
+export const homeland=(age:number)=>62+age*8;
+function knowsHomeland(g:Game,team:number,age:number){
+ const h=g.campOf(team),r=homeland(age);if(!h)return;
+ if(team===0){g.stampVision(h.x,h.z,r,1);return;}
+ const size=g.world.size,step=size/32,list=g.state.rivalKnowledge??=[],own=list.find(m=>m.team===team)??(list.push({team,cells:[]}),list[list.length-1]),cells=new Set(own.cells);
+ for(let i=0;i<32;i++)for(let j=0;j<32;j++)if(Math.hypot(-size/2+(i+.5)*step-h.x,-size/2+(j+.5)*step-h.z)<=r)cells.add(j*32+i);
+ own.cells=[...cells].sort((a,b)=>a-b);
+}
 export function settleWorld(g:Game,q:SettledRequest){
  const top=lastWorldAge(g.state),last=q.lastAge===undefined?top:Math.max(1,Math.min(top,q.lastAge));if(last<top)g.state.lastAge=last;else delete g.state.lastAge;
  const start=Math.max(q.raiders?1:0,Math.min(last,Math.floor(q.startAge??0))),others=q.others??'same';
  if(q.raiders){knowing(g,0,start);beginRaiderLife(g);}
- else if(start>0){knowing(g,0,start);labTown(g,start,0,true);growTown(g,0,start);herdFor(g,0);clothe(g,0,start);g.state.founding=false;g.state.placing=null;}
- for(const t of g.state.tribes){if(!isRivalTeam(t.id)||!t.alive)continue;const age=neighbourAge(g.state.seed,t.id,start,others,last);if(age<1)continue;knowing(g,t.id,age);labTown(g,age,t.id,true);growTown(g,t.id,age);herdFor(g,t.id);clothe(g,t.id,age);}
+ else if(start>0){knowing(g,0,start);labTown(g,start,0,true);growTown(g,0,start);herdFor(g,0);clothe(g,0,start);provision(g,0);knowsHomeland(g,0,start);g.state.founding=false;g.state.placing=null;}
+ for(const t of g.state.tribes){if(!isRivalTeam(t.id)||!t.alive)continue;const age=neighbourAge(g.state.seed,t.id,start,others,last);if(age<1)continue;knowing(g,t.id,age);labTown(g,age,t.id,true);growTown(g,t.id,age);herdFor(g,t.id);clothe(g,t.id,age);provision(g,t.id);knowsHomeland(g,t.id,age);}
  g.state.walkDirty=true;g.rebuildWalk();g.workBoard.reset();
  if(start>1)clearBeasts(g,start);
  for(const t of g.state.tribes)if(t.alive&&t.id!==3&&t.age>=HARBOUR.age&&!(t.id===0&&q.raiders)){harbourFor(g,t.id,t.age);printerFor(g,t.id,t.age);}

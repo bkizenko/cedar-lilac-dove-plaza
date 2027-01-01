@@ -32,7 +32,7 @@ export function labTown(g:Game,age=g.tribe(0).age,team=0,/** a plain town: homes
  const have=(k:string)=>g.state.buildings.filter(b=>b.team===team&&b.type===k&&b.hp>0).length;
  const wanted=(Object.keys(BUILDINGS) as BldType[]).filter(k=>(!plain||PLAIN.has(k))&&!BY_HAND.has(k)&&BUILDINGS[k].age<=age&&(plain||BUILDINGS[k].age>=age-1||['warehouse','workshop','forge','barracks','well','market','temple','university','stables'].includes(k)))
   .sort((a,b)=>BUILDINGS[a].age-BUILDINGS[b].age||BUILDINGS[b].w*BUILDINGS[b].d-BUILDINGS[a].w*BUILDINGS[a].d);
- const list:BldType[]=[...(have('townhall')?[]:['townhall' as BldType]),...Array.from({length:Math.max(0,(plain?5+age:10+age*2)-have('house')-have('hut'))},()=>'house' as BldType),...wanted.filter(k=>!have(k)),...(plain&&age>0?['farm','farm'] as BldType[]:[])];
+ const list:BldType[]=[...(have('townhall')?[]:['townhall' as BldType]),...Array.from({length:Math.max(0,(plain?5+age:10+age*2)-have('house')-have('hut'))},()=>'house' as BldType),...wanted.filter(k=>!have(k)),...(plain&&age>0?Array.from({length:Math.min(9,1+age)},()=>'farm' as BldType):[])/* land enough for most of its bread */];
  for(const k of list){if(put(k))out.built.push(k);else out.left.push(k);}
  g.state.walkDirty=true;g.rebuildWalk();
  const need=Math.max(0,Math.min(plain?14+age*5:30+age*8,g.popCap(team))-g.popNow(team)),hall=g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0);

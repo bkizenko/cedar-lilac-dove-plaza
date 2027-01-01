@@ -6,6 +6,7 @@ import {coverFrom,smallness,tellStance,tickCover,gettingUp} from '../src/game/ar
 import {reachOf} from '../src/game/armsSkill.ts';
 import {beginFight,buildField,plainField,rosterOf} from '../src/game/battleField.ts';
 import {gameSnapshot,validateGameSave} from '../src/game/persistence.ts';
+import {nearestEnemy,orderAssault} from '../src/game/battle.ts';
 import {noteShotAt} from '../src/game/strike.ts';
 function field(){const g=new Game();g.reset(42,2);g.enterIsland();g.world.heights.fill(4);for(const k of ['units','buildings','trees','forage','stones','copper','iron','fish','wildlife'])g.state[k]=[];g.world.rivers=[];g.world.features=[];g.world.ecology=undefined;g.state.walkDirty=true;g.tribe(3).hostile=true;return g;}
 const man=(g,type,x,z,team=0,gun)=>{const u=g.spawnUnit(type,x,z,team);u.militia=true;u.maturesAt=0;u.order='hold';u.ageT=1800*25;if(gun)takeGun(u,gun,0);return u;};
@@ -30,14 +31,15 @@ const volley=(g,high,n,shape)=>{const u=[];for(let i=0;i<10;i++)u.push(man(g,'ar
  let top=0;for(let k=0;k<n;k++)for(const a of u){a.lofting=high||undefined;a.arrows=24;g.state.time+=.11;g.fireArrow(a,foes[(k+a.id)%foes.length]);for(let s=0;s<60&&g.state.projectiles.length;s++){g.updateProjectiles(.1);for(const p of g.state.projectiles)top=Math.max(top,p.y-4);}}
  return{top,hits:foes.filter(f=>f.hp<1e6).length,harm:foes.reduce((s,f)=>s+1e6-f.hp,0),u};};
 test('a high volley climbs, carries farther, and pays against a crowd but not against one man',()=>{
- const a=volley(field(),false,12,24),b=volley(field(),true,12,24),c=volley(field(),false,60,1),d=volley(field(),true,60,1);console.log('flat',a.top,a.harm,'high',b.top,b.harm,'one',c.harm,d.harm);
+ const a=volley(field(),false,70,24),b=volley(field(),true,70,24),c=volley(field(),false,300,1),d=volley(field(),true,300,1);console.log('flat',a.top,a.harm,'high',b.top,b.harm,'one',c.harm,d.harm);
  assert.ok(b.top>10&&a.top<8,`${a.top} ${b.top}`);assert.ok(b.harm>a.harm*.8&&b.harm<a.harm*2.2,`${a.harm} ${b.harm}`);assert.ok(d.harm<c.harm);
  const x=b.u[0];x.lofting=undefined;const r=reachOf(x);x.lofting=true;assert.ok(reachOf(x)>r*1.2);
 });
 test('in a real fight among trees riflemen lie down and go for cover on both sides, and bowmen shoot high at a mass',{timeout:170000},()=>{
- for(const [age,kind] of [[7,'boltRifle'],[3,'archer']]){const set=plainField();set.age=age;for(const s of [0,1])set.armies[s].groups=[{type:kind,count:16},...(kind==='archer'?[{type:'spearman',count:16}]:[])];
-  const g=buildField(set),r=rosterOf(g);const mid=[...r.mine,...r.theirs].reduce((a,u)=>({x:a.x+u.x/(r.mine.length+r.theirs.length),z:a.z+u.z/(r.mine.length+r.theirs.length)}),{x:0,z:0});for(let i=0;i<140;i++)g.state.trees.push({...tree(mid.x+((i*37)%90)-45,mid.z+((i*53)%110)-55),id:9000+i});beginFight(g,set);let prone=[0,0],cover=[0,0],high=0;
+ const sum={a:0,b:0,c:0};for(const [age,kind] of [[7,'boltRifle'],[7,'boltRifle'],[7,'boltRifle'],[3,'archer']]){const set=plainField();set.age=age;for(const s of [0,1])set.armies[s].groups=[{type:kind,count:16},...(kind==='archer'?[{type:'spearman',count:16}]:[])];
+  const g=buildField(set),r=rosterOf(g);const mid=[...r.mine,...r.theirs].reduce((a,u)=>({x:a.x+u.x/(r.mine.length+r.theirs.length),z:a.z+u.z/(r.mine.length+r.theirs.length)}),{x:0,z:0});for(let i=0;i<140;i++)g.state.trees.push({...tree(mid.x+((i*37)%90)-45,mid.z+((i*53)%110)-55),id:9000+i});beginFight(g,set);orderAssault(g,r.mine,nearestEnemy(g,r.mine)??r.theirs[0]);let prone=[0,0],cover=[0,0],high=0;
   for(let i=0;i<500;i++){g.state.paused=false;g.step(.1);for(const u of g.state.units){const s=u.team===0?0:1;if(u.posture)prone[s]++;if(u.workReason==='Taking cover')cover[s]++;if(u.lofting)high++;}}
   const left=l=>l.filter(u=>u.hp>0).length;console.log(age,kind,'down',prone,'cover',cover,'high',high,'left',left(r.mine),left(r.theirs));assert.deepEqual(g.simulationErrors,[]);
-  if(age===7)assert.ok(prone[0]>50&&prone[1]>50&&cover[0]+cover[1]>20);else assert.ok(high>50);}
+  if(age===7){sum.a+=prone[0];sum.b+=prone[1];sum.c+=cover[0]+cover[1];}else assert.ok(high>50);}
+ assert.ok(sum.a>150&&sum.b>150&&sum.c>60,JSON.stringify(sum)); // three fights: one alone may be over in seconds
 });

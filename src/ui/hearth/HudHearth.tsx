@@ -141,6 +141,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
    if(action==='explore'){engine.explore();return;}
    if(action==='raid'){const g=engine.game;g.clearSelect();for(const u of g.state.units)if(u.team===0&&u.hp>u.maxHp*.5&&u.type!=='worker'&&u.type!=='leader'&&!u.prisoner)g.selectEntity(u,true);engine.raidRival();return;}
    if(action==='work'){void engine.gatherFirst();return;}
+   if(action==='auto'){void engine.dispatch({kind:'set-auto-work',enabled:true});return;}
    setMap(false);setRealmMenu(false);
    if(action==='camp'){setTray(false);setScreen({k:'village',tab:action});return;}
    // the thing itself is in the hand at once: nobody has to look for it in a menu

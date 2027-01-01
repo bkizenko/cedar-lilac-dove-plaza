@@ -1,6 +1,7 @@
 import {ARMS_SHARE,armsShare,temperOf} from './temper';
 import {breadFirst} from './firstYears';
-import {reserveSeconds} from './settlement.ts';
+import {calendar,reserveSeconds} from './settlement.ts';
+import {seasonSecondsOf} from './calendarPacing';
 import {doing} from './strategy/state';
 import {posture} from './fieldIntel';
 import {materialBladeDamage,weaponDamage} from './weaponGrades';
@@ -41,8 +42,10 @@ export const OPERATION_RULES={militaryReadinessHealthRatio:.6,minFoodSeconds:180
 export type RaidMetrics={reward:number;grievance:number;travelCost:number;defenseCost:number;structureCost:number;nightBonus:number;observedDefenders:number;power:number;guards:number};
 export type RivalRaidPlan={target:Building;fighters:Unit[];utility:number;reason:string;metrics:RaidMetrics};
 function freeWorker(g:Game,u:Unit){return u.hp>=u.maxHp*OPERATION_RULES.militaryReadinessHealthRatio&&u.type==='worker'&&!u.militia&&adult(g,u)&&!hasTaskCommitment(u)&&u.carry===0&&!u.jobLock&&!u.buildOrder&&!u.trade&&!u.tributeJourney&&!u.expedition&&!u.scout&&!u.visit&&!u.foundingJourney&&!u.envoy&&!u.emergency&&!u.recalled&&u.drill==null&&['idle','gather'].includes(u.order);}
+/** In spring and summer the store must last till the new corn is home; at other times the plain rule holds. */
+const breadUntilHarvest=(g:Game)=>{const {phase,remaining}=calendar(g);return phase===0?(remaining+seasonSecondsOf(g.state))*1.05:phase===1?remaining*1.05:0;};
 /** Armour is not bought with the winter's bread: what the town eats until help can come from the fields stays in the store. */
-const foodToSpare=(g:Game,team:number,cost:number)=>reserveSeconds(g,team)*(1-cost/Math.max(cost,g.tribe(team).food))>=OPERATION_RULES.keepFed/Math.max(1,rivalDifficulty(g,team).aggression);
+const foodToSpare=(g:Game,team:number,cost:number)=>reserveSeconds(g,team)*(1-cost/Math.max(cost,g.tribe(team).food))>=Math.max(OPERATION_RULES.keepFed,breadUntilHarvest(g))/Math.max(1,rivalDifficulty(g,team).aggression);
 /** Heavy spear infantry at the rival's age: a hoplite (Iron) or pikeman (Classical) is an existing adult kitted from real iron, food and timber at a finished barracks. */
 export function heavyEquip(g:Game,team:number,u:Unit,stores:Building[]):boolean{
  const t=g.tribe(team);if(!stores.some(b=>b.type==='barracks'))return false;

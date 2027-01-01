@@ -11,3 +11,14 @@ test('a world can begin in the Iron Age with towns, uneven neighbours and an end
 });
 test('the plain start is untouched, and the choice is kept',()=>{const r=newWorldArgs(coreStartOptions(defaultStartOptions())).request;assert.ok(!('startAge' in r)&&!('others' in r)&&!('lastAge' in r));
  const o=sanitizeStartOptions({...defaultStartOptions(),startAge:3,others:'ahead',lastAge:5});assert.deepEqual([o.startAge,o.others,o.lastAge],[3,'ahead',5]);assert.equal(sanitizeStartOptions({...defaultStartOptions(),startAge:5,lastAge:2}).lastAge,undefined);});
+
+test('whoever begins in a later age has bread till near the harvest, water, and more fields, every people the same',async()=>{
+ const {reserveSeconds}=await import('../src/game/settlement.ts'),{collectedWaterDemand}=await import('../src/game/survivalNeeds.ts');
+ for(const age of [1,4,9]){const g=world({startAge:age,others:'same'});for(const t of g.state.tribes){if(!t.alive||t.id===3||g.popNow(t.id)<10)continue;const d=collectedWaterDemand(g,t.id),f=g.state.buildings.filter(b=>b.team===t.id&&b.type==='farm').length;console.log('#',age,t.id,'food',Math.round(reserveSeconds(g,t.id)),'water',Math.round((t.survival?.waterLiters??0)/d),'farms',f,'wells',g.state.buildings.filter(b=>b.team===t.id&&b.type==='well').length);
+  assert.ok(reserveSeconds(g,t.id)>900);if(t.survival)assert.ok(t.survival.waterLiters/d>1000);assert.ok(f>=Math.min(5,1+age));}}
+});
+
+test('a grown town knows its home land and how to build a house, so there is room to build on the first day',()=>{
+ const g=world({startAge:9,others:'same'}),h=g.campOf(0);let ok=0;for(let x=-60;x<=60;x+=10)for(let z=-60;z<=60;z+=10)if(g.placementIssue('house',h.x+x,h.z+z,0)===null)ok++;assert.ok(ok>30,String(ok));
+ for(const t of g.state.tribes)if(t.alive&&t.id!==3&&g.popNow(t.id)>10)assert.ok(g.state.units.some(u=>u.team===t.id&&u.housingSkill?.demonstratedAt!==undefined));
+});

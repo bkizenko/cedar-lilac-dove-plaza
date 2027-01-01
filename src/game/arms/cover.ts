@@ -20,7 +20,7 @@ export const COVER={every:.25,/** seconds after the last shot at him that a man 
  /** share of the shots a thing takes that stands right before him; more of him is behind it when he is down */trunk:.42,rock:.5,wall:.6,ditch:.55,steel:.6,down:.2,most:.85,
  /** how far he goes for it, how often he looks, and how far from the enemy he wants to stay */seek:8,/** and who was told where to stand, so far */post:4,look:4,clear:13,
  /** arrows that come down this steeply fall behind it */steep:.75} as const;
-export const LOFT={/** the slope it leaves at */slope:1.28,/** how much farther it carries */reach:1.25,/** too near for it */least:15,/** so many bows together, and so many marks in a heap, before anyone does it unasked */bows:5,heap:6,/** how wide it falls for each metre, for a beginner; what a master takes off */wide:.165,skill:.06} as const;
+export const LOFT={/** the slope it leaves at */slope:1.28,/** how much farther it carries */reach:1.25,/** too near for it */least:15,/** so many bows together, and so many marks in a heap, before anyone does it unasked */bows:5,heap:6,/** how wide it falls for each metre, for a beginner; what a master takes off */wide:.13,skill:.045} as const;
 const C=COVER;
 export type Posture='kneel'|'prone';
 const foot=(u:Unit)=>!u.boat&&!u.wallStand&&u.gunId===undefined&&!u.prisoner&&!u.floored&&!u.ride&&u.type!=='tank'&&unitCombatRole(u)!=='mounted'&&unitCombatRole(u)!=='artillery';

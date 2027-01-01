@@ -13,7 +13,7 @@ const hiddenStored=()=>{try{return typeof localStorage!=='undefined'&&localStora
 export function FirstHourGoals({engine,classic=false,onChoose}:{engine:Engine;classic?:boolean;onChoose?:(action:FirstGoal['action'])=>void}){
  const [hidden,setHidden]=useState(hiddenStored);
  const g=engine.game,ref=useRef<HTMLElement|null>(null);
- const goals=hidden||g.state.tutorial?.active||g.fieldOnly||g.state.away||g.state.age>=4?[]:firstHourGuide(g.state,b=>g.finished(b as never),t=>knownSettlement(g,t),firstSteps(g.state,g.state.units)).filter(goal=>goal.action!=='camp'||campWorth(g));
+ const goals=hidden||g.state.tutorial?.active||g.fieldOnly||g.state.away?[]:firstHourGuide(g.state,b=>g.finished(b as never),t=>knownSettlement(g,t),firstSteps(g.state,g.state.units)).filter(goal=>goal.action!=='camp'||campWorth(g));
  const shown=!classic&&goals.length>0;
  // The handle dock starts below this card (handleDock.css reads --hw-goals-bottom), so Realm...Forces never cover the tips.
  useEffect(()=>{
