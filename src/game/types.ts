@@ -331,6 +331,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   drill?: number;
   /** waits for the word to shoot; `at`: when it was given (arms/fireWord.ts) */
   holdFire?:{at?:number};
+  /** down on a knee or lying, just now; what he was told; bows just now, and told, to shoot high (arms/cover.ts) */
+  posture?:'kneel'|'prone';stance?:'kneel'|'prone';lofting?:true;highShot?:true;
   drillHall?: number;
   drillField?:{x:number;z:number};
   node: ResourceNode | Building | Critter | null;

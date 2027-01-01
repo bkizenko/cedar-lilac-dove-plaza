@@ -8,6 +8,13 @@ Last updated 2026-12-29, 15:30 ET. Boris never has to remind anyone: anything he
 
 
 
+## Sixty-second update: down, cover, and the high volley
+
+- `arms/cover.ts`: whoever stands still under fire makes himself small, in every people. Guns that load at the breech are fired lying down, muzzle-loaders from the knee, bows from the knee behind something. Trunks, rocks, wall corners, ditches and tanks take part of the shots from their side only. Shooters under fire step behind what is near. Getting up costs a moment; the enemy close by brings everyone to their feet.
+- Massed bows shoot high by themselves at a crowd with none of their own in it: a quarter farther, over friends and cover, little use against one man.
+- Army bar: Get down / Get up, Shoot high. First person: C kneels, C again lies down, C again stands; the company does the same. Bowmen only kneel.
+- Poses: fireProne, fireLongKneel, fireQuickKneel, shootKneel, shootHigh, crouchLow. Test: `scripts/cover.test.mjs`.
+
 ## Forty-sixth update (29 Dec)
 
 - Rowing: the beat was counted from the clock, so every small change of speed made the oars leap to another place in the stroke, and all drawing at sea followed the game's steps of five to thirty a second. Now the beat runs on evenly, oars slow at both ends of the pull, are run out and taken in instead of switched, and the rowers follow the oars. All people's work motions run on the same smooth clock.

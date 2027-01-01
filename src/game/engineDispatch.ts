@@ -1,4 +1,5 @@
 import {sendByNight} from './nightRaid';
+import {tellStance,type StanceWord} from './arms/cover';
 import {useFloor} from './townDensity';
 import {eraChoice} from './eras/shared/core';
 import {goReady,notSent} from './battle';
@@ -169,7 +170,7 @@ export type EngineDispatchCommand=
  |{kind:'fall-back';unitIds:number[]}
  |{kind:'clear-camp';campId:number;count:number}
  |{kind:'band-word';band:number;deal:OfferKind;pay:'food'|'coins';against?:number;foe?:number}|{kind:'band-answer';band:number;yes:boolean}
- |{kind:'fire-word';unitIds:number[];word:'hold'|'fire'|'free'}
+ |{kind:'fire-word';unitIds:number[];word:'hold'|'fire'|'free'|StanceWord}
  |{kind:'guns';unitIds:number[];order:'hold'|'free'}
  |{kind:'assault';unitIds:number[];targetId?:number;targetKind?:'unit'|'building'}
  |{kind:'soldier-life';unitIds:number[];order:'guard'|'patrol'|'drill'|'stand-down'|'disband'|'call-up'}
@@ -348,7 +349,8 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     g.clearSelect();for(const u of units)g.selectEntity(u!,true);
     return g.issuePlayerAttack(target)?{accepted:true,reason:'Attack issued to original residents'}:no('No original available adults can attack');
    }
-   case 'fire-word':{const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0)).filter((u):u is NonNullable<typeof u>=>!!u),n=tellFire(g,units,command.word);
+   case 'fire-word':{const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0)).filter((u):u is NonNullable<typeof u>=>!!u),w=command.word;if(w==='down'||w==='up'||w==='high'||w==='flat')return tellStance(units,w)?{accepted:true,reason:w==='down'?'Get down!':w==='up'?'On your feet':w==='high'?'Shooting high':'Shooting straight'}:no('Nobody here can do that');
+    const n=tellFire(g,units,w);
     for(const q of gunsWith(g,units))if(command.word==='hold')q.quiet=true;else delete q.quiet;
     return n||gunsWith(g,units).length?{accepted:true,reason:command.word==='hold'?'Holding fire':command.word==='fire'?'Fire!':'Firing as they think best'}:no('Nobody here can shoot');}
    case 'guns':{const crew=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0)).filter((u):u is NonNullable<typeof u>=>!!u),list=gunsWith(g,crew);if(!list.length)return no('They serve no gun');
@@ -768,7 +770,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   pause:{paused:bool},speed:{speed:validSimulationSpeed,resume:v=>v===undefined||bool(v)},
   move:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v),attackMove:v=>v===undefined||bool(v),sent:v=>v===undefined||v===true},
   attack:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,targetId:id,targetKind:v=>v==='unit'||v==='building'},
-  'fire-word':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,word:v=>v==='hold'||v==='fire'||v==='free'},
+  'fire-word':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,word:v=>v==='hold'||v==='fire'||v==='free'||v==='down'||v==='up'||v==='high'||v==='flat'},
   'guns':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,order:v=>v==='hold'||v==='free'},'assault':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,targetId:optionalId,targetKind:v=>v===undefined||v==='unit'||v==='building'},'soldier-life':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,order:v=>['guard','patrol','drill','stand-down','disband','call-up'].includes(v as string)},'man-wall':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,wallId:id},'pace':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,run:v=>typeof v==='boolean'},'power':{commanderId:id,power:v=>(POWERS as readonly unknown[]).includes(v)},'column':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,action:v=>v==='pack'||v==='unfold',x:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),z:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),facing:v=>v===undefined||typeof v==='number'&&Number.isFinite(v)},'form-up':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,formation:v=>validFormationKind(v)},
   'night-raid':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id),buildingId:id,deed:v=>v==='steal'||v==='burn'||v==='spy'},
   'attack-town':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=600&&Array.from(v).every(id)&&new Set(v).size===v.length,hallId:id,goal:isTownGoal},'answer-defeat':{frontId:id,answer:v=>v==='yield'||v==='pay'||v==='fight'},

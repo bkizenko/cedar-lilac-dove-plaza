@@ -1,4 +1,5 @@
 import {comrades} from './campaign/cause';
+import {coverAI,gettingUp,tickCover} from './arms/cover';
 import {mountedArmsAI} from './mountedArms';
 import {lullAI} from './lull';
 import {LEAD_FRONT,ledInFront} from './leadFront';
@@ -541,6 +542,7 @@ export function battleAI(g:Game,u:Unit,dt:number):boolean{
  if(u.prisoner||u.hp<=0||u.boat){if(u.rout)delete u.rout;if(u.withdraw)delete u.withdraw;return false;}
  if(u.wallStand&&(u.rout||u.withdraw)){u.order='move';if(wallAI(g,u,dt)&&u.wallStand)return true;}
  if(u.floored){if(g.state.time<u.floored.until){u.vx=u.vz=0;if(u.floored.crawl)crawlOff(g,u,dt);return true;}delete u.floored;}
+ if(u.posture&&gettingUp(g,u))return true;
  if(u.rout){routAI(g,u,dt);return true;}
  if(u.withdraw)return withdrawAI(g,u,dt);
  if(u.gunId!==undefined&&crewAI(g,u,dt))return true;
@@ -551,6 +553,7 @@ export function battleAI(g:Game,u:Unit,dt:number):boolean{
  if(pressedAI(g,u,dt))return true;
  if(quiverAI(g,u,dt))return true;
  if(u.horse&&mountedArmsAI(g,u,dt))return true;
+ if(u.range>=8&&coverAI(g,u,dt))return true;
  if(lullAI(g,u,dt))return true;
  if(rideAgain(g,u,dt))return true;
  if(u.assault)assaultAI(g,u);
@@ -566,7 +569,7 @@ const judged=new WeakMap<Game,number>();
 /** Once per tick; costs nothing while nobody fights. */
 export function tickBattle(g:Game,dt:number){
  if(!(dt>0))return;
- const t=g.state.time;tickSelfDrill(g);tickHungryArmy(g);tickWinterTraining(g);tickCampClearing(g);
+ const t=g.state.time;tickSelfDrill(g);tickHungryArmy(g);tickWinterTraining(g);tickCampClearing(g);tickCover(g);
  if(t-(judged.get(g)??-1e9)>=R.judgeSeconds||t<(judged.get(g)??0)){judged.set(g,t);judgeBands(g);}
  const acc=(clocks.get(g)??0)+dt;if(acc<R.reviewSeconds){clocks.set(g,acc);return;}clocks.set(g,0);
  const first=!hot.has(g),warm=t-(hot.get(g)??-1e9)<R.hotSeconds;

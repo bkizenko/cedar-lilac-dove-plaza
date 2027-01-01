@@ -39,7 +39,7 @@ export const armsBlow=(u:Unit)=>{const s=armsSkillOf(u);return(1+(s==='bow'||s==
 /** How far this person can strike or shoot. */
 /** Whoever has one shot and a long load keeps it for the distance at which it is worth something. */
 const worthShooting=(u:Unit)=>{const f=u.firearm&&!u.bowAside?FIREARMS[u.firearm]:undefined;return f&&!f.held?(f.half+f.skill*armsLevel(u,'gunnery'))*2.1:Infinity;};
-export const reachOf=(u:Unit)=>u.range>=8?Math.min(worthShooting(u),u.range*(1+R.bowReach*(armsSkillOf(u)==='bow'?armsLevel(u,'bow'):.5*armsLevel(u,armsSkillOf(u))))):u.range+makeReach(u);
+export const reachOf=(u:Unit)=>u.range>=8?Math.min(worthShooting(u),(u.lofting?1.25:1)*u.range*(1+R.bowReach*(armsSkillOf(u)==='bow'?armsLevel(u,'bow'):.5*armsLevel(u,armsSkillOf(u))))):u.range+makeReach(u);
 /** A practised shield turns a blow from the front. */
 export function shieldTurns(g:Game,u:Unit,frontal:boolean,arrow=false,heavy=false):number{
  if(!frontal||!hasShield(u))return 1;

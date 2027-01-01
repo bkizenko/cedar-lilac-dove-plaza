@@ -574,7 +574,7 @@ export class Engine {
     void this.dispatch({kind:'soldier-life',unitIds:ids,order}).then(r=>{if(r.accepted)this.presentationNotice(r.reason,3);this.pushHud();}).catch(error=>this.presentationNotice(String(error),4));
   }
   /** Shooters hold their fire, loose one volley together, or shoot as they like. */
-  fireWord(word:'hold'|'fire'|'free'){const ids=this.fighterIds();if(!ids.length)return;if(word==='fire')this.audio.play('fight:cry');void this.dispatch({kind:'fire-word',unitIds:ids,word},undefined,{notice:false}).then(()=>this.pushHud()).catch(error=>this.presentationNotice(String(error),4));}
+  fireWord(word:'hold'|'fire'|'free'|import('./arms/cover').StanceWord){const ids=this.fighterIds();if(!ids.length)return;if(word==='fire')this.audio.play('fight:cry');void this.dispatch({kind:'fire-word',unitIds:ids,word},undefined,{notice:false}).then(()=>this.pushHud()).catch(error=>this.presentationNotice(String(error),4));}
   formUp(formation:import('./formations').FormationKind){const ids=this.fighterIds();if(ids.length)void this.dispatch({kind:'form-up',unitIds:ids,formation}).catch(error=>this.presentationNotice(String(error),4));}
   /** Fall in for the road, or show with a drag where the line shall stand and which way it looks. */
   lineArmed=false;

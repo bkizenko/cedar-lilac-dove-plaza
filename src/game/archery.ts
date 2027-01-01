@@ -10,6 +10,7 @@ import {isRunning} from './running';
 import {aimNow} from './arms/aim';
 import {boatClass} from './boatClasses';
 import {deckRise} from './ships/decks';
+import {arrowStopped,bodyTall,loftPace,loftSpread,smallness,steadied} from './arms/cover';
 
 /** An arrow goes where it was sent, near or not so near. Close by nearly everyone hits; at the far end of the range few do, whoever they are.
  * Sources and what is only a choice: docs/SHOOTING.md. What spoils an aim just now is in arms/aim.ts. */
@@ -25,8 +26,8 @@ const steadyOf=(from:Unit|Building)=>from.kind==='building'?R.towerSteady:R.stea
 /** 0..1 that an arrow sent at someone who stands still goes home. */
 export function hitStill(from:Unit|Building,to:Unit|Building,distance:number,aim=1):number{
  if(to.kind==='building')return 1;
- const skill=from.kind==='building'?R.towerHand:armsLevel(from,'bow'),half=(R.half+R.halfSkill*skill)*steadyOf(from)*aim;
- return Math.min(1,(R.close+R.closeSkill*skill)*(.5+.5*Math.min(1,aim))/(1+(Math.max(0,distance)/half)**2));
+ const skill=from.kind==='building'?R.towerHand:armsLevel(from,'bow'),half=(R.half+R.halfSkill*skill)*steadyOf(from)*steadied(from)*aim;
+ return Math.min(1,(R.close+R.closeSkill*skill)*(.5+.5*Math.min(1,aim))/(1+(Math.max(0,distance)/half)**2))*smallness(to,distance);
 }
 /** 0..1 that this shot goes home, moving or not. */
 export function hitChance(from:Unit|Building,to:Unit|Building,distance:number,aim=1):number{
@@ -62,13 +63,15 @@ export function launch(g:Game,from:Unit|Building,to:Unit|Building,y:number):Pick
   const s=(b.x-from.x)*ux+(b.z-from.z)*uz,half=Math.max(b.w,b.d)*.65;if(s<-half||s>d0+14||Math.abs((b.x-from.x)*uz-(b.z-from.z)*ux)>half+3)continue;blocks.push(b);
   if(WALLS.has(b.type)&&s>1&&s<d0-.8&&Math.abs((b.x-from.x)*uz-(b.z-from.z)*ux)<half)wall=true;
  }
- const level=d0>13?F.far:F.near,pace=wall&&y-to.y<3?F.wall:over?F.over:level;
+ const loft=from.kind==='unit'&&!!from.lofting&&d0>=12;
+ const level=d0>13?F.far:F.near,pace=loft?loftPace(d0):wall&&y-to.y<3?F.wall:over?F.over:level;
  // A moving foe is shot at where he will be; how well that is judged is the shooter's art, and he may turn.
  let ax=to.x,az=to.z,T=d0/pace;const mark=to.kind==='unit'?to:undefined,hull=mark?.boat?.phase==='aboard'?g.state.boats?.find(b=>b.id===mark.boat!.id):undefined,cap=hull&&hull.captain!==mark!.id?g.state.units.find(u=>u.id===hull.captain):undefined,/* those aboard go as their ship goes */vx=(cap??mark)?.vx??0,vz=(cap??mark)?.vz??0;
  if(mark&&Math.hypot(vx,vz)>.4){const judge=1+(roll(g,from,n+3000)-.5)*2*F.lead*(1.2-skill);for(let k=0;k<3;k++){ax=to.x+vx*T*judge;az=to.z+vz*T*judge;T=Math.max(.12,Math.hypot(ax-from.x,az-from.z)/pace);}}
- let ay=to.kind==='building'?g.height(to.x,to.z)+1.2:to.y+1.15;
+ let ay=to.kind==='building'?g.height(to.x,to.z)+1.2:to.y+bodyTall(to)*.6;
  const d=Math.hypot(ax-from.x,az-from.z)||.01,wx=(ax-from.x)/d,wz=(az-from.z)/d,size=to.kind==='unit'?to.r*.8+F.body:.5;
- if(roll(g,from,n)<hitStill(from,to,d,aimNow(g,from))*(wall?.6:1)){const side=(roll(g,from,n+1000)-.5)*size*.9;ax-=wz*side;az+=wx*side;}
+ if(loft){const r=loftSpread(skill,d,aimNow(g,from))*Math.sqrt(roll(g,from,n+1000)),a=roll(g,from,n+2000)*Math.PI*2;ax+=Math.cos(a)*r;az+=Math.sin(a)*r;ay=g.height(ax,az)+.05;} // high, at the heap of them
+ else if(roll(g,from,n)<hitStill(from,to,d,aimNow(g,from))*(wall?.6:1)){const side=(roll(g,from,n+1000)-.5)*size*.9;ax-=wz*side;az+=wx*side;}
  else{const how=roll(g,from,n+1000),far=R.spread*d*(.4+roll(g,from,n+2000));
   if(how<.62){const side=(how<.31?-1:1)*(size+.25+far);ax-=wz*side;az+=wx*side;} // beside him
   else if(how<.86){const short=1.2+far*1.5;ax-=wx*short;az-=wz*short;ay=g.height(ax,az)+.05;} // before his feet
@@ -118,17 +121,18 @@ export function flyOn(g:Game,p:Projectile,dt:number):{done:boolean;hit?:Unit|Bui
  const strikes=(u:Unit)=>mayStrike(g,p,u)||!!way?.risk&&u.id!==p.attackerId&&u.hp>0&&!u.shelterId&&(u.x-way.ox!)**2+(u.z-way.oz!)**2>(way.after??R.friendAfter)**2;
  if(p.vx===undefined||p.vy===undefined||p.vz===undefined){const T=Math.max(.1,Math.hypot(p.tx-p.x,p.tz-p.z)/F.far);p.vx=(p.tx-p.x)/T;p.vz=(p.tz-p.z)/T;p.vy=(p.ty-p.y)/T+.5*F.gravity*T;} // loosed before arrows flew like this
  for(let left=dt;left>1e-6;){
-  const h=Math.min(.08,left);left-=h;const x0=p.x,y0=p.y,z0=p.z,x1=x0+p.vx*h,z1=z0+p.vz*h,y1=y0+p.vy*h-.5*F.gravity*h*h,len=Math.hypot(x1-x0,z1-z0)||1e-6;let at=2,hit:Unit|Building|undefined;
+  const h=Math.min(.08,left);left-=h;const x0=p.x,y0=p.y,z0=p.z,x1=x0+p.vx*h,z1=z0+p.vz*h,y1=y0+p.vy*h-.5*F.gravity*h*h,len=Math.hypot(x1-x0,z1-z0)||1e-6;let at=2,stopped=false,hit:Unit|Building|undefined;
   if(p.dmg>0){
    eachNear(g,(x0+x1)/2,(z0+z1)/2,len/2+1.6,u=>{
     if(!strikes(u))return;const s=Math.max(0,Math.min(1,((u.x-x0)*(x1-x0)+(u.z-z0)*(z1-z0))/(len*len)));if(s>=at)return;
-    const reach=u.r*.8+F.body;if(Math.hypot(x0+(x1-x0)*s-u.x,z0+(z1-z0)*s-u.z)>reach)return;const y=y0+(y1-y0)*s,rider=unitCombatRole(u)==='mounted';if(y<u.y-.1||y>u.y+(rider?F.rider:F.tall))return;at=s;hit=u;});
+    const reach=u.r*.8+F.body;if(Math.hypot(x0+(x1-x0)*s-u.x,z0+(z1-z0)*s-u.z)>reach)return;const y=y0+(y1-y0)*s,rider=unitCombatRole(u)==='mounted';if(y<u.y-.1||y>u.y+(rider?F.rider:bodyTall(u)))return;if(way?.ox!==undefined&&arrowStopped(g,u,way.ox,way.oz!,p.vx!,p.vy!,p.vz!)){stopped=true;at=s;hit=undefined;return;}stopped=false;at=s;hit=u;});
    const mark=p.target?.kind==='building'&&p.target.hp>0?p.target:undefined,near=way?.blocks??[];
-   for(const b of mark?[mark,...near]:near){if(b.hp<=0||b.team===p.team&&b.type==='gate')continue;for(let s=0;s<=1;s+=.25){if(s>=at)break;const x=x0+(x1-x0)*s,z=z0+(z1-z0)*s,y=y0+(y1-y0)*s;if(inFoot(b,x,z,b===mark?.35:0)&&y<b.y+(WALLS.has(b.type)?F.wallTall:F.houseTall)){at=s;hit=b;break;}}}
+   for(const b of mark?[mark,...near]:near){if(b.hp<=0||b.team===p.team&&b.type==='gate')continue;for(let s=0;s<=1;s+=.25){if(s>=at)break;const x=x0+(x1-x0)*s,z=z0+(z1-z0)*s,y=y0+(y1-y0)*s;if(inFoot(b,x,z,b===mark?.35:0)&&y<b.y+(WALLS.has(b.type)?F.wallTall:F.houseTall)){at=s;hit=b;stopped=false;break;}}}
   }
   // people aboard stand crowded on a deck: what comes down over the rail strikes the one it was meant for, or whoever is beside him, or the planks
   if(p.dmg>0&&at>1&&g.state.boats?.length){const o=overDeck(g,p,x0,y0,z0,x1,y1,z1);if(o){if(o.hit)return{done:true,hit:o.hit};return{done:true};}}
   const s=Math.min(1,at);p.x=x0+(x1-x0)*s;p.y=y0+(y1-y0)*s;p.z=z0+(z1-z0)*s;p.vy-=F.gravity*h;
+  if(stopped)return{done:true};
   if(hit)return hit.kind==='building'&&hit.team===p.team?{done:true}:{done:true,hit};if(p.y<=g.height(p.x,p.z)+.02||p.life<=0)return{done:true};
  }
  return{done:false};

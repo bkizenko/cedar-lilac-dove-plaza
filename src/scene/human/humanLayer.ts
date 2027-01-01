@@ -11,7 +11,7 @@ import {BUILD,P,mixPose,newPose,rest,type Pose} from './skeleton';
 import {gait,stand,strideAt,type GaitInput} from './gait';
 import {MOTIONS,sample} from './motions';
 import {dress,sexOf,type Outfit} from './wardrobe';
-import {mounted,rideOver,workFor,type WorkChoice} from './work';
+import {mounted,rideOver,workFor,type WorkChoice,lowered} from './work';
 import {loadKey} from './loads';
 import {BlockStage} from '../block/stage';
 import {BlockDresser,BLOCK_STEP,type BlockDress} from '../block/dress';
@@ -109,8 +109,9 @@ export class HumanLayer{
   const sel=clipForActivity(act),shield=!!gear.shield&&gear.shield.condition>0,plain=workFor(sel.clip,{u,act,age:w.ageOf?.(u.team)??w.era,shield,swing:swing?.item,r:p.r,child:cls==='child',woman:o.female>.5,time:w.time,moving:p.speed>.2});
   let choice=seat?mounted(plain,u,p.speed>3.2):plain;
   if(sea?.does&&!act.rowing&&!choice.fight&&!sea.walk&&!(u.cd!>0))choice={...choice,motion:sea.does as typeof choice.motion};
+  if(!seat&&!sea&&!u.floored)choice=lowered(choice,u);
   // an empty magazine: the wait is longer than between two shots, and it is spent changing it
-  {const cd=u.cd??0,rof=u.rof??0;if(choice.motion!=='fireQuick'||!choice.fight||cd<=.03||cd>p.cd+.05&&cd<=rof*1.03)p.swap=0;else if(cd>rof*1.03||p.swap>0)p.swap=Math.max(p.swap,cd);p.cd=cd;if(p.swap>0)choice={...choice,motion:'swapMagazine'};}
+  {const cd=u.cd??0,rof=u.rof??0;if((choice.motion!=='fireQuick'&&choice.motion!=='fireQuickKneel'&&choice.motion!=='fireProne')||!choice.fight||cd<=.03||cd>p.cd+.05&&cd<=rof*1.03)p.swap=0;else if(cd>rof*1.03||p.swap>0)p.swap=Math.max(p.swap,cd);p.cd=cd;if(p.swap>0&&choice.motion==='fireQuick')choice={...choice,motion:'swapMagazine'};}
   const going=!seat&&choice.motion===null&&(p.speed>.12&&sel.clip!=='idle'||choice.going===true),key=choice.motion??(going?'go':'stand');
   // field work goes step by step: a person stays bent to it, and does not stand up and stoop again at every step
   const steady=key!==p.act&&p.act!==''&&!choice.fight&&!seat&&(BENT.has(p.act)&&key==='go'||BENT.has(key)&&p.act==='go');if(!steady)p.waver=undefined;else p.waver??=now;const settled=!steady||now-p.waver!>.45;
@@ -120,7 +121,7 @@ export class HumanLayer{
   // phase: metres for steps, the work's own seconds for work, the reload for a blow
   const mv=p.speed/Math.max(.2,bodyM),stride=strideAt(mv,carry?.mass??0)*bodyM;let phase=0;
   if(key==='go'){const real=Math.max(dt/speedUp,1e-3);p.gait+=Math.min((sea?.walk?sea.walk*dt:moved)/stride,MAX_VISUAL_CYCLES_PER_SECOND*real);phase=p.gait;}
-  else if(choice.motion){const m=MOTIONS[choice.motion];if(p.swap>0)phase=Math.min(.999,Math.max(0,1-(u.cd??0)/p.swap));else if(choice.fight&&(u.rof??0)>0&&(u.cd??-1)>=0){const c=1-Math.min(1,Math.max(0,(u.cd??0)/(u.rof as number)));phase=((c+(m.hit??.5))%1+1)%1;}
+  else if(choice.motion){const m=MOTIONS[choice.motion];if(choice.still)phase=choice.motion==='crouchLow'?0:.4;else if(p.swap>0)phase=Math.min(.999,Math.max(0,1-(u.cd??0)/p.swap));else if(choice.fight&&(u.rof??0)>0&&(u.cd??-1)>=0){const c=1-Math.min(1,Math.max(0,(u.cd??0)/(u.rof as number)));phase=((c+(m.hit??.5))%1+1)%1;}
    else{if(!(sea&&act.rowing&&!sea.go))p.work+=dt/Math.max(1,speedUp*.5);phase=(act.productionPhase==='working'&&project?project.progress/Math.max(1,speedUp*.5):p.work)/m.period*p.variation.speed+p.variation.phaseOffset;}
    if(sea?.row&&sea.stroke!==undefined&&choice.motion==='row'){/* back with the pull, forward with the blades in the air */const s=sea.stroke;phase=s<.6?s/.6*.5:.5+(s-.6)/.4*.5;}
    phase-=Math.floor(phase);if((sel.clip==='chop'||sel.clip==='quarry')&&dt>0&&crossedImpact(p.last,phase))queueWorkImpact(sel.clip==='chop'?'axe':'pick',u.x,u.z,u.id);p.last=phase;}

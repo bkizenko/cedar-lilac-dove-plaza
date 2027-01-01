@@ -1,4 +1,5 @@
 import {seatUp} from './horseKinds';
+import {tellStance} from './arms/cover';
 import {UNITS} from './constants';
 import {fireWordOf,tellFire} from './arms/fireWord';
 import {TORCH} from './nightRaid';
@@ -114,7 +115,7 @@ export class WalkMode{
   const g=this.host.whole(),h=handOf(u);if(!h)return true;
   if(u.type==='tank')return true; // nothing to do with one's hands in here
   if(c===K.jump){if(h.work)this.takeBack(g,u);leap(g,u);}
-  else if(c===K.crouch){if(h.lift<=0)h.crouch=!h.crouch;}
+  else if(c===K.crouch){if(h.lift<=0){if(!h.crouch){h.crouch=true;h.prone=false;}else if(!h.prone&&!drawsBow(u))h.prone=true;else h.crouch=h.prone=false;if(this.leads(u))tellStance(companyOf(g,b),h.crouch?'down':'up',!h.prone);}} // the company does as its leader does
   else if(c===K.sheathe)sheathe(u);
   else if(c===K.call){
    const s=h.work?this.deed:lookedAt(g,u,this.eye(u,h),this.e.firstPerson.body.yaw,this.e.firstPerson.body.pitch);
@@ -254,7 +255,7 @@ export class WalkMode{
    h.yaw=body.yaw;h.pitch=body.pitch;if(ship.captain!==u.id){const p=deckPlace(ship,d);u.x=p.x;u.z=p.z;u.y=p.y;u.facing=Math.atan2(-Math.sin(body.yaw),-Math.cos(body.yaw));}
   }else if(!h.work){
    h.guard=this.guardKey&&h.out&&handRange(u)<8&&!still;if(handRange(u)<8||input.run&&input.forward>0)this.aimKept=false;h.aim=(this.guardKey||this.aimKept)&&h.out&&handRange(u)>=8&&!still;h.run=(input.run||this.runs)&&input.forward>0&&!h.guard&&!h.aim&&!h.crouch&&h.heldAt<0;
-   const len=Math.hypot(input.forward,input.strafe)||1,pull=h.aim||h.heldAt>=0&&drawsBow(u)?.5:1,pace=moving?g.travelSpeed(u)*(h.guard?HAND_RULES.guardPace:h.crouch?HAND_RULES.crouchPace:1)*pull*(input.forward<0?.7:1):0;
+   const len=Math.hypot(input.forward,input.strafe)||1,pull=h.aim||h.heldAt>=0&&drawsBow(u)?.5:1,pace=moving?g.travelSpeed(u)*(h.guard?HAND_RULES.guardPace:h.crouch?h.prone?HAND_RULES.pronePace:HAND_RULES.crouchPace:1)*pull*(input.forward<0?.7:1):0;
    if(!moving)g.travelSpeed(u); // breath comes back while standing too
    const f=input.forward/len,s=input.strafe/len,sin=Math.sin(body.yaw),cos=Math.cos(body.yaw),k=1-Math.exp(-t*(h.lift>0?3:14));
    this.vx+=((-sin*f+cos*s)*pace-this.vx)*k;this.vz+=((-cos*f-sin*s)*pace-this.vz)*k;if(!moving&&Math.hypot(this.vx,this.vz)<.05)this.vx=this.vz=0;
@@ -266,7 +267,7 @@ export class WalkMode{
   const eyeNow={x:u.x,y:body.y+this.eyeUp+h.lift,z:u.z},felt=still||t<=0?{pitch:0,yaw:0,roll:0}:this.feel.frame(g,u,eyeNow,body.yaw,h.said==='Blocked'?h.hitAt:-1e9,t,(name,at,heavy)=>this.e.audio.play(name,at,{heavy}));
   if(u.hp<this.hp-.5){this.hurtAt=now;this.kick=.035;}this.hp=u.hp;
   // the eye: over the ground without a stutter, down in a crouch, a little dip on landing
-  const ease=(rate:number)=>1-Math.exp(-rate*t);this.eyeUp+=((h.crouch?EYE.crouch:EYE.stand)+seatUp(u).up-this.eyeUp)*ease(11);this.dip*=1-ease(9);this.kick*=1-ease(10);
+  const ease=(rate:number)=>1-Math.exp(-rate*t);this.eyeUp+=((h.crouch?h.prone?EYE.prone:EYE.crouch:EYE.stand)+seatUp(u).up-this.eyeUp)*ease(11);this.dip*=1-ease(9);this.kick*=1-ease(10);
   const on=ship&&this.deck?deckPlace(ship,this.deck):null,ground=on?on.y:g.travelHeight(u.x,u.z),y=Math.abs(ground-body.y)>3?ground:body.y+(ground-body.y)*ease(18);body={...body,x:on?.x??u.x,z:on?.z??u.z,y};
   if(now-this.seenAt>80){this.seenAt=now;if(ship&&this.deck){this.deckWord=deckSeen(g,u,ship,this.deck);this.seen=this.deckWord?{deed:'name',word:this.deckWord.word,can:true,id:ship.id}:null;}else{this.seen=h.work?null:lookedAt(g,u,this.eye(u,h),body.yaw,body.pitch);if(!h.work&&!this.seen?.can){const s=shipBeside(g,u);if(s)this.seen={deed:'aboard',word:'Go aboard',can:true,id:s.id};}const tr=h.work?null:trainBeside(g,u);const pl=h.work||tr?null:planeBeside(g,u);if(pl)this.seen={deed:'plane',word:'Board the plane',can:true,id:pl.id};if(tr)this.seen={deed:tr.cab?'cab':'train',word:tr.cab?'Drive the train':'Board the train',can:true,id:tr.train.id};}}
   if(now-this.placesAt>1500){this.placesAt=now;this.places=placesOf(g);}

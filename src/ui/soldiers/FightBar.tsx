@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {fireWordOf} from '@/game/arms/fireWord';
-import {Ban,Crosshair,Columns4,AlignJustify,ChevronsRight,Ellipsis,Flame,Footprints,Hammer,Sword,Grip,Hand,PawPrint,PencilLine,Shield,Swords,Triangle,Undo2,Users,Wheat,Axe,Pickaxe} from 'lucide-react';
+import {stancesOf} from '@/game/arms/cover';
+import {ArrowDownToLine,ArrowUpFromLine,MoveUpRight,Ban,Crosshair,Columns4,AlignJustify,ChevronsRight,Ellipsis,Flame,Footprints,Hammer,Sword,Grip,Hand,PawPrint,PencilLine,Shield,Swords,Triangle,Undo2,Users,Wheat,Axe,Pickaxe} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import type {Unit} from '@/game/types';
 import {nerveOf} from '@/game/battle';
@@ -43,14 +44,14 @@ export function Troops({army,pick}:{army:Army;pick:(kind?:FieldKind)=>void}){
   {army.tiles.map(k=><button key={k.kind} type="button" className={'fb-troop'+(k.nerve<.35?' is-shaken':'')} aria-pressed={k.on} aria-label={`${kindName(k.kind)}, ${k.n}`} title={kindName(k.kind)} onClick={()=>pick(k.kind)}><TroopIcon art={artOf(k.kind)}/><b>{k.n}</b><i style={{transform:`scaleX(${k.health})`}}/></button>)}
  </div>;
 }
-type Orders={flying:number;picked:number;run:boolean;attack:boolean;back:boolean;guard:boolean;patrol:boolean;drill:boolean;/** villagers are picked too: their card stays */mixed:boolean;shape:string;/** guns among the picked: may they shoot */fire:boolean|null;/** shooters among the picked, and how many wait for the word */shooters:number;held:number;groups:{n:number;count:number;on:boolean}[];saved:boolean};
+type Orders={flying:number;picked:number;run:boolean;attack:boolean;back:boolean;guard:boolean;patrol:boolean;drill:boolean;/** villagers are picked too: their card stays */mixed:boolean;shape:string;/** guns among the picked: may they shoot */fire:boolean|null;/** shooters among the picked, and how many wait for the word */shooters:number;held:number;/** on foot, how many are told to keep down; bows, how many told to shoot high */foots:number;down:number;bows:number;high:number;groups:{n:number;count:number;on:boolean}[];saved:boolean};
 const SHAPES:[FormationKind,string,typeof Shield][]=[['line','Line · steady',AlignJustify],['wedge','Wedge · hits hardest',Triangle],['shieldWall','Shields · slow',Shield],['phalanx','Phalanx · needs practice',Columns4],['loose','Loose · fast',Grip]];
 const dutyOf=(g:Engine['game'],id:number)=>g.state.guardDuties?.find(d=>d.team===0&&d.unitId===id)?.kind;
 function ordersNow(engine:Engine):Orders{
  const g=engine.game,shapes=new Set<string>(),sel=new Set<number>();let attack=0,back=0,guard=0,patrol=0,drill=0;
  for(const u of g.state.units)if(u.selected&&mineToFight(g,u)){sel.add(u.id);if(u.assault||u.order==='attack')attack++;if(u.withdraw)back++;if(u.drilling)drill++;const duty=dutyOf(g,u.id);if(duty==='post')guard++;else if(duty==='patrol')patrol++;shapes.add(formationOf(g,u)?.kind??'');}
  const picked=sel.size,cards=g.state.guns&&picked?gunCards(g,g.selectedUnits()):[],groups=engine.soldierGroups().map(q=>({n:q.n,count:q.ids.length,on:q.ids.length===picked&&q.ids.every(i=>sel.has(i))}));
- return{flying:pickedCraft(g).length,picked,groups,saved:groups.some(q=>q.on),run:engine.runOrders,attack:engine.attackMoveArmed||picked>0&&attack>picked/2,back:picked>0&&back===picked,guard:picked>0&&guard===picked,patrol:picked>0&&patrol===picked,drill:picked>0&&drill===picked,mixed:g.selectedUnits().length>picked,shape:shapes.size===1?[...shapes][0]:'',fire:cards.length?cards.some(c=>!c.quiet):null,...fireWordOf(g.state.units.filter(u=>sel.has(u.id)))};
+ return{flying:pickedCraft(g).length,picked,groups,saved:groups.some(q=>q.on),run:engine.runOrders,attack:engine.attackMoveArmed||picked>0&&attack>picked/2,back:picked>0&&back===picked,guard:picked>0&&guard===picked,patrol:picked>0&&patrol===picked,drill:picked>0&&drill===picked,mixed:g.selectedUnits().length>picked,shape:shapes.size===1?[...shapes][0]:'',fire:cards.length?cards.some(c=>!c.quiet):null,...fireWordOf(g.state.units.filter(u=>sel.has(u.id))),...stancesOf(g.state.units.filter(u=>sel.has(u.id)))};
 }
 /** Reads something of the running game a few times a second. */
 export function useNow<T>(look:()=>T,ms=150):T|null{
@@ -73,6 +74,8 @@ export function FightBar({engine,home=false}:{engine:Engine;/** in the village: 
    {o.picked>0&&<>
     {say('Attack','Attack',o.attack,Swords,()=>engine.attack(),'is-attack')}{say('Stop','Stop',false,Hand,()=>engine.halt())}{say('Retreat','Fall back',o.back,Undo2,()=>engine.fallBack())}
     {o.shooters>0&&<><span className="fb-gap"/>{say('Hold fire',o.held?'Shoot as they like again':'Wait for your word to fire',o.held>o.shooters/2,Ban,()=>engine.fireWord(o.held>o.shooters/2?'free':'hold'))}{o.held>0&&say('Fire!','One volley together',false,Crosshair,()=>engine.fireWord('fire'),'is-attack')}</>}
+    {!g.fieldSea&&o.foots>0&&(o.down>o.foots/2?say('Get up','On their feet, or as they see fit',false,ArrowUpFromLine,()=>engine.fireWord('up')):say('Get down','Kneel or lie down: harder to hit',false,ArrowDownToLine,()=>engine.fireWord('down')))}
+    {o.bows>0&&say('Shoot high','Over friends and cover, farther, at a crowd',o.high>o.bows/2,MoveUpRight,()=>engine.fireWord(o.high>o.bows/2?'flat':'high'))}
     {home&&<><span className="fb-gap"/>{say('Guard','Guard this spot',o.guard,Shield,()=>engine.soldierOrder('guard'))}{say('Patrol','Walk a loop round this spot',o.patrol,Footprints,()=>engine.soldierOrder('patrol'))}{say('Drill','Train until told to stop',o.drill,Sword,()=>engine.soldierOrder('drill'))}{say('Hunt','Hunt with their weapons and bring the meat home',false,PawPrint,()=>engine.assignJob('hunt'))}</>}
     {!g.fieldSea&&<><span className="fb-gap"/>{say('Draw line','Draw line: drag where they shall stand',engine.lineArmed,PencilLine,()=>engine.toggleUnfold())}<select className="fb-shape" aria-label="Formation" value={o.shape??''} onChange={ev=>{const k=SHAPES.find(([k])=>k===ev.target.value)?.[0];if(k)engine.formUp(k);ev.target.blur();}}><option value="" disabled>Formation</option>{SHAPES.map(([k,label])=><option key={k} value={k}>{label.split(' ·')[0]}</option>)}</select></>}{home&&say('More','Everything else',more,Ellipsis,()=>setMore(m=>!m))}</>}
   </div>}

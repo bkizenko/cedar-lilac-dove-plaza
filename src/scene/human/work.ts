@@ -4,7 +4,7 @@ import {P,newPose,type Pose} from './skeleton';
 import type {ClipId,Activity} from '../animationClips';
 import type {UnitLike} from '../characterAnim';
 
-export type WorkChoice={/** null: walking or standing */motion:string|null;right?:string|null;left?:string|null;props?:readonly PropAt[];fight?:boolean;/** carried weapon while walking or standing */hold?:'spear'|'blade'|'bow'|'gun'|null;pull?:boolean;going?:boolean;/** the fist sits this much nearer the butt */slide?:number};
+export type WorkChoice={/** holds the pose, does no work */still?:boolean;/** null: walking or standing */motion:string|null;right?:string|null;left?:string|null;props?:readonly PropAt[];fight?:boolean;/** carried weapon while walking or standing */hold?:'spear'|'blade'|'bow'|'gun'|null;pull?:boolean;going?:boolean;/** the fist sits this much nearer the butt */slide?:number};
 /** On horseback: whatever the arms do, the seat and legs are the rider's. */
 const _ride=newPose();
 /** What a horseman has in hand: the lance of the heavy, the light spear of the fast; long guns and bows as on foot. */
@@ -64,4 +64,11 @@ export function workFor(clip:ClipId,i:WorkInput):WorkChoice{
   case 'fight':return i.swing?M('club',{fight:true,right:i.swing}):i.u.type==='warden'||i.u.type==='leader'?M('club',{fight:true,right:'axe'}):M('punch',{fight:true});
   default:return stand;
  }
+}
+/** The same work on a knee or flat on the ground (arms/cover.ts), and a bow sent high. */
+export function lowered(c:WorkChoice,u:UnitLike):WorkChoice{
+ if(c.fight&&c.motion==='shoot'&&u.lofting)return {...c,motion:'shootHigh'};
+ if(!u.posture)return c;const gun=!!gunLook(u)&&!u.bowAside;
+ if(c.fight)return gun?{...c,motion:u.posture==='prone'?'fireProne':c.motion==='fireLong'?'fireLongKneel':'fireQuickKneel'}:c.motion==='shoot'?{...c,motion:'shootKneel'}:c;
+ if(c.motion)return c;return {...c,motion:gun?u.posture==='prone'?'fireProne':'fireQuickKneel':'crouchLow',still:true};
 }

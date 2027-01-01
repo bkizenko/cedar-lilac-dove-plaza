@@ -1,4 +1,5 @@
 /** What stands against steel, and what comes out of it: a tank laughs at bullets and blades and fears shells, rockets and beams. Also the light weapons of the last age. The same for every people. */
+import {COVER} from './cover';
 import type {Game} from '../sim';
 import type {Building,Unit} from '../types';
 import {hash32} from '../skills';
@@ -25,7 +26,7 @@ export function blast(g:Game,by:Unit,x:number,z:number,k:{r:number;hit:number;st
  if(struck&&struck.type!=='tank'&&struck.team!==by.team)g.dealDamage(by,struck,true);
  const near:[Unit,number][]=[];eachNear(g,x,z,k.r+1,(u,d)=>{if(!u.boat&&!u.shelterId&&u!==by&&(u!==struck||u.type==='tank'||u.team===by.team))near.push([u,d]);});
  for(const [u,d] of near){const q=Math.max(0,1-Math.max(0,d-(u.type==='tank'?1.2:0))/k.r);if(q<=0)continue;const own=u.team===by.team;if(own&&u.type==='tank')continue;
-  const harm=u.type==='tank'?u.maxHp*k.steel*(.7+.6*roll(g,u.id))*Math.max(.5,q):u.maxHp*k.hit*(roll(g,u.id)<.3+q*.8?.2+q*.95:.06+.1*q);
+  const harm=u.type==='tank'?u.maxHp*k.steel*(.7+.6*roll(g,u.id))*Math.max(.5,q):u.maxHp*k.hit*(u.posture&&u!==struck?COVER.blast[u.posture]:1)*(roll(g,u.id)<.3+q*.8?.2+q*.95:.06+.1*q);
   if(own){u.hp=Math.max(1,u.hp-harm*.5);continue;}g.applyCombatDamage(by.team,u,harm);if(u.hp>0)setNerve(u,Math.max(0,nerveOf(u)-H.fright*q));}
  for(const b of g.state.buildings)if(b.hp>0&&b.team!==by.team&&g.isFoe(by.team,b.team)&&Math.hypot(Math.max(0,Math.abs(b.x-x)-b.w/2),Math.max(0,Math.abs(b.z-z)-b.d/2))<1.2)g.applyCombatDamage(by.team,b,by.dmg*H.wall,by.id);
  markBurst(g,x,z,k.r);g.onSfx('shellburst',{x,z});

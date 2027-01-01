@@ -18,6 +18,7 @@ import {arrowsOf,drawKnife,pistolRounds,spendArrow,spendPistol} from './quiver';
 import {strikeFriend} from './friendly';
 import {gunOf,type Firearm} from './firearms';
 import {blast,HEAVY,noteBeam,steelInReach} from './heavy';
+import {exposure,steadied} from './cover';
 import {pistolOf,sideArmOf} from './sideArms';
 
 /** One pull of the trigger, for every people: does it go off, is a friend in the way, whom does the ball meet, and what stays in the air afterwards. */
@@ -144,20 +145,20 @@ export function shoot(g:Game,u:Unit,t:Unit|Building):void{
  const now=g.state.time,s=gunState(g,u,f),dx=t.x-u.x,dz=t.z-u.z,d=Math.hypot(dx,dz)||.01,yaw=Math.atan2(dx,dz),fx=dx/d,fz=dz/d,stance=watchAim(g,u);u.facing=yaw;
  if(t.kind==='unit'&&shotStopped(g,u,t)){u.cd=.3;u.workReason='Something stands in the way';return;}
  if(f.setUp&&now-stance.at<f.setUp){u.cd=.2;u.workReason='Setting up';return;}
- const line=formationOf(g,u),friend=inTheWay(g,u,fx,fz,Math.min(d-1.2,14),R.clear,o=>o.team===u.team&&Math.abs(o.y-u.y)<1.5/* over the heads of those below the wall */&&!(Math.hypot(o.x-u.x,o.z-u.z)<(line&&line===formationOf(g,o)?R.kneelRanks:R.kneel)));
+ const line=formationOf(g,u),friend=inTheWay(g,u,fx,fz,Math.min(d-1.2,14),R.clear,o=>o.team===u.team&&!o.posture/* down, and out of the way */&&Math.abs(o.y-u.y)<1.5/* over the heads of those below the wall */&&!(Math.hypot(o.x-u.x,o.z-u.z)<(line&&line===formationOf(g,o)?R.kneelRanks:R.kneel)));
  if(friend){u.cd=.25;s.blocked+=.25;if(s.blocked>=R.patient&&u.order==='attack'){s.blocked=0;const side=u.id%2?1:-1;for(const k of [side,-side]){const x=u.x+fz*k*R.step,z=u.z-fx*k*R.step;if(g.canStep(u,x,z)){let taken=false;eachNear(g,x,z,.8,o=>{taken||=o!==u;});if(taken)continue;u.x=x;u.z=z;u.y=g.travelHeight(x,z);g.invalidateRoute(u);break;}}}return;}
  s.blocked=0;if(waitsToFire(g,u)){u.cd=.05;u.workReason='Waiting for the word to fire';return;}if(!u.holdFire&&waitsForTheWord(g,u,f,s,fx,fz,d)){u.cd=.12;return;}hasFired(u);
  s.shotAt=now;if(roundsOf(u,f)<=0){spendRound(u,f);if(u.bowAside?.gun)drawKnife(u,sideArmOf(g,u));else if(d<15)drawPistol(g,u);return;}chamber(g,u,f,s);
  const wet=weatherFactors(g.state.weather).wet;if(roll(g,u,1)<f.fails+(f.wet-f.fails)*wet){u.cd*=.7;puff(g,u,{...f,smoke:Math.min(.3,f.smoke)},yaw,false);cue(g,'fight:misfire',u);return;}
  spendRound(u,f);
- const skill=armsLevel(u,'gunnery'),aim=aimNow(g,u,true)*throughSmoke(g,u,t);noteShot(g,u);learnArms(g,u,'gunnery',ARMS_RULES.arrow/(f.held??1)/(f.balls??1)*2);
+ const skill=armsLevel(u,'gunnery'),aim=aimNow(g,u,true)*steadied(u)*throughSmoke(g,u,t);noteShot(g,u);learnArms(g,u,'gunnery',ARMS_RULES.arrow/(f.held??1)/(f.balls??1)*2);
  puff(g,u,f,yaw);cue(g,'fight:gun',u,{weapon:'gun',team:u.team,heavy:u.firearm==='handCannon'});
  frighten(g,u,t,f);const light=u.firearm==='beamRifle'&&!u.bowAside;
  if(u.firearm==='rocketLauncher'&&!u.bowAside){const wide=roll(g,u,3)<gunHit(f,skill,d,aim)*(t.kind==='unit'&&t.type==='tank'?1.5:1)?.4:(roll(g,u,20)-.5)*d*.16,far=(roll(g,u,40)-.5)*Math.abs(wide)*1.5;blast(g,u,t.x+fz*wide+fx*far,t.z-fx*wide+fz*far,HEAVY.rocket);return;}
  if(light)noteBeam(g,u,t.x+(roll(g,u,20)-.5)*.6,g.height(t.x,t.z)+1.1,t.z+(roll(g,u,40)-.5)*.6);
  for(let k=0;k<(f.balls??1);k++){
   if(t.kind==='building'){if(t.hp>0)g.dealDamage(u,t);continue;}
-  const pace=Math.hypot(t.vx,t.vz),rides=unitCombatRole(t)==='mounted',A=ARCHERY_RULES,moving=isRunning(t)?rides?A.riding*1.4:A.running*1.2:pace>.5?.92:1,home=t.hp>0&&roll(g,u,3+k)<Math.min(1,gunHit(f,skill,d,aim)*moving*(rides?R.horse:1));
+  const pace=Math.hypot(t.vx,t.vz),rides=unitCombatRole(t)==='mounted',A=ARCHERY_RULES,moving=isRunning(t)?rides?A.riding*1.4:A.running*1.2:pace>.5?.92:1,home=t.hp>0&&roll(g,u,3+k)<Math.min(1,gunHit(f,skill,d,aim)*exposure(g,t,u.x,u.z)*moving*(rides?R.horse:1));
   let hit:Unit|undefined=home?t:undefined;
   if(!home){const off=(roll(g,u,20+k)-.5)*2*R.wide+(roll(g,u,40+k)<.5?-1:1)*(t.r+.3)/d,a=yaw+off,sx=Math.sin(a),sz=Math.cos(a);
    // Half of those that go wide go over or into the ground as well.
